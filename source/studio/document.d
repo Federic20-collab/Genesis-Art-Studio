@@ -1,0 +1,391 @@
+// SPDX-License-Identifier: CC0-1.0
+module studio.document;
+
+import core.sys.windows.winnls : MultiByteToWideChar, WideCharToMultiByte, CP_UTF8, MB_ERR_INVALID_CHARS;
+import studio.curves;
+import studio.view;
+import studio.contour;
+import studio.platform.files;
+
+enum signature = "GenesisArtStudio 1";
+enum string[4] profiles = ["even","start","end","both"];
+
+struct Document
+{
+    Stroke[maxCurves] items;
+    int count;
+    const(Stroke)[] content() const { return items[0..count]; }
+}
+
+// Windows threads can start with the x87 significand limited to 53 bits.
+// Scope the 64-bit precision setting to the decimal conversion itself.
+private ushort precision()
+{
+    ushort saved;
+    asm { fnstcw saved; }
+    ushort wide = cast(ushort)(saved | 0x300);
+    asm { fldcw wide; }
+    return saved;
+}
+
+private void restore(ushort saved)
+{
+    asm { fldcw saved; }
+}
+
+// No locale or runtime formatting dependency. Write into a bounded buffer.
+struct Writer
+{
+    char[] buffer;
+    size_t used;
+    bool failed;
+
+    void put(char c)
+    {
+        if (used == buffer.length) failed = true;
+        else buffer[used++] = c;
+    }
+
+    void add(const(char)[] s)
+    {
+        if (s.length > buffer.length-used) { failed = true; return; }
+        foreach (c; s) buffer[used++] = c;
+    }
+
+    void number(uint n)
+    {
+        if (n >= 10) number(n/10);
+        put(cast(char)('0'+n%10));
+    }
+
+    void color(uint rgb)
+    {
+        put('#');
+        foreach_reverse (i; 0 .. 6) put("0123456789ABCDEF"[(rgb >> (4*i)) & 15]);
+    }
+
+    void name(const(wchar)[] s, bool xml = false)
+    {
+        if (!validName(s)) { failed = true; return; }
+        char[4*nameLimit] utf = void;
+        const len = WideCharToMultiByte(CP_UTF8,0,s.ptr,cast(int)s.length,utf.ptr,utf.length,null,null);
+        if (!len) { failed = true; return; }
+        foreach (c; utf[0..len])
+        {
+            if (xml && c == '&') add("&amp;");
+            else if (xml && c == '<') add("&lt;");
+            else if (xml && c == '>') add("&gt;");
+            else put(c);
+        }
+    }
+
+    // Use x87 extended precision for the intermediate decimal scaling.
+    // 18 significant digits leave guard digits for the binary64 round trip.
+    void decimal(double value)
+    {
+        if (!(value >= -1e8 && value <= 1e8)) { failed = true; return; }
+        if (value < 0) { put('-'); value = -value; }
+        if (value == cast(uint)value) { number(cast(uint)value); return; }
+        const saved = precision();
+        scope(exit) restore(saved);
+        real x = value;
+        int pos = 1;
+        while (x >= 10) { x /= 10; ++pos; }
+        while (x < 1) { x *= 10; --pos; }
+        auto scaled = cast(long)(x*100_000_000_000_000_000.0L+0.5L);
+        if (scaled == 1_000_000_000_000_000_000L) { ++pos; scaled /= 10; }
+        char[18] digits = void;
+        foreach_reverse (i; 0 .. 18)
+        {
+            digits[i] = cast(char)('0'+scaled%10);
+            scaled /= 10;
+        }
+        int end = 18;
+        while (end > 1 && digits[end-1] == '0') --end;
+        const scientific = pos < -5;
+        const exponent = 1-pos;
+        if (scientific) pos = 1;
+        if (pos <= 0) { add("0."); foreach (i; 0 .. -pos) put('0'); }
+        foreach (i; 0 .. end)
+        {
+            if (i && i == pos) put('.');
+            put(digits[i]);
+        }
+        foreach (i; end .. pos) put('0');
+        if (scientific) { add("e-"); number(exponent); }
+    }
+
+    void point(Point p)
+    {
+        put(' '); decimal(p.x); put(' '); decimal(p.y);
+    }
+}
+
+bool serialize(ref Writer w, const(Stroke)[] items)
+{
+    if (items.length > maxCurves) return false;
+    w.add(signature ~ "\ncanvas 1600 1000\nobjects ");
+    w.number(cast(uint)items.length);
+    w.put('\n');
+    foreach (ref s; items)
+    {
+        w.add(s.closed() ? "\nshape " : "\ncurve ");
+        w.number(s.id);
+        w.add(" \""); w.name(s.label()); w.add("\"\n  width ");
+        w.number(s.style.width); w.add(" taper "); w.add(profiles[s.style.profile]);
+        const p = s.style.paint;
+        w.add("\n  stroke "); w.color(p.stroke); w.add(p.outline ? " on" : " off");
+        w.add(" fill "); w.color(p.fill); w.add(p.solid ? " on\n" : " off\n");
+        if (s.closed())
+        {
+            w.add("  nodes "); w.number(s.loop.count); w.put('\n');
+            foreach (i; 0 .. s.loop.count)
+            {
+                const n = &s.loop.nodes[i];
+                w.add("  node"); w.point(n.anchor); w.add("  "); w.point(n.incoming);
+                w.add("  "); w.point(n.outgoing); w.put('\n');
+            }
+        }
+        else
+        {
+            w.add("  cubic"); w.point(s.a); w.add("  "); w.point(s.h1);
+            w.add("  "); w.point(s.h2); w.add("  "); w.point(s.b); w.put('\n');
+        }
+    }
+    w.add("\nend\n");
+    return !w.failed;
+}
+
+private bool space(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
+private bool digit(char c) { return c >= '0' && c <= '9'; }
+
+struct Reader
+{
+    const(char)[] text;
+    size_t pos;
+    bool failed;
+
+    void skip() { while (pos < text.length && space(text[pos])) ++pos; }
+
+    const(char)[] token()
+    {
+        skip();
+        const a = pos;
+        while (pos < text.length && !space(text[pos])) ++pos;
+        if (a == pos || pos-a > 64) { failed = true; return null; }
+        return text[a..pos];
+    }
+
+    bool take(string expected)
+    {
+        const s = token();
+        if (s.length != expected.length) return false;
+        foreach (i,c; s) if (c != expected[i]) return false;
+        return true;
+    }
+
+    uint number(uint limit)
+    {
+        const s = token();
+        ulong value;
+        foreach (c; s)
+        {
+            if (!digit(c)) { failed = true; return 0; }
+            value = value*10+c-'0';
+            if (value > limit) { failed = true; return 0; }
+        }
+        return cast(uint)value;
+    }
+
+    bool name(ref ObjectName name)
+    {
+        skip();
+        if (pos == text.length || text[pos++] != '"') return false;
+        const start = pos;
+        while (pos < text.length && text[pos] != '"') ++pos;
+        const n = pos-start;
+        if (!n || n > nameLimit*4 || pos == text.length ||
+            ++pos == text.length || !space(text[pos])) return false;
+        const length = MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,text.ptr+start,
+                                          cast(int)n,name.ptr,nameLimit);
+        return length && validName(name[0..length]);
+    }
+
+    double decimal()
+    {
+        auto s = token();
+        if (!s.length) return 0;
+        size_t i;
+        const negative = s[0] == '-';
+        if (negative) ++i;
+        const saved = precision();
+        scope(exit) restore(saved);
+        real x = 0;
+        int exponent;
+        bool dot, seen;
+        for (; i < s.length; ++i)
+        {
+            const c = s[i];
+            if (c == '.' && !dot) { dot = true; continue; }
+            if (!digit(c)) break;
+            x = x*10+(c-'0');
+            seen = true;
+            if (dot) --exponent;
+        }
+        if (!seen) { failed = true; return 0; }
+        if (i != s.length)
+        {
+            if (s[i++] != 'e' || i == s.length) { failed = true; return 0; }
+            const minus = s[i] == '-';
+            if (minus) ++i;
+            if (i == s.length) { failed = true; return 0; }
+            int power;
+            for (; i < s.length; ++i)
+            {
+                if (!digit(s[i]) || power > 40) { failed = true; return 0; }
+                power = power*10+(s[i]-'0');
+            }
+            if (power > 350) { failed = true; return 0; }
+            exponent += minus ? -power : power;
+        }
+        while (exponent < 0) { x /= 10; ++exponent; }
+        while (exponent > 0) { x *= 10; --exponent; }
+        if (x > 1e8L || (x != 0 && cast(double)x == 0)) { failed = true; return 0; }
+        return cast(double)(negative ? -x : x);
+    }
+
+    Point point()
+    {
+        const x = decimal();
+        return Point(x,decimal());
+    }
+
+    bool paint(ref uint color, ref bool enabled)
+    {
+        const s = token();
+        if (s.length != 7 || s[0] != '#') return false;
+        color = 0;
+        foreach (c; s[1..$])
+        {
+            if (digit(c)) color = color*16 + c-'0';
+            else if (c >= 'A' && c <= 'F') color = color*16 + c-'A'+10;
+            else if (c >= 'a' && c <= 'f') color = color*16 + c-'a'+10;
+            else return false;
+        }
+        const start = pos;
+        enabled = take("on");
+        if (enabled) return true;
+        pos = start;
+        return take("off");
+    }
+
+    bool item(ref Stroke s)
+    {
+        size_t start = pos;
+        const shape = take("shape");
+        if (!shape) { pos = start; if (!take("curve")) return false; }
+        s = Stroke.init;
+        s.id = number(uint.max-1);
+        if (!s.id || !name(s.name) || !take("width")) return false;
+        s.style.width = number(maxWidth);
+        if (s.style.width < minWidth || !take("taper")) return false;
+        start = pos;
+        bool found;
+        foreach (i,p; profiles)
+        {
+            pos = start;
+            if (take(p)) { s.style.profile = cast(Profile)i; found = true; break; }
+        }
+        auto p = &s.style.paint;
+        if (!found || !take("stroke") || !paint(p.stroke,p.outline) ||
+            !take("fill") || !paint(p.fill,p.solid) || (!p.outline && (!shape || !p.solid))) return false;
+        if (shape)
+        {
+            if (!take("nodes")) return false;
+            s.loop.count = number(maxNodes);
+            if (s.loop.count < 2) return false;
+            foreach (i; 0 .. s.loop.count)
+            {
+                if (!take("node")) return false;
+                auto n = &s.loop.nodes[i];
+                n.anchor = point(); n.incoming = point(); n.outgoing = point();
+                if (!inPage(n.anchor)) return false;
+            }
+        }
+        else
+        {
+            if (!take("cubic")) return false;
+            s.a = point(); s.h1 = point(); s.h2 = point(); s.b = point();
+            if (!inPage(s.a) || !inPage(s.b)) return false;
+        }
+        return !failed;
+    }
+}
+
+// Decode into separate storage. Only install it in the editor on full success.
+bool parse(const(char)[] bytes, ref Document doc)
+{
+    if (!bytes.length || bytes.length > maxInput) return false;
+    auto r = Reader(bytes);
+    if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
+    if (!r.take("GenesisArtStudio") || !r.take("1") || !r.take("canvas") ||
+        !r.take("1600") || !r.take("1000") || !r.take("objects")) return false;
+    const count = r.number(maxCurves);
+    foreach (i; 0 .. count)
+    {
+        if (!r.item(doc.items[i])) return false;
+        foreach (j; 0 .. i) if (doc.items[j].id == doc.items[i].id) return false;
+    }
+    if (r.failed || !r.take("end")) return false;
+    r.skip();
+    if (r.pos != bytes.length) return false;
+    doc.count = count;
+    return true;
+}
+
+bool loadProject(const(wchar)* path, ref Document doc, Block* baseline = null)
+{
+    Block input;
+    if (!readProject(path,input)) return false;
+    if (!parse(input.bytes,doc)) { input.free(); return false; }
+    if (baseline) { baseline.free(); *baseline = input; }
+    else input.free();
+    return true;
+}
+
+private __gshared Document verification;
+
+private bool matches(const(char)[] bytes, const(Stroke)[] items)
+{
+    if (!parse(bytes,verification) || verification.count != items.length) return false;
+    foreach (i, ref s; items)
+    {
+        const copy = &verification.items[i];
+        if (s.id != copy.id || s.name != copy.name || s.style != copy.style ||
+            s.loop.count != copy.loop.count) return false;
+        if (s.closed())
+        {
+            foreach (j; 0 .. s.loop.count) if (s.loop.nodes[j] != copy.loop.nodes[j]) return false;
+        }
+        else if (s.a != copy.a || s.b != copy.b || s.h1 != copy.h1 || s.h2 != copy.h2) return false;
+    }
+    return true;
+}
+
+bool saveProject(const(wchar)* path, const(Stroke)[] items, Block* baseline = null)
+{
+    Block output;
+    if (!output.allocate(maxInput)) return false;
+    auto w = Writer(output.bytes);
+    // Require a lossless readback before replacing any existing drawing.
+    if (!serialize(w,items) || !matches(output.bytes[0..w.used],items) ||
+        !writeFile(path,output.bytes[0..w.used]))
+    {
+        output.free();
+        return false;
+    }
+    output.bytes = output.bytes[0..w.used];
+    if (baseline) { baseline.free(); *baseline = output; }
+    else output.free();
+    return true;
+}

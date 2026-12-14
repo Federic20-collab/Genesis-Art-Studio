@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: CC0-1.0
+module studio.svg;
+
+import studio.curves;
+import studio.view;
+import studio.document : Writer;
+import studio.ink : trace;
+import studio.platform.files;
+
+// Five decimal places are sufficient for exported outlines. The native
+// document retains the original double-precision anchors and controls.
+private struct SvgPath
+{
+    Writer* w;
+
+    void coordinate(double x)
+    {
+        w.put(' ');
+        if (x < 0) { w.put('-'); x = -x; }
+        const fixed = cast(long)(x*100_000+0.5);
+        w.number(cast(uint)(fixed/100_000));
+        auto fraction = cast(int)(fixed%100_000);
+        if (!fraction) return;
+        w.put('.');
+        for (int d = 10_000; d && fraction; d /= 10)
+        {
+            w.put(cast(char)('0'+fraction/d));
+            fraction %= d;
+        }
+    }
+
+    void point(Point p) { coordinate(p.x); coordinate(p.y); }
+    void start(Point p) { w.put('M'); point(p); }
+    void line(Point p) { w.put('L'); point(p); }
+    void cubic(Point a, Point b, Point c) { w.put('C'); point(a); point(b); point(c); }
+}
+
+private __gshared Samples samples;
+
+bool writeSvg(const(wchar)* path, const(Stroke)[] items)
+{
+    Block block;
+    // At most 512 expanded outlines with 2,050 vertices each.
+    if (!block.allocate(65536+items.length*98304)) return false;
+    scope(exit) block.free();
+    auto w = Writer(block.bytes);
+    auto sink = SvgPath(&w);
+    w.add("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    w.add("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1600\" height=\"1000\" viewBox=\"0 0 1600 1000\" overflow=\"hidden\">\n");
+    foreach (ref s; items)
+    {
+        if (!s.closed() && !samples.sample(s,s.divisions(1))) continue;
+        const p = s.style.paint;
+        w.add("  <path id=\"object-"); w.number(s.id);
+        w.add("\" fill=\"");
+        if (!s.closed()) w.color(p.stroke);
+        else if (p.solid) w.color(p.fill);
+        else w.add("none");
+        w.put('"');
+        if (s.closed())
+        {
+            w.add(" fill-rule=\"evenodd\"");
+            if (p.outline)
+            {
+                w.add(" stroke=\""); w.color(p.stroke); w.add("\" stroke-width=\"");
+                w.number(s.style.width); w.add("\" stroke-miterlimit=\"10\"");
+            }
+        }
+        w.add(" d=\"");
+        trace(sink,s,samples);
+        w.add("Z\"><title>"); w.name(s.label(),true); w.add("</title></path>\n");
+    }
+    w.add("</svg>\n");
+    return !w.failed && writeFile(path,block.bytes[0..w.used]);
+}

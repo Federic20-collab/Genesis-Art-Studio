@@ -4,6 +4,8 @@ module app;
 import core.sys.windows.windef;
 import core.sys.windows.commdlg : ChooseColorW, CHOOSECOLORW, CC_FULLOPEN, CC_RGBINIT, CC_ANYCOLOR;
 import studio.palette;
+import studio.curves : ObjectName, nameLimit;
+import studio.platform.dialogs;
 import core.sys.windows.winuser;
 import core.sys.windows.winbase : ExitProcess, GetModuleHandleW;
 import studio.platform.direct2d : Pixels;
@@ -25,7 +27,8 @@ private enum windowClass = "GenesisArtWorkspace"w;
 
 private struct Studio
 {
-    HWND window;
+    HWND window, nameBox;
+    Projects projects;
     Renderer renderer;
     Workspace ui;
     Pixels pixels;
@@ -36,9 +39,75 @@ private struct Studio
     bool tracking;
     uint[16] customColors = 0xffffff;
 
+    void beginRename()
+    {
+        if (nameBox || ui.editor.selected < 0) return;
+        const s = &ui.editor.strokes[ui.editor.selected];
+        const left = ui.view.width >= 980 ? 330 : 56;
+        const width = ui.view.width >= 980 ? ui.button(Action.rename).right-left : ui.view.width-80;
+        nameBox = CreateWindowExW(WS_EX_CLIENTEDGE,"EDIT"w.ptr,s.name.ptr,
+            WS_VISIBLE | WS_CHILD | ES_AUTOHSCROLL,
+            cast(int)(left*dpi/96),14*dpi/96,cast(int)(width*dpi/96),34*dpi/96,
+            window,null,GetModuleHandleW(null),null);
+        if (!nameBox) return;
+        SendMessageW(nameBox,EM_SETLIMITTEXT,nameLimit,0);
+        SetFocus(nameBox);
+        SendMessageW(nameBox,EM_SETSEL,0,-1);
+        ui.report = "Enter to rename   /   Escape to cancel"w;
+    }
+
+    bool finishRename(bool cancel)
+    {
+        if (!nameBox) return true;
+        if (!cancel)
+        {
+            ObjectName name = 0;
+            const n = GetWindowTextW(nameBox,name.ptr,name.length);
+            if (!ui.editor.rename(name[0..n]))
+            {
+                MessageBoxW(window,"Enter a name without double quotes or spaces at the beginning or end."w.ptr,
+                            appName.ptr,MB_OK | MB_ICONWARNING);
+                SetFocus(nameBox);
+                return false;
+            }
+        }
+        DestroyWindow(nameBox);
+        nameBox = null;
+        ui.report = null;
+        SetFocus(window);
+        refresh();
+        return true;
+    }
+
+    void command(Command op)
+    {
+        ui.focus = Action.none;
+        ui.space = false;
+        if (op == Command.rename) beginRename();
+        else if (projects.execute(window,ui.editor,op))
+        {
+            if (op == Command.blank || op == Command.open)
+            {
+                ui.view.fit();
+                ui.channel = Channel.stroke;
+            }
+            ui.report = op == Command.svg ? "SVG exported"w :
+                        op == Command.png ? "Transparent PNG exported"w :
+                        op == Command.save || op == Command.saveAs ? "Drawing saved"w : null;
+        }
+        refresh();
+    }
+
     void activate(Action action)
     {
-        if (action == Action.custom)
+        if (action == Action.file)
+        {
+            const b = ui.button(action);
+            command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
+                             ui.editor.selected >= 0));
+        }
+        else if (action == Action.rename) command(Command.rename);
+        else if (action == Action.custom)
         {
             const rgb = ui.editor.style().paint.rgb(ui.channel);
             auto request = CHOOSECOLORW(CHOOSECOLORW.sizeof,window,null,swapRedBlue(rgb),
@@ -52,6 +121,8 @@ private struct Studio
 
     void refresh()
     {
+        ui.named = projects.named();
+        projects.updateTitle(window,ui.editor.dirty());
         InvalidateRect(window, null, FALSE);
     }
 
@@ -101,7 +172,8 @@ private struct Studio
 
     void down(uint message, Point p)
     {
-        if (held) return;
+        if (held || !finishRename(false)) return;
+        ui.report = null;
         SetFocus(window);
         ui.focus = Action.none;
         pointerMove(p);
@@ -173,6 +245,21 @@ private struct Studio
 
     bool key(WPARAM code)
     {
+        ui.report = null;
+        if (!held && code == VK_F2) { command(Command.rename); return true; }
+        if (!held && GetKeyState(VK_CONTROL) < 0)
+        {
+            const shift = GetKeyState(VK_SHIFT) < 0;
+            switch (code)
+            {
+                case 'N': command(Command.blank); return true;
+                case 'O': command(Command.open); return true;
+                case 'S': command(shift ? Command.saveAs : Command.save); return true;
+                case 'E': command(shift ? Command.svg : Command.png); return true;
+                case 'Z': case 'Y': break;
+                default: return false;
+            }
+        }
         if (code == VK_ESCAPE)
         {
             if (!held)
@@ -330,10 +417,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_CLOSE:
             if (host.held) host.stopGesture(true);
-            if ((host.ui.editor.count || host.ui.editor.plotting()) &&
-                MessageBoxW(hwnd,"This prototype cannot save yet. Close and discard this drawing?"w.ptr,
-                    appName.ptr, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
-                return 0;
+            if (!host.finishRename(false) || !host.projects.canLeave(hwnd,host.ui.editor)) return 0;
             break;
         case WM_DESTROY:
             PostQuitMessage(0);
@@ -410,6 +494,24 @@ private int run()
             if (wc.hIcon) DestroyIcon(wc.hIcon);
             return cast(int)message.wParam;
         }
+        if (host.nameBox && message.hwnd == host.nameBox && message.message == WM_KEYDOWN)
+        {
+            const key = message.wParam;
+            if (key == VK_RETURN || key == VK_ESCAPE || key == VK_TAB)
+            {
+                host.finishRename(key == VK_ESCAPE);
+                continue;
+            }
+            if (GetKeyState(VK_CONTROL) < 0)
+            {
+                if (key == 'A') { SendMessageW(host.nameBox,EM_SETSEL,0,-1); continue; }
+                if (key == 'S' || key == 'E' || key == 'N' || key == 'O')
+                {
+                    if (host.finishRename(false)) host.key(key);
+                    continue;
+                }
+            }
+        }
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }
@@ -418,6 +520,7 @@ private int run()
 extern(C) void studioEntry()
 {
     const code = run();
+    host.projects.close();
     host.renderer.close();
     if (code) MessageBoxW(null, code == 30
         ? "The drawing surface could not be restored. Please restart the studio."w.ptr

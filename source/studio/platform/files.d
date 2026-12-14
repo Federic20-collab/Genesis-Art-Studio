@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: CC0-1.0
+module studio.platform.files;
+
+import core.sys.windows.winbase;
+import core.sys.windows.winnt;
+import core.sys.windows.windef;
+
+enum pathLimit = 1024;
+alias FilePath = wchar[pathLimit];
+enum maxInput = 4*1024*1024;
+
+struct Block
+{
+    char[] bytes;
+    bool allocate(size_t size)
+    {
+        auto p = cast(char*)VirtualAlloc(null,size,MEM_COMMIT | MEM_RESERVE,PAGE_READWRITE);
+        if (!p) return false;
+        bytes = p[0..size];
+        return true;
+    }
+
+    void free()
+    {
+        if (bytes.ptr) VirtualFree(bytes.ptr,0,MEM_RELEASE);
+        bytes = null;
+    }
+}
+
+bool readProject(const(wchar)* path, ref Block input)
+{
+    auto h = CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,null,OPEN_EXISTING,
+                         FILE_ATTRIBUTE_NORMAL,null);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    scope(exit) CloseHandle(h);
+    LARGE_INTEGER size;
+    if (!GetFileSizeEx(h,&size) || size.QuadPart <= 0 || size.QuadPart > maxInput ||
+        !input.allocate(cast(size_t)size.QuadPart)) return false;
+    DWORD got;
+    if (ReadFile(h,input.bytes.ptr,cast(uint)input.bytes.length,&got,null) &&
+        got == input.bytes.length) return true;
+    input.free();
+    return false;
+}
+
+bool unchanged(const(wchar)* path, ref const Block baseline)
+{
+    Block check;
+    if (!readProject(path,check)) return false;
+    scope(exit) check.free();
+    if (check.bytes.length != baseline.bytes.length) return false;
+    foreach (i,c; baseline.bytes) if (c != check.bytes[i]) return false;
+    return true;
+}
+
+// Only replace a destination after its sibling has been written and flushed.
+// CREATE_NEW prevents two writers from sharing or clearing a staging file.
+bool writeFile(const(wchar)* path, const(void)[] bytes, bool replace = true)
+{
+    if (!bytes.length || bytes.length > uint.max) return false;
+    FilePath temp = 0;
+    size_t i;
+    for (; path[i]; ++i)
+    {
+        if (i >= pathLimit-12) return false;
+        temp[i] = path[i];
+    }
+    foreach (c; ".writing"w) temp[i++] = c;
+    auto h = CreateFileW(temp.ptr,GENERIC_WRITE,0,null,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,null);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    DWORD wrote;
+    bool ok = WriteFile(h,bytes.ptr,cast(uint)bytes.length,&wrote,null) &&
+              wrote == bytes.length && FlushFileBuffers(h);
+    if (!CloseHandle(h)) ok = false;
+    if (ok && MoveFileExW(temp.ptr,path,MOVEFILE_WRITE_THROUGH |
+                           (replace ? MOVEFILE_REPLACE_EXISTING : 0))) return true;
+    DeleteFileW(temp.ptr);
+    return false;
+}

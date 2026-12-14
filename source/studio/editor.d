@@ -13,6 +13,7 @@ private struct Change
 {
     int index;
     Stroke before, after;
+    ulong previous, revision;
 }
 
 struct Editor
@@ -29,6 +30,53 @@ struct Editor
     private int nodeIndex;
 
     private uint nextId = 1;
+    private ulong current, saved, serial;
+
+    bool dirty() const { return plotting() || current != saved; }
+    void markSaved() { saved = current; }
+
+    void load(const(Stroke)[] items)
+    {
+        count = cast(int)items.length;
+        selected = -1;
+        draft.count = cursor = used = 0;
+        serial = current = saved = 0;
+        nextId = 1;
+        pen = Style.init;
+        tool = count ? Tool.edit : Tool.curve;
+        part = Part.none;
+        full = false;
+        foreach (i, ref s; items)
+        {
+            strokes[i] = s;
+            if (s.id >= nextId) nextId = s.id+1;
+        }
+    }
+
+    // Even a hand-edited file with very large IDs must leave room for new objects.
+    private void prepareId()
+    {
+        if (nextId == uint.max || !nextId) nextId = 1;
+        for (;;)
+        {
+            bool taken;
+            foreach (i; 0 .. count)
+                if (strokes[i].id == nextId) { taken = true; break; }
+            if (!taken) return;
+            if (++nextId == uint.max) nextId = 1;
+        }
+    }
+
+    bool rename(const(wchar)[] value)
+    {
+        if (busy() || selected < 0 || !validName(value)) return false;
+        auto s = &strokes[selected];
+        const old = *s;
+        s.name[] = 0;
+        foreach (i,c; value) s.name[i] = c;
+        record(selected,old,*s);
+        return true;
+    }
     private Point origin;
     private Stroke original;
     private Style oldPen;
@@ -94,12 +142,14 @@ struct Editor
         {
             if (count == maxCurves) { full = true; return; }
             draft.finishCorners();
+            prepareId();
             selected = count++;
             auto s = &strokes[selected];
             *s = Stroke.init;
             s.id = nextId++;
             s.style = pen;
             s.loop = draft;
+            s.defaultName();
             draft.count = 0;
             record(selected,Stroke.init,*s);
             tool = Tool.edit;
@@ -204,7 +254,8 @@ struct Editor
             foreach (i; 1 .. historyLimit) history[i-1] = history[i];
             --cursor;
         }
-        history[cursor++] = Change(index,before,after);
+        history[cursor++] = Change(index,before,after,current,++serial);
+        current = serial;
         used = cursor;
     }
 
@@ -234,6 +285,7 @@ struct Editor
         if (plotting()) { popPoint(); return; }
         const c = &history[--cursor];
         apply(c.index,c.after,c.before);
+        current = c.previous;
     }
 
     void redo()
@@ -241,6 +293,7 @@ struct Editor
         if (busy() || !canRedo()) return;
         const c = &history[cursor++];
         apply(c.index,c.before,c.after);
+        current = c.revision;
     }
 
     void erase()
@@ -340,6 +393,7 @@ struct Editor
                     full = true;
                     return false;
                 }
+                prepareId();
                 selected = count++;
                 part = Part.draw;
                 original = Stroke.init;
@@ -351,6 +405,7 @@ struct Editor
                 s.span(origin,origin);
                 if (shapeTool()) s.loop.box(origin,origin,tool == Tool.ellipse);
                 else { pen.paint.outline = true; s.style.paint = pen.paint; }
+                s.defaultName();
                 return true;
             }
         }

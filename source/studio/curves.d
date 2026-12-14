@@ -40,8 +40,43 @@ double clamp(double n, double lo, double hi) { return n < lo ? lo : (n > hi ? hi
 Point onPage(Point p) { return Point(clamp(p.x,0,Sheet.width), clamp(p.y,0,Sheet.height)); }
 bool inPage(Point p) { return p.x >= 0 && p.x <= Sheet.width && p.y >= 0 && p.y <= Sheet.height; }
 
+enum nameLimit = 48;
+alias ObjectName = wchar[nameLimit+1];
+
+bool validName(const(wchar)[] s)
+{
+    if (!s.length || s.length > nameLimit || s[0] == ' ' || s[$-1] == ' ') return false;
+    bool pair;
+    foreach (c; s)
+    {
+        if (c < 32 || c == '"' || c == 127 || c >= 0xfffe) return false;
+        if (pair != (c >= 0xdc00 && c <= 0xdfff)) return false;
+        pair = c >= 0xd800 && c <= 0xdbff;
+    }
+    return !pair;
+}
+
 struct Stroke
 {
+    ObjectName name = 0;
+    const(wchar)[] label() const
+    {
+        size_t n;
+        while (n < nameLimit && name[n]) ++n;
+        return name[0..n];
+    }
+
+    void defaultName()
+    {
+        auto prefix = closed() ? "Shape "w : "Curve "w;
+        size_t n;
+        foreach (c; prefix) name[n++] = c;
+        uint div = 1;
+        while (id/div >= 10) div *= 10;
+        for (; div; div /= 10) name[n++] = cast(wchar)('0'+id/div%10);
+        name[n] = 0;
+    }
+
     uint id; // 0 is reserved for an absent stroke in the change history.
     Point a, h1, h2, b;
     Style style;

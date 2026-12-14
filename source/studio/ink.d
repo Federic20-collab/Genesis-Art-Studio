@@ -7,18 +7,49 @@ import studio.platform.direct2d;
 
 private XY xy(Point p) { return XY(cast(float)p.x, cast(float)p.y); }
 
+private struct DevicePath
+{
+    GeometrySink sink;
+    void start(Point p) { sink.beginFigure(xy(p),0); }
+    void line(Point p) { sink.lineTo(xy(p)); }
+    void cubic(Point a, Point b, Point c)
+    {
+        const part = Cubic(xy(a),xy(b),xy(c));
+        sink.cubicTo(&part);
+    }
+}
+
 // Two quarter-circle cubics round each end with nonzero radius.
-private void cap(GeometrySink sink, Point center, Point normal, double radius)
+private void cap(Path)(ref Path sink, Point center, Point normal, double radius)
 {
     if (radius <= 0) return;
     enum k = 0.5522847498307936;
     const n = times(normal,radius);
     const t = Point(n.y,-n.x);
     const a = plus(center,n), tip = plus(center,t), b = minus(center,n);
-    const first = Cubic(xy(plus(a,times(t,k))),xy(plus(tip,times(n,k))),xy(tip));
-    const last = Cubic(xy(minus(tip,times(n,k))),xy(plus(b,times(t,k))),xy(b));
-    sink.cubicTo(&first);
-    sink.cubicTo(&last);
+    sink.cubic(plus(a,times(t,k)),plus(tip,times(n,k)),tip);
+    sink.cubic(minus(tip,times(n,k)),plus(b,times(t,k)),b);
+}
+
+// A single outline construction feeds both Direct2D and the SVG writer.
+void trace(Path)(ref Path sink, ref const Stroke s, ref const Samples samples)
+{
+    if (s.closed())
+    {
+        sink.start(s.loop.nodes[0].anchor);
+        foreach (i; 0 .. s.loop.count)
+        {
+            const a = &s.loop.nodes[i], b = &s.loop.nodes[s.loop.next(i)];
+            sink.cubic(a.outgoing,b.incoming,b.anchor);
+        }
+        return;
+    }
+    const n = samples.count;
+    sink.start(samples.edge(0,1,s.style));
+    foreach (i; 1 .. n+1) sink.line(samples.edge(i,1,s.style));
+    cap(sink,s.b,samples.normal(n),s.style.radius(1));
+    foreach_reverse (i; 0 .. n) sink.line(samples.edge(i,-1,s.style));
+    cap(sink,s.a,times(samples.normal(0),-1),s.style.radius(0));
 }
 
 private struct CachedPath
@@ -52,27 +83,9 @@ struct InkCache
             release(shape);
             return false;
         }
-        if (s.closed())
-        {
-            // Even-odd fill matches the crossing rule used for interior picks.
-            sink.fillMode(0);
-            sink.beginFigure(xy(s.loop.nodes[0].anchor),0);
-            foreach (i; 0 .. s.loop.count)
-            {
-                const a = &s.loop.nodes[i], b = &s.loop.nodes[s.loop.next(i)];
-                const cubic = Cubic(xy(a.outgoing),xy(b.incoming),xy(b.anchor));
-                sink.cubicTo(&cubic);
-            }
-        }
-        else
-        {
-            sink.fillMode(1); // Nonzero winding keeps overlapping lobes filled.
-            sink.beginFigure(xy(samples.edge(0,1,s.style)),0);
-            foreach (i; 1 .. n+1) sink.lineTo(xy(samples.edge(i,1,s.style)));
-            cap(sink,s.b,samples.normal(n),s.style.radius(1));
-            foreach_reverse (i; 0 .. n) sink.lineTo(xy(samples.edge(i,-1,s.style)));
-            cap(sink,s.a,times(samples.normal(0),-1),s.style.radius(0));
-        }
+        sink.fillMode(s.closed() ? 0 : 1);
+        auto device = DevicePath(sink);
+        trace(device,s,samples);
         sink.endFigure(1);
         const hr = sink.close();
         release(sink);

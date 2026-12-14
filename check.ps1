@@ -72,9 +72,55 @@ function Invoke-ProjectBuild {
     $testInputs = @($curves, $editor, $view, $startup) + $geometry
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
+    $documents = @('source/studio/document.d', 'source/studio/svg.d', "$platform/files.d", "$platform/png.d")
+    $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
+    Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32')
     $sources = @('source/app.d', 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
-                 $curves, $editor, 'source/studio/ink.d') + $geometry
-    Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32')) -Windowed
+                 $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d") + $geometry + $documents
+    Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32')) -Windowed
+}
+
+function Test-DocumentExports([string]$exe) {
+    $fixture = Join-Path $out ('phase004-' + [guid]::NewGuid().ToString('N'))
+    [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
+    Push-Location -LiteralPath $fixture
+    try {
+        & $exe
+        if ($LASTEXITCODE) { throw "document_tests failed with exit code $LASTEXITCODE. See tests/document_tests.d." }
+        $svg = [xml](Get-Content -LiteralPath 'phase004-test.svg' -Raw -Encoding UTF8)
+        $paths = @($svg.svg.path)
+        if ($svg.svg.viewBox -cne '0 0 1600 1000' -or $paths.Count -ne 3 -or
+            ($paths.id -join ',') -cne 'object-1,object-2,object-3' -or
+            $paths[0].title -cne ('Bend & <' + [char]0x7dda + '>') -or
+            $paths[0].d -cnotmatch '^M 100 300L.*Z$' -or $paths[1].fill -cne '#77C8F2' -or
+            $paths[1].d -cnotmatch '^M 500 200C.*Z$' -or $paths[2].fill -cne 'none' -or
+            $paths[2].'stroke-width' -ne '24') { throw 'SVG geometry, name or style mismatch.' }
+
+        Add-Type -AssemblyName System.Drawing
+        $img = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase004-test.png'))
+        try {
+            if ($img.Width -ne 1600 -or $img.Height -ne 1000 -or
+                $img.GetPixel(0,0).A -ne 0 -or $img.GetPixel(900,500).A -ne 0 -or
+                $img.GetPixel(500,400).ToArgb() -ne [Drawing.Color]::FromArgb(255,119,200,242).ToArgb() -or
+                $img.GetPixel(650,450).ToArgb() -ne [Drawing.Color]::FromArgb(255,27,27,37).ToArgb()) {
+                throw 'PNG page size, alpha, color or stacking order mismatch.'
+            }
+            $softEdge = $false
+            foreach ($y in 250..280) {
+                $alpha = $img.GetPixel(350,$y).A
+                if ($alpha -gt 0 -and $alpha -lt 255) { $softEdge = $true }
+            }
+            if (!$softEdge) { throw 'Expected a partially transparent edge in the exported PNG.' }
+        } finally { $img.Dispose() }
+        Write-Host 'PASS  Round trips, SVG XML and transparent PNG pixels'
+    } finally {
+        Pop-Location
+        foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png') {
+            $file = Join-Path $fixture $name
+            if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
+        }
+        [IO.Directory]::Delete($fixture, $false)
+    }
 }
 
 function Invoke-Target {
@@ -150,6 +196,8 @@ function Invoke-Target {
         }
         $record | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$out\BUILD.json" -Encoding UTF8
         Write-Host "Built $app"
+    } elseif ($name -eq 'document_tests') {
+        Test-DocumentExports $exe
     } else {
         & $exe
         if ($LASTEXITCODE) { throw "$name failed with exit code $LASTEXITCODE. See $($sources[0])." }

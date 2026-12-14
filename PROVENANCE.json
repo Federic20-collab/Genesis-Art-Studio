@@ -15,7 +15,8 @@
         "Project file plan",
         "Owner's Phase 001 instructions",
         "Phase 002 implementation and verification",
-        "Phase 003 tools and verification"
+        "Phase 003 tools and verification",
+        "Phase 004 implementation and local verification"
       ]
     },
     {
@@ -60,7 +61,8 @@
         "Local verification workflow",
         "Phase 001 implementation and local test results",
         "Phase 002 implementation and verification",
-        "Phase 003 tools and verification"
+        "Phase 003 tools and verification",
+        "Phase 004 implementation and local verification"
       ]
     },
     {
@@ -74,7 +76,8 @@
         "Local platform capabilities",
         "Phase 001 implementation and local test results",
         "Phase 002 implementation and verification",
-        "Phase 003 tools and verification"
+        "Phase 003 tools and verification",
+        "Phase 004 implementation and local verification"
       ]
     },
     {
@@ -89,7 +92,9 @@
         "Probe import report",
         "Phase 001 implementation and local test results",
         "Phase 002 implementation and verification",
-        "Phase 003 tools and verification"
+        "Phase 003 tools and verification",
+        "Phase 004 implementation and local verification",
+        "Direct imports from document and GUI link reports"
       ]
     },
     {
@@ -104,7 +109,8 @@
         "DMD core.sys.windows declarations",
         "Windows SDK d2d1.h method order and ABI types",
         "Windows SDK ID2D1PathGeometry and ID2D1GeometrySink method order",
-        "Windows SDK ID2D1RenderTarget DrawGeometry signature"
+        "Windows SDK ID2D1RenderTarget DrawGeometry signature",
+        "Windows SDK ID2D1Factory CreateWicBitmapRenderTarget signature"
       ]
     },
     {
@@ -130,7 +136,9 @@
         "DMD and Microsoft tool command lines",
         "Phase 001 build targets and approved system DLL lists",
         "Phase 002 implementation and verification",
-        "Phase 003 tools and verification"
+        "Phase 003 tools and verification",
+        "Phase 004 implementation and local verification",
+        "System.Drawing pixel verification and .NET XML parsing"
       ]
     },
     {
@@ -186,7 +194,8 @@
         "source/studio/ink.d",
         "Phase 003 shape and color design",
         "source/studio/contour.d",
-        "source/studio/palette.d"
+        "source/studio/palette.d",
+        "Phase 004 named objects and project file controls"
       ]
     },
     {
@@ -210,7 +219,9 @@
         "Phase 003 shape and color design",
         "source/studio/contour.d",
         "source/studio/palette.d",
-        "Microsoft ChooseColorW interface"
+        "Microsoft ChooseColorW interface",
+        "Phase 004 named objects and project file controls",
+        "source/studio/platform/dialogs.d"
       ]
     },
     {
@@ -256,7 +267,8 @@
         "DMD core.math square root intrinsic",
         "Phase 003 shape and color design",
         "source/studio/contour.d",
-        "source/studio/palette.d"
+        "source/studio/palette.d",
+        "Phase 004 named objects and project file controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -271,7 +283,8 @@
         "source/studio/view.d",
         "Phase 003 shape and color design",
         "source/studio/contour.d",
-        "source/studio/palette.d"
+        "source/studio/palette.d",
+        "Phase 004 named objects and project file controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -286,7 +299,8 @@
         "Windows Direct2D geometry sink API",
         "Phase 003 shape and color design",
         "source/studio/contour.d",
-        "source/studio/palette.d"
+        "source/studio/palette.d",
+        "Shared Phase 004 Direct2D and SVG outline construction"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -362,6 +376,102 @@
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/document.d",
+      "source": "Versioned editable document grammar, decimal codec and validation",
+      "inputs": [
+        "Phase 004 goals",
+        "source/studio/curves.d",
+        "UTF-8 conversion via Windows API",
+        "Original decimal formatting and parsing",
+        "source/studio/platform/files.d",
+        "Windows x64 floating point environment"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/svg.d",
+      "source": "SVG path export for closed shapes and tapered outlines",
+      "inputs": [
+        "source/studio/document.d",
+        "source/studio/curves.d",
+        "source/studio/ink.d",
+        "SVG path and paint syntax"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/platform/files.d",
+      "source": "Windows file transfer and same-directory replacement",
+      "inputs": [
+        "Windows SDK file and memory declarations",
+        "Phase 004 file safety design"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/platform/png.d",
+      "source": "Original D bindings for Windows Imaging Component and transparent PNG export",
+      "inputs": [
+        "Windows SDK wincodec.h interface order and identifiers",
+        "Windows COM stream declarations",
+        "source/studio/ink.d",
+        "source/studio/platform/direct2d.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/platform/dialogs.d",
+      "source": "File menu, project dialogs and save workflow",
+      "inputs": [
+        "DMD Win32 declarations",
+        "Microsoft OPENFILENAMEW contract",
+        "source/studio/document.d",
+        "source/studio/svg.d",
+        "source/studio/platform/files.d",
+        "source/studio/platform/png.d",
+        "source/studio/editor.d",
+        "Windows SDK CommDlg.h common dialog flags"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/document_tests.d",
+      "source": "Round trip, validation, SVG and PNG integration checks",
+      "inputs": [
+        "Original temporary geometry",
+        "source/studio/document.d",
+        "source/studio/svg.d",
+        "source/studio/platform/files.d",
+        "source/studio/platform/png.d",
+        "source/studio/editor.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-004.md",
+      "source": "Document format, controls and Phase 004 verification record",
+      "inputs": [
+        "Local file round trips and export results",
+        "Phase 004 implementation",
+        "Microsoft API references"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
     }
   ],
   "local_only": [
@@ -390,7 +500,15 @@
         "tests/curve_tests.d",
         "source/studio/contour.d",
         "source/studio/palette.d",
-        "tests/shape_tests.d"
+        "tests/shape_tests.d",
+        "source/studio/document.d",
+        "source/studio/svg.d",
+        "source/studio/platform/files.d",
+        "source/studio/platform/png.d",
+        "source/studio/platform/dialogs.d",
+        "tests/document_tests.d",
+        "Windows Imaging Component via COM",
+        "System.Drawing for independent PNG checks"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -409,7 +527,12 @@
             "source/studio/editor.d",
             "source/studio/ink.d",
             "source/studio/contour.d",
-            "source/studio/palette.d"
+            "source/studio/palette.d",
+            "source/studio/document.d",
+            "source/studio/svg.d",
+            "source/studio/platform/files.d",
+            "source/studio/platform/png.d",
+            "source/studio/platform/dialogs.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -417,7 +540,8 @@
             "d2d1.dll",
             "dwrite.dll",
             "dwmapi.dll",
-            "comdlg32.dll"
+            "comdlg32.dll",
+            "ole32.dll"
           ],
           "original_work_spdx": "CC0-1.0"
         },
@@ -430,6 +554,16 @@
             "Direct DLL list"
           ],
           "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase004-*",
+          "creator": "Local verification tools and Genesis Art Studio",
+          "inputs": [
+            "tests/document_tests.d",
+            "Original temporary geometry and blank page checks"
+          ],
+          "spdx": "CC0-1.0",
+          "source": "Disposable project, SVG and PNG test data. No imported artwork."
         }
       ]
     },

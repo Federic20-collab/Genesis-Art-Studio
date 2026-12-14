@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Prototype architecture
 
-The first question is whether two people can refine the same stroke without losing work. Test that before investing in larger editing tools.
+Two people can refine the same stroke in turn using a versioned drawing file. The editor keeps the source geometry independent of navigation and export.
 
 ## Boundaries
 
@@ -12,7 +12,7 @@ The first question is whether two people can refine the same stroke without losi
 | View | Keep zoom, pan and screen scale outside the document. Convert pointer positions through the inverse view transform. |
 | Windows host | Own the window, message loop, pointer input and DPI changes. Pass document edits to the editor. |
 | Renderer | Convert paths to Direct2D geometry at draw time. Rebuild device resources from the document after a lost render target. |
-| Storage and export | Plan for a versioned, readable local document. Keep the editable centerline intact when computing a tapered outline for SVG and transparent PNG. |
+| Storage and export | Write and validate versioned UTF-8 drawings. Preserve editable centerlines in the project file. Derive outlines for SVG and transparent PNG. |
 
 ## Current implementation
 
@@ -28,7 +28,15 @@ The [outline renderer](../source/studio/ink.d) derives an open stroke's outline 
 
 For closed shapes, the renderer builds a Direct2D path from cubic segments, fills the interior with the even-odd rule and draws the optional constant-width stroke over the fill. Picking rejects distant objects using their control bounds, then samples edges at a density based on size and zoom. Interior tests use crossing parity only when fill is enabled. A hollow interior lets a pointer reach objects underneath.
 
-Named paths, persistent documents and export remain future work. Keep controls, the grid and the view separate from saved geometry.
+## Drawing files and export
+
+The [document codec](../source/studio/document.d) encodes the drawing in stacking order. A positive integer ID identifies each object even after renaming or moving it. Each committed edit has a revision number. Undo and redo restore the corresponding revision, so returning to the saved revision clears the unsaved indicator. A new edit after undo receives a fresh number. Opening a document resets the history and fits the page.
+
+The [file commands](../source/studio/platform/dialogs.d) use [Windows file operations](../source/studio/platform/files.d) to load into temporary storage, then install a fully validated drawing in the editor. The saved input bytes are retained to detect external edits. The writer parses its own output and compares each active coordinate, style, ID and name before replacing a file.
+
+The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path construction. Both exports sample open strokes at document scale. The [PNG encoder](../source/studio/platform/png.d) draws through a separate Direct2D target at 96 DPI with an initially transparent bitmap. Windows Imaging Component converts the pixels from premultiplied to straight alpha and encodes a PNG in memory. The host writes the completed bytes using the same staged replacement as drawing files.
+
+See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## First checks
 

@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: CC0-1.0
+module document_tests;
+
+import studio.curves;
+import studio.view;
+import studio.editor;
+import studio.document;
+import studio.svg;
+import studio.platform.png;
+import studio.platform.files;
+import core.sys.windows.winbase : ExitProcess, GetFileAttributesW;
+import studio.contour : maxNodes;
+
+private __gshared Document doc;
+private __gshared Editor e;
+private __gshared View v;
+private __gshared char[maxInput] scratch;
+
+private int decimals()
+{
+    char[96] buffer = void;
+    ulong seed = 92;
+    foreach (i; 0 .. 12000)
+    {
+        seed = seed*6364136223846793005UL+1;
+        double x = cast(int)(seed>>32) / 158824.9;
+        if (i%2) x *= 1e-14;
+        if (i%7 == 0) x *= 1e-290;
+        auto w = Writer(buffer[]);
+        w.decimal(x);
+        auto r = Reader(buffer[0..w.used]);
+        if (w.failed || r.decimal() != x || r.failed) return 1;
+    }
+    return 0;
+}
+
+private bool drag(double x, double y, double u, double z)
+{
+    if (!e.begin(v,Point(x,y),false,true)) return false;
+    e.move(v,Point(u,z));
+    e.finish();
+    return true;
+}
+
+private int roundTrip()
+{
+    v.resize(Sheet.width,Sheet.height,0,1);
+    v.actualSize();
+    if (e.dirty() || !drag(100,300,900,300) || !e.dirty()) return 2;
+    if (!e.begin(v,e.strokes[0].h1)) return 3;
+    e.move(v,Point(233.251993473311,31.25)); e.finish();
+    const curve = e.strokes[0];
+    e.undo(); e.redo();
+    if (e.strokes[0] != curve) return 4;
+    if (!e.rename("Bend & <線>"w) || e.rename(" "w) || e.rename("bad\nname"w)) return 5;
+    e.use(Tool.ellipse);
+    if (!drag(300,200,700,600)) return 6;
+    e.appearance(false,true);
+    if (!e.rename("Solid"w)) return 7;
+    e.use(Tool.box);
+    if (!drag(650,400,1200,850)) return 8;
+    e.appearance(true,false);
+    e.stepWidth(8);
+    auto w = Writer(scratch[]);
+    if (!serialize(w,e.strokes[0..e.count])) return 9;
+    if (!parse(scratch[0..w.used],doc) || doc.count != 3) return 10;
+    if (doc.items[0] != e.strokes[0] || doc.items[1].loop != e.strokes[1].loop ||
+        doc.items[1].style != e.strokes[1].style || doc.items[2].loop != e.strokes[2].loop ||
+        doc.items[2].style != e.strokes[2].style) return 11;
+    auto w2 = Writer(scratch[w.used..$]);
+    if (!serialize(w2,doc.content()) || w2.used != w.used) return 12;
+    foreach (i; 0 .. w.used) if (scratch[i] != scratch[w.used+i]) return 13;
+    e.markSaved();
+    if (e.dirty()) return 14;
+    e.undo();
+    if (!e.dirty()) return 15;
+    e.redo();
+    if (e.dirty()) return 16;
+    e.undo(); e.stepWidth(3);
+    if (!e.dirty() || e.canRedo()) return 17;
+    e.load(doc.content());
+    if (e.dirty() || e.canUndo() || e.count != 3) return 18;
+    e.use(Tool.curve);
+    if (!drag(100,750,450,790) || e.strokes[3].id != 4) return 19;
+    e.undo();
+    v.wheel(Point(170,300),590);
+    v.pan(250,300);
+    if (e.dirty() || e.count != 3) return 20;
+    return 0;
+}
+
+private int invalidFiles()
+{
+    enum head = "GenesisArtStudio 1 canvas 1600 1000 objects ";
+    enum shape = "shape 2 \"A\" width 18 taper even stroke #234567 on fill #ffabcd off ";
+    enum curve = "curve 7 \"B\" width 3 taper both stroke #000000 on fill #ffffff on cubic ";
+    enum line = curve ~ "100 100 200 200 300 300 400 400 ";
+    foreach (s; ["","GenesisArtStudio 2",head ~ "513 end",head ~ "0 end garbage",
+                  head ~ "2 " ~ line ~ line ~ "end",head ~ "1 " ~ shape ~ "nodes 17 end",
+                  head ~ "1 " ~ curve ~ "NaN 100 100 100 100 100 100 100 end",
+                  head ~ "1 " ~ curve ~ "0 0 0 0 0 0 1601 1 end",head ~ "1 " ~ line,
+                  head ~ "1 " ~ curve ~ "1e500 0 0 0 0 0 0 0 end",
+                  head ~ "1 curve 0 \"Anon\" width 5 taper end stroke #000000 on fill #ffffff off cubic 0 0 0 0 0 0 0 0 end"])
+        if (parse(s,doc)) return 21;
+    if (e.count != 3 || e.dirty()) return 22;
+    if (!parse(head ~ "0 end",doc) || doc.count != 0) return 23;
+    return 0;
+}
+
+private int files()
+{
+    enum project = "phase004-test.genart"w;
+    enum svg = "phase004-test.svg"w;
+    enum png = "phase004-test.png"w;
+    // Even standalone runs must not overwrite previously existing user files.
+    foreach (path; [project,svg,png])
+        if (GetFileAttributesW(path.ptr) != uint.max) return 37;
+    const items = e.strokes[0..e.count];
+    Block baseline;
+    scope(exit) baseline.free();
+    if (!saveProject(project.ptr,items,&baseline) || !unchanged(project.ptr,baseline)) return 24;
+    if (writeFile(project.ptr,"collision",false)) return 25;
+    if (!loadProject(project.ptr,doc) || doc.count != 3 || doc.items[0] != items[0]) return 26;
+    if (!writeSvg(svg.ptr,doc.content())) return 27;
+    if (!writePng(png.ptr,doc.content())) return 28;
+    doc.items[0].a.x = -1;
+    if (saveProject(project.ptr,doc.content()) || !unchanged(project.ptr,baseline)) return 29;
+    if (!saveProject(project.ptr,null) || unchanged(project.ptr,baseline)) return 30;
+    if (!saveProject(project.ptr,items) || !loadProject(project.ptr,doc) ||
+        !unchanged(project.ptr,baseline)) return 31;
+    return 0;
+}
+
+private int capacity()
+{
+    e.load(null);
+    v.actualSize();
+    e.use(Tool.path);
+    foreach (i; 0 .. maxNodes)
+    {
+        const x = 70+i*90, y = 200+(i%3)*80;
+        if (!drag(x,y,x+12.375,y-42.5)) return 32;
+    }
+    e.closePath();
+    if (e.count != 1 || e.strokes[0].loop.count != maxNodes) return 33;
+    foreach (i; 0 .. maxCurves)
+    {
+        auto s = &doc.items[i];
+        *s = e.strokes[0];
+        s.id = i ? i : uint.max-1;
+        s.defaultName();
+        s.loop.nodes[0].outgoing.x = (i+0.125)/67.0;
+    }
+    doc.count = maxCurves;
+    auto w = Writer(scratch[]);
+    if (!serialize(w,doc.content()) || !parse(scratch[0..w.used],doc)) return 34;
+    foreach (i; 0 .. maxCurves)
+        if (doc.items[i].loop.nodes[0].outgoing.x != (i+0.125)/67.0 ||
+            doc.items[i].loop.nodes[15] != e.strokes[0].loop.nodes[15]) return 35;
+    e.load(doc.content());
+    e.selected = maxCurves-1;
+    e.erase();
+    e.use(Tool.curve);
+    if (!drag(400,700,600,700) || e.strokes[maxCurves-1].id != maxCurves-1) return 36;
+    return 0;
+}
+
+extern(C) void documentTestEntry()
+{
+    int status = decimals();
+    if (!status) status = roundTrip();
+    if (!status) status = invalidFiles();
+    if (!status) status = files();
+    if (!status) status = capacity();
+    ExitProcess(status);
+}

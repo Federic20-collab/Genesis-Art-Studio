@@ -15,7 +15,7 @@ Local inventory recorded on 14 December 2026. Target and test host are Windows 1
 | PowerShell | 5.1.19041.6456 and 7.7.0 | Verification script tested with both hosts |
 | Git for Windows | 2.53.0.windows.2 | Private local history |
 
-The active compiler is `C:\D\dmd2\windows\bin64\dmd.exe`. The same installation has a second set of tools under `windows\bin`. Neither LDC nor GDC was found on the active PATH. The SDK also contains DirectWrite and Windows Imaging Component headers and import libraries. The app uses DirectWrite for interface text. Windows Imaging Component remains untested.
+The active compiler is `C:\D\dmd2\windows\bin64\dmd.exe`. The same installation has a second set of tools under `windows\bin`. Neither LDC nor GDC was found on the active PATH. The SDK also contains DirectWrite and Windows Imaging Component headers and import libraries. The app uses DirectWrite for interface text. Phase 004 uses Windows Imaging Component for transparent PNG encoding.
 
 ## Build and verification
 
@@ -35,9 +35,11 @@ The installed D headers provide the Win32 declarations and IUnknown. No Direct2D
 
 The Phase 000 probe still runs. Phase 001 adds a navigation test executable using KERNEL32.dll and a GUI executable using KERNEL32.dll, USER32.dll, d2d1.dll, DWrite.dll and dwmapi.dll. The latter two support interface text and the optional dark window frame. The Windows host uses the native Segoe UI font. No font files are copied.
 
-Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. Target names are `windows_probe`, `view_tests`, `curve_tests`, `shape_tests` and `studio`. The app uses BetterC, explicit entry points and the x64 floating-point marker in `startup.d`. The build requests reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay local.
+Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. Target names are `windows_probe`, `view_tests`, `curve_tests`, `shape_tests`, `document_tests` and `studio`. The app uses BetterC, explicit entry points and the x64 floating-point marker in `startup.d`. The build requests reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay local.
 
-The build script verifies each executable's imports before running it. The four checks include the Windows probe and three model tests. Both the curve and shape tests use only KERNEL32.dll. DMD supplies a square root intrinsic from core.math. The Phase 003 GUI also imports COMDLG32.dll for the Windows color picker, bringing the app to six direct DLL imports. The GUI is checked manually. See [Phase 001](PHASE-001.md), [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) for the observed results.
+The build script verifies each executable's imports before running it. The five programs cover the Windows probe, navigation, curve editing, closed shapes and document IO. Both the curve and shape tests use only KERNEL32.dll. DMD supplies a square root intrinsic from core.math. The Phase 003 GUI also imports COMDLG32.dll for the Windows color picker, bringing the app to six direct DLL imports. Phase 004 adds ole32.dll for COM and memory streams. The GUI has seven direct imports. The document tests use KERNEL32.dll, d2d1.dll and ole32.dll.
+
+The script runs the document tests in a unique directory under `build`. It reads exported SVG with the .NET XML parser and decodes exported PNG using System.Drawing. This checks transparency, antialiasing, dimensions and the expected colors of overlapping objects. The script cleans up its own test files. The tests require the local Windows PNG codec. The GUI is checked manually. See [Phase 001](PHASE-001.md), [Phase 002](PHASE-002.md), [Phase 003](PHASE-003.md) and [Phase 004](PHASE-004.md) for the observed results.
 
 ## External components
 

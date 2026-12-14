@@ -43,7 +43,7 @@ extern(Windows) interface Factory : IUnknown
     int createPath(PathGeometry*);
     void _stroke();
     void _state();
-    void _wicTarget();
+    int createBitmapTarget(IUnknown, const(TargetOptions)*, WindowTarget*);
     int createWindowTarget(const(TargetOptions)*, const(WindowOptions)*, WindowTarget*);
 }
 

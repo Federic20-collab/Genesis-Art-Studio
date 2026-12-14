@@ -1,11 +1,27 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio
 
-A local Windows drawing tool written in D. The goal is to create original anime art from a blank canvas. The current version supports mouse editing. A future readable document will let a collaborator edit the same named paths and preserve both sets of changes.
+A local Windows drawing tool written in D. The goal is to create original anime art from a blank canvas. Use the mouse or edit a readable local drawing file. Each object has a stable ID and a name so two people can work on the same curves in turn.
 
-## Phase 003 · Color and closed shapes
+## Phase 004 · Editable drawings and export
 
 Open **`build/Genesis Art Studio.exe`** on Windows x64. If the build folder is missing, run the check command below to recreate it.
+
+Use **File** to start a new page, reopen a drawing, save an editable copy or export the whole page. A star in the title marks unsaved edits.
+
+| Action | Shortcut |
+| --- | --- |
+| New / Open | Ctrl+N / Ctrl+O |
+| Save / Save as | Ctrl+S / Ctrl+Shift+S |
+| Rename the selection | F2 |
+| Export transparent PNG | Ctrl+E |
+| Export SVG | Ctrl+Shift+E |
+
+**Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit the white paper, grid and selection. There is no autosave.
+
+For personal drawings, choose a folder outside the source repository and its temporary `build` folder. See the [file format and collaboration guide](docs/PHASE-004.md) before adding work to this CC0 project.
+
+## Draw and edit
 
 1. Choose **Oval** (`O`) or **Box** (`R`) and drag on the white page. Hold Shift for a circle or square.
 2. Select **Fill** in the bottom bar and click a swatch. Select **Stroke** to change the outline. **Custom…** opens the Windows RGB picker. Use **Outline**, **Fill** or **Both** at the top to control visibility.
@@ -13,8 +29,6 @@ Open **`build/Genesis Art Studio.exe`** on Windows x64. If the build folder is m
 4. Choose **Edit** (`V`). Move square anchors or pull round handles to reshape the selection. Drag the fill or outline to move the whole shape. Escape clears the selection and Ctrl+Z undoes an edit.
 5. For a tapered line, choose **Curve** (`B`), drag, then bend the line with the round handles. Press **C** to close the selected line with an editable return edge.
 6. Scroll to zoom. Pan by dragging with the middle button, holding **Space** while dragging, or switching to **Pan**. Press **0** for Fit, **1** for actual size or **G** for a grid.
-
-**Session only.** Closing the window discards the drawing. This prototype has no save or export command. The close prompt defaults to keeping a nonempty canvas open.
 
 ## Build and check
 
@@ -26,11 +40,12 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe, navigation tests, curve tests and shape tests, then builds the app and checks its dependencies. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape and document tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 
-- [Color and shape guide](docs/PHASE-003.md) covers the current tools, limits and test results.
+- [Drawing files and export](docs/PHASE-004.md) describes the format, shortcuts and round-trip tests.
+- [Color and shape guide](docs/PHASE-003.md) describes drawing and painting closed paths.
 - [Phase 002](docs/PHASE-002.md) describes the original curve tool and taper controls.
 - [Phase 001](docs/PHASE-001.md) documents the original navigation prototype.
 - [Toolchain and test results](docs/TOOLCHAIN.md) lists the required local tools and explains the checks.

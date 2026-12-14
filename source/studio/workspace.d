@@ -18,7 +18,7 @@ enum Action
     outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
-    custom, closePath
+    custom, closePath, file, rename
 }
 enum header = 114;
 enum footer = 94;
@@ -30,7 +30,8 @@ struct Workspace
     Editor editor;
     Channel channel;
     Point pointer;
-    bool inside, grid, dragging, space;
+    bool inside, grid, dragging, space, named;
+    wstring report;
     Action pressed, focus;
 
     void resize(uint width, uint height, uint dpi)
@@ -75,6 +76,16 @@ struct Workspace
                       (cast(int)action - group)*step;
             return Box(x,70,x+step-2,105);
         }
+        if (action == Action.file)
+        {
+            const x = w >= 800 ? 245 : (w >= 700 ? 139 : 56);
+            return Box(x,14,x+70,48);
+        }
+        if (action == Action.rename)
+        {
+            if (editor.selected < 0 || w < 980) return Box(0,0,0,0);
+            return Box(330,14,button(Action.undo).left-12,48);
+        }
         if (action >= Action.stroke)
         {
             const y = cast(float)(view.top+view.height)+28;
@@ -112,6 +123,7 @@ struct Workspace
 
     bool enabled(Action action) const
     {
+        if (action == Action.rename) return view.width >= 980 && editor.selected >= 0;
         if (action == Action.undo) return editor.canUndo();
         if (action == Action.redo) return editor.canRedo();
         if (action == Action.remove) return editor.selected >= 0 || editor.plotting();
@@ -581,11 +593,28 @@ struct Renderer
             line(21,y+3,33,y-3,tone,3.8f);
             line(31.5f,y-3,44,y+3,tone,3.8f);
         }
-        label(w < 740 ? "Genesis"w : "Genesis Art Studio"w, title, Box(57,0,231,62), light);
-        if (w >= 970)
+        if (w >= 700) label(w < 800 ? "Genesis"w : "Genesis Art Studio"w, title, Box(57,0,231,62), light);
+        if (w >= 800) rect(Box(230,21,231,41), border);
+        const file = ui.button(Action.file);
+        const over = ui.inside ? ui.hit(ui.pointer) : Action.none;
+        panel(file,7,over == Action.file ? 0x484953 : 0x35363f);
+        if (ui.focus == Action.file) panel(file,7,accent,true);
+        label("File"w,buttonFont,Box(file.left,file.top,file.right-14,file.bottom),light);
+        line(file.right-21,29,file.right-17,33,muted,1.5f);
+        line(file.right-17,33,file.right-13,29,muted,1.5f);
+        if (w >= 980)
         {
-            rect(Box(230,21,231,41), border);
-            label("1600 × 1000 px"w, caption, Box(250,0,390,62), muted);
+            if (ui.editor.selected >= 0)
+            {
+                const b = ui.button(Action.rename);
+                const hot = over == Action.rename || ui.focus == Action.rename;
+                panel(b,6,hot ? 0x414149 : 0x1e1f26);
+                const name = ui.editor.strokes[ui.editor.selected].label();
+                target.pushClip(&b,1);
+                label(name,caption,Box(b.left+11,b.top,b.right-8,b.bottom),hot ? accent : light);
+                target.popClip();
+            }
+            else label("1600 × 1000 px"w, caption, Box(337,0,470,62), muted);
         }
         const start = ui.button(Action.smaller);
         const finish = ui.button(Action.larger);
@@ -816,7 +845,10 @@ struct Renderer
         panel(Box(22,cy-8,33,cy+8),5,accent,true);
         line(27.5f,cy-5,27.5f,cy-1,accent);
         const hit = ui.inside ? ui.hit(ui.pointer) : Action.none;
-        const hint = ui.editor.full ? "512 objects reached. Remove one to continue."w :
+        const hint = hit == Action.file ? "New, open, save or export a drawing"w :
+            hit == Action.rename ? "Rename the selected object   /   F2"w :
+            ui.report.length && hit == Action.none ? ui.report :
+            ui.editor.full ? "512 objects reached. Remove one to continue."w :
             ui.editor.plotting() ? (ui.editor.draft.count == maxNodes ? "16 anchors reached. Enter closes the path."w :
                 "Click or drag points. Enter closes. Escape cancels."w) :
             hit == Action.closePath ? "Join the selected curve ends with an editable edge"w :
@@ -857,7 +889,8 @@ struct Renderer
         {
             key("G"w,669,cy);
             label("Grid"w,caption,Box(698,t,744,t+strip),muted);
-            label("Session only"w,caption,Box(w-300,t,w-205,t+strip),accent);
+            label(ui.editor.dirty() ? "Unsaved"w : (ui.named ? "Saved"w : "Untitled"w),
+                  caption,Box(w-300,t,w-205,t+strip),ui.editor.dirty() ? accent : muted);
         }
 
         const p = ui.view.document(ui.pointer);
