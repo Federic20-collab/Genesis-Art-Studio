@@ -3,7 +3,7 @@ module studio.ink;
 
 import studio.curves;
 import studio.view;
-import studio.transform : Members;
+import studio.transform : Members, Bounds;
 import studio.platform.direct2d;
 import core.sys.windows.unknwn : IUnknown;
 
@@ -54,6 +54,19 @@ void trace(Path)(ref Path sink, ref const Stroke s, ref const Samples samples)
     cap(sink,s.a,times(samples.normal(0),-1),s.style.radius(0));
 }
 
+// Never regroup across an intervening object or override an artist's
+// change of color or opacity. SVG and Direct2D use identical run limits.
+size_t coatEnd(const(Stroke)[] items, size_t start)
+{
+    auto s = &items[start];
+    size_t end = start+1;
+    if (!s.coat || s.hidden || !s.style.paint.strokeOpacity || s.style.paint.strokeOpacity == 100)
+        return end;
+    while (end < items.length && !items[end].hidden && items[end].coat == s.coat &&
+           s.sameInk(items[end])) ++end;
+    return end;
+}
+
 private struct CachedPath
 {
     PathGeometry geometry;
@@ -74,10 +87,34 @@ struct InkCache
     private CachedPath[maxCurves] paths;
     private Samples samples;
     private int used;
+    private IUnknown layer;
+
+    private bool beginCoat(WindowTarget target, const(Stroke)[] items)
+    {
+        if (layer is null && target.createLayer(null,&layer) < 0) return false;
+        // Bound the temporary surface by the control hull plus the widest
+        // possible cap. Direct2D intersects it with the current page clip.
+        Bounds b;
+        foreach (ref s; items)
+        {
+            b.includePoint(s.a);
+            b.includePoint(s.h1);
+            b.includePoint(s.h2);
+            b.includePoint(s.b);
+        }
+        enum pad = maxWidth/2+2;
+        LayerOptions options;
+        options.bounds = Box(cast(float)(b.left-pad),cast(float)(b.top-pad),
+                             cast(float)(b.right+pad),cast(float)(b.bottom+pad));
+        options.opacity = items[0].style.paint.strokeOpacity/100.0f;
+        target.pushLayer(&options,layer);
+        return true;
+    }
 
     void trim(int count)
     {
         while (used > count) paths[--used].clear();
+        if (!count) release(layer);
     }
 
     // Draw selection edges from the just-rendered geometry. This method
@@ -190,43 +227,56 @@ struct InkCache
             const identity = Matrix.init;
             target.transform(&identity);
         }
-        foreach (i, ref s; strokes)
+        size_t end;
+        for (size_t start; start < strokes.length; start = end)
         {
-            auto path = &paths[i];
-            if (s.hidden) { path.clear(); continue; }
-            const n = s.closed() ? 0 : s.divisions(view.zoom);
-            // A stop drag or palette change only invalidates a closed shape's brush.
-            if (path.geometry is null || path.divisions != n ||
-                (s.closed() ? path.stroke.loop != s.loop : path.stroke != s))
+            end = coatEnd(strokes,start);
+            const sharedInk = end > start+1;
+            if (sharedInk && !beginCoat(target,strokes[start..end])) return false;
+            scope(exit) if (sharedInk) target.popLayer();
+            foreach (i; start .. end)
+                if (!drawObject(factory,target,brush,view.zoom,i,strokes[i],sharedInk)) return false;
+        }
+        return true;
+    }
+
+    private bool drawObject(Factory factory, WindowTarget target, SolidBrush brush,
+                            double zoom, size_t i, ref const Stroke s, bool sharedInk)
+    {
+        auto path = &paths[i];
+        if (s.hidden) { path.clear(); return true; }
+        const n = s.closed() ? 0 : s.divisions(zoom);
+        // A stop drag or palette change only invalidates a closed shape's brush.
+        if (path.geometry is null || path.divisions != n ||
+            (s.closed() ? path.stroke.loop != s.loop : path.stroke != s))
+        {
+            if (!rebuild(factory,*path,s,n)) return false;
+        }
+        else if (s.closed() && path.stroke != s)
+        {
+            release(path.gradientBrush);
+            path.stroke = s;
+        }
+        if (path.geometry is null) return true;
+        const paint = s.style.paint;
+        if (s.closed() && paint.solid)
+        {
+            if (s.gradient.active())
             {
-                if (!rebuild(factory,*path,s,n)) return false;
+                if (path.gradientBrush is null && !gradientBrush(target,s,path.gradientBrush)) return false;
+                target.fillGeometry(path.geometry,path.gradientBrush,null);
             }
-            else if (s.closed() && path.stroke != s)
+            else
             {
-                release(path.gradientBrush);
-                path.stroke = s;
+                setInk(brush,paint.fill,paint.fillOpacity);
+                target.fillGeometry(path.geometry,brush,null);
             }
-            if (path.geometry is null) continue;
-            const paint = s.style.paint;
-            if (s.closed() && paint.solid)
-            {
-                if (s.gradient.active())
-                {
-                    if (path.gradientBrush is null && !gradientBrush(target,s,path.gradientBrush)) return false;
-                    target.fillGeometry(path.geometry,path.gradientBrush,null);
-                }
-                else
-                {
-                    setInk(brush,paint.fill,paint.fillOpacity);
-                    target.fillGeometry(path.geometry,brush,null);
-                }
-            }
-            if (paint.outline)
-            {
-                setInk(brush,paint.stroke,paint.strokeOpacity);
-                if (s.closed()) target.drawGeometry(path.geometry,brush,s.style.width,null);
-                else target.fillGeometry(path.geometry,brush,null);
-            }
+        }
+        if (paint.outline)
+        {
+            setInk(brush,paint.stroke,sharedInk ? 100 : paint.strokeOpacity);
+            if (s.closed()) target.drawGeometry(path.geometry,brush,s.style.width,null);
+            else target.fillGeometry(path.geometry,brush,null);
         }
         return true;
     }

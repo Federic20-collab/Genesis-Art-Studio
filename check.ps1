@@ -315,12 +315,40 @@ function Test-DocumentExports([string]$exe) {
                 throw "Stop preview mismatch. Page $green crop $detail"
             }
         } finally { $crop.Dispose() }
-        Write-Host 'PASS  Drawing formats 1 to 6, groups, multi-stop gradients, opacity, SVG, PNG and preview pixels'
+        $coats = [xml](Get-Content -LiteralPath 'phase023-coats.svg' -Raw -Encoding UTF8)
+        $members = @($coats.svg.g.path)
+        $singles = @($coats.svg.path)
+        if ($coats.svg.g.opacity -cne '0.50' -or ($members.id -join ',') -cne 'object-1,object-2' -or
+            $members[0].HasAttribute('fill-opacity') -or $members[1].HasAttribute('fill-opacity') -or
+            $members[1].'data-group' -cne 'Ink & wash' -or $singles.Count -ne 4 -or
+            $singles[0].'fill-opacity' -cne '0.50' -or $singles[3].'fill-opacity' -cne '0.25') {
+            throw 'SVG shared coat opacity, group, ID or path order changed.'
+        }
+        $ink = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase023-coats.png'))
+        try {
+            $line = $ink.GetPixel(150,200)
+            $joint = $ink.GetPixel(200,200)
+            $two = $ink.GetPixel(500,200)
+            $mixed = $ink.GetPixel(800,200)
+            if ([Math]::Abs($line.A - 128) -gt 1 -or $joint.A -ne $line.A -or $joint.R -lt 254 -or
+                [Math]::Abs($two.A - 191) -gt 2 -or [Math]::Abs($mixed.A - 159) -gt 2) {
+                throw "Incorrect stroke alpha. Line $($line.A), joint $($joint.A), two $($two.A), mixed $($mixed.A)"
+            }
+            Write-Host "PASS  PNG alpha: line $($line.A), shared corner $($joint.A), separate corner $($two.A), mixed $($mixed.A)"
+        } finally { $ink.Dispose() }
+        $zoom = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase023-zoom.png'))
+        try {
+            $corner = $zoom.GetPixel(150,150)
+            if ($corner.A -ne 255 -or $corner.R -lt 254 -or [Math]::Abs($corner.G - 127) -gt 2 -or
+                $zoom.GetPixel(10,150).G -ne $corner.G) { throw 'Shared coat changed on white preview at 3x.' }
+        } finally { $zoom.Dispose() }
+        Write-Host 'PASS  Drawing formats 1 to 7, groups, multi-stop gradients, shared opacity, SVG, PNG and preview pixels'
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png',
                           'phase017-gradient.png','phase017-gradient.svg','phase017-crop.png',
-                          'phase018-stops.png','phase018-stops.svg','phase018-crop.png') {
+                          'phase018-stops.png','phase018-stops.svg','phase018-crop.png',
+                          'phase023-coats.svg','phase023-coats.png','phase023-zoom.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

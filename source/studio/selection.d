@@ -125,6 +125,93 @@ struct Selection
     }
 }
 
+// Coat numbers are local to a document. There are at most maxCurves rows,
+// so a fresh number always exists when adding a stroke or combining rows.
+private struct CoatPool
+{
+    bool[maxCurves+1] taken;
+    uint cursor = 1;
+
+    this(const(Stroke)[] items)
+    {
+        foreach (ref s; items) taken[s.coat] = true;
+    }
+
+    uint acquire()
+    {
+        while (cursor <= maxCurves && taken[cursor]) ++cursor;
+        return cursor <= maxCurves ? cursor++ : 0;
+    }
+}
+
+uint freshCoat(const(Stroke)[] items)
+{
+    auto pool = CoatPool(items);
+    return pool.acquire();
+}
+
+// Copies retain relationships within the copy, even if they later touch
+// the source in drawing order. A copied single curve needs no shared coat.
+void copyCoats(const(Stroke)[] originals, Stroke[] copies)
+{
+    auto pool = CoatPool(originals);
+    uint[maxCurves+1] counts, ids;
+    foreach (ref s; copies) ++counts[s.coat];
+    foreach (ref s; copies) if (s.coat)
+    {
+        const old = s.coat;
+        if (counts[old] == 1) s.coat = 0;
+        else
+        {
+            if (!ids[old]) ids[old] = pool.acquire();
+            s.coat = ids[old];
+        }
+    }
+}
+
+enum CoatState { invalid, separate, combined }
+
+CoatState coatState(const(Stroke)[] items, ref const Members parts)
+{
+    if (parts.count < 2) return CoatState.invalid;
+    int first = -1, found;
+    bool together = true;
+    foreach (i, ref s; items) if (parts.has(cast(int)i))
+    {
+        if (first < 0) first = cast(int)i;
+        if (i != first+found || !s.editable() || !s.sameInk(items[first])) return CoatState.invalid;
+        if (!s.coat || s.coat != items[first].coat) together = false;
+        ++found;
+    }
+    if (found != parts.count) return CoatState.invalid;
+    return together ? CoatState.combined : CoatState.separate;
+}
+
+bool assignCoat(Stroke[] items, ref const Members parts, bool share)
+{
+    uint id;
+    if (share)
+    {
+        const state = coatState(items,parts);
+        if (state == CoatState.invalid) return false;
+        if (state == CoatState.combined) return true;
+        id = freshCoat(items);
+        if (!id) return false;
+    }
+    else
+    {
+        int found;
+        foreach (i, ref s; items) if (parts.has(cast(int)i))
+        {
+            if (!s.editable() || s.closed()) return false;
+            ++found;
+        }
+        if (!found || found != parts.count) return false;
+    }
+    foreach (i, ref s; items) if (parts.has(cast(int)i)) s.coat = id;
+    return true;
+}
+
 struct Marquee
 {
     Point start, end;

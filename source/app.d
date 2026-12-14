@@ -736,6 +736,13 @@ private struct Studio
                     if (!ui.editor.nudge(Point(x,y))) ui.report = "Select an unlocked part and stay on the page"w;
                     refresh();
                     return true;
+                case 'J':
+                    if (ui.editor.setCoat(!shift))
+                        ui.report = shift ? "Opacity applied to each curve"w : "One coat of ink across the selection"w;
+                    else ui.report = shift ? "Select unlocked open curves"w :
+                        "Select adjacent curves with matching ink and opacity"w;
+                    refresh();
+                    return true;
                 case 'G':
                     if (shift) ui.editor.setGroup(null);
                     else beginRename(true);
@@ -1029,7 +1036,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'T' || wp == VK_F3 || wp == VK_F4 ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
-                ((wp == 'D' || wp == 'G' || wp == 'H') && GetKeyState(VK_CONTROL) < 0))) return 0;
+                ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
             break;
         case WM_CLOSE:

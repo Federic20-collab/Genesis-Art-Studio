@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 29);
+    assert(tools.length == 30);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -454,6 +454,26 @@ private void runTests()
            pieceB["stroke"]["opacity"].integer == 55 && pieceA["width"].integer == 7);
     point(pieceA["nodes"][1]["anchor"],80,20);
     point(pieceB["nodes"][0]["anchor"],80,20);
+    assert(pieceA["coat"].integer > 0 && pieceA["coat"] == pieceB["coat"] &&
+           firstPencil["coat"].type == Kind.null_ && drawing.startsWith("GenesisArtStudio 7\n"));
+    auto ids = rightAngle["ids"];
+    auto single = call("sample", obj("x",80,"y",20))["alpha"].integer;
+    assert(single >= 139 && single <= 141);
+    auto recorded = drawing();
+    reject("coat", obj("ids",ids,"mode","bad"));
+    reject("coat", obj("ids",ids,"mode","separate","revision",1));
+    reject("coat", obj("ids",[1,1],"mode","shared"));
+    reject("coat", obj("ids",line["ids"],"mode","shared"));
+    reject("coat", obj("ids",[2],"mode","separate"));
+    assert(recorded == drawing());
+    edit("coat",obj("ids",ids,"mode","separate"));
+    assert(get(cast(int)ids[0].integer)["coat"].type == Kind.null_ &&
+           !drawing.startsWith("GenesisArtStudio 7\n"));
+    auto layeredAlpha = call("sample", obj("x",80,"y",20))["alpha"].integer;
+    assert(layeredAlpha >= 202 && layeredAlpha <= 205);
+    edit("coat",obj("ids",ids,"mode","shared"));
+    assert(call("sample", obj("x",80,"y",20))["alpha"].integer == single &&
+           get(cast(int)ids[1].integer)["group"] == pieceB["group"]);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

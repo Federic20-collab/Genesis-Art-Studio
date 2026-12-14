@@ -144,6 +144,14 @@ The [Pencil fitter](../source/studio/pencil.d) samples in page coordinates. Poin
 
 During a manual drag, the renderer reads the existing staging buffer. Canceling leaves document history, IDs and the saved revision alone. On release the editor commits all the new curves together. The [Live command](LIVE.md) uses the same fitter on a private candidate and acknowledges the edit after saving. Each piece is an ordinary open cubic, so the existing group, transform, recovery and export code handles the result. See [Phase 022](PHASE-022.md).
 
+## Shared stroke opacity
+
+[Phase 023](PHASE-023.md) gives every multi-piece Pencil stroke a fresh coat number from 1 to 512. The [selection code](../source/studio/selection.d) handles manual and Live assignments. Copies receive fresh numbers so crossing a source and its copy builds up paint. Group names have no effect on compositing. Individual geometry, selection outlines and hit tests still use separate curves.
+
+The [renderer](../source/studio/ink.d) finds each consecutive run of visible open curves with the same positive coat, stroke RGB and stroke opacity. For translucent runs of two or more curves, it draws the original outlines at full strength on a Direct2D layer, then composites that layer once at the requested opacity. The layer belongs to the target, clips to the control hull plus cap allowance and is reused until the cache is cleared. The [SVG writer](../source/studio/svg.d) uses the same run boundaries and emits a group with one opacity attribute around individually named paths.
+
+A nonzero coat selects drawing format 7. Every record adds `coat N` between opacity and width. A zero value means independent paint and is required on closed shapes. Active gradients still carry their complete list of stops. Readers of versions 1–6 give every object coat 0. Saving after the last coat has been cleared returns to the oldest format that preserves all other properties.
+
 ## Mirror Copy
 
 [Reflection](../source/studio/mirror.d) uses a negative scale on one axis about the guide. It builds a candidate in drawing order, reusing the editor's staging buffer for the preview. Rendering that candidate leaves the current document, ID counter and history intact. While the guide is open, the host holds Live updates and limits input to placement, navigation and confirmation. Confirming rebuilds the candidate and commits a single history entry. Canceling simply returns the renderer to the document.

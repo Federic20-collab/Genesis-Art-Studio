@@ -67,7 +67,7 @@ private J describe(ref const Stroke s, bool summary)
 {
     auto item = obj("id", s.id, "type", s.closed ? "shape" : "curve", "name", s.label.toUTF8,
                     "visible", !s.hidden, "locked", s.locked, "group",
-                    s.groupName.length ? J(s.groupName.toUTF8) : J.init);
+                    s.groupName.length ? J(s.groupName.toUTF8) : J.init, "coat", nullableID(s.coat));
     if (summary) return item;
     auto p = s.style.paint;
     item["width"] = s.style.width;
@@ -311,6 +311,7 @@ private string editCommand(string tool, J a)
                   "Only split needs t, with 0 < t < 1.");
             return "node" ~ values("id node operation") ~ (split ? values("t") : "");
         case "group":
+        case "coat":
         case "mirror_copy":
         case "transform_set":
         case "transform":
@@ -325,6 +326,7 @@ private string editCommand(string tool, J a)
                     used[n] = true;
                 }
                 auto ids = used.length.to!string ~ " " ~ val("ids");
+                if (tool == "coat") return "coat " ~ ids ~ values("mode");
                 if (tool == "group")
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
                 if (tool == "mirror_copy")

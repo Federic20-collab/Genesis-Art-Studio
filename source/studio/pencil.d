@@ -2,7 +2,7 @@
 module studio.pencil;
 
 import studio.curves;
-import studio.selection : labelWithId;
+import studio.selection : labelWithId, freshCoat;
 import studio.view : Point;
 
 // A live gesture owns only drawing coordinates. Preserve both ends when a
@@ -62,6 +62,7 @@ struct PencilTrace
         if (!f.used) return 0;
 
         ObjectName group = 0;
+        const coat = f.used > 1 ? freshCoat(drawing[0..base]) : 0;
         pen.paint.outline = true;
         foreach (i; 0 .. f.used)
         {
@@ -83,6 +84,7 @@ struct PencilTrace
             }
             s.id = seed++;
             s.group = group;
+            s.coat = coat;
             labelWithId("Pencil"w,s.name,s.id);
             s.style = pen;
             // Keep the full width at internal joins. Only the two outside

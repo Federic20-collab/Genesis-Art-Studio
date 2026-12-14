@@ -4,7 +4,7 @@ module studio.svg;
 import studio.curves;
 import studio.view;
 import studio.document : Writer;
-import studio.ink : trace;
+import studio.ink : trace, coatEnd;
 import studio.platform.files;
 
 // Five decimal places are sufficient for exported outlines. The native
@@ -99,11 +99,26 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
         definition(w,s);
     }
     if (defs) w.add("  </defs>\n");
-    foreach (ref s; items)
+    size_t end;
+    bool sharedInk;
+    foreach (i, ref s; items)
     {
+        if (i == end)
+        {
+            if (sharedInk) w.add("  </g>\n");
+            end = coatEnd(items,i);
+            sharedInk = end > i+1;
+            if (sharedInk)
+            {
+                w.add("  <g");
+                coverage(w,"opacity",s.style.paint.strokeOpacity);
+                w.add(">\n");
+            }
+        }
         if (s.hidden) continue;
         if (!s.closed() && !samples.sample(s,s.divisions(1))) continue;
         const p = s.style.paint;
+        if (sharedInk) w.add("  ");
         w.add("  <path id=\"object-"); w.number(s.id);
         if (s.group[0])
         {
@@ -119,7 +134,10 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
         else if (p.solid) w.color(p.fill);
         else w.add("none");
         w.put('"');
-        if (!s.closed()) coverage(w,"fill-opacity",p.strokeOpacity);
+        if (!s.closed())
+        {
+            if (!sharedInk) coverage(w,"fill-opacity",p.strokeOpacity);
+        }
         else if (p.solid) coverage(w,"fill-opacity",p.fillOpacity);
         if (s.closed())
         {
@@ -135,6 +153,7 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
         trace(sink,s,samples);
         w.add("Z\"><title>"); w.name(s.label(),true); w.add("</title></path>\n");
     }
+    if (sharedInk) w.add("  </g>\n");
     w.add("</svg>\n");
     return !w.failed && writeFile(path,block.bytes[0..w.used]);
 }

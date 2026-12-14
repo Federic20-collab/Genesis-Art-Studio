@@ -30,6 +30,17 @@ struct TargetOptions
     uint usage, minLevel;
 }
 struct WindowOptions { HWND hwnd; Pixels size; uint present; }
+struct LayerOptions
+{
+    Box bounds;
+    IUnknown mask;
+    uint antialias;
+    Matrix maskTransform;
+    float opacity = 1;
+    IUnknown opacityBrush;
+    uint options;
+}
+static assert(LayerOptions.sizeof == 72 && LayerOptions.opacity.offsetof == 52);
 static assert(TargetOptions.sizeof == 28 && WindowOptions.sizeof == 24);
 enum recreateTarget = cast(int)0x8899000c;
 
@@ -105,7 +116,7 @@ extern(Windows) interface WindowTarget : IUnknown
     int linearBrush(const(LinearOptions)*, const(void)*, IUnknown, IUnknown*);
     int radialBrush(const(RadialOptions)*, const(void)*, IUnknown, IUnknown*);
     void _compatible();
-    void _layer();
+    int createLayer(const(XY)* size, IUnknown* layer);
     void _mesh();
     void line(XY, XY, SolidBrush, float, void*);
     void rectangle(const(Box)*, SolidBrush, float, void*);
@@ -132,8 +143,8 @@ extern(Windows) interface WindowTarget : IUnknown
     void _getTextParams();
     void _setTags();
     void _getTags();
-    void _pushLayer();
-    void _popLayer();
+    void pushLayer(const(LayerOptions)* options, IUnknown layer);
+    void popLayer();
     void _flush();
     void _saveState();
     void _restoreState();

@@ -179,9 +179,17 @@ J[] catalog(bool readOnly)
         "description", "Group name or the empty string to ungroup.")),
         ["revision", "ids", "group"], true);
 
+    add("coat", "Set shared stroke opacity",
+        "Shared applies opacity once across two or more consecutive open curves with the same stroke " ~
+        "color and opacity. Separate restores per-curve opacity for one or more curves. All must be " ~
+        "visible and unlocked. Geometry, order and named groups stay unchanged.",
+        obj("revision", revision, "ids", arrayOf(id, 1, 512, "Distinct curve IDs."),
+            "mode", choices("shared", "separate")),
+        ["revision", "ids", "mode"], true);
+
     add("pencil", "Draw one freehand stroke",
         "Fit editable cubic curves through a sequence of page points in one saved edit. Returns ids in " ~
-        "stroke order. Multiple pieces share a group. Defaults to width 16, both ends tapered, 100 percent " ~
+        "stroke order. Multiple pieces share a group and one coat of ink. Defaults to width 16, both ends tapered, 100 percent " ~
         "opacity and smooth fitting. Fine mode follows small changes more closely.",
         obj("revision", revision, "points", arrayOf(point, 2, 128, "Ordered [x, y] samples on the 1600 by 1000 page."),
             "color", rgb, "width", width, "taper", taper, "opacity", opacity, "mode", choices("smooth", "fine")),

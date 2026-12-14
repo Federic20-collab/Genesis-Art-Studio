@@ -2,7 +2,7 @@
 module studio.mirror;
 
 import studio.curves;
-import studio.selection : Selection, labelCopy, labelWithId;
+import studio.selection : Selection, labelCopy, labelWithId, copyCoats;
 import studio.transform : Mapping, Members;
 import studio.view : Point, Sheet;
 
@@ -88,6 +88,7 @@ bool reflectCopies(const(Stroke)[] items, Stroke[] dest, ref const Members parts
         result.add(n++);
     }
     if (result.parts.count != parts.count) return false;
+    copyCoats(items,dest[pos..n]);
     foreach (i; pos .. cast(int)items.length) dest[n++] = items[i];
     copies = result;
     nextId = seed;

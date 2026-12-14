@@ -7,7 +7,7 @@ import studio.view;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
-import studio.selection : Selection;
+import studio.selection : Selection, assignCoat;
 import studio.palette : Channel;
 import studio.presets;
 import studio.platform.swatchfile : writePalette;
@@ -140,6 +140,15 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         return true;
     }
     if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
+    if (equal(op,"coat"))
+    {
+        Members parts;
+        if (!readSet(r,e,parts,locked)) return false;
+        const mode = r.token();
+        const share = equal(mode,"shared");
+        return (share || equal(mode,"separate")) && complete(r) &&
+            assignCoat(next.items[0..next.count],parts,share);
+    }
     if (equal(op,"group"))
     {
         Members parts;
@@ -171,10 +180,11 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         {
             item.hidden = e.strokes[target].hidden;
             item.group = e.strokes[target].group;
+            if (!item.closed()) item.coat = e.strokes[target].coat;
         }
         if (target < 0)
         {
-            if (next.count == maxCurves) return false;
+            if (next.count == maxCurves || item.coat) return false;
             target = next.count++;
         }
         next.items[target] = item;

@@ -5,6 +5,8 @@ import studio.curves;
 import studio.document;
 import studio.editor;
 import studio.pencil;
+import studio.mirror : MirrorAxis;
+import studio.selection : CoatState, freshCoat;
 import studio.view;
 import core.sys.windows.winbase : ExitProcess;
 
@@ -138,6 +140,57 @@ private int fitting()
     return 0;
 }
 
+private int coats()
+{
+    PencilTrace t;
+    uint next;
+    Style pen;
+    pen.paint.strokeOpacity = 50;
+    t.start(Point(10,100),0);
+    t.append(Point(150,100));
+    t.append(Point(150,300));
+    t.append(Point(300,300));
+    if (t.fit(drawing,0,pen,1,1,next) != 3 || !drawing[0].coat ||
+        drawing[0].coat != drawing[1].coat || drawing[0].coat != drawing[2].coat) return 41;
+    e.load(drawing[0..3]);
+    if (!e.selectAll() || e.selectedCoat() != CoatState.combined || !e.setCoat(true) ||
+        e.canUndo() || !e.setGroup(null) || e.selectedCoat() != CoatState.combined) return 42;
+    e.markSaved();
+    if (!e.setCoat(false) || e.selectedCoat() != CoatState.separate || !e.dirty()) return 43;
+    e.undo();
+    if (e.dirty() || e.selectionCount() != 3 || e.selectedCoat() != CoatState.combined) return 44;
+    e.redo();
+    if (!e.toggleMember(1) || e.setCoat(true) || e.strokes[0].coat || e.strokes[2].coat) return 45;
+    if (!e.selectAll() || !e.setCoat(true) || !e.duplicate() || e.count != 6 ||
+        e.selectedCoat() != CoatState.combined || e.strokes[0].coat == e.strokes[3].coat) return 46;
+    e.undo();
+    if (e.count != 3 || !e.mirrorCopy(MirrorAxis.init) || e.count != 6 ||
+        e.selectedCoat() != CoatState.combined || e.strokes[0].coat == e.strokes[3].coat) return 47;
+    e.undo();
+    if (!e.selectId(1) || !e.duplicate() || e.strokes[1].coat) return 48;
+    e.undo();
+    e.selectId(1);
+    e.closePath();
+    if (!e.strokes[0].closed() || e.strokes[0].coat) return 49;
+    e.undo();
+    if (e.strokes[0].closed() || !e.strokes[0].coat) return 50;
+
+    drawing[1].style.paint.strokeOpacity = 80;
+    e.load(drawing[0..3]);
+    if (!e.selectAll() || e.setCoat(true) || e.canUndo()) return 51;
+    drawing[1].style.paint.strokeOpacity = 50;
+    drawing[1].style.paint.stroke ^= 1;
+    e.load(drawing[0..3]);
+    if (!e.selectAll() || e.setCoat(true) || e.canUndo()) return 52;
+    drawing[1].style.paint.stroke ^= 1;
+    drawing[1].locked = true;
+    e.load(drawing[0..3]);
+    if (!e.selectId(2) || e.setCoat(false) || e.canUndo()) return 53;
+    foreach (i; 0 .. maxCurves) drawing[i].coat = i+1;
+    if (freshCoat(drawing[0..maxCurves-1]) != maxCurves || freshCoat(drawing[]) != 0) return 54;
+    return 0;
+}
+
 private int capacity()
 {
     View v;
@@ -172,6 +225,7 @@ extern(C) void pencilTestEntry()
 {
     auto code = gesture();
     if (!code) code = fitting();
+    if (!code) code = coats();
     if (!code) code = capacity();
     ExitProcess(code);
 }

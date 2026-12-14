@@ -15,6 +15,7 @@ import studio.objects;
 import studio.transform;
 import studio.mirror;
 import studio.ink : InkCache;
+import studio.selection : CoatState;
 
 enum Column { name, visibility, lock }
 
@@ -27,7 +28,7 @@ enum Action
     color8, color9, color10, color11, color12, color13, color14, color15,
     library, eyedropper, custom, opacity, closePath, file, rename, live, recover, preview,
     verticalAxis, horizontalAxis, centerAxis, cancelMirror, applyMirror,
-    setTransform, setFrame, setDuplicate, setMirror, setHide, setLock, setClear,
+    setTransform, setFrame, setDuplicate, setMirror, setCoat, setHide, setLock, setClear,
     studioTab, lagoonTab, emberTab, personalTab, dismissLibrary,
     ramp0, ramp1, ramp2, ramp3, ramp4, ramp5,
     stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
@@ -257,7 +258,8 @@ struct Workspace
             if (!editor.multiple()) return Box(0,0,0,0);
             const top = paintTop()+10;
             const left = compact() ? 10.0f : 20.0f;
-            const available = (w-2*left+6)/7;
+            enum count = Action.setClear-Action.setTransform+1;
+            const available = (w-2*left+6)/count;
             const step = available < 118 ? available : 118;
             const x = left+(cast(int)action-Action.setTransform)*step;
             return Box(x,top,x+step-6,top+36);
@@ -427,6 +429,7 @@ struct Workspace
         if (action >= Action.linear && action <= Action.solid) return editor.editingGradient();
         if (editor.editingGradient() && ((action >= Action.width && action <= Action.painted) ||
             action == Action.clearPaint)) return false;
+        if (action == Action.setCoat) return editor.selectedCoat() != CoatState.invalid;
         if (action >= Action.setTransform && action <= Action.setClear) return editor.multiple();
         if (editor.multiple() && (action == Action.rename || action == Action.width ||
             (action >= Action.even && action <= Action.closePath))) return false;
@@ -604,6 +607,7 @@ struct Workspace
             case Action.cancelMirror: case Action.applyMirror:
                 finishMirror(action == Action.applyMirror);
                 break;
+            case Action.setCoat: editor.setCoat(editor.selectedCoat() == CoatState.separate); break;
             case Action.setHide: editor.toggleSelectedState(false); break;
             case Action.setLock: editor.toggleSelectedState(true); break;
             case Action.setClear: editor.selected = -1; editor.use(Tool.edit); break;
@@ -1302,18 +1306,20 @@ struct Renderer
             {
                 const action = cast(Action)i;
                 const b = ui.button(action);
-                const active = action == Action.setTransform && ui.editor.transforming();
-                const hot = action == hover;
+                const active = (action == Action.setTransform && ui.editor.transforming()) ||
+                    (action == Action.setCoat && ui.editor.selectedCoat() == CoatState.combined);
+                const enabled = ui.enabled(action);
+                const hot = enabled && action == hover;
                 panel(b,6,active ? 0x503630 : (hot ? 0x484953 : 0x363741));
                 if (ui.focus == action) panel(b,6,accent,true);
                 const text = action == Action.setTransform ? "Transform"w :
                     action == Action.setFrame ? "Frame"w : action == Action.setDuplicate ? "Duplicate"w :
-                    action == Action.setMirror ? "Mirror"w :
+                    action == Action.setMirror ? "Mirror"w : action == Action.setCoat ? "One coat"w :
                     action == Action.setHide ? "Hide"w : action == Action.setLock ? "Lock"w : "Deselect"w;
-                label(text,ui.narrow() ? keyFont : buttonFont,b,active || hot ? accent : light);
+                label(text,ui.narrow() ? keyFont : buttonFont,b,!enabled ? muted : active || hot ? accent : light);
             }
-            if (width >= 1100)
-                label("Shift-click to add or remove a part"w,caption,Box(881,top,width-10,top+paletteHeight),muted);
+            if (width >= 1200)
+                label("Shift-click to add or remove a part"w,caption,Box(982,top,width-10,top+paletteHeight),muted);
             return;
         }
         const settings = ui.editor.style().paint;
@@ -2096,6 +2102,7 @@ struct Renderer
         panel(Box(22,cy-8,33,cy+8),5,accent,true);
         line(27.5f,cy-5,27.5f,cy-1,accent);
         const hit = ui.inside ? ui.hit(ui.pointer) : Action.none;
+        const coat = ui.editor.selectedCoat();
         const hint =
             ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
             ui.mirroring && !ui.fitsMirror ? "Outside the page. Move the guide or choose Center."w :
@@ -2128,6 +2135,9 @@ struct Renderer
             hit == Action.setTransform ? "Transform selected objects together   /   T"w :
             hit == Action.setFrame ? "Frame all selected parts   /   Shift + F"w :
             hit == Action.setDuplicate ? "Duplicate the whole selection   /   Ctrl + D"w :
+            hit == Action.setCoat ? (coat == CoatState.combined ? "Separate the ink   /   Ctrl + Shift + J"w :
+                coat == CoatState.separate ? "Apply opacity once   /   Ctrl + J"w :
+                "Choose adjacent curves of matching color and opacity"w) :
             hit == Action.setHide ? "Hide the selection   /   Ctrl + H"w :
             hit == Action.setLock ? "Lock the selection   /   Ctrl + Shift + L"w :
             hit == Action.setClear ? "Clear the selection   /   Esc in Edit"w :
@@ -2167,7 +2177,9 @@ struct Renderer
                 "Shift locks proportions or snaps rotation. Esc exits."w :
             ui.editor.full ? "Not enough space. Maximum 512 objects."w :
             ui.editor.multiple() && hit == Action.none && !ui.isPan() ?
-                "Drag a selected part to move all. T transforms."w :
+                (coat == CoatState.combined ? "One coat   /   Ctrl + Shift + J to separate"w :
+                 coat == CoatState.separate ? "Ctrl + J for one coat   /   T to transform"w :
+                 "Drag a selected part to move all. T transforms."w) :
             ui.editor.plotting() ? (ui.editor.draft.count == maxNodes ? "16 anchors reached. Enter closes the path."w :
                 "Click or drag points. Enter closes. Escape cancels."w) :
             ui.editor.editingGradient() && (hit == Action.opacity || ui.editor.part == Part.opacity) ?

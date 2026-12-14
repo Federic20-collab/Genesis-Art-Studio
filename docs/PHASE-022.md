@@ -10,9 +10,9 @@
 
 ## How strokes are stored
 
-A simple line gets a name such as `Pencil #7`. When several curves are needed they share a new group named after the first piece. Only the outside ends taper. Individual pieces remain independently editable, so moving one endpoint can separate it from the adjacent piece. Overlapping rounded ends can look darker with translucent paint.
+A simple line gets a name such as `Pencil #7`. When several curves are needed they share a new group named after the first piece. Only the outside ends taper. Individual pieces remain independently editable, so moving one endpoint can separate it from the adjacent piece. In Phase 022, overlapping rounded ends could look darker with translucent paint. [Phase 023](PHASE-023.md) applies opacity once for new strokes. To update an older stroke, select its group and click **One coat**.
 
-Pencil uses the existing drawing format, fixed width and mouse input. The fitting process keeps at most 1,024 samples, retaining both endpoints as it reduces long traces. A stroke can add up to 128 curves within the drawing's 512-object limit. If the stroke cannot fit, Studio leaves the drawing unchanged. Try several shorter strokes or use normal smoothing.
+Pencil uses fixed width and mouse input. Starting with Phase 023, multi-piece strokes require drawing format 7. The fitting process keeps at most 1,024 samples, retaining both endpoints as it reduces long traces. A stroke can add up to 128 curves within the drawing's 512-object limit. If the stroke cannot fit, Studio leaves the drawing unchanged. Try several shorter strokes or use normal smoothing.
 
 ## Live and assistants
 

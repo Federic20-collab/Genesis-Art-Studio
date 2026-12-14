@@ -267,6 +267,7 @@ struct Stroke
     }
 
     uint id; // 0 is reserved for an absent stroke in the change history.
+    uint coat; // 1..maxCurves share paint independently of names and selection groups.
     Point a, h1, h2, b;
     Style style;
     Gradient gradient;
@@ -276,11 +277,18 @@ struct Stroke
     bool closed() const { return loop.count != 0; }
     bool editable() const { return !hidden && !locked; }
 
+    bool sameInk(ref const Stroke other) const
+    {
+        return !closed() && !other.closed() && style.paint.outline && other.style.paint.outline &&
+            style.paint.stroke == other.style.paint.stroke &&
+            style.paint.strokeOpacity == other.style.paint.strokeOpacity;
+    }
+
     // Compare only the fields stored for this kind of drawing object.
     // Box construction corners and unused path slots are transient.
     bool equivalent(ref const Stroke other) const
     {
-        if (id != other.id || name != other.name || group != other.group || style != other.style ||
+        if (id != other.id || coat != other.coat || name != other.name || group != other.group || style != other.style ||
             gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;
         if (!closed()) return a == other.a && b == other.b && h1 == other.h1 && h2 == other.h2;

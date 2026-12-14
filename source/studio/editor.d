@@ -154,6 +154,17 @@ struct Editor
         return true;
     }
 
+    CoatState selectedCoat() const { return coatState(strokes[0..count],chosen.parts); }
+
+    bool setCoat(bool share)
+    {
+        if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
+        snapshot();
+        if (!assignCoat(staged[0..count],chosen.parts,share)) return false;
+        commitAs(staged[0..count],chosen);
+        return true;
+    }
+
     bool groupedSelection() const
     {
         foreach (i; 0 .. count) if (selectedAt(i) && strokes[i].group[0]) return true;
@@ -233,6 +244,7 @@ struct Editor
             labelCopy(strokes[i],staged[n],nextId++);
             copies.add(n++);
         }
+        copyCoats(strokes[0..count],staged[pos..n]);
         foreach (i; pos .. count) staged[n++] = strokes[i];
         tool = Tool.edit;
         return commitAs(staged[0..n],copies);
@@ -466,6 +478,7 @@ struct Editor
         prepareId();
         auto s = strokes[selected];
         labelCopy(strokes[selected],s,nextId++);
+        s.coat = 0;
         auto d = Point(16,16);
         if (s.closed())
         {
@@ -579,6 +592,7 @@ struct Editor
         {
             auto s = &strokes[selected];
             const old = *s;
+            s.coat = 0;
             s.loop.closeCurve(s.a,s.h1,s.h2,s.b);
             record(selected,old,*s);
         }

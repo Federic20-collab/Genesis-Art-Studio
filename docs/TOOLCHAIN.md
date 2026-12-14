@@ -38,7 +38,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 29 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 30 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
@@ -65,6 +65,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 021](PHASE-021.md) adds `mirror_tests` for reflection, invalid guides, isolated previews, group names, IDs, Undo, document round trips and the 512-object limit. Live and bridge checks cover the source-to-copy ID map and failures that must leave the saved file unchanged. The bridge now has seven inspection tools and twenty-one editing tools.
 
 [Phase 022](PHASE-022.md) adds `pencil_tests` for freehand strokes, precise endpoints, long traces, cancellation, page bounds, grouping and save compatibility. The bridge checks seven inspection tools and twenty-two editing tools.
+
+[Phase 023](PHASE-023.md) adds version 7 round trips, shared opacity and independent copy tests. The export checks measure alpha at a line, a shared corner, two separate curves and an overlap with unequal opacity. They also verify a 3× white preview and individual SVG path IDs inside an opacity group. The bridge now has seven inspection tools and twenty-three editing tools. No extra DLL imports are required.
 
 ## Windows downloads
 

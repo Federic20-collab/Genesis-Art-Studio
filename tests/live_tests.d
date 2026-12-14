@@ -17,7 +17,7 @@ private __gshared Document doc;
 private __gshared char[8192] output;
 private enum project = "live-test.genart"w;
 
-private bool expect(string line, string reply, bool change = false, bool held = false)
+private bool expect(const(char)[] line, string reply, bool change = false, bool held = false)
 {
     auto w = Writer(output[]);
     if (session.request(line,w,project.ptr,baseline,e,held) != change ||
@@ -371,6 +371,26 @@ private int runTests()
     e.redo();
     if (e.count != 9 || e.dirty() || !expect("96 pencil 5 even #010203 100 smooth 2 0 0 80 80\n",
                                             "ok 97 pencil 1 ",true)) return 101;
+    const coat = e.strokes[6].coat;
+    if (!coat || e.strokes[8].coat != coat || e.strokes[9].coat) return 102;
+    if (!expect("96 coat 1 10 separate\n","stale 97")) return 103;
+    foreach (cmd; ["97 coat 1 10 shared\n","97 coat 1 75 separate\n",
+                   "97 coat 1 10 bad\n","97 coat 2 10 10 shared\n","97 coat 1 10 separate extra\n"])
+        if (!expect(cmd,"invalid 97") || !unchanged(project.ptr,baseline)) return 103;
+    char[128] msg;
+    auto w = Writer(msg[]);
+    w.add("97 coat 3");
+    foreach_reverse (i; 6 .. 9) { w.put(' '); w.number(e.strokes[i].id); }
+    w.add(" separate\n");
+    if (!expect(msg[0..w.used],"paused 97",false,true) ||
+        !expect(msg[0..w.used],"ok 98 saved",true) || e.dirty() || e.selectionCount() != 5 ||
+        !loadProject(project.ptr,doc) || doc.items[6].coat || doc.items[7].coat || doc.items[8].coat)
+        return 104;
+    e.undo();
+    if (e.strokes[6].coat != coat || e.strokes[8].coat != coat || !e.dirty()) return 105;
+    e.redo();
+    msg[1] = '8';
+    if (!expect(msg[0..w.used],"ok 98 unchanged") || e.dirty()) return 106;
     return 0;
 }
 

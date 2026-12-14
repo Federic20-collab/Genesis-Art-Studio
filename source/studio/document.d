@@ -8,7 +8,7 @@ import studio.contour;
 import studio.platform.files;
 
 enum signature = "GenesisArtStudio 1";
-enum RecordForm { plain, states, groups, opacity, gradients, stops, either }
+enum RecordForm { plain, states, groups, opacity, gradients, stops, coats, either }
 enum string[4] profiles = ["even","start","end","both"];
 
 struct Document
@@ -137,7 +137,7 @@ struct Writer
 bool serialize(ref Writer w, const(Stroke)[] items)
 {
     if (items.length > maxCurves) return false;
-    bool states, groups, opacity, gradients, stops;
+    bool states, groups, opacity, gradients, stops, coats;
     foreach (ref s; items)
     {
         if (!s.editable()) states = true;
@@ -146,8 +146,11 @@ bool serialize(ref Writer w, const(Stroke)[] items)
         if (!s.gradient.valid() || (!s.closed() && s.gradient.active())) return false;
         if (s.gradient.active()) states = groups = opacity = gradients = true;
         if (s.gradient.extended()) stops = true;
+        if (s.coat > maxCurves || (s.closed() && s.coat)) return false;
+        if (s.coat) states = groups = opacity = gradients = stops = coats = true;
     }
-    w.add(stops ? "GenesisArtStudio 6" : gradients ? "GenesisArtStudio 5" : opacity ? "GenesisArtStudio 4" :
+    w.add(coats ? "GenesisArtStudio 7" : stops ? "GenesisArtStudio 6" :
+          gradients ? "GenesisArtStudio 5" : opacity ? "GenesisArtStudio 4" :
           groups ? "GenesisArtStudio 3" : states ? "GenesisArtStudio 2" : signature);
     w.add("\ncanvas 1600 1000\nobjects ");
     w.number(cast(uint)items.length);
@@ -177,6 +180,10 @@ bool serialize(ref Writer w, const(Stroke)[] items)
                 paint.fillOpacity < 0 || paint.fillOpacity > 100) return false;
             w.add("opacity "); w.number(paint.strokeOpacity); w.put(' ');
             w.number(paint.fillOpacity); w.add("\n  ");
+        }
+        if (coats)
+        {
+            w.add("coat "); w.number(s.coat); w.add("\n  ");
         }
         w.add("width ");
         w.number(s.style.width); w.add(" taper "); w.add(profiles[s.style.profile]);
@@ -449,6 +456,17 @@ struct Reader
             if (form >= RecordForm.opacity && form != RecordForm.either) return false;
             pos = start;
         }
+        start = pos;
+        if (form >= RecordForm.coats && take("coat"))
+        {
+            s.coat = number(maxCurves);
+            if (failed || (shape && s.coat)) return false;
+        }
+        else
+        {
+            if (form == RecordForm.coats) return false;
+            pos = start;
+        }
         if (!take("width")) return false;
         s.style.width = number(maxWidth);
         if (s.style.width < minWidth || !take("taper")) return false;
@@ -473,13 +491,13 @@ struct Reader
                 {
                     if (!readStops(s.gradient,p.fill,true)) return false;
                 }
-                else if (form == RecordForm.stops) return false;
+                else if (form != RecordForm.either) return false;
                 else pos = mark;
             }
         }
         else
         {
-            if (form == RecordForm.gradients || form == RecordForm.stops) return false;
+            if (form >= RecordForm.gradients && form != RecordForm.either) return false;
             pos = start;
         }
         if (shape)
@@ -513,7 +531,7 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    if (n.length != 1 || n[0] < '1' || n[0] > '6') return false;
+    if (n.length != 1 || n[0] < '1' || n[0] > '7') return false;
     const form = cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))
         return false;

@@ -149,6 +149,18 @@ private int invalidFiles()
         if (parse(v6 ~ s ~ nodes,doc)) return 56;
     if (!parse(v6 ~ "stops 3 0 #ffffff 80 37 #ffaaee 25 100 #123456 0" ~ nodes,doc) ||
         doc.items[0].gradient.middle[0] != ColorStop(37,0xffaaee,25)) return 57;
+    enum v7 = "GenesisArtStudio 7 canvas 1600 1000 objects 1 ";
+    enum base = v7 ~ "curve 7 \"Marked\" " ~ fields ~ "50 100 ";
+    enum style = " width 10 taper even stroke #112233 on fill #ffffff off ";
+    enum path = "cubic 1 1 1 1 2 2 2 2 end";
+    static foreach (s; ["","coat","coat -1","coat 513","coat 1.5","coat 1 coat 1"])
+        if (parse(base ~ s ~ style ~ "gradient solid " ~ path,doc)) return 61;
+    if (parse(base ~ "coat 1" ~ style ~ path,doc) ||
+        parse(v7 ~ "shape 1 \"S\" " ~ fields ~ "50 100 coat 1" ~ style ~ "gradient solid" ~ nodes,doc) ||
+        parse(v7 ~ "shape 1 \"S\" " ~ fields ~ "50 100 coat 0" ~ style ~
+              "gradient linear #123456 0 0 100 0" ~ nodes,doc) ||
+        !parse(base ~ "coat 512" ~ style ~ "gradient solid " ~ path,doc) ||
+        doc.items[0].coat != maxCurves) return 62;
     if (e.count != 3 || e.dirty()) return 22;
     if (!parse(head ~ "0 end",doc) || doc.count != 0) return 23;
     return 0;
@@ -283,6 +295,46 @@ private int files()
     return 0;
 }
 
+private int sharedOpacity()
+{
+    enum svg = "phase023-coats.svg"w;
+    enum png = "phase023-coats.png"w;
+    enum zoom = "phase023-zoom.png"w;
+    foreach (path; [svg,png,zoom])
+        if (GetFileAttributesW(path.ptr) != uint.max) return 63;
+
+    // Draw both right angles with the same paint and group. The first
+    // uses one coat. The second keeps the normal overlap of two marks.
+    doc.count = 6;
+    foreach (i; 0 .. doc.count)
+    {
+        auto s = &doc.items[i];
+        *s = Stroke.init;
+        s.id = i+1;
+        s.defaultName();
+        s.setGroup("Ink & wash"w);
+        s.style.profile = Profile.even;
+        s.style.width = 32;
+        s.style.paint.stroke = 0xff0000;
+        s.style.paint.strokeOpacity = 50;
+        s.coat = i < 2 ? 1 : i >= 4 ? 2 : 0;
+        const x = 200 + (i/2)*300;
+        if (i%2) s.span(Point(x,200),Point(x,350));
+        else s.span(Point(x-100,200),Point(x,200));
+    }
+    doc.items[1].locked = true;
+    doc.items[5].style.paint.strokeOpacity = 25;
+    auto w = Writer(scratch[]);
+    if (!serialize(w,doc.content()) || scratch[signature.length-1] != '7' || !parse(scratch[0..w.used],doc) ||
+        doc.items[1].coat != 1 || doc.items[3].coat || doc.items[4].coat != 2) return 64;
+    if (!writeSvg(svg.ptr,doc.content()) || !writePng(png.ptr,doc.content())) return 65;
+    Block preview;
+    scope(exit) preview.free();
+    auto area = RasterFrame(150,150,300,300,3,true);
+    if (!renderPng(preview,doc.content(),area) || !writeFile(zoom.ptr,preview.bytes,false)) return 66;
+    return 0;
+}
+
 private int capacity()
 {
     e.load(null);
@@ -336,6 +388,7 @@ extern(C) void documentTestEntry()
     if (!status) status = roundTrip();
     if (!status) status = invalidFiles();
     if (!status) status = files();
+    if (!status) status = sharedOpacity();
     if (!status) status = capacity();
     ExitProcess(status);
 }
