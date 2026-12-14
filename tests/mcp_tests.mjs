@@ -158,7 +158,8 @@ try {
     assert.equal(loop.object.fill.opacity, 65);
     assert.equal(loop.object.stroke.opacity, 100);
     assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 5\n/u);
-    assert.deepEqual(loop.object.gradient, { mode: 'linear', endColor: '#0102FF', start: [90, 90], end: [220.5, 245] });
+    const opaque = [{ position: 0, color: '#80C2E8', opacity: 100 }, { position: 100, color: '#0102FF', opacity: 100 }];
+    assert.deepEqual(loop.object.gradient, { mode: 'linear', endColor: '#0102FF', start: [90, 90], end: [220.5, 245], stops: opaque });
     assert.equal(info.object.gradient, null);
     const radial = { mode: 'radial', endColor: '#3456CC', start: [175, 200], end: [265, 290] };
     await call('gradient', { revision, id: 1, ...radial }, true);
@@ -167,9 +168,28 @@ try {
     await call('gradient', { revision, id: 2, mode: 'solid', endColor: '#909090' }, true);
     await edit('gradient', { id: 2, ...radial, startColor: '#11CCEF' });
     const shaded = (await call('get', { id: 2 })).object;
-    assert.deepEqual(shaded.gradient, radial);
+    assert.deepEqual(shaded.gradient, { ...radial, stops: [{ ...opaque[0], color: '#11CCEF' }, { ...opaque[1], color: '#3456CC' }] });
     assert.equal(shaded.fill.color, '#11CCEF');
     assert.equal(shaded.fill.opacity, 65);
+    const stops = [{ position: 0, color: '#00CCAA', opacity: 100 }, { position: 45, color: '#ABCDEF', opacity: 25 },
+        { position: 100, color: '#FFAAAA', opacity: 0 }];
+    for (const list of [[stops[0]], [stops[1], stops[2]], [...stops, stops[2]], [stops[0], stops[1]],
+        [stops[0], { ...stops[1], opacity: 101 }, stops[2]], [stops[0], { ...stops[1], position: 2.5 }, stops[2]]])
+        await call('stops', { revision, id: 2, stops: list }, true);
+    await call('stops', { revision, id: 1, stops }, true);
+    await call('gradient', { revision, id: 2, ...radial, stops }, true);
+    await edit('stops', { id: 2, stops });
+    const layered = (await call('get', { id: 2 })).object;
+    assert.equal(layered.fill.color, '#00CCAA');
+    assert.equal(layered.fill.opacity, 65);
+    assert.deepEqual(layered.gradient, { ...radial, endColor: '#FFAAAA', stops });
+    assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 6\n/u);
+    await edit('gradient', { id: 2, ...radial, mode: 'linear', endColor: '#FFAAAA' });
+    assert.deepEqual((await call('get', { id: 2 })).object.gradient.stops, stops);
+    await edit('gradient', { id: 2, mode: 'radial', start: radial.start, end: radial.end, stops });
+    assert.deepEqual((await call('get', { id: 2 })).object, layered);
+    await edit('stops', { id: 2, stops: opaque });
+    assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 5\n/u);
     await edit('gradient', { id: 2, mode: 'solid' });
     assert.equal((await call('get', { id: 2 })).object.gradient, null);
     assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 4\n/u);
@@ -277,6 +297,12 @@ try {
     await edit('remove', { id: 2 });
     assert.equal((await call('status')).objects, 1);
     assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 1\n/u);
+    const added = await edit('create_shape', { name: 'Glow', nodes: [{ anchor: [60, 30] }, { anchor: [400, 60] },
+        { anchor: [210, 230] }], gradient: { mode: 'linear', start: [70, 50], end: [218, 65], stops } });
+    const glow = (await call('get', { id: added.id })).object;
+    assert.deepEqual(glow.gradient.stops, stops);
+    assert.equal(glow.fill.color, stops[0].color);
+    await render({ scale: 100, background: 'transparent' }, [1600, 1000]);
     assert.deepEqual(called, new Set(catalog(false).map(tool => tool.name)));
 } finally {
     native.stdin.end();

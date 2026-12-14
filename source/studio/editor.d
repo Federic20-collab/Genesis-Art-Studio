@@ -11,7 +11,7 @@ import studio.selection;
 import studio.groups;
 
 enum Tool { curve, edit, pan, ellipse, box, path, transformBox }
-enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, fillStart, fillEnd, fillAxis }
+enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas }
 
 public import studio.history : moveTo;
 import studio.history : History;
@@ -708,9 +708,109 @@ struct Editor
         record(selected,old,strokes[selected]);
     }
 
-    // These controls are transient. Only the two colors and the axis are saved.
+    // Selection and drag state are transient. The shape owns the axis and stops.
     private uint gradientId;
-    bool endStop;
+    private int stopChoice, oldChoice;
+    private double stopOffset = 0;
+
+    int stopIndex() const
+    {
+        if (!editingGradient()) return 0;
+        const last = strokes[selected].gradient.count()-1;
+        return stopChoice > last ? last : stopChoice;
+    }
+
+    ColorStop currentStop() const
+    {
+        if (!editingGradient()) return ColorStop.init;
+        const s = &strokes[selected];
+        return s.gradient.at(stopIndex(),s.style.paint.fill);
+    }
+
+    void selectStop(int i)
+    {
+        if (busy() || !editingGradient()) return;
+        const n = strokes[selected].gradient.count();
+        stopChoice = i < 0 ? 0 : (i >= n ? n-1 : i);
+    }
+
+    void nextStop()
+    {
+        if (editingGradient()) selectStop((stopIndex()+1)%strokes[selected].gradient.count());
+    }
+
+    bool innerStop() const
+    {
+        const i = stopIndex();
+        return i > 0 && i < strokes[selected].gradient.count()-1;
+    }
+
+    bool addStop()
+    {
+        if (busy() || !editingGradient()) return false;
+        auto s = &strokes[selected];
+        const old = *s;
+        int widest, pos, a;
+        foreach (i; 1 .. s.gradient.count())
+        {
+            const b = s.gradient.at(i,0).position;
+            if (b-a > widest) { widest = b-a; pos = (a+b)/2; }
+            a = b;
+        }
+        const index = s.gradient.insert(pos,s.style.paint.fill);
+        if (index < 0) return false;
+        stopChoice = index;
+        record(selected,old,*s);
+        return true;
+    }
+
+    void deleteStop()
+    {
+        if (busy() || !innerStop()) return;
+        auto s = &strokes[selected];
+        const old = *s;
+        const index = stopIndex();
+        if (!s.gradient.remove(index)) return;
+        stopChoice = index;
+        record(selected,old,*s);
+    }
+
+    void nudgeStop(int delta)
+    {
+        if (busy() || !innerStop()) return;
+        const old = strokes[selected];
+        strokes[selected].gradient.moveStop(stopIndex(),currentStop().position+delta);
+        record(selected,old,strokes[selected]);
+    }
+
+    // One insertion, including the subsequent drag, makes one Undo step.
+    bool beginStrip(double percent, double tolerance)
+    {
+        if (busy() || !editingGradient()) return false;
+        auto s = &strokes[selected];
+        original = *s;
+        oldChoice = stopIndex();
+        int hit = -1;
+        double best = tolerance;
+        foreach (i; 0 .. s.gradient.count())
+        {
+            const d = s.gradient.at(i,0).position-percent;
+            const distance = d < 0 ? -d : d;
+            if (distance <= best) { best = distance; hit = i; }
+        }
+        if (hit < 0) hit = s.gradient.insert(cast(int)(percent+0.5),s.style.paint.fill);
+        if (hit < 0) return false;
+        stopChoice = hit;
+        stopOffset = currentStop().position-percent;
+        part = Part.stopStrip;
+        return true;
+    }
+
+    void moveStrip(double percent)
+    {
+        if (part != Part.stopStrip || !innerStop()) return;
+        strokes[selected].gradient.moveStop(stopIndex(),cast(int)(percent+stopOffset+0.5));
+    }
 
     bool canGradient() const
     {
@@ -727,6 +827,7 @@ struct Editor
     void syncGradient()
     {
         if (!editingGradient()) gradientId = 0;
+        else stopChoice = stopIndex();
     }
 
     void toggleGradient()
@@ -736,8 +837,8 @@ struct Editor
         if (!canGradient()) return;
         use(Tool.edit);
         gradientId = strokes[selected].id;
-        endStop = true;
         if (!strokes[selected].gradient.active()) setGradient(FillKind.linear);
+        stopChoice = strokes[selected].gradient.count()-1;
     }
 
     void setGradient(FillKind kind, bool reset = false)
@@ -778,9 +879,11 @@ struct Editor
     void colorStop(uint rgb)
     {
         if (busy() || !editingGradient()) return;
-        if (!endStop) { paint(Channel.fill,rgb); return; }
+        const i = stopIndex();
+        if (!i) { paint(Channel.fill,rgb); return; }
         const old = strokes[selected];
-        strokes[selected].gradient.endColor = rgb & 0xffffff;
+        if (innerStop()) strokes[selected].gradient.middle[i-1].rgb = rgb & 0xffffff;
+        else strokes[selected].gradient.endColor = rgb & 0xffffff;
         record(selected,old,strokes[selected]);
     }
 
@@ -789,18 +892,38 @@ struct Editor
         if (busy() || !editingGradient()) return;
         auto s = &strokes[selected];
         const old = *s;
-        pen.paint.fill = s.style.paint.fill = s.gradient.endColor;
-        s.gradient.endColor = old.style.paint.fill;
+        s.gradient.reverse(s.style.paint.fill);
+        pen.paint.fill = s.style.paint.fill;
+        if (innerStop()) stopChoice = s.gradient.count()-1-stopIndex();
         record(selected,old,*s);
+    }
+
+    private int hitStop(ref const View view, Point p) const
+    {
+        const g = &strokes[selected].gradient;
+        int hit = -1;
+        double best = 121;
+        foreach (i; 0 .. g.count())
+        {
+            const point = plus(g.start,times(minus(g.end,g.start),g.at(i,0).position*0.01));
+            const delta = minus(view.screen(point),p);
+            const d = dot(delta,delta);
+            if (d < best || (d == best && i == stopIndex())) { hit = i; best = d; }
+        }
+        return hit;
     }
 
     private Part gradientGrip(ref const View view, Point p) const
     {
-        const g = &strokes[selected].gradient;
-        const a = minus(view.screen(g.start),p), b = minus(view.screen(g.end),p);
-        const first = dot(a,a), last = dot(b,b);
-        if (first > 121 && last > 121) return Part.none;
-        return first < last ? Part.fillStart : Part.fillEnd;
+        const i = hitStop(view,p);
+        if (i < 0) return Part.none;
+        return i == 0 ? Part.fillStart :
+            (i == strokes[selected].gradient.count()-1 ? Part.fillEnd : Part.stopCanvas);
+    }
+
+    int shownOpacity(Channel which) const
+    {
+        return editingGradient() && which == Channel.fill ? currentStop().opacity : style().paint.opacity(which);
     }
 
     bool canAdjust(Channel which) const
@@ -825,6 +948,11 @@ struct Editor
     {
         if (part != Part.opacity) return;
         const percent = value < 0 ? 0 : value > 100 ? 100 : value;
+        if (editingGradient() && coverage == Channel.fill)
+        {
+            strokes[selected].gradient.setAlpha(stopIndex(),percent);
+            return;
+        }
         pen.paint.setOpacity(coverage,percent);
         if (selected >= 0) strokes[selected].style.paint.setOpacity(coverage,percent);
     }
@@ -833,7 +961,7 @@ struct Editor
     {
         if (busy()) return;
         beginOpacity(which);
-        previewOpacity(style().paint.opacity(which)+delta);
+        previewOpacity(shownOpacity(which)+delta);
         finish();
     }
 
@@ -909,9 +1037,10 @@ struct Editor
         {
             original = strokes[selected];
             origin = view.document(p);
+            oldChoice = stopIndex();
             part = gradientGrip(view,p);
             if (part == Part.none) part = Part.fillAxis;
-            endStop = part != Part.fillStart;
+            else stopChoice = hitStop(view,p);
             return true;
         }
         if (busy() || plotting() || tool != Tool.edit) return begin(view,p,shift,control);
@@ -1002,6 +1131,16 @@ struct Editor
             return;
         }
         auto d = minus(pos,origin);
+        if (part == Part.stopStrip) return;
+        if (part == Part.stopCanvas)
+        {
+            const g = original.gradient;
+            const axis = minus(g.end,g.start);
+            const change = 100*dot(axis,d)/dot(axis,axis);
+            const offset = clamp(g.at(stopIndex(),0).position+change,0,100);
+            strokes[selected].gradient.moveStop(stopIndex(),cast(int)(offset+0.5));
+            return;
+        }
         if (part == Part.fillStart || part == Part.fillEnd || part == Part.fillAxis)
         {
             auto g = original.gradient;
@@ -1047,6 +1186,7 @@ struct Editor
                 s.h1 = plus(original.h1,d);
                 s.h2 = plus(original.h2,d);
                 break;
+            case Part.stopStrip: case Part.stopCanvas:
             case Part.fillStart: case Part.fillEnd: case Part.fillAxis:
             case Part.width: case Part.none: case Part.vertex:
             case Part.incoming: case Part.outgoing: case Part.place: case Part.transformBox: case Part.marquee: case Part.opacity: break;
@@ -1065,6 +1205,8 @@ struct Editor
         }
         if (part == Part.place) { --draft.count; part = Part.none; return; }
         if (part == Part.width || part == Part.opacity || part == Part.draw) pen = oldPen;
+        if (part == Part.stopStrip || part == Part.stopCanvas || part == Part.fillStart ||
+            part == Part.fillEnd || part == Part.fillAxis) stopChoice = oldChoice;
         if (part == Part.draw)
         {
             --count;

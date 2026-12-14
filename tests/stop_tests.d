@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: CC0-1.0
+module stop_tests;
+
+import studio.curves;
+import studio.editor;
+import studio.palette;
+import studio.view;
+import core.sys.windows.winbase : ExitProcess;
+
+private __gshared Editor e;
+private __gshared Stroke sample;
+
+private int runTests()
+{
+    auto g = Gradient(FillKind.linear,0xffffff,Point(100,200),Point(400,200));
+    if (g.extended() || g.count() != 2 || !g.valid()) return 1;
+    g.startOpacity = 0;
+    if (g.insert(50,0) != 1 || g.at(1,0) != ColorStop(50,0x808080,50)) return 2;
+    if (g.insert(20,0) != 1 || g.insert(50,0) >= 0 || g.insert(100,0) >= 0 || g.insert(0,0) >= 0) return 3;
+    g.moveStop(1,75);
+    if (g.middle[0].position != 49) return 4;
+    g.moveStop(2,0);
+    if (g.middle[1].position != 50 || !g.remove(1) || g.remove(0) || g.remove(2)) return 5;
+    g.moveStop(1,29);
+    const original = g;
+    uint first;
+    g.reverse(first);
+    if (g.middle[0].position != 71 || first != 0xffffff || g.endOpacity || g.startOpacity != 100) return 6;
+    g.reverse(first);
+    if (first || g != original) return 7;
+    if (!g.remove(1) || !g.valid() || g.interior || g.middle[0] != ColorStop.init) return 8;
+    g.kind = FillKind.radial;
+    g.endOpacity = 0;
+    if (g.visibleAt(Point(200,200))) return 9;
+    if (g.insert(50,0) != 1) return 10;
+    g.setAlpha(1,100);
+    if (g.visibleAt(g.start) || g.visibleAt(Point(100,520)) || !g.visibleAt(Point(100,350))) return 11;
+
+    View v;
+    v.resize(1600,1000,0,1.0);
+    v.actualSize();
+    sample.id = 1;
+    sample.loop.box(Point(100,100),Point(500,500),false);
+    sample.defaultName();
+    sample.style.paint.fill = 0;
+    sample.style.paint.fillOpacity = 65;
+    sample.style.paint.outline = false;
+    sample.gradient = Gradient(FillKind.linear,0xffffff,Point(200,300),Point(400,300));
+    e.load((&sample)[0..1]);
+    e.selectId(1);
+    e.toggleGradient();
+    auto s = &e.strokes[0];
+    if (!e.editingGradient() || e.stopIndex() != 1 || e.dirty()) return 12;
+    if (!e.beginStrip(50,3)) return 13;
+    e.moveStrip(40);
+    if (e.currentStop() != ColorStop(40,0x808080,100) || !e.busy()) return 14;
+    e.cancel();
+    if (*s != sample || e.dirty() || e.canUndo()) return 15;
+    if (!e.beginStrip(50,3)) return 16;
+    e.moveStrip(60);
+    e.moveStrip(40);
+    e.finish();
+    if (!e.innerStop() || s.gradient.middle[0].position != 40) return 17;
+    e.undo(); e.syncGradient();
+    if (*s != sample || e.dirty() || e.canUndo()) return 18;
+    e.redo(); e.syncGradient();
+    e.selectStop(1);
+    e.colorStop(0x33cccc);
+    e.stepOpacity(Channel.fill,-70);
+    if (e.shownOpacity(Channel.fill) != 30 || e.currentStop().rgb != 0x33cccc ||
+        e.pen.paint.fillOpacity != 65 || e.pen != sample.style || s.style != sample.style) return 19;
+    e.beginOpacity(Channel.fill);
+    e.previewOpacity(77);
+    e.cancel();
+    if (e.shownOpacity(Channel.fill) != 30) return 20;
+    if (!e.press(v,Point(280,300),false,false) || e.part != Part.stopCanvas) return 21;
+    e.move(v,Point(330,350)); e.finish();
+    if (e.currentStop().position != 65 || s.gradient.start != sample.gradient.start) return 22;
+    e.nudgeStop(1);
+    e.swapStops();
+    if (e.currentStop() != ColorStop(34,0x33cccc,30) || s.style.paint.fill != 0xffffff) return 23;
+    e.setGradient(FillKind.radial);
+    if (e.currentStop().position != 34 || e.shownOpacity(Channel.fill) != 30) return 24;
+    e.deleteStop();
+    if (s.gradient.count() != 2 || e.innerStop() || s.gradient.extended()) return 25;
+    e.undo(); e.syncGradient();
+    if (s.gradient.count() != 3 || e.currentStop().position != 34) return 26;
+    while (s.gradient.count() < maxStops) if (!e.addStop()) return 27;
+    if (e.addStop() || !s.gradient.valid()) return 28;
+    e.selectStop(0);
+    e.deleteStop();
+    if (s.gradient.count() != maxStops) return 29;
+    foreach (i; 0 .. maxStops) { e.selectStop(i); e.stepOpacity(Channel.fill,-100); }
+    if (e.pick(v,Point(310,320)) != -1) return 30;
+    e.selectStop(0);
+    e.stepOpacity(Channel.fill,100);
+    if (e.pick(v,Point(300,300)) != 0 || e.pick(v,Point(451,410)) != -1) return 31;
+    const before = *s;
+    if (!e.toggleState(0,true)) return 32;
+    e.syncGradient();
+    if (e.editingGradient() || e.addStop()) return 33;
+    e.undo();
+    if (*s != before) return 34;
+    return 0;
+}
+
+extern(C) void stopTestEntry()
+{
+    ExitProcess(runTests());
+}

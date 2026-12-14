@@ -103,6 +103,11 @@ private int runTests()
     if (!e.setGroup("Recovered shapes"w)) return 43;
     e.setGradient(FillKind.radial);
     if (!e.strokes[1].gradient.active()) return 44;
+    e.toggleGradient();
+    if (!e.addStop()) return 45;
+    e.colorStop(0x99ccff);
+    e.stepOpacity(Channel.fill,-72);
+    if (e.currentStop() != ColorStop(50,0x99ccff,28)) return 46;
     b.sync(e,empty.ptr);
     if (b.failed || e.count != 2 || !e.dirty()) return 23;
     const shape = e.strokes[1];

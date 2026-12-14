@@ -19,6 +19,10 @@ Studio keeps a local recovery copy of unsaved edits after each completed gesture
 
 In **Objects**, click the eye to hide a part from the canvas and exports. Click the padlock to keep it visible and protect it from editing. Select a row to use **Ctrl+H** for visibility and **Ctrl+Shift+L** for locking. Both changes support Undo. The [format and lock guide](docs/PHASE-008.md) explains how Live and older builds handle these states.
 
+## Editing gradient stops
+
+Select a filled shape, press **J** and click the top color bar to add a stop. Drag its dot on the bar or canvas. Choose a color below and use the slider to set opacity for that stop. **X** selects the next stop. **Delete** removes an interior stop. Choose **Done** to return to the overall fill controls. [Phase 018](docs/PHASE-018.md) covers the eight-stop limit, keyboard controls and Live editing.
+
 ## Painting a gradient
 
 Select one filled shape and click **Gradient** at bottom right or press **J**. Choose **Linear** for a sweep of color or **Radial** for a highlight. Drag either handle on the canvas. Click **Start** or **End** and choose a swatch. Press **J** again to finish. **Solid** keeps the start color and removes the gradient. See [Phase 017](docs/PHASE-017.md) for examples and assistant controls.

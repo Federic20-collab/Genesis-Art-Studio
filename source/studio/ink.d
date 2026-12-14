@@ -137,19 +137,24 @@ struct InkCache
         brush.setColor(&c);
     }
 
-    private bool makeGradient(WindowTarget target, ref CachedPath path, ref const Stroke s)
+    private bool gradientBrush(WindowTarget target, ref const Stroke s, ref IUnknown brush, const(Box)* strip = null)
     {
         const p = s.style.paint;
         const g = s.gradient;
         if (!g.valid()) return false;
-        GradientStop[2] stops = void;
-        stops[0] = GradientStop(0,pigment(p.fill,p.fillOpacity));
-        stops[1] = GradientStop(1,pigment(g.endColor,p.fillOpacity));
+        GradientStop[maxStops] stops = void;
+        foreach (i; 0 .. g.count())
+        {
+            const stop = g.at(i,p.fill);
+            auto color = pigment(stop.rgb,strip ? 100 : p.fillOpacity);
+            color.a *= stop.opacity/100.0f;
+            stops[i] = GradientStop(stop.position/100.0f,color);
+        }
         // Gamma 2.2, clamp beyond the two stops. Objects are target-specific.
-        IUnknown ramp, brush;
+        IUnknown ramp;
         scope(exit) release(ramp);
-        if (target.gradientStops(stops.ptr,2,0,0,&ramp) < 0) return false;
-        if (g.kind == FillKind.radial)
+        if (target.gradientStops(stops.ptr,g.count(),0,0,&ramp) < 0) return false;
+        if (!strip && g.kind == FillKind.radial)
         {
             const r = cast(float)g.radius();
             const style = RadialOptions(xy(g.start),XY(0,0),r,r);
@@ -157,11 +162,18 @@ struct InkCache
         }
         else
         {
-            const style = LinearOptions(xy(g.start),xy(g.end));
+            const style = strip ? LinearOptions(XY(strip.left,strip.top),XY(strip.right,strip.top)) :
+                                  LinearOptions(xy(g.start),xy(g.end));
             if (target.linearBrush(&style,null,ramp,&brush) < 0) return false;
         }
-        path.gradientBrush = brush;
         return true;
+    }
+
+    void drawStrip(WindowTarget target, ref const Stroke s, Box strip)
+    {
+        IUnknown brush;
+        scope(exit) release(brush);
+        if (gradientBrush(target,s,brush,&strip)) target.fill(&strip,brush);
     }
 
     bool draw(Factory factory, WindowTarget target, SolidBrush brush,
@@ -200,7 +212,7 @@ struct InkCache
             {
                 if (s.gradient.active())
                 {
-                    if (path.gradientBrush is null && !makeGradient(target,*path,s)) return false;
+                    if (path.gradientBrush is null && !gradientBrush(target,s,path.gradientBrush)) return false;
                     target.fillGeometry(path.geometry,path.gradientBrush,null);
                 }
                 else

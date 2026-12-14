@@ -31,7 +31,8 @@
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
-        "Phase 017 Lagoon gradient example and export checks"
+        "Phase 017 Lagoon gradient example and export checks",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ]
     },
     {
@@ -93,7 +94,8 @@
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
-        "Phase 017 Lagoon gradient example and export checks"
+        "Phase 017 Lagoon gradient example and export checks",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ]
     },
     {
@@ -122,7 +124,8 @@
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ]
     },
     {
@@ -153,7 +156,8 @@
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ]
     },
     {
@@ -170,7 +174,8 @@
         "Windows SDK ID2D1PathGeometry and ID2D1GeometrySink method order",
         "Windows SDK ID2D1RenderTarget DrawGeometry signature",
         "Windows SDK ID2D1Factory CreateWicBitmapRenderTarget signature",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ]
     },
     {
@@ -213,7 +218,8 @@
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
-        "Phase 017 Lagoon gradient example and export checks"
+        "Phase 017 Lagoon gradient example and export checks",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ]
     },
     {
@@ -281,7 +287,8 @@
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ]
     },
     {
@@ -318,7 +325,8 @@
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ]
     },
     {
@@ -369,7 +377,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -397,7 +406,8 @@
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -417,7 +427,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 014 interactive selection outlines over cached curves",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -510,7 +521,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -527,7 +539,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -598,7 +611,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -743,7 +757,8 @@
         "Phase 014 inspecting the active selection through Live and MCP",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -790,7 +805,8 @@
         "Phase 014 inspecting the active selection through Live and MCP",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -814,7 +830,8 @@
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -899,7 +916,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -940,7 +958,8 @@
         "Phase 014 inspecting the active selection through Live and MCP",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -959,7 +978,8 @@
         "Phase 014 inspecting the active selection through Live and MCP",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -989,7 +1009,8 @@
         "Phase 014 inspecting the active selection through Live and MCP",
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 017 editable linear and radial fills"
+        "Phase 017 editable linear and radial fills",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1235,7 +1256,8 @@
       "inputs": [
         "source/studio/curves.d",
         "source/studio/transform.d",
-        "source/studio/editor.d"
+        "source/studio/editor.d",
+        "Phase 018 multi-stop gradients with individual color and opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1293,6 +1315,28 @@
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0",
       "format": "svg"
+    },
+    {
+      "path": "tests/stop_tests.d",
+      "source": "Original tests for ordered stops, interpolation, gradient gestures and history",
+      "inputs": [
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/transform.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-018.md",
+      "source": "Original guide to multi-stop gradients with individual color and opacity",
+      "inputs": [
+        "Phase 018 source and local checks"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
     }
   ],
   "local_only": [
@@ -1358,7 +1402,8 @@
         "source/studio/groups.d",
         "tests/group_tests.d",
         "tests/opacity_tests.d",
-        "tests/gradient_tests.d"
+        "tests/gradient_tests.d",
+        "tests/stop_tests.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -1595,6 +1640,15 @@
           ],
           "source": "Private local development builds and test fixtures for phase 017",
           "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase018-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/stop_tests.d"
+          ],
+          "source": "Private local development builds and test fixtures for phase 018",
+          "spdx": "CC0-1.0"
         }
       ]
     },
@@ -1632,6 +1686,18 @@
       ],
       "spdx": "CC0-1.0",
       "terms": "User drawings and private recovery files stay outside this repository. No change of rights for user content."
+    },
+    {
+      "path": "../Genesis Art Studio Drawings/Lagoon-Prism.genart",
+      "source": "Private editable Phase 018 color study, separate from Lagoon-Live",
+      "creator": "Codex under the direction of the project owner",
+      "created": "2026-12-14",
+      "inputs": [
+        "art/eye-001/Lagoon-B.genart",
+        "Original multi-stop edits using Genesis Art Studio Live"
+      ],
+      "spdx": "CC0-1.0",
+      "terms": "Original study only. The user's working copy is outside the tracked repository."
     }
   ]
 }

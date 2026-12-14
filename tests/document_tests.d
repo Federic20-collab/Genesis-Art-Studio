@@ -139,6 +139,16 @@ private int invalidFiles()
     if (parse(v5 ~ "curve 2 \"C\"" ~ paint ~ "gradient linear #112233 0 0 1 1 cubic 1 1 1 1 3 3 3 3 end",doc) ||
         !parse(begin ~ "gradient radial #cc77ff -25 30 55.25 90" ~ nodes,doc) ||
         doc.items[0].gradient != Gradient(FillKind.radial,0xcc77ff,Point(-25,30),Point(55.25,90))) return 53;
+    enum v6 = "GenesisArtStudio 6 canvas 1600 1000 objects 1 shape 1 \"S\"" ~ paint ~
+              "gradient linear #123456 0 0 100 0 ";
+    static foreach (s; ["","stops 1 0 #ffffff 100","stops 9","stops 2 0 #ffffff 0 99 #123456 100",
+        "stops 2 0 #ffffff 30 100 #ff22cc 50","stops 2 0 #cc3333 100 100 #123456 100",
+        "stops 2 1 #ffffff 100 100 #123456 100","stops 2 0 #ffffff 101 100 #123456 100",
+        "stops 3 0 #ffffff 100 50 #fffddd 77","stops 4 0 #ffffff 100 30 #abcdef 50 30 #222222 20 100 #123456 10",
+        "stops 3 0 #ffffff 100 50 #ffffff 0.1 100 #123456 100"])
+        if (parse(v6 ~ s ~ nodes,doc)) return 56;
+    if (!parse(v6 ~ "stops 3 0 #ffffff 80 37 #ffaaee 25 100 #123456 0" ~ nodes,doc) ||
+        doc.items[0].gradient.middle[0] != ColorStop(37,0xffaaee,25)) return 57;
     if (e.count != 3 || e.dirty()) return 22;
     if (!parse(head ~ "0 end",doc) || doc.count != 0) return 23;
     return 0;
@@ -157,7 +167,10 @@ private int files()
     enum rampPng = "phase017-gradient.png"w;
     enum rampSvg = "phase017-gradient.svg"w;
     enum rampCrop = "phase017-crop.png"w;
-    foreach (path; [project,svg,png,white,alpha,blendPng,blendSvg,rampPng,rampSvg,rampCrop])
+    enum stopPng = "phase018-stops.png"w;
+    enum stopSvg = "phase018-stops.svg"w;
+    enum stopCrop = "phase018-crop.png"w;
+    foreach (path; [project,svg,png,white,alpha,blendPng,blendSvg,rampPng,rampSvg,rampCrop,stopPng,stopSvg,stopCrop])
         if (GetFileAttributesW(path.ptr) != uint.max) return 37;
     const items = e.strokes[0..e.count];
     Block baseline;
@@ -252,6 +265,21 @@ private int files()
     preview.free();
     area = RasterFrame(100,100,600,600,2,false);
     if (!renderPng(preview,doc.content(),area) || !writeFile(rampCrop.ptr,preview.bytes,false)) return 55;
+
+    red.gradient.interior = 1;
+    red.gradient.middle[0] = ColorStop(50,0x00ff00,50);
+    red.gradient.endOpacity = 0;
+    blue.gradient.interior = 2;
+    blue.gradient.middle[0] = ColorStop(30,0xff00ff,50);
+    blue.gradient.middle[1] = ColorStop(75,0x00ffff,100);
+    blue.gradient.endOpacity = 0;
+    const multi = *red, glow = *blue;
+    if (!saveProject(project.ptr,doc.content()) || !loadProject(project.ptr,doc) ||
+        !red.equivalent(multi) || !blue.equivalent(glow) || line.gradient.active() ||
+        !doc.items[3].hidden || !writeSvg(stopSvg.ptr,doc.content()) ||
+        !writePng(stopPng.ptr,doc.content())) return 58;
+    preview.free();
+    if (!renderPng(preview,doc.content(),area) || !writeFile(stopCrop.ptr,preview.bytes,false)) return 59;
     return 0;
 }
 
@@ -278,6 +306,8 @@ private int capacity()
         s.group = s.name;
         s.style.paint.strokeOpacity = i%101;
         s.gradient = Gradient(FillKind.linear,0xabcdef,Point(i,100),Point(i,512));
+        foreach (j; 1 .. maxStops-1)
+            if (s.gradient.insert(j*13,s.style.paint.fill) != j) return 60;
         s.loop.nodes[0].outgoing.x = (i+0.125)/67.0;
     }
     doc.count = maxCurves;
@@ -286,7 +316,8 @@ private int capacity()
     foreach (i; 0 .. maxCurves)
         if (doc.items[i].hidden != ((i%2) == 1) || doc.items[i].locked != ((i%3) == 1) ||
             doc.items[i].name != doc.items[i].group || doc.items[i].style.paint.strokeOpacity != i%101 ||
-            doc.items[i].gradient != Gradient(FillKind.linear,0xabcdef,Point(i,100),Point(i,512)) ||
+            doc.items[i].gradient.count() != maxStops || doc.items[i].gradient.middle[5].position != 78 ||
+            doc.items[i].gradient.start != Point(i,100) || doc.items[i].gradient.end != Point(i,512) ||
             doc.items[i].loop.nodes[0].outgoing.x != (i+0.125)/67.0 ||
             doc.items[i].loop.nodes[15] != e.strokes[0].loop.nodes[15]) return 35;
     e.load(doc.content());

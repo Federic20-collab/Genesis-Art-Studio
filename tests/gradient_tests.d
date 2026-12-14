@@ -43,11 +43,12 @@ private int runTests()
         first.end != Point(250,300) || s.style != sample[0].style || e.refining()) return 6;
     e.colorStop(0x0000ff);
     if (s.gradient.endColor != 0x0000ff || s.style != sample[0].style) return 7;
-    if (!e.press(v,Point(250,100),false,false) || e.endStop) return 8;
+    if (!e.press(v,Point(250,100),false,false) || e.stopIndex() != 0) return 8;
     e.move(v,Point(80,125));
     if (s.gradient.start != Point(80,125) || s.loop != sample[0].loop) return 9;
     e.cancel();
-    if (s.gradient.start != first.start) return 10;
+    if (s.gradient.start != first.start || e.stopIndex() != 1) return 10;
+    e.selectStop(0);
     e.colorStop(0xff0000);
     if (s.style.paint.fill != 0xff0000 || s.style.paint.fillOpacity != 58) return 11;
     e.swapStops();

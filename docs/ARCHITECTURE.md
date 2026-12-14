@@ -112,8 +112,16 @@ If any stored percentage differs from 100, the document writer uses at least ver
 
 ## Gradient fills
 
-[Phase 017](PHASE-017.md) stores the second RGB color, mode and axis in the closed shape. The first RGB and the overall fill opacity stay in the paint. This keeps gradient geometry out of the pen. Switching off a fill preserves its shading. File version 5 encodes these fields and is used only when needed. Draft recovery embeds the same document. Live accepts an axis and its colors together in one revision.
+[Phase 017](PHASE-017.md) stores the second RGB color, mode and axis in the closed shape. The first RGB and the overall fill opacity stay in the paint. This keeps gradient geometry out of the pen. Switching off a fill preserves its shading. File version 5 adds these fields. Draft recovery embeds the same document. Live accepts an axis and its colors together in one revision.
 
 Both endpoints are document coordinates. Moving, duplicating and transforming objects maps those endpoints along with the anchors. A radial brush uses the distance between the mapped points as its radius. Separate edits to individual Bézier nodes leave the gradient in place. The editor keeps the selected stop and the handle gesture outside the document.
 
 The [renderer](../source/studio/ink.d) caches each gradient brush on the Direct2D target that created it. A paint edit drops the brush and keeps the closed path geometry. Replacing the render target drops both. PNG and preview draws have a separate cache cleared after each draw. Direct2D clamps colors beyond the stops. SVG uses matching user-space coordinates with sRGB interpolation and keeps fill opacity on the path.
+
+## Multi-stop gradients
+
+[Phase 018](PHASE-018.md) keeps the first and last RGB values from Phase 017 and adds endpoint opacity plus up to six interior stops. Each position and opacity is an integer percent. The editor projects canvas drags onto the existing axis and clamps the new position between adjacent stops. A bar insertion and the rest of the same drag share an Undo record. New stops sample the current RGB channels and opacity before insertion.
+
+The strip and shape share the Direct2D gradient brush builder. The strip shows local stop alpha over a checkerboard. A canvas or preview draw also multiplies each alpha by fill opacity. SVG emits `stop-opacity` within the gradient definition and `fill-opacity` on its path. Fully clear portions of the fill pass pointer picks through to the next visible object.
+
+Version 6 carries a complete ordered list for each active gradient. A reader validates all positions, opacity ranges, count and endpoint colors. Earlier documents imply two opaque endpoints. The separate Live `stops` operation replaces a list in one revision, preserving the axis, fill switch and global alpha.

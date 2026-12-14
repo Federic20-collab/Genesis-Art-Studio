@@ -334,8 +334,8 @@ private struct Studio
         const button = ui.hit(ui.pointer);
         const inView = ui.view.contains(ui.pointer);
         if (ui.dragging || (ui.isPan() && inView)) SetCursor(move);
-        else if (((button == Action.width || button == Action.opacity) && ui.enabled(button)) ||
-                 ui.editor.part == Part.width || ui.editor.part == Part.opacity) SetCursor(slider);
+        else if (((button == Action.width || button == Action.opacity || button == Action.stopStrip) && ui.enabled(button)) ||
+                 ui.editor.part == Part.width || ui.editor.part == Part.opacity || ui.editor.part == Part.stopStrip) SetCursor(slider);
         else if (ui.scrolling || ui.rowAt(ui.pointer) >= 0) SetCursor(hand);
         else if (button != Action.none) SetCursor(ui.enabled(button) ? hand : arrow);
         else if (inView && (ui.editor.busy() || ui.editor.grip(ui.view,ui.pointer) != Part.none))
@@ -354,6 +354,7 @@ private struct Studio
     {
         if (ui.scrolling) ui.scroll(p.y);
         else if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
+        else if (ui.editor.part == Part.stopStrip) ui.editor.moveStrip(ui.stripPosition(p.x));
         else if (ui.editor.part == Part.width) ui.updateWidth(p.x);
         else if (ui.editor.part == Part.opacity) ui.updateOpacity(p.x);
         else if (ui.editor.busy()) ui.editor.move(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0);
@@ -439,7 +440,12 @@ private struct Studio
         {
             if (!ui.enabled(ui.hit(p))) return;
             ui.pressed = ui.hit(p);
-            if (ui.pressed == Action.opacity)
+            if (ui.pressed == Action.stopStrip)
+            {
+                if (!ui.beginStrip(p.x)) { ui.pressed = Action.none; ui.report = "Maximum 8 stops"w; }
+                refresh();
+            }
+            else if (ui.pressed == Action.opacity)
             {
                 ui.editor.beginOpacity(ui.channel);
                 ui.updateOpacity(p.x);
@@ -475,7 +481,7 @@ private struct Studio
         pointerMove(p);
         const action = ui.pressed;
         stopGesture();
-        if (action != Action.none && action != Action.width && action != Action.opacity && ui.hit(p) == action) activate(action);
+        if (action != Action.none && action != Action.width && action != Action.opacity && action != Action.stopStrip && ui.hit(p) == action) activate(action);
         setCursor();
     }
 
@@ -490,6 +496,12 @@ private struct Studio
         if (ui.inList(p))
         {
             ui.list.wheel(cast(short)(wp >> 16));
+            pointerMove(p);
+            return;
+        }
+        if (ui.hit(p) == Action.stopStrip)
+        {
+            ui.editor.nudgeStop(cast(short)(wp >> 16) > 0 ? 1 : -1);
             pointerMove(p);
             return;
         }
@@ -535,6 +547,12 @@ private struct Studio
                 case 'F': case VK_HOME: break;
                 default: return true;
             }
+        }
+        if (!held && code == VK_INSERT && ui.editor.editingGradient())
+        {
+            ui.activate(Action.addStop);
+            refresh();
+            return true;
         }
         if (!held && code == VK_INSERT && ui.inside)
         {
@@ -636,6 +654,12 @@ private struct Studio
             refresh();
             return true;
         }
+        if (!ui.preview && ui.editor.innerStop() && (code == VK_LEFT || code == VK_RIGHT))
+        {
+            ui.editor.nudgeStop(code == VK_LEFT ? -1 : 1);
+            refresh();
+            return true;
+        }
         if (ui.focus == Action.width && (code == VK_LEFT || code == VK_RIGHT))
         {
             ui.editor.stepWidth(code == VK_LEFT ? -1 : 1);
@@ -671,7 +695,8 @@ private struct Studio
                     next += backwards ? -1 : 1;
                     if (next < 1) next = Action.max;
                     if (next > Action.max) next = 1;
-                } while (!ui.enabled(cast(Action)next));
+                } while (!ui.enabled(cast(Action)next) ||
+                         (ui.editor.editingGradient() && next >= Action.curve && next <= Action.path));
                 ui.focus = cast(Action)next;
                 break;
             case VK_SPACE:
@@ -691,7 +716,7 @@ private struct Studio
                 else ui.report = "Select one unlocked shape with a fill"w;
                 break;
             case 'X':
-                if (ui.editor.editingGradient()) ui.editor.endStop = !ui.editor.endStop;
+                if (ui.editor.editingGradient()) ui.editor.nextStop();
                 else ui.activate(ui.channel == Channel.stroke ? Action.fill : Action.stroke);
                 break;
             case 'K': activate(Action.custom); break;

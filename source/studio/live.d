@@ -129,13 +129,30 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
         s.name[] = 0;
         if (!r.name(s.name)) return false;
     }
+    else if (equal(op,"stops"))
+    {
+        if (!s.closed() || !r.readStops(s.gradient,s.style.paint.fill,false)) return false;
+    }
     else if (equal(op,"gradient"))
     {
+        const previous = s.gradient;
         if (!s.closed() || !r.readGradient(s.gradient)) return false;
         if (s.gradient.active())
         {
             r.skip();
-            if (r.pos < r.text.length && !r.rgb(s.style.paint.fill)) return false;
+            if (r.pos < r.text.length && r.text[r.pos] == '#' && !r.rgb(s.style.paint.fill)) return false;
+            r.skip();
+            if (r.pos < r.text.length)
+            {
+                if (!r.take("stops") || !r.readStops(s.gradient,s.style.paint.fill,true)) return false;
+            }
+            else if (previous.active())
+            {
+                s.gradient.startOpacity = previous.startOpacity;
+                s.gradient.endOpacity = previous.endOpacity;
+                s.gradient.interior = previous.interior;
+                s.gradient.middle = previous.middle;
+            }
             s.style.paint.solid = true;
         }
     }

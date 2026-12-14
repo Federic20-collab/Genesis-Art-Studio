@@ -58,13 +58,140 @@ bool validName(const(wchar)[] s)
 
 enum FillKind { solid, linear, radial }
 
-// A fill shares the paint's first RGB and opacity. Geometry belongs to
+enum maxStops = 8;
+struct ColorStop
+{
+    int position;
+    uint rgb;
+    int opacity = 100;
+}
+
+// A fill shares the paint's first RGB and overall opacity. Geometry belongs to
 // the shape, so the pen never copies an existing gradient to a new path.
 struct Gradient
 {
     FillKind kind;
     uint endColor;
     Point start, end;
+    int startOpacity = 100, endOpacity = 100;
+    int interior;
+    // Explicit slots keep aggregate initialization independent of runtime array helpers.
+    ColorStop[maxStops-2] middle = [ColorStop.init,ColorStop.init,ColorStop.init,
+                                   ColorStop.init,ColorStop.init,ColorStop.init];
+
+    this(FillKind kind, uint endColor, Point start, Point end)
+    {
+        this.kind = kind;
+        this.endColor = endColor;
+        this.start = start;
+        this.end = end;
+    }
+
+    int count() const { return interior+2; }
+    bool extended() const { return interior != 0 || startOpacity != 100 || endOpacity != 100; }
+
+    ColorStop at(int index, uint first) const
+    {
+        if (index <= 0) return ColorStop(0,first,startOpacity);
+        if (index > interior) return ColorStop(100,endColor,endOpacity);
+        return middle[index-1];
+    }
+
+    void setAlpha(int index, int percent)
+    {
+        if (index <= 0) startOpacity = percent;
+        else if (index > interior) endOpacity = percent;
+        else middle[index-1].opacity = percent;
+    }
+
+    ColorStop sample(int pos, uint first) const
+    {
+        auto a = at(0,first);
+        if (pos <= 0) return a;
+        foreach (i; 1 .. count())
+        {
+            const b = at(i,first);
+            if (pos == b.position) return b;
+            if (pos < b.position)
+            {
+                const f = cast(double)(pos-a.position)/(b.position-a.position);
+                uint rgb;
+                foreach (shift; [0,8,16])
+                {
+                    const x = (a.rgb >> shift) & 255, y = (b.rgb >> shift) & 255;
+                    rgb |= cast(uint)(x*(1-f)+y*f+0.5) << shift;
+                }
+                return ColorStop(pos,rgb,cast(int)(a.opacity*(1-f)+b.opacity*f+0.5));
+            }
+            a = b;
+        }
+        return a;
+    }
+
+    int insert(int pos, uint first)
+    {
+        if (!active() || count() >= maxStops || pos <= 0 || pos >= 100) return -1;
+        int i;
+        while (i < interior && middle[i].position < pos) ++i;
+        if (i < interior && middle[i].position == pos) return -1;
+        const stop = sample(pos,first);
+        for (int j = interior; j > i; --j) middle[j] = middle[j-1];
+        middle[i] = stop;
+        ++interior;
+        return i+1;
+    }
+
+    bool remove(int index)
+    {
+        if (index < 1 || index > interior) return false;
+        foreach (i; index .. interior) middle[i-1] = middle[i];
+        middle[--interior] = ColorStop.init;
+        return true;
+    }
+
+    void moveStop(int index, int pos)
+    {
+        if (index < 1 || index > interior) return;
+        const lo = at(index-1,0).position+1, hi = at(index+1,0).position-1;
+        middle[index-1].position = pos < lo ? lo : pos > hi ? hi : pos;
+    }
+
+    void reverse(ref uint first)
+    {
+        const old = this;
+        endColor = first;
+        first = old.endColor;
+        startOpacity = old.endOpacity;
+        endOpacity = old.startOpacity;
+        foreach (i; 0 .. interior)
+        {
+            middle[i] = old.middle[interior-1-i];
+            middle[i].position = 100-middle[i].position;
+        }
+    }
+
+    double positionAt(Point p) const
+    {
+        const d = minus(end,start), v = minus(p,start);
+        const t = kind == FillKind.radial ? length(v)/radius() : dot(d,v)/dot(d,d);
+        return 100*clamp(t,0,1);
+    }
+
+    bool visibleAt(Point p) const
+    {
+        if (!extended()) return true;
+        const pos = positionAt(p);
+        auto a = at(0,0);
+        if (pos <= 0) return a.opacity > 0;
+        foreach (i; 1 .. count())
+        {
+            const b = at(i,0);
+            if (pos == b.position) return b.opacity > 0;
+            if (pos < b.position) return a.opacity > 0 || b.opacity > 0;
+            a = b;
+        }
+        return endOpacity > 0;
+    }
 
     bool active() const { return kind != FillKind.solid; }
     double radius() const { return length(minus(end,start)); }
@@ -75,6 +202,16 @@ struct Gradient
         if (kind != FillKind.linear && kind != FillKind.radial) return false;
         foreach (p; [start,end])
             if (!(p.x >= -100000 && p.x <= 100000 && p.y >= -100000 && p.y <= 100000)) return false;
+        if (interior < 0 || interior > maxStops-2 || startOpacity < 0 || startOpacity > 100 ||
+            endOpacity < 0 || endOpacity > 100) return false;
+        int previous;
+        foreach (i, ref stop; middle)
+        {
+            if (i >= interior) { if (stop != ColorStop.init) return false; continue; }
+            if (stop.position <= previous || stop.position >= 100 || stop.rgb > 0xffffff ||
+                stop.opacity < 0 || stop.opacity > 100) return false;
+            previous = stop.position;
+        }
         return endColor <= 0xffffff && radius() >= 0.01;
     }
 
@@ -234,7 +371,7 @@ struct Samples
     {
         const paint = s.style.paint;
         const line = paint.outline && paint.strokeOpacity > 0;
-        const fill = s.closed() && paint.solid && paint.fillOpacity > 0;
+        const fill = s.closed() && paint.solid && paint.fillOpacity > 0 && s.gradient.visibleAt(p);
         if (!line && !fill) return false;
         if (s.closed())
             return s.loop.hit(p,tolerance + (line ? s.style.width*0.5 : 0),fill,zoom);

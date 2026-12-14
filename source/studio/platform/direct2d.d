@@ -109,7 +109,7 @@ extern(Windows) interface WindowTarget : IUnknown
     void _mesh();
     void line(XY, XY, SolidBrush, float, void*);
     void rectangle(const(Box)*, SolidBrush, float, void*);
-    void fill(const(Box)*, SolidBrush);
+    void fill(const(Box)*, IUnknown);
     void rounded(const(Rounded)*, SolidBrush, float, void*);
     void fillRounded(const(Rounded)*, SolidBrush);
     void ellipse(const(Oval)*, SolidBrush, float, void*);

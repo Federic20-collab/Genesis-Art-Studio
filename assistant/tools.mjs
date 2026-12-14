@@ -25,14 +25,25 @@ const point = array(delta, 2, 2, 'Absolute [x, y] in document pixels. Origin at 
 const node = object({ anchor: point, incoming: point, outgoing: point }, ['anchor']);
 const gradientPoint = array({ type: 'number', minimum: -100000, maximum: 100000 }, 2, 2,
     'Absolute [x, y] in document pixels. Place stops at least 0.01 px apart.');
+const stops = array(object({ position: integer(0, 100, 'Position along the gradient in percent.'),
+    color: rgb, opacity }), 2, 8, 'Ordered colors including both endpoints at 0 and 100. Use distinct whole percentages.');
 const gradient = object({
-    mode: oneOf('linear', 'radial'), endColor: rgb, start: gradientPoint, end: gradientPoint
-});
+    mode: oneOf('linear', 'radial'), endColor: rgb, start: gradientPoint, end: gradientPoint, stops
+}, ['mode', 'start', 'end']);
+function stopFields(list, first, last) {
+    validate(stops, list);
+    requireThat(list[0].position === 0 && list.at(-1).position === 100 &&
+        list.every((p, i) => !i || p.position > list[i - 1].position), stops.description);
+    requireThat((!first || first.toUpperCase() === list[0].color.toUpperCase()) &&
+        (!last || last.toUpperCase() === list.at(-1).color.toUpperCase()), 'Endpoint colors must agree with the stop list.');
+    return [list.length, ...list.flatMap(s => [s.position, s.color, s.opacity])];
+}
 function fillAxis(g) {
     validate(gradient, g);
     requireThat(Math.hypot(g.end[0] - g.start[0], g.end[1] - g.start[1]) >= 0.01,
         'Separate the gradient stops by at least 0.01 document pixels.');
-    return [g.mode, g.endColor, ...g.start, ...g.end];
+    requireThat(g.endColor || g.stops, 'Supply endColor or a full stop list.');
+    return [g.mode, g.endColor ?? g.stops.at(-1).color, ...g.start, ...g.end];
 }
 const kind = oneOf('anchor', 'in', 'out');
 const base = { revision, id };
@@ -142,7 +153,7 @@ function decode(body) {
     };
     take('GenesisArtStudio');
     const version = read();
-    requireThat(['1', '2', '3', '4', '5'].includes(version));
+    requireThat(['1', '2', '3', '4', '5', '6'].includes(version));
     for (const key of ['canvas', '1600', '1000', 'objects', '1']) take(key);
     const type = read(), objectId = number(), label = read();
     requireThat(['curve', 'shape'].includes(type) && label?.startsWith('"') && label.endsWith('"'));
@@ -156,7 +167,7 @@ function decode(body) {
         item.visible = visibility === 'visible';
         item.locked = permission === 'locked';
     }
-    if (['3', '4', '5'].includes(version)) {
+    if (['3', '4', '5', '6'].includes(version)) {
         take('group');
         const value = read();
         if (value !== '-') {
@@ -166,7 +177,7 @@ function decode(body) {
         }
     }
     let strokeOpacity = 100, fillOpacity = 100;
-    if (version === '4' || version === '5') {
+    if (['4', '5', '6'].includes(version)) {
         take('opacity');
         strokeOpacity = number();
         fillOpacity = number();
@@ -184,12 +195,23 @@ function decode(body) {
     item.stroke.opacity = strokeOpacity;
     item.fill.opacity = fillOpacity;
     item.gradient = null;
-    if (version === '5') {
+    if (version === '5' || version === '6') {
         take('gradient');
         const mode = read();
         if (mode !== 'solid') {
             requireThat(type === 'shape');
             item.gradient = { mode, endColor: read(), start: pair(), end: pair() };
+            if (version === '6') {
+                take('stops');
+                const count = number();
+                requireThat(Number.isInteger(count) && count >= 2 && count <= 8);
+                item.gradient.stops = Array.from({ length: count }, () =>
+                    ({ position: number(), color: read(), opacity: number() }));
+                stopFields(item.gradient.stops, item.fill.color, item.gradient.endColor);
+            } else {
+                item.gradient.stops = [{ position: 0, color: item.fill.color, opacity: 100 },
+                    { position: 100, color: item.gradient.endColor, opacity: 100 }];
+            }
             validate(gradient, item.gradient);
         }
     }
@@ -266,7 +288,9 @@ async function create(send, args, type, geometry) {
         'width', args.width ?? 4, 'taper', args.taper ?? 'even',
         'stroke', args.stroke ?? '#1B1B25', args.stroke ? 'on' : 'off',
         'fill', args.fill ?? '#FFFFFF', args.fill ? 'on' : 'off',
-        ...(args.gradient ? ['gradient', ...fillAxis(args.gradient)] : []), geometry
+        ...(args.gradient ? ['gradient', ...fillAxis(args.gradient)] : []),
+        ...(args.gradient?.stops ? ['stops', ...stopFields(args.gradient.stops, args.fill, args.gradient.endColor)] : []),
+        geometry
     ];
     return edit(send, args, record.join(' '), next);
 }
@@ -351,10 +375,14 @@ register('create_curve', 'Draw an open cubic curve',
     }, true);
 
 register('create_shape', 'Draw a closed shape',
-    'Create and save a new closed cubic path on top. Supply fill, stroke or both. Optional gradient starts with the fill RGB. For radial shading use center and edge as start and end. Missing handles sit on the anchor.',
+    'Create and save a new closed cubic path on top. Supply fill, stroke or both. A gradient uses fill and endColor or an ordered stops list including both endpoints. For radial shading use center and edge as start and end. Missing handles sit on the anchor.',
     object({ revision, name, nodes: array(node, 2, 16, 'Ordered anchors with optional absolute incoming and outgoing handles.'),
         fill: rgb, stroke: rgb, width, strokeOpacity: opacity, fillOpacity: opacity, gradient }, ['revision', 'name', 'nodes']),
     (send, a) => {
+        if (a.gradient?.stops) {
+            stopFields(a.gradient.stops, a.fill, a.gradient.endColor);
+            a = { ...a, fill: a.gradient.stops[0].color };
+        }
         requireThat(a.fill || a.stroke, 'Choose a stroke, a fill or both.');
         requireThat(!a.gradient || a.fill, 'Supply a fill for the gradient start.');
         const nodes = a.nodes.map(({ anchor, incoming = anchor, outgoing = anchor }) => {
@@ -438,18 +466,23 @@ change('paint', 'Change paint', 'Set RGB and enable or disable one paint channel
     { channel: oneOf('stroke', 'fill'), color: rgb, enabled: { type: 'boolean' } },
     a => [a.channel, a.id, a.color, a.enabled ? 'on' : 'off'].join(' '));
 register('gradient', 'Edit a shape gradient',
-    'Use linear or radial with start, end and endColor. Radial uses center and edge. Optional startColor replaces the fill RGB. A gradient enables fill and preserves its opacity. Use solid with no stops to remove shading.',
+    'Use linear or radial with start, end and either endColor or a full stops list. Without stops, existing interior colors and stop opacities persist. Radial uses center and edge. A gradient enables fill and preserves overall opacity. Solid removes shading.',
     object({ ...base, mode: oneOf('linear', 'radial', 'solid'), startColor: rgb, endColor: rgb,
-        start: gradientPoint, end: gradientPoint }, ['revision', 'id', 'mode']),
+        start: gradientPoint, end: gradientPoint, stops }, ['revision', 'id', 'mode']),
     (send, a) => {
         if (a.mode === 'solid') {
-            requireThat(!a.start && !a.end && !a.startColor && !a.endColor, 'Solid uses the existing fill color.');
+            requireThat(!a.stops && !a.start && !a.end && !a.startColor && !a.endColor, 'Solid uses the existing fill color.');
             return edit(send, a, 'gradient ' + a.id + ' solid');
         }
-        const { mode, endColor, start, end } = a;
-        const axis = fillAxis({ mode, endColor, start, end });
-        return edit(send, a, ['gradient', a.id, ...axis, ...(a.startColor ? [a.startColor] : [])].join(' '));
+        const { revision, id, startColor, ...g } = a;
+        const axis = fillAxis(g);
+        const first = startColor ?? g.stops?.[0].color;
+        return edit(send, a, ['gradient', id, ...axis, ...(first ? [first] : []),
+            ...(g.stops ? ['stops', ...stopFields(g.stops, first, g.endColor)] : [])].join(' '));
     }, true);
+change('stops', 'Replace gradient stops',
+    'Replace all colors, positions and stop opacities on an existing gradient in one save. Keep the axis and overall fill opacity. Read gradient.stops from studio_get first.',
+    { stops }, a => ['stops', a.id, ...stopFields(a.stops)].join(' '));
 change('opacity', 'Set paint opacity',
     'Change stroke or fill opacity without changing RGB or enabling a hidden paint. Open curves use stroke.',
     { channel: oneOf('stroke', 'fill'), percent: opacity },

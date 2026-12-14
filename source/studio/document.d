@@ -8,7 +8,7 @@ import studio.contour;
 import studio.platform.files;
 
 enum signature = "GenesisArtStudio 1";
-enum RecordForm { plain, states, groups, opacity, gradients, either }
+enum RecordForm { plain, states, groups, opacity, gradients, stops, either }
 enum string[4] profiles = ["even","start","end","both"];
 
 struct Document
@@ -125,7 +125,7 @@ struct Writer
 bool serialize(ref Writer w, const(Stroke)[] items)
 {
     if (items.length > maxCurves) return false;
-    bool states, groups, opacity, gradients;
+    bool states, groups, opacity, gradients, stops;
     foreach (ref s; items)
     {
         if (!s.editable()) states = true;
@@ -133,8 +133,9 @@ bool serialize(ref Writer w, const(Stroke)[] items)
         if (s.style.paint.translucent()) states = groups = opacity = true;
         if (!s.gradient.valid() || (!s.closed() && s.gradient.active())) return false;
         if (s.gradient.active()) states = groups = opacity = gradients = true;
+        if (s.gradient.extended()) stops = true;
     }
-    w.add(gradients ? "GenesisArtStudio 5" : opacity ? "GenesisArtStudio 4" :
+    w.add(stops ? "GenesisArtStudio 6" : gradients ? "GenesisArtStudio 5" : opacity ? "GenesisArtStudio 4" :
           groups ? "GenesisArtStudio 3" : states ? "GenesisArtStudio 2" : signature);
     w.add("\ncanvas 1600 1000\nobjects ");
     w.number(cast(uint)items.length);
@@ -179,6 +180,17 @@ bool serialize(ref Writer w, const(Stroke)[] items)
             {
                 w.add(g.kind == FillKind.radial ? "radial " : "linear ");
                 w.color(g.endColor); w.point(g.start); w.point(g.end);
+                if (stops)
+                {
+                    w.add("\n  stops "); w.number(g.count());
+                    foreach (i; 0 .. g.count())
+                    {
+                        const stop = g.at(i,p.fill);
+                        w.put(' '); w.number(stop.position);
+                        w.put(' '); w.color(stop.rgb);
+                        w.put(' '); w.number(stop.opacity);
+                    }
+                }
             }
             w.put('\n');
         }
@@ -340,6 +352,38 @@ struct Reader
         return !failed && g.valid();
     }
 
+    // The full ordered list is shared with Live. Files also keep the start
+    // and end RGB fields, and conflicting duplicate colors are invalid.
+    bool readStops(ref Gradient g, ref uint first, bool checkColors)
+    {
+        const n = cast(int)number(maxStops);
+        if (!g.active() || failed || n < 2) return false;
+        foreach (ref slot; g.middle) slot = ColorStop.init;
+        g.interior = n-2;
+        foreach (i; 0 .. n)
+        {
+            ColorStop stop;
+            stop.position = number(100);
+            if (!rgb(stop.rgb)) return false;
+            stop.opacity = number(100);
+            if (failed) return false;
+            if (!i)
+            {
+                if (stop.position != 0 || (checkColors && stop.rgb != first)) return false;
+                first = stop.rgb;
+                g.startOpacity = stop.opacity;
+            }
+            else if (i == n-1)
+            {
+                if (stop.position != 100 || (checkColors && stop.rgb != g.endColor)) return false;
+                g.endColor = stop.rgb;
+                g.endOpacity = stop.opacity;
+            }
+            else g.middle[i-1] = stop;
+        }
+        return g.valid();
+    }
+
     bool paint(ref uint color, ref bool enabled)
     {
         if (!rgb(color)) return false;
@@ -417,10 +461,20 @@ struct Reader
         if (form >= RecordForm.gradients && take("gradient"))
         {
             if (!readGradient(s.gradient) || (!shape && s.gradient.active())) return false;
+            if (s.gradient.active() && form >= RecordForm.stops)
+            {
+                const mark = pos;
+                if (take("stops"))
+                {
+                    if (!readStops(s.gradient,p.fill,true)) return false;
+                }
+                else if (form == RecordForm.stops) return false;
+                else pos = mark;
+            }
         }
         else
         {
-            if (form == RecordForm.gradients) return false;
+            if (form == RecordForm.gradients || form == RecordForm.stops) return false;
             pos = start;
         }
         if (shape)
@@ -454,7 +508,7 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    if (n.length != 1 || n[0] < '1' || n[0] > '5') return false;
+    if (n.length != 1 || n[0] < '1' || n[0] > '6') return false;
     const form = cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))
         return false;

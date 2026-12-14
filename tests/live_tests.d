@@ -108,7 +108,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -254,6 +254,22 @@ private int runTests()
         !expect("85 gradient 75 solid\n","ok 86 saved",true) ||
         e.strokes[0].gradient.active() || !expect("get 75\n","ok 86 GenesisArtStudio 4") ||
         !unchanged(project.ptr,baseline)) return 69;
+    enum ramp = "3 0 #ff0000 90 45 #00ff00 60 100 #0000ff 0";
+    if (!expect("86 stops 75 " ~ ramp ~ "\n","invalid 86") ||
+        !expect("86 gradient 75 radial #0000ff 60 60 160 60 #ff0000 stops " ~ ramp ~ "\n","ok 87 saved",true) ||
+        !expect("get 75\n","ok 87 GenesisArtStudio 6") || !expect("87 stops 75 " ~ ramp ~ "\n","ok 87 unchanged") ||
+        !unchanged(project.ptr,baseline)) return 70;
+    foreach (cmd; ["87 stops 75 1 0 #000000 0\n","87 stops 75 2 0 #000000 0 99 #ffffff 50\n",
+        "87 stops 75 3 0 #000000 100 0 #123456 90 100 #ffffff 0\n","87 stops 75 9\n",
+        "87 stops 75 2 0 #ffffff 100 100 #eeeaff 101\n","87 stops 75 2 0 #ffffff 0 100 #000000 100 extra\n"])
+        if (!expect(cmd,"invalid 87") || !unchanged(project.ptr,baseline)) return 71;
+    if (!expect("87 gradient 75 linear #0000ff 40 40 100 100\n","ok 88 saved",true) ||
+        e.strokes[0].gradient.middle[0] != ColorStop(45,0x00ff00,60) ||
+        !expect("88 stops 75 2 0 #555555 100 100 #ffffff 100\n","ok 89 saved",true) ||
+        !expect("get 75\n","ok 89 GenesisArtStudio 5")) return 72;
+    e.undo();
+    if (e.strokes[0].gradient.startOpacity != 90 || e.strokes[0].gradient.endOpacity ||
+        e.strokes[0].gradient.count() != 3 || e.strokes[0].style.paint.fill != 0xff0000) return 73;
     return 0;
 }
 

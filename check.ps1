@@ -90,6 +90,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
     $objects = 'source/studio/objects.d'
+    Invoke-Target 'stop_tests' 'stopTestEntry' (@('tests/stop_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'gradient_tests' 'gradientTestEntry' (@('tests/gradient_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'opacity_tests' 'opacityTestEntry' (@('tests/opacity_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'group_tests' 'groupTestEntry' (@('tests/group_tests.d', $objects) + $testInputs) @('kernel32')
@@ -223,11 +224,40 @@ function Test-DocumentExports([string]$exe) {
                 throw "Preview transform mismatch. Page $mid crop $detail"
             }
         } finally { $crop.Dispose() }
-        Write-Host 'PASS  Drawing formats 1 to 5, groups, gradients, opacity, visibility, SVG, PNG and preview pixels'
+        $stopSvg = [xml](Get-Content -LiteralPath 'phase018-stops.svg' -Raw -Encoding UTF8)
+        $linear = @($stopSvg.svg.defs.linearGradient.stop)
+        $radial = @($stopSvg.svg.defs.radialGradient.stop)
+        if ($linear.Count -ne 3 -or $linear[1].offset -cne '50%' -or $linear[1].'stop-color' -cne '#00FF00' -or
+            $linear[1].'stop-opacity' -cne '0.50' -or $linear[2].'stop-opacity' -cne '0.00' -or
+            $radial.Count -ne 4 -or $radial[1].'stop-opacity' -cne '0.50' -or $radial[2].offset -cne '75%' -or
+            $stopSvg.svg.path[1].'fill-opacity' -cne '0.50') { throw 'SVG stop or paint opacity mismatch.' }
+        $ramp = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase018-stops.png'))
+        try {
+            $between = $ramp.GetPixel(200,200)
+            $green = $ramp.GetPixel(250,200)
+            $magenta = $ramp.GetPixel(745,300)
+            $cyan = $ramp.GetPixel(812,300)
+            if ($ramp.GetPixel(380,200).A -ne 0 -or $ramp.GetPixel(870,300).A -ne 0 -or
+                [Math]::Abs($between.A - 191) -gt 3 -or [Math]::Abs($between.R - 127) -gt 4 -or
+                [Math]::Abs($between.G - 128) -gt 4 -or [Math]::Abs($green.A - 127) -gt 3 -or $green.G -lt 250 -or
+                [Math]::Abs($magenta.A - 64) -gt 3 -or $magenta.R -lt 246 -or $magenta.B -lt 246 -or
+                [Math]::Abs($cyan.A - 128) -gt 3 -or $cyan.G -lt 246 -or $cyan.B -lt 246) {
+                throw "Stop interpolation mismatch. Between $between green $green magenta $magenta cyan $cyan"
+            }
+        } finally { $ramp.Dispose() }
+        $crop = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase018-crop.png'))
+        try {
+            $detail = $crop.GetPixel(300,200)
+            if ([Math]::Abs($detail.A - $green.A) -gt 2 -or $detail.G -lt 250) {
+                throw "Stop preview mismatch. Page $green crop $detail"
+            }
+        } finally { $crop.Dispose() }
+        Write-Host 'PASS  Drawing formats 1 to 6, groups, multi-stop gradients, opacity, SVG, PNG and preview pixels'
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png',
-                          'phase017-gradient.png','phase017-gradient.svg','phase017-crop.png') {
+                          'phase017-gradient.png','phase017-gradient.svg','phase017-crop.png',
+                          'phase018-stops.png','phase018-stops.svg','phase018-crop.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

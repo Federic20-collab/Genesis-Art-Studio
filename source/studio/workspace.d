@@ -24,7 +24,7 @@ enum Action
     color8, color9, color10, color11, color12, color13, color14, color15,
     custom, opacity, closePath, file, rename, live, recover, preview,
     setTransform, setFrame, setDuplicate, setHide, setLock, setClear,
-    linear, radial, swapColors, resetAxis, solid,
+    stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
     objects, closeObjects, objectTab, groupTab, search, clearQuery, groupName, ungroup, byPrefix,
     frame, duplicate, raise, lower,
     transformBox, flipX, flipY, turn
@@ -172,6 +172,16 @@ struct Workspace
             const x = left+(cast(int)action-Action.setTransform)*step;
             return Box(x,top,x+step-6,top+36);
         }
+        if (action >= Action.stopStrip && action <= Action.dropStop)
+        {
+            if (!editor.editingGradient()) return Box(0,0,0,0);
+            const left = button(Action.curve).left;
+            const right = button(Action.path).right;
+            const size = narrow() ? 32.0f : 38.0f;
+            if (action == Action.addStop) return Box(right-size*2,70,right-size-3,105);
+            if (action == Action.dropStop) return Box(right-size,70,right,105);
+            return Box(left,70,right-size*2-(compact() ? 51 : 84),105);
+        }
         if (action >= Action.linear && action <= Action.solid)
         {
             if (!editor.editingGradient()) return Box(0,0,0,0);
@@ -288,6 +298,11 @@ struct Workspace
 
     bool enabled(Action action) const
     {
+        if (action == Action.stopStrip) return editor.editingGradient();
+        if (action == Action.addStop)
+            return editor.editingGradient() && editor.strokes[editor.selected].gradient.count() < maxStops;
+        if (action == Action.dropStop || (action == Action.remove && editor.editingGradient()))
+            return editor.innerStop();
         if (action >= Action.linear && action <= Action.solid) return editor.editingGradient();
         if (editor.editingGradient() && ((action >= Action.width && action <= Action.painted) ||
             action == Action.clearPaint)) return false;
@@ -342,6 +357,7 @@ struct Workspace
         if (view.contains(p)) return Action.none;
         foreach (i; 1 .. cast(int)Action.max + 1)
         {
+            if (editor.editingGradient() && i >= Action.curve && i <= Action.path) continue;
             const b = button(cast(Action)i);
             if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom)
                 return cast(Action)i;
@@ -351,7 +367,7 @@ struct Workspace
 
     uint currentColor() const
     {
-        if (editor.editingGradient() && editor.endStop) return editor.strokes[editor.selected].gradient.endColor;
+        if (editor.editingGradient()) return editor.currentStop().rgb;
         return editor.style().paint.rgb(channel);
     }
 
@@ -373,6 +389,24 @@ struct Workspace
             else if (!paint.outline) channel = Channel.fill;
         }
         channelObject = editor.multiple() ? 0 : id;
+    }
+
+    Box stopTrack() const
+    {
+        const b = button(Action.stopStrip);
+        return Box(b.left+11,80,b.right-11,95);
+    }
+
+    double stripPosition(double x) const
+    {
+        const b = stopTrack();
+        return 100*clamp((x-b.left)/(b.right-b.left),0,1);
+    }
+
+    bool beginStrip(double x)
+    {
+        const b = stopTrack();
+        return editor.beginStrip(stripPosition(x),850/(b.right-b.left));
     }
 
     Box opacityTrack() const
@@ -449,7 +483,10 @@ struct Workspace
             case Action.lower: editor.stepOrder(-1); break;
             case Action.undo:    editor.undo(); break;
             case Action.redo:    editor.redo(); break;
-            case Action.remove:  editor.erase(); break;
+            case Action.remove:
+                if (editor.editingGradient()) editor.deleteStop();
+                else editor.erase();
+                break;
             case Action.curve: case Action.edit: case Action.pan:
             case Action.ellipse: case Action.box: case Action.path:
                 editor.use(cast(Tool)(cast(int)action-Action.curve));
@@ -465,13 +502,16 @@ struct Workspace
                 editor.appearance(action != Action.fillOnly, action != Action.outlineOnly);
                 if (action != Action.painted) channel = action == Action.fillOnly ? Channel.fill : Channel.stroke;
                 break;
+            case Action.stopStrip: editor.nextStop(); break;
+            case Action.addStop: editor.addStop(); break;
+            case Action.dropStop: editor.deleteStop(); break;
             case Action.linear: editor.setGradient(FillKind.linear); break;
             case Action.radial: editor.setGradient(FillKind.radial); break;
             case Action.swapColors: editor.swapStops(); break;
             case Action.resetAxis: editor.setGradient(editor.strokes[editor.selected].gradient.kind,true); break;
             case Action.solid: editor.setGradient(FillKind.solid); focus = Action.none; break;
             case Action.stroke: case Action.fill:
-                if (editor.editingGradient()) editor.endStop = action == Action.fill;
+                if (editor.editingGradient()) editor.selectStop(action == Action.stroke ? 0 : maxStops);
                 else channel = action == Action.fill ? Channel.fill : Channel.stroke;
                 break;
             case Action.clearPaint: editor.paint(channel,0,true); break;
@@ -733,12 +773,24 @@ struct Renderer
         }
         target.line(first,last,ink(0xffffff),3.5f,null);
         target.line(first,last,ink(0x282736),1.5f,null);
-        foreach (end; [false,true])
+        stopHandles(g,s.style.paint.fill,ui.editor.stopIndex(),first,last);
+    }
+
+    private void stopHandles(ref const Gradient g, uint start, int selected, XY first, XY last)
+    {
+        // Draw the selected handle last so it stays visible on short axes.
+        foreach (i; 0 .. g.count()+1)
         {
-            auto stop = Oval(end ? last : first,8,8);
-            target.fillEllipse(&stop,ink(end ? g.endColor : s.style.paint.fill));
+            if (i == selected) continue;
+            const active = i == g.count();
+            const p = g.at(active ? selected : i,start);
+            const t = p.position/100.0f;
+            const pt = XY(first.x+(last.x-first.x)*t,first.y+(last.y-first.y)*t);
+            const size = active ? 8.0f : 6.5f;
+            auto stop = Oval(pt,size,size);
+            target.fillEllipse(&stop,ink(p.rgb));
             target.ellipse(&stop,ink(0x24232b),4.5f,null);
-            target.ellipse(&stop,ink(end == ui.editor.endStop ? accent : 0xffffff),2.5f,null);
+            target.ellipse(&stop,ink(active ? accent : 0xffffff),active ? 2.6f : 1.7f,null);
         }
     }
 
@@ -895,7 +947,8 @@ struct Renderer
             if (action == Action.stroke || action == Action.fill)
             {
                 const which = action == Action.stroke ? Channel.stroke : Channel.fill;
-                const on = editing ? (ui.editor.endStop == (action == Action.fill)) : which == ui.channel;
+                const on = editing ? ui.editor.stopIndex() == (action == Action.fill ?
+                    ui.editor.strokes[ui.editor.selected].gradient.count()-1 : 0) : which == ui.channel;
                 const visible = editing || settings.visible(which);
                 const rgb = editing ? (action == Action.stroke ? settings.fill :
                     ui.editor.strokes[ui.editor.selected].gradient.endColor) : settings.rgb(which);
@@ -953,11 +1006,11 @@ struct Renderer
             }
             else if (action == Action.opacity)
             {
-                const percent = settings.opacity(ui.channel);
+                const percent = ui.editor.shownOpacity(ui.channel);
                 const track = ui.opacityTrack();
                 const value = track.left+(track.right-track.left)*percent/100;
                 panel(b,6,hot ? 0x393a43 : 0x1e1f25);
-                if (!ui.compact()) label("Opacity"w,caption,Box(b.left+9,b.top,track.left,b.bottom),enabled ? muted : 0x838390);
+                if (!ui.compact()) label(editing ? "Stop α"w : "Opacity"w,caption,Box(b.left+9,b.top,track.left,b.bottom),enabled ? muted : 0x838390);
                 panel(track,2,0x53535f);
                 if (enabled)
                 {
@@ -1382,6 +1435,47 @@ struct Renderer
         }
     }
 
+    private void gradientBar(ref const Workspace ui, Action hover)
+    {
+        const s = &ui.editor.strokes[ui.editor.selected];
+        const area = ui.button(Action.stopStrip);
+        const b = ui.stopTrack();
+        const active = ui.editor.currentStop();
+        // Checkerboard shows local stop alpha independently of the shape's fill opacity.
+        rect(b,0x646570);
+        for (float x = b.left; x < b.right; x += 8)
+        {
+            const offset = (cast(int)(x-b.left)/8)%2;
+            rect(Box(x,b.top+offset*7.5f,x+8 < b.right ? x+8 : b.right,b.top+(offset+1)*7.5f),0xbfc1cc);
+        }
+        paths.drawStrip(target,*s,b);
+        stopHandles(s.gradient,s.style.paint.fill,ui.editor.stopIndex(),XY(b.left,87.5f),XY(b.right,87.5f));
+        if (ui.focus == Action.stopStrip) panel(area,6,accent,true);
+        const right = ui.button(Action.addStop).left;
+        Label info;
+        info.number(active.position);
+        info.data[info.count++] = '%';
+        if (!ui.compact())
+        {
+            const swatch = Box(area.right+6,80,area.right+21,95);
+            panel(swatch,3,active.rgb);
+            panel(swatch,3,muted,true);
+        }
+        label(info.text(),keyFont,Box(area.right+(ui.compact() ? 0 : 21),70,right,105),accent);
+        foreach (action; [Action.addStop,Action.dropStop])
+        {
+            const box = ui.button(action);
+            const enabled = ui.enabled(action);
+            const hot = hover == action && enabled;
+            panel(box,6,hot ? 0x503630 : 0x393a43);
+            if (ui.focus == action) panel(box,6,accent,true);
+            const x = (box.left+box.right)/2;
+            const tone = !enabled ? 0x777983 : hot ? accent : light;
+            line(x-5,87.5f,x+5,87.5f,tone,1.8f);
+            if (action == Action.addStop) line(x,82.5f,x,92.5f,tone,1.8f);
+        }
+    }
+
     private void strokeTools(ref const Workspace ui, Action hover)
     {
         rect(Box(0,62,cast(float)ui.windowWidth,header),0x2b2c33);
@@ -1411,6 +1505,7 @@ struct Renderer
         }
         else if (ui.editor.editingGradient())
         {
+            gradientBar(ui,hover);
             const kind = ui.editor.strokes[ui.editor.selected].gradient.kind;
             foreach (i; cast(int)Action.linear .. cast(int)Action.solid+1)
             {
@@ -1430,7 +1525,7 @@ struct Renderer
         foreach (i; cast(int)Action.curve .. cast(int)Action.painted+1)
         {
             const action = cast(Action)i;
-            if ((ui.editor.multiple() || ui.editor.editingGradient()) && action >= Action.width) break;
+            if (ui.editor.editingGradient() || (ui.editor.multiple() && action >= Action.width)) break;
             if (action >= Action.even && (action >= Action.outlineOnly) != shapes) continue;
             const b = ui.button(action);
             const hot = hover == action && ui.enabled(action);
@@ -1616,14 +1711,20 @@ struct Renderer
                 "Drag a selected part to move all. T transforms."w :
             ui.editor.plotting() ? (ui.editor.draft.count == maxNodes ? "16 anchors reached. Enter closes the path."w :
                 "Click or drag points. Enter closes. Escape cancels."w) :
+            ui.editor.editingGradient() && (hit == Action.opacity || ui.editor.part == Part.opacity) ?
+                "Selected stop opacity   /   Done for overall fill"w :
+            ui.editor.editingGradient() && (hit == Action.dropStop || hit == Action.remove) ?
+                (ui.editor.innerStop() ? "Delete the selected stop"w : "The first and last stops stay in place"w) :
+            hit == Action.addStop ? (ui.enabled(hit) ? "Add a stop in the widest gap   /   Insert"w : "Maximum 8 stops"w) :
+            hit == Action.stopStrip ? "Click to add a stop. Drag a dot to reposition it."w :
             ui.editor.part == Part.opacity || hit == Action.opacity ?
                 (!ui.enabled(Action.opacity) ? "Select an active paint to change opacity"w :
                 ui.channel == Channel.stroke ? "Stroke opacity   /   Drag or scroll to adjust"w :
                 "Fill opacity   /   Drag or scroll to adjust"w) :
             ui.editor.editingGradient() && hit == Action.solid ? "Keep the start color as a solid fill"w :
             ui.editor.editingGradient() && hit == Action.resetAxis ? "Fit the gradient to the shape"w :
-            ui.editor.editingGradient() && hit == Action.swapColors ? "Exchange start and end colors"w :
-            ui.editor.editingGradient() ? "Drag handles or draw a new axis. X selects a stop."w :
+            ui.editor.editingGradient() && hit == Action.swapColors ? "Reverse all colors, positions and opacities"w :
+            ui.editor.editingGradient() ? "Click the color bar to add a stop. X selects next."w :
             hit == Action.closePath && ui.editor.closedSelection() ?
                 (ui.editor.canGradient() ? "Edit the fill gradient   /   J"w : "Enable Fill or Both for a gradient"w) :
             hit == Action.closePath ? "Join the selected curve ends with an editable edge"w :

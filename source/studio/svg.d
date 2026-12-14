@@ -66,9 +66,19 @@ private void definition(ref Writer w, ref const Stroke s)
         w.add("\" x2=\""); w.decimal(g.end.x);
         w.add("\" y2=\""); w.decimal(g.end.y);
     }
-    w.add("\">\n      <stop offset=\"0\" stop-color=\""); w.color(s.style.paint.fill);
-    w.add("\"/>\n      <stop offset=\"1\" stop-color=\""); w.color(g.endColor);
-    w.add("\"/>\n    </"); w.add(tag); w.add(">\n");
+    w.add("\">\n");
+    foreach (i; 0 .. g.count())
+    {
+        const stop = g.at(i,s.style.paint.fill);
+        w.add("      <stop offset=\"");
+        if (stop.position == 100) w.put('1');
+        else if (!stop.position) w.put('0');
+        else { w.number(stop.position); w.put('%'); }
+        w.add("\" stop-color=\""); w.color(stop.rgb); w.put('"');
+        coverage(w,"stop-opacity",stop.opacity);
+        w.add("/>\n");
+    }
+    w.add("    </"); w.add(tag); w.add(">\n");
 }
 
 bool writeSvg(const(wchar)* path, const(Stroke)[] items)
