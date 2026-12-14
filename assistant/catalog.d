@@ -190,9 +190,11 @@ J[] catalog(bool readOnly)
     add("pencil", "Draw one freehand stroke",
         "Fit editable cubic curves through a sequence of page points in one saved edit. Returns ids in " ~
         "stroke order. Multiple pieces share a group and one coat of ink. Defaults to width 16, both ends tapered, 100 percent " ~
-        "opacity and smooth fitting. Fine mode follows small changes more closely.",
+        "opacity and smooth fitting. Fine mode follows small changes more closely. Optional stabilizer " ~
+        "low or high reduces jitter before fitting and preserves endpoints. It defaults to off.",
         obj("revision", revision, "points", arrayOf(point, 2, 128, "Ordered [x, y] samples on the 1600 by 1000 page."),
-            "color", rgb, "width", width, "taper", taper, "opacity", opacity, "mode", choices("smooth", "fine")),
+            "color", rgb, "width", width, "taper", taper, "opacity", opacity, "mode", choices("smooth", "fine"),
+            "stabilizer", choices("off", "low", "high")),
         ["revision", "points", "color"], true);
 
     add("mirror_copy", "Make reflected copies across a guide",

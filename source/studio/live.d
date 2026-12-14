@@ -98,15 +98,26 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
     if (!fine && !equal(mode,"smooth")) return false;
     const n = r.number(128);
     if (r.failed || n < 2) return false;
-    PencilTrace trace;
+    Point[128] points = void;
     foreach (i; 0 .. n)
     {
-        const p = r.point();
-        if (r.failed || !inPage(p)) return false;
-        if (!i) trace.start(p,0);
-        else trace.append(p);
+        points[i] = r.point();
+        if (r.failed || !inPage(points[i])) return false;
+    }
+    Stabilizer setting;
+    r.skip();
+    if (r.pos < r.text.length)
+    {
+        if (!r.take("steady")) return false;
+        const level = r.token();
+        if (equal(level,"low")) setting = Stabilizer.low;
+        else if (equal(level,"high")) setting = Stabilizer.high;
+        else if (!equal(level,"off")) return false;
     }
     if (!complete(r)) return false;
+    PencilTrace trace;
+    trace.start(points[0],0,setting);
+    foreach (i; 1 .. n) trace.append(points[i]);
     uint nextId;
     added = trace.fit(next.items,next.count,pen,fine ? 0.65 : 2.25,seed,nextId);
     if (added <= 0) return false;

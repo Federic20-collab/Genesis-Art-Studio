@@ -5,6 +5,58 @@ import studio.curves;
 import studio.selection : labelWithId, freshCoat;
 import studio.view : Point;
 
+enum Stabilizer { off, low, high }
+
+// Integrate the polyline by distance, including the fractional edge at the
+// window boundary. Each cursor advances only forward, even near the ends.
+private struct DistanceIntegral
+{
+    size_t index;
+    Point area;
+
+    Point through(double end, const(Point)[] points, const(double)[] distance)
+    {
+        while (index+1 < points.length && distance[index+1] <= end)
+        {
+            const step = distance[index+1]-distance[index];
+            area = plus(area,times(plus(points[index],points[index+1]),step*0.5));
+            ++index;
+        }
+        if (index+1 == points.length || end <= distance[index]) return area;
+        const step = end-distance[index];
+        const fraction = step/(distance[index+1]-distance[index]);
+        const half = plus(points[index],times(minus(points[index+1],points[index]),fraction*0.5));
+        return plus(area,times(half,step));
+    }
+}
+
+// Average over equal distances on either side. The window shrinks near
+// both ends, keeping the pointer exactly on the latest preview endpoint.
+private void stabilize(const(Point)[] points, const(double)[] distance,
+                       double radius, Point[] dest)
+{
+    DistanceIntegral left, right;
+    const total = distance[$-1];
+    dest[0] = points[0];
+    dest[$-1] = points[$-1];
+    foreach (i; 1 .. points.length-1)
+    {
+        const d = distance[i];
+        double span = radius;
+        if (d < span) span = d;
+        if (total-d < span) span = total-d;
+        // Leave isolated corners drawn with two long edges intact.
+        if (span < 1e-6 || (d-distance[i-1] >= radius && distance[i+1]-d >= radius))
+        {
+            dest[i] = points[i];
+            continue;
+        }
+        const a = left.through(d-span,points,distance);
+        const b = right.through(d+span,points,distance);
+        dest[i] = onPage(times(minus(b,a),0.5/span));
+    }
+}
+
 // A live gesture owns only drawing coordinates. Preserve both ends when a
 // long drag fills the buffer, then sample the rest at the coarser spacing.
 struct PencilTrace
@@ -13,13 +65,16 @@ struct PencilTrace
     enum maxPieces = 128;
     private Point[capacity] samples = void;
     private double spacing = 0;
+    private double radius = 0;
     int count;
 
-    void start(Point first, double gap)
+    void start(Point first, double gap, Stabilizer setting = Stabilizer.off, double scale = 1)
     {
         samples[0] = first;
         count = 1;
         spacing = gap;
+        // Manual distances are screen DIPs. Live uses document pixels.
+        radius = setting == Stabilizer.off ? 0 : (setting == Stabilizer.low ? 10.0 : 24.0)/scale;
     }
 
     bool append(Point p)
@@ -54,10 +109,15 @@ struct PencilTrace
         f.points = samples[0..count];
         f.output = drawing[base..$];
         f.limit = tolerance*tolerance;
-        f.distance[0] = 0;
-        foreach (i; 1 .. count)
-            f.distance[i] = f.distance[i-1]+length(minus(samples[i],samples[i-1]));
-        if (f.distance[count-1] < 0.01) return 0;
+        if (f.measure() < 0.01) return 0;
+        // Always start from the captured samples, never a previous preview.
+        Point[capacity] filtered = void;
+        if (radius > 0 && count > 2)
+        {
+            stabilize(f.points,f.distance[0..count],radius,filtered[0..count]);
+            f.points = filtered[0..count];
+            if (f.measure() < 0.01) return 0;
+        }
         if (!f.fitSpan(0,count-1,0)) return -1;
         if (!f.used) return 0;
 
@@ -116,6 +176,14 @@ private struct Fitter
     Stroke[] output;
     int used;
     double limit;
+
+    double measure()
+    {
+        distance[0] = 0;
+        foreach (i; 1 .. points.length)
+            distance[i] = distance[i-1]+length(minus(points[i],points[i-1]));
+        return distance[points.length-1];
+    }
 
     private Point direction(int i, int neighbor) const
     {

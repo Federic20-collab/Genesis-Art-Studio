@@ -191,6 +191,105 @@ private int coats()
     return 0;
 }
 
+// Integrate vertical travel along the fitted cubics, counting overshoot
+// as well as the distance between anchors.
+private double wobble(const(Stroke)[] items)
+{
+    double total = 0;
+    foreach (ref s; items)
+    {
+        double y = s.a.y;
+        foreach (j; 1 .. 33)
+        {
+            const next = s.at(j/32.0).y;
+            total += next > y ? next-y : y-next;
+            y = next;
+        }
+    }
+    return total;
+}
+
+private Point shaky(int i)
+{
+    return Point(400+4*i,300+(i == 0 || i == 40 ? 0 : (i%2 ? 3 : -3)));
+}
+
+private int stabilization()
+{
+    Style pen;
+    PencilTrace t;
+    uint next;
+    double raw = 0;
+    foreach (setting; [Stabilizer.off, Stabilizer.low, Stabilizer.high])
+    {
+        t.start(shaky(0),0,setting);
+        foreach (i; 1 .. 41) t.append(shaky(i));
+        const count = t.fit(drawing,0,pen,0.65,1,next);
+        if (count < 1 || drawing[0].a != shaky(0) || drawing[count-1].b != shaky(40)) return 61;
+        const motion = wobble(drawing[0..count]);
+        if (setting == Stabilizer.off)
+        {
+            raw = motion;
+            if (raw < 200) return 62;
+        }
+        else if (!(motion < raw*0.4)) return 63;
+        // Repeated previews are deterministic and never compound the filter.
+        if (t.fit(doc.items,0,pen,0.65,1,next) != count) return 64;
+        foreach (k; 0 .. count) if (drawing[k] != doc.items[k]) return 65;
+    }
+    t.start(Point(110,110),0,Stabilizer.high);
+    t.append(Point(240,110));
+    t.append(Point(240,300));
+    if (t.fit(drawing,0,pen,2,1,next) != 2 || drawing[0].b != Point(240,110)) return 66;
+    t.start(Point(0,0),0,Stabilizer.high);
+    foreach (i; 1 .. 5001) t.append(Point(i/4.0,0));
+    if (t.fit(drawing,0,pen,1,1,next) != 1 || drawing[0].b != Point(1250,0)) return 67;
+
+    View v;
+    v.resize(1600,1000,0,1);
+    v.actualSize();
+    e.load(null);
+    if (e.cycleStabilizer() || e.stabilizer() != Stabilizer.off) return 68;
+    e.use(Tool.pencil);
+    if (!e.cycleStabilizer() || e.stabilizer() != Stabilizer.low ||
+        !e.cycleStabilizer() || e.stabilizer() != Stabilizer.high || e.dirty() || e.canUndo()) return 69;
+    if (!e.press(v,shaky(0),true,false) || e.cycleStabilizer()) return 70;
+    foreach (i; 1 .. 41)
+    {
+        e.move(v,shaky(i));
+        const preview = e.pencilPreview();
+        if (!preview.length || preview[0].a != shaky(0) || preview[$-1].b != shaky(i)) return 71;
+    }
+    const n = cast(int)e.pencilPreview().length;
+    foreach (i; 0 .. n) drawing[i] = e.pencilPreview()[i];
+    e.finish();
+    if (e.count != n || !e.dirty() || wobble(e.strokes[0..n]) >= raw*0.4) return 72;
+    foreach (i; 0 .. n) if (drawing[i] != e.strokes[i]) return 73;
+    e.undo();
+    if (e.count || e.dirty() || !e.canRedo() || e.stabilizer() != Stabilizer.high) return 74;
+
+    // The same screen-space drag on a 2x display at 100% covers twice
+    // the document distance. Both the tolerance and filter must follow.
+    v.resize(1600,1000,0,2);
+    v.actualSize();
+    const offset = Point(160,0);
+    if (!e.press(v,plus(shaky(0),offset),true,false)) return 75;
+    foreach (i; 1 .. 41) e.move(v,plus(shaky(i),offset));
+    const scaled = e.pencilPreview();
+    if (scaled.length != n) return 76;
+    foreach (k; 0 .. n) foreach (i; 0 .. 11)
+    {
+        const expected = plus(drawing[k].at(i/10.0),offset);
+        if (length(minus(expected,v.screen(scaled[k].at(i/10.0)))) > 1e-6) return 77;
+    }
+    e.cancel();
+    if (e.count || !e.canRedo() || !e.cycleStabilizer() || e.stabilizer() != Stabilizer.off) return 78;
+    e.redo();
+    if (e.count != n || e.stabilizer() != Stabilizer.off) return 79;
+    foreach (i; 0 .. n) if (drawing[i] != e.strokes[i]) return 80;
+    return 0;
+}
+
 private int capacity()
 {
     View v;
@@ -226,6 +325,7 @@ extern(C) void pencilTestEntry()
     auto code = gesture();
     if (!code) code = fitting();
     if (!code) code = coats();
+    if (!code) code = stabilization();
     if (!code) code = capacity();
     ExitProcess(code);
 }

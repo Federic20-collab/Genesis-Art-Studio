@@ -33,7 +33,7 @@ In **Objects**, click the eye to hide a part from the canvas and exports. Click 
 
 ## Draw freehand
 
-Choose **Pencil** (`N`) and drag. Hold **Shift** when you start to capture finer detail. Each stroke is one Undo step. Switch to **Edit** (`V`) to refine the resulting curves, or use **Objects → Groups** to move a multi-part stroke together. See the [Pencil guide](docs/PHASE-022.md) for controls and Live drawing.
+Choose **Pencil** (`N`) and drag. Hold **Shift** when you start to capture finer detail. Click **Steady** or press **S** to [reduce hand jitter](docs/PHASE-024.md) with Low or High stabilization. Each stroke is one Undo step. Switch to **Edit** (`V`) to refine the resulting curves, or use **Objects → Groups** to move a multi-part stroke together. See the [Pencil guide](docs/PHASE-022.md) for controls and Live drawing.
 
 ### Keep translucent lines even
 

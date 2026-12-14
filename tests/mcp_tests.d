@@ -474,6 +474,22 @@ private void runTests()
     edit("coat",obj("ids",ids,"mode","shared"));
     assert(call("sample", obj("x",80,"y",20))["alpha"].integer == single &&
            get(cast(int)ids[1].integer)["group"] == pieceB["group"]);
+    J jitter = obj("points",[[10,100],[14,103],[18,97],[22,103],[26,97],[30,103],[34,97],[38,103],[42,100]],
+                   "color","#1675AE","mode","fine","taper","even","stabilizer","invalid");
+    auto beforeSteady = drawing();
+    reject("pencil",jitter);
+    assert(drawing() == beforeSteady);
+    jitter["stabilizer"] = "off";
+    auto direct = edit("pencil",jitter)["ids"].array;
+    assert(direct.length == 8);
+    foreach (level; ["low","high"])
+    {
+        jitter["stabilizer"] = level;
+        auto filtered = edit("pencil",jitter)["ids"].array;
+        assert(filtered.length && filtered.length < direct.length);
+        point(get(cast(int)filtered[0].integer)["nodes"][0]["anchor"],10,100);
+        point(get(cast(int)filtered[$-1].integer)["nodes"][1]["anchor"],42,100);
+    }
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

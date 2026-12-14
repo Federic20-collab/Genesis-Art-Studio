@@ -68,6 +68,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 023](PHASE-023.md) adds version 7 round trips, shared opacity and independent copy tests. The export checks measure alpha at a line, a shared corner, two separate curves and an overlap with unequal opacity. They also verify a 3× white preview and individual SVG path IDs inside an opacity group. The bridge now has seven inspection tools and twenty-three editing tools. No extra DLL imports are required.
 
+[Phase 024](PHASE-024.md) extends Pencil tests with a 41-point synthetic jitter trace, matching on-screen curves at two display scales and preview-to-commit comparisons. Live and MCP checks cover the optional stabilizer on the existing Pencil command. The tool count remains 30.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

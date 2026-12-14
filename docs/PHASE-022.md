@@ -4,7 +4,7 @@
 ## Draw a stroke
 
 1. Choose **Pencil** or press **N**. Choose a stroke color and set the width, opacity and taper. The ring around the pointer shows the pen diameter when it is large enough to see.
-2. Drag on the page. Studio shows the fitted line as the pointer moves. Hold **Shift** when you start the drag for finer detail. Zoom in for more control. Drawing over an existing line adds fresh ink.
+2. Drag on the page. Studio shows the fitted line as the pointer moves. Hold **Shift** when you start the drag for finer detail. Zoom in for more control. Press **S** before drawing to adjust [stabilization](PHASE-024.md). Drawing over an existing line adds fresh ink.
 3. Release to keep the stroke. **Esc** during the drag cancels it. A click without movement leaves no mark. **Ctrl+Z** removes the entire stroke in one step. **Ctrl+Y** restores it.
 4. Press **V** and select a curve to adjust its ends or handles. A complex stroke can consist of several curves. Choose **Objects → Groups** to select the pieces together. Press **Ctrl+S** to save manual changes.
 
@@ -30,7 +30,7 @@ Use `studio_pencil` with the current revision, a stroke color and 2–128 ordere
 }
 ```
 
-The optional defaults are width 16, opacity 100, taper `both` and mode `smooth`. Taper also accepts `even`, `start` and `end`. The [Live operation](LIVE.md) uses drawing pixels independent of the artist's zoom. Studio returns the new IDs in stroke order, saves once and redraws immediately. The artist's selection stays in place. A stale revision, invalid input or insufficient space rejects the whole request.
+The optional defaults are width 16, opacity 100, taper `both`, mode `smooth` and stabilizer `off`. Taper also accepts `even`, `start` and `end`. The [Live operation](LIVE.md) uses drawing pixels independent of the artist's zoom. Studio returns the new IDs in stroke order, saves once and redraws immediately. The artist's selection stays in place. A stale revision, invalid input or insufficient space rejects the whole request.
 
 In the Windows editor, one 15-point Live stroke produced five grouped curves. A single Undo removed all five and left an earlier manual line intact. Redo restored the group and the saved state.
 

@@ -391,6 +391,23 @@ private int runTests()
     e.redo();
     msg[1] = '8';
     if (!expect(msg[0..w.used],"ok 98 unchanged") || e.dirty()) return 106;
+    enum jitter = "pencil 7 even #1675AE 50 fine 9 10 100 14 103 18 97 22 103 26 97 30 103 34 97 38 103 42 100";
+    static foreach (bad; [" steady"," steady medium"," low"," steady low high"," steady off extra"])
+        if (!expect("98 " ~ jitter ~ bad ~ "\n","invalid 98") || !unchanged(project.ptr,baseline)) return 107;
+    if (!expect("97 " ~ jitter ~ " steady high\n","stale 98") ||
+        !expect("98 " ~ jitter ~ " steady low\n","paused 98",false,true)) return 108;
+    const beforeJitter = e.count;
+    if (!expect("98 " ~ jitter ~ " steady high\n","ok 99 pencil ",true) ||
+        e.count <= beforeJitter || e.count >= beforeJitter+8 || e.dirty() || !loadProject(project.ptr,doc) ||
+        doc.count != e.count || doc.items[beforeJitter].a != Point(10,100) ||
+        doc.items[e.count-1].b != Point(42,100) || e.selectionCount() != 5) return 109;
+    foreach (i; beforeJitter .. e.count) if (!doc.items[i].equivalent(e.strokes[i])) return 110;
+    e.undo();
+    if (!e.dirty() || e.count != beforeJitter) return 111;
+    e.redo();
+    if (e.dirty() || e.count != doc.count ||
+        !expect("99 " ~ jitter ~ " steady low\n","ok 100 pencil ",true) ||
+        !expect("100 " ~ jitter ~ " steady off\n","ok 101 pencil 8 ",true)) return 112;
     return 0;
 }
 

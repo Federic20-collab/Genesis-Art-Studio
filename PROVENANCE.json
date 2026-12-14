@@ -133,7 +133,8 @@
         ".github/workflows/windows-release.yml",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ]
     },
     {
@@ -170,7 +171,8 @@
         "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ]
     },
     {
@@ -212,7 +214,8 @@
         ".github/workflows/windows-release.yml",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ]
     },
     {
@@ -362,7 +365,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ]
     },
     {
@@ -405,7 +409,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ]
     },
     {
@@ -494,7 +499,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -862,7 +868,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -917,7 +924,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -948,7 +956,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1083,7 +1092,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1098,7 +1108,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1126,7 +1137,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1164,7 +1176,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1193,7 +1206,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1738,7 +1752,8 @@
         "source/studio/view.d",
         "source/studio/selection.d",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ]
     },
     {
@@ -1751,7 +1766,8 @@
         "source/studio/pencil.d",
         "source/studio/editor.d",
         "source/studio/document.d",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ]
     },
     {
@@ -1765,7 +1781,8 @@
         "source/studio/workspace.d",
         "source/studio/live.d",
         "tests/pencil_tests.d",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
       ]
     },
     {
@@ -1780,6 +1797,20 @@
         "source/studio/document.d",
         "source/studio/live.d",
         "tests/document_tests.d",
+        "tests/mcp_tests.d"
+      ]
+    },
+    {
+      "path": "docs/PHASE-024.md",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Pencil stabilization controls, examples, limits and verification",
+      "inputs": [
+        "source/studio/pencil.d",
+        "source/studio/workspace.d",
+        "source/studio/live.d",
+        "tests/pencil_tests.d",
         "tests/mcp_tests.d"
       ]
     }
@@ -2176,6 +2207,17 @@
             "tests/mcp_tests.d"
           ],
           "source": "Temporary shared opacity builds and isolated drawing checks",
+          "spdx": "0BSD AND CC0-1.0"
+        },
+        {
+          "path": "build/phase024-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/pencil_tests.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d"
+          ],
+          "source": "Pencil stabilization build checks and local synthetic stroke comparisons",
           "spdx": "0BSD AND CC0-1.0"
         }
       ]

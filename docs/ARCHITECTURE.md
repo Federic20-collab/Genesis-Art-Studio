@@ -144,6 +144,12 @@ The [Pencil fitter](../source/studio/pencil.d) samples in page coordinates. Poin
 
 During a manual drag, the renderer reads the existing staging buffer. Canceling leaves document history, IDs and the saved revision alone. On release the editor commits all the new curves together. The [Live command](LIVE.md) uses the same fitter on a private candidate and acknowledges the edit after saving. Each piece is an ordinary open cubic, so the existing group, transform, recovery and export code handles the result. See [Phase 022](PHASE-022.md).
 
+## Pencil stabilization
+
+The [optional stabilizer](PHASE-024.md) runs before the cubic fit. Two cursors advance along the original sampled polyline. Each integrates position over distance up to one boundary of a centered window. Their difference divided by the window length gives the average position, with fractional segments included at either end. The filter makes a linear pass over the captured points and remeasures the filtered path for the fitter. Off bypasses filtering.
+
+The window shrinks near endpoints. The first and newest points stay fixed, and each preview starts from the raw trace. The pointer gesture captures its radius at press time in display units divided by view scale. Live chooses a radius in page units for each request. The editor keeps its setting outside drawing history. No additional values enter recovery, drawing files or exports.
+
 ## Shared stroke opacity
 
 [Phase 023](PHASE-023.md) gives every multi-piece Pencil stroke a fresh coat number from 1 to 512. The [selection code](../source/studio/selection.d) handles manual and Live assignments. Copies receive fresh numbers so crossing a source and its copy builds up paint. Group names have no effect on compositing. Individual geometry, selection outlines and hit tests still use separate curves.

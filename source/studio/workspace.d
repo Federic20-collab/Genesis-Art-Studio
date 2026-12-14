@@ -16,6 +16,7 @@ import studio.transform;
 import studio.mirror;
 import studio.ink : InkCache;
 import studio.selection : CoatState;
+import studio.pencil : Stabilizer;
 
 enum Column { name, visibility, lock }
 
@@ -26,7 +27,7 @@ enum Action
     outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
-    library, eyedropper, custom, opacity, closePath, file, rename, live, recover, preview,
+    library, eyedropper, custom, opacity, steady, closePath, file, rename, live, recover, preview,
     verticalAxis, horizontalAxis, centerAxis, cancelMirror, applyMirror,
     setTransform, setFrame, setDuplicate, setMirror, setCoat, setHide, setLock, setClear,
     studioTab, lagoonTab, emberTab, personalTab, dismissLibrary,
@@ -398,6 +399,7 @@ struct Workspace
                 return Box(xPick+pick+4,y-17,xPick+pick+4+custom,y+17);
             if (action == Action.opacity)
                 return Box(w-left-close-alpha-8,y-17,w-left-close-8,y+17);
+            if ((action == Action.steady) != (editor.tool == Tool.pencil)) return Box(0,0,0,0);
             return Box(w-left-close,y-17,w-left,y+17);
         }
         switch (action)
@@ -468,7 +470,9 @@ struct Workspace
         if (action == Action.smaller) return view.zoom > View.minZoom;
         if (action == Action.larger) return view.zoom < View.maxZoom;
         if (action == Action.opacity) return editor.canAdjust(channel);
-        if (action == Action.closePath) return editor.closedSelection() ? editor.canGradient() : editor.canClose();
+        if (action == Action.steady) return editor.tool == Tool.pencil && !editor.busy();
+        if (action == Action.closePath) return editor.tool != Tool.pencil &&
+            (editor.closedSelection() ? editor.canGradient() : editor.canClose());
         if (action == Action.clearPaint) return editor.canHide(channel);
         if (action >= Action.curve && action <= Action.path) return !editor.plotting();
         if (action >= Action.even && action <= Action.painted)
@@ -640,6 +644,7 @@ struct Workspace
                 if (action == Action.curve || action == Action.pencil) channel = Channel.stroke;
                 if (action >= Action.ellipse) channel = Channel.fill;
                 break;
+            case Action.steady: editor.cycleStabilizer(); break;
             case Action.opacity: focus = Action.opacity; break;
             case Action.width:   focus = Action.width; break;
             case Action.even: case Action.start: case Action.end: case Action.both:
@@ -1330,6 +1335,7 @@ struct Renderer
         {
             const action = cast(Action)i;
             const b = ui.button(action);
+            if (b.right <= b.left) continue;
             const x = (b.left+b.right)/2;
             const enabled = ui.enabled(action);
             const hot = action == hover && enabled;
@@ -1431,6 +1437,17 @@ struct Renderer
                 num.number(percent);
                 num.data[num.count++] = '%';
                 label(enabled ? num.text() : "—"w,keyFont,Box(track.right+4,b.top,b.right-2,b.bottom),enabled ? light : muted);
+            }
+            else if (action == Action.steady)
+            {
+                const level = ui.editor.stabilizer();
+                const on = level != Stabilizer.off;
+                const text = ui.narrow() ?
+                    (level == Stabilizer.high ? "S  High"w : on ? "S  Low"w : "S  Off"w) :
+                    (level == Stabilizer.high ? "Steady high"w : on ? "Steady low"w : "Steady off"w);
+                panel(b,6,on ? 0x503630 : hot ? 0x484952 : 0x373840);
+                if (on) panel(b,6,accent,true);
+                label(text,ui.narrow() ? keyFont : buttonFont,b,on || hot ? accent : light);
             }
             else
             {
@@ -2196,6 +2213,7 @@ struct Renderer
             ui.editor.editingGradient() && hit == Action.resetAxis ? "Fit the gradient to the shape"w :
             ui.editor.editingGradient() && hit == Action.swapColors ? "Reverse all colors, positions and opacities"w :
             ui.editor.editingGradient() ? "Click the color bar to add a stop. X selects next."w :
+            hit == Action.steady ? "Pencil stabilizer   /   S cycles Off, Low and High"w :
             hit == Action.closePath && ui.editor.closedSelection() ?
                 (ui.editor.canGradient() ? "Edit the fill gradient   /   J"w : "Enable Fill or Both for a gradient"w) :
             hit == Action.closePath ? "Join the selected curve ends with an editable edge"w :
@@ -2225,7 +2243,7 @@ struct Renderer
             ui.editor.shapeTool() && ui.editor.selected < 0 ? "Drag to draw. Hold Ctrl to draw over another shape."w :
             ui.editor.part == Part.incoming || ui.editor.part == Part.outgoing ?
                 "Ctrl links handles. Ctrl + Shift mirrors them."w :
-            ui.editor.tool == Tool.pencil ? "Draw freehand   /   Shift for detail   /   V to edit"w :
+            ui.editor.tool == Tool.pencil ? "Draw freehand   /   S to steady   /   Shift for detail"w :
             ui.editor.refining() ? "Right-click an edge or anchor to refine the path"w :
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
             ui.editor.tool == Tool.edit ? "Click, Shift-click or drag a selection box"w :

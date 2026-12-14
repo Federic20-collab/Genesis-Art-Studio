@@ -896,6 +896,11 @@ private struct Studio
             case VK_DELETE: case VK_BACK: ui.activate(Action.remove); break;
             case 'B': ui.activate(Action.curve); ui.focus = Action.none; break;
             case 'N': ui.activate(Action.pencil); ui.focus = Action.none; break;
+            case 'S':
+                if (ui.editor.tool != Tool.pencil) return false;
+                ui.activate(Action.steady);
+                ui.focus = Action.none;
+                break;
             case 'V': ui.activate(Action.edit); ui.focus = Action.none; break;
             case 'H': ui.activate(Action.pan); ui.focus = Action.none; break;
             case 0xdb: case 0xdd:
@@ -1034,7 +1039,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'T' || wp == VK_F3 || wp == VK_F4 ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'T' || wp == 'S' || wp == VK_F3 || wp == VK_F4 ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;

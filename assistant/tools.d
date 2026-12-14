@@ -275,6 +275,7 @@ private string editCommand(string tool, J a)
                 " " ~ val("color") ~ " " ~ token(a.field("opacity",J(100))) ~ " " ~
                 a.field("mode",J("smooth")).str ~ " " ~ a["points"].array.length.to!string;
             foreach (p; a["points"].array) line ~= " " ~ coord(p);
+            if (a.has("stabilizer")) line ~= " steady " ~ val("stabilizer");
             return line;
         case "width": return tool ~ values("id width");
         case "order": return tool ~ values("id index");

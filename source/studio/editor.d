@@ -27,6 +27,17 @@ struct Editor
     private Selection chosen;
     private Stroke[maxCurves] staged;
     private PencilTrace pencil;
+    private Stabilizer steady;
+    Stabilizer stabilizer() const { return steady; }
+
+    bool cycleStabilizer()
+    {
+        if (tool != Tool.pencil || busy() || plotting()) return false;
+        steady = steady == Stabilizer.off ? Stabilizer.low :
+                 steady == Stabilizer.low ? Stabilizer.high : Stabilizer.off;
+        return true;
+    }
+
     private int pieces;
     private uint pencilSeed;
     private double tolerance;
@@ -47,7 +58,7 @@ struct Editor
         pieces = 0;
         // Keep the feel consistent at different zoom levels and display DPIs.
         tolerance = clamp((fine ? 0.65 : 2.25)/view.scale(),0.001,100);
-        pencil.start(p,(fine ? 1.5 : 3.5)/view.scale());
+        pencil.start(p,(fine ? 1.5 : 3.5)/view.scale(),steady,view.scale());
         part = Part.pencil;
         return true;
     }
