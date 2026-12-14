@@ -12,7 +12,7 @@ import studio.platform.files : Block, sameBytes;
 import studio.preview : RasterFrame;
 import core.sys.windows.winbase : ExitProcess, GetFileAttributesW;
 
-private __gshared Document a, b, copy;
+private __gshared Document a, b, copy, shaded;
 private __gshared Editor edit;
 
 private int verify(ref Document original, wstring source, wstring restored, wstring svg, wstring png)
@@ -107,12 +107,34 @@ private int compare()
     return 0;
 }
 
+private int reflection()
+{
+    const code = verify(shaded,"../../art/eye-001/Lagoon-Gradient.genart"w,
+                        "Gradient.genart"w,"Gradient.svg"w,"Gradient.png"w);
+    if (code) return code;
+    if (shaded.count != b.count) return 26;
+    bool found;
+    foreach (i; 0 .. b.count)
+    {
+        auto expected = b.items[i];
+        if (expected.id == 67)
+        {
+            expected.gradient = Gradient(FillKind.radial,0x75d8ff,Point(560,374),Point(640,402));
+            found = true;
+        }
+        if (expected != shaded.items[i]) return 27;
+    }
+    return found ? 0 : 28;
+}
+
 extern(C) void eyeTestEntry()
 {
-    foreach (name; ["A.genart"w, "B.genart"w, "A.svg"w, "B.svg"w, "A.png"w, "B.png"w, "pair.png"w])
+    foreach (name; ["A.genart"w, "B.genart"w, "A.svg"w, "B.svg"w, "A.png"w, "B.png"w, "pair.png"w,
+                   "Gradient.genart"w, "Gradient.svg"w, "Gradient.png"w])
         if (GetFileAttributesW(name.ptr) != uint.max) ExitProcess(19);
     int status = verify(a,"../../art/eye-001/Lagoon-A.genart"w,"A.genart"w,"A.svg"w,"A.png"w);
     if (!status) status = verify(b,"../../art/eye-001/Lagoon-B.genart"w,"B.genart"w,"B.svg"w,"B.png"w);
     if (!status) status = compare();
+    if (!status) status = reflection();
     ExitProcess(status);
 }

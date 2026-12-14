@@ -11,6 +11,12 @@
 
 Select one visible, unlocked, closed shape with **Fill** or **Both** active. The Fill chip shows both colors after editing. A swatch applied to Fill then changes the start color. Hiding a fill preserves the gradient for later. All stops share the [fill opacity](PHASE-016.md). The outline keeps its own paint.
 
+## Inspect a real Live edit
+
+The [editable example](../art/eye-001/Lagoon-Gradient.genart) starts from Lagoon B. A single assistant edit applied a white-to-blue radial fill to **Light / large reflection**. Use **File → Save as** for a separate working copy. Find `#67` in Objects, press **Enter**, then **J**. Press **Shift+F** to frame the selected reflection. Drag the center, then use **Ctrl+Z** to restore it.
+
+[View the PNG](../art/eye-001/Lagoon-Gradient.png) or [inspect the SVG](../art/eye-001/Lagoon-Gradient.svg). The [eye test](../tests/eye_tests.d) checks the gradient against Lagoon B and verifies all 137 original records match apart from this single fill. The PNG generated after reopening matched the full-resolution Live preview byte for byte.
+
 ## Working with an assistant
 
 Use a saved working copy with [Live](LIVE.md) enabled. Read the object with `studio_get`. Its `fill.color` is the first color. Its `gradient` is null for a solid or a record containing `mode`, `endColor`, `start` and `end`. The two points are absolute document coordinates with the origin at top left.

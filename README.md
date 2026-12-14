@@ -23,6 +23,8 @@ In **Objects**, click the eye to hide a part from the canvas and exports. Click 
 
 Select one filled shape and click **Gradient** at bottom right or press **J**. Choose **Linear** for a sweep of color or **Radial** for a highlight. Drag either handle on the canvas. Click **Start** or **End** and choose a swatch. Press **J** again to finish. **Solid** keeps the start color and removes the gradient. See [Phase 017](docs/PHASE-017.md) for examples and assistant controls.
 
+To try the feature, open [Lagoon with a radial reflection](art/eye-001/Lagoon-Gradient.genart) and use **Save as** to make a working copy. Press **Ctrl+F**, enter `#67`, press **Enter**, then **J**. The guide shows the existing gradient without changing the drawing.
+
 ## Softening a shadow or highlight
 
 Select one shape, click **Fill** in the bottom palette and drag **Opacity** toward 50%. The outline keeps its own strength. Choose **Stroke** to adjust it separately. A single **Ctrl+Z** reverses the entire drag. To select a fully transparent object, use **Objects** (**F3**). See [Phase 016](docs/PHASE-016.md) for keyboard controls, file compatibility and assistant editing.
