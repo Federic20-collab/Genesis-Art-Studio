@@ -10,6 +10,7 @@ import studio.contour;
 import studio.palette;
 import studio.preview : PixelMap, Pixel;
 import studio.presets;
+import studio.brushes;
 import studio.editor;
 import studio.objects;
 import studio.transform;
@@ -30,8 +31,9 @@ enum Action
     library, eyedropper, custom, opacity, steady, closePath, file, rename, live, recover, preview,
     verticalAxis, horizontalAxis, centerAxis, cancelMirror, applyMirror,
     setTransform, setFrame, setDuplicate, setMirror, setCoat, setHide, setLock, setClear,
-    studioTab, lagoonTab, emberTab, personalTab, dismissLibrary,
+    studioTab, lagoonTab, emberTab, personalTab, brushesTab, dismissLibrary,
     ramp0, ramp1, ramp2, ramp3, ramp4, ramp5,
+    brush0, brush1, brush2, brush3, brush4, brush5,
     stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
     objects, closeObjects, objectTab, groupTab, search, clearQuery, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
@@ -75,7 +77,7 @@ struct Workspace
     uint changes;
     Action pressed, focus;
     int pageIndex;
-    bool libraryOpen, paletteUnavailable;
+    bool libraryOpen, paletteUnavailable, showingBrushes, brushesUnavailable;
     wstring paletteNotice;
     PixelMap dropper;
     MirrorAxis guide;
@@ -279,20 +281,22 @@ struct Workspace
             const x = left+(cast(int)action-Action.setTransform)*step;
             return Box(x,top,x+step-6,top+36);
         }
-        if (action >= Action.studioTab && action <= Action.ramp5)
+        if (action >= Action.studioTab && action <= Action.brush5)
         {
             if (!libraryOpen) return Box(0,0,0,0);
             const left = compact() ? 10.0f : 20.0f;
             const y = paintTop()-drawer;
             if (action == Action.dismissLibrary) return Box(w-left-30,y+5,w-left,y+33);
-            if (action <= Action.personalTab)
+            if (action <= Action.brushesTab)
             {
                 const step = narrow() ? 76.0f : (compact() ? 88.0f : 106.0f);
                 const x = left+(cast(int)action-Action.studioTab)*step;
                 return Box(x,y+5,x+step-4,y+33);
             }
-            const step = (w-2*left+6)/presetCount;
-            const x = left+(cast(int)action-Action.ramp0)*step;
+            if ((action >= Action.brush0) != showingBrushes) return Box(0,0,0,0);
+            const first = showingBrushes ? Action.brush0 : Action.ramp0;
+            const step = (w-2*left+6)/(showingBrushes ? brushCount : presetCount);
+            const x = left+(cast(int)action-first)*step;
             return Box(x,y+38,x+step-6,y+82);
         }
         if (action >= Action.stopStrip && action <= Action.dropStop)
@@ -456,7 +460,9 @@ struct Workspace
         if (action == Action.library) return !editor.multiple();
         if (action >= Action.studioTab && action <= Action.dismissLibrary) return libraryOpen;
         if (action >= Action.ramp0 && action <= Action.ramp5)
-            return libraryOpen && editor.canGradient();
+            return libraryOpen && !showingBrushes && editor.canGradient();
+        if (action >= Action.brush0 && action <= Action.brush5)
+            return libraryOpen && showingBrushes && !editor.busy() && !editor.plotting() && !editor.multiple();
         if (action == Action.stopStrip) return editor.editingGradient();
         if (action == Action.addStop)
             return editor.editingGradient() && editor.strokes[editor.selected].gradient.count() < maxStops;
@@ -623,9 +629,20 @@ struct Workspace
             chooseColor(colors().colors[cast(int)action-Action.color0]);
             return;
         }
-        if (action >= Action.studioTab && action <= Action.personalTab)
+        if (action >= Action.brush0 && action <= Action.brush5)
         {
-            pageIndex = cast(int)action-Action.studioTab;
+            if (editor.chooseBrush(cast(int)action-Action.brush0))
+            {
+                channel = Channel.stroke;
+                pressureOpen = false;
+                paletteNotice = "Brush ready   /   W to adjust pressure"w;
+            }
+            return;
+        }
+        if (action >= Action.studioTab && action <= Action.brushesTab)
+        {
+            showingBrushes = action == Action.brushesTab;
+            if (!showingBrushes) pageIndex = cast(int)action-Action.studioTab;
             paletteNotice = null;
             return;
         }
@@ -797,6 +814,7 @@ struct Renderer
     void discard()
     {
         paths.trim(0);
+        paths.clearTips();
         release(brush);
         release(target);
     }
@@ -1234,6 +1252,66 @@ struct Renderer
         }
     }
 
+    private void brushPanel(ref const Workspace ui, Action hover, float y, Box close)
+    {
+        const help = ui.paletteNotice.length ? ui.paletteNotice :
+            ui.brushesUnavailable ? "Brush file unavailable"w :
+            ui.editor.multiple() ? "Select one curve"w :
+            ui.editor.plotting() ? "Finish the path first"w :
+            ui.focus >= Action.brush0 && ui.focus <= Action.brush5 ?
+                (ui.narrow() ? "Tab / Enter"w :
+                 ui.compact() ? "Tab to move   /   Enter to use"w :
+                 "Enter to draw   /   Shift+Enter to save   /   Ctrl+Enter to apply to a curve"w) :
+            ui.narrow() ? "Shift-click to save"w :
+            ui.compact() ? "Click to use   /   Shift-click to save"w :
+            "Click to draw   /   Shift-click to save   /   Ctrl-click to apply to a curve"w;
+        label(help,caption,Box(ui.button(Action.brushesTab).right+10,y+4,close.left-2,y+34),
+              ui.brushesUnavailable || ui.paletteNotice.length ? accent : muted);
+
+        Brush current;
+        const matching = ui.editor.captureBrush(current);
+        foreach (i, ref preset; ui.editor.brushes.slots)
+        {
+            const action = cast(Action)(Action.brush0+i);
+            const b = ui.button(action);
+            const hot = hover == action && ui.enabled(action);
+            const active = matching && preset == current;
+            panel(b,6,hot ? 0x484952 : active ? 0x503630 : 0x32333c);
+            const strip = Box(b.left+5,b.top+4,b.right-5,b.top+24);
+            const c = preset.rgb;
+            const pale = 3*(c>>16)+6*((c>>8)&255)+(c&255) > 1830;
+            panel(strip,4,pale ? 0x434451 : 0xf6f5f2);
+
+            // Compress the displayed width to fit a 20 DIP sample strip.
+            Stroke tip;
+            preset.configure(tip.style);
+            tip.pressure = preset.pressure;
+            tip.style.width = 2+(preset.width+3)/8;
+            const x = strip.left+10, right = strip.right-10;
+            const mid = strip.top+10;
+            tip.span(Point(x,mid),Point(right,mid));
+            tip.h1.y -= 9;
+            tip.h2.y += 9;
+            paths.drawTip(factory,target,ink(c,preset.opacity/100.0f),cast(int)i,tip);
+
+            const fg = active || hot ? accent : light;
+            Label slot;
+            slot.number(cast(uint)i+1);
+            label(slot.text(),keyFont,Box(b.left+3,b.top+24,b.left+23,b.bottom),fg);
+            Label desc;
+            desc.number(preset.width);
+            foreach (ch; " px"w) desc.data[desc.count++] = ch;
+            if (b.right-b.left >= 110)
+            {
+                foreach (ch; "   /   "w) desc.data[desc.count++] = ch;
+                desc.number(preset.opacity);
+                desc.data[desc.count++] = '%';
+            }
+            label(desc.text(),keyFont,Box(b.left+16,b.top+24,b.right-4,b.bottom),muted);
+            if (hot || active || ui.focus == action) panel(b,6,ui.focus == action ? light : accent,true);
+        }
+    }
+
     private void libraryPanel(ref const Workspace ui)
     {
         const y = ui.paintTop()-drawer;
@@ -1241,11 +1319,13 @@ struct Renderer
         const hover = ui.inside ? ui.hit(ui.pointer) : Action.none;
         rect(Box(0,y,w,y+drawer),chrome);
         rect(Box(0,y,w,y+1),border);
-        foreach (i, title; paletteNames)
+        foreach (i; 0 .. paletteNames.length+1)
         {
+            const brushes = i == paletteNames.length;
+            const title = brushes ? "Brushes"w : paletteNames[i];
             const action = cast(Action)(Action.studioTab+i);
             const b = ui.button(action);
-            const on = i == ui.pageIndex;
+            const on = brushes ? ui.showingBrushes : !ui.showingBrushes && i == ui.pageIndex;
             panel(b,5,on ? 0x503630 : (hover == action ? 0x484952 : 0x34353e));
             label(title,buttonFont,b,on ? accent : light);
             if (ui.focus == action) panel(b,5,accent,true);
@@ -1254,15 +1334,16 @@ struct Renderer
         const tone = hover == Action.dismissLibrary || ui.focus == Action.dismissLibrary ? accent : muted;
         line(close.left+10,y+14,close.left+20,y+24,tone);
         line(close.left+10,y+24,close.left+20,y+14,tone);
+        if (ui.showingBrushes) { brushPanel(ui,hover,y,close); return; }
         const personal = ui.pageIndex == personalIndex;
         const help = ui.paletteNotice.length ? ui.paletteNotice :
             personal && ui.paletteUnavailable ? "Personal file unavailable. Check your saved palette."w :
             ui.editor.multiple() ? "Select just one filled shape"w :
-            personal ? (ui.narrow() ? "Shift-click a slot to save"w : "Shift-click a swatch or gradient to replace that slot"w) :
-            !ui.editor.canGradient() ? "Select a filled shape for gradients"w :
+            personal ? (ui.compact() ? "Shift-click a slot to save"w : "Shift-click a swatch or gradient to replace that slot"w) :
+            !ui.editor.canGradient() ? (ui.narrow() ? "Select a filled shape"w : "Select a filled shape for gradients"w) :
             ui.editor.editingGradient() ? "Drag the dots to adjust the stops"w :
             ui.narrow() ? "Click a gradient to apply"w : "Choose a gradient, then press J to edit its stops"w;
-        label(help,caption,Box(ui.button(Action.personalTab).right+12,y+4,close.left-2,y+34),
+        label(help,caption,Box(ui.button(Action.brushesTab).right+10,y+4,close.left-2,y+34),
               personal && (ui.paletteUnavailable || ui.paletteNotice.length) ? accent : muted);
         const page = ui.colors();
         Stroke preview;
@@ -2239,7 +2320,11 @@ struct Renderer
                 "Pick artwork   /   Shift + I for white   /   Esc to cancel"w) :
             hit == Action.eyedropper ? (ui.enabled(hit) ? "Eyedropper   /   I for artwork, Shift + I on white"w :
                 "Choose one editable target and finish any path"w) :
-            hit == Action.library || hit == Action.dismissLibrary ? "Color palettes and gradient presets   /   L"w :
+            hit == Action.library || hit == Action.dismissLibrary ? "Brushes, palettes and gradients   /   L"w :
+            hit == Action.brushesTab ? "Pencil brushes   /   Shift + B"w :
+            hit >= Action.brush0 && hit <= Action.brush5 ?
+                (ui.editor.selected >= 0 ? "Ctrl-click to apply   /   Shift-click to save"w :
+                 "Click to draw   /   Ctrl + Shift-click to restore"w) :
             hit >= Action.studioTab && hit <= Action.personalTab ? "Switch palettes without changing the drawing"w :
             hit >= Action.ramp0 && hit <= Action.ramp5 ?
                 (!ui.editor.canGradient() ? "Select one unlocked shape with a fill"w :

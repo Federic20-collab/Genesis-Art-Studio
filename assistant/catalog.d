@@ -204,6 +204,23 @@ J[] catalog(bool readOnly)
             "levels", arrayOf(pressure, 9, 9, "Nine whole percentages, in drawing direction.")),
         ["revision", "id", "levels"], true);
 
+    auto brushSlot = integer(1, 6, "One-based slot from studio_brushes at this revision.");
+    add("brushes", "Inspect Pencil brushes",
+        "List all six brushes in this Studio window with width, color, opacity, taper, stabilization " ~
+        "and nine pressure percentages. The artist manages the saved slots.", obj(), []);
+    add("brush_stroke", "Draw with a saved brush",
+        "Draw one Pencil stroke using a brush slot, without changing artist settings. Optional point " ~
+        "pressure multiplies the saved profile. Returns the new curve IDs in path order.",
+        obj("revision", revision, "slot", brushSlot, "mode", choices("smooth", "fine"),
+            "points", arrayOf(point, 2, 128, "Ordered page points. Defaults to smooth fitting."),
+            "pressure", arrayOf(pressure, 2, 128, "One percentage per point. Defaults to 100.")),
+        ["revision", "slot", "points"], true);
+    add("apply_brush", "Apply brush to a curve",
+        "Replace stroke color, opacity, width, taper and pressure on one visible, unlocked open curve. " ~
+        "Keeps geometry and object identity. Stabilization applies only to new drawings.",
+        obj("revision", revision, "slot", brushSlot, "id", id),
+        ["revision", "id", "slot"], true);
+
     add("pencil", "Draw one freehand stroke",
         "Fit editable cubic curves through a sequence of page points in one saved edit. Returns ids in " ~
         "stroke order. Multiple pieces share a group and one coat of ink. Defaults to width 16, both ends tapered, 100 percent " ~

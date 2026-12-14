@@ -139,7 +139,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'view_tests' 'viewTestEntry' @('tests/view_tests.d', $view, $startup) @('kernel32')
     $curves = 'source/studio/curves.d'
     $editor = 'source/studio/editor.d'
-    $geometry = @('source/studio/presets.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d', 'source/studio/groups.d', 'source/studio/mirror.d', 'source/studio/pencil.d', 'source/studio/eraser.d')
+    $geometry = @('source/studio/presets.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d', 'source/studio/groups.d', 'source/studio/mirror.d', 'source/studio/pencil.d', 'source/studio/eraser.d', 'source/studio/brushes.d')
     $testInputs = @($curves, $editor, $view, $startup) + $geometry
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
@@ -169,6 +169,8 @@ function Invoke-ProjectBuild {
     $swatchFile = "$platform/swatchfile.d"
     $presetTests = @('tests/preset_tests.d', $swatchFile, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'preset_tests' 'presetTestEntry' $presetTests @('kernel32')
+    $brushTests = @('tests/brush_tests.d', $swatchFile, 'source/studio/document.d', "$platform/files.d") + $testInputs
+    Invoke-Target 'brush_tests' 'brushTestEntry' $brushTests @('kernel32')
     $live = 'source/studio/live.d'
     $liveTests = @('tests/live_tests.d', $live, $swatchFile, $preview, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'live_tests' 'liveTestEntry' $liveTests @('kernel32')
@@ -360,14 +362,15 @@ function Test-DocumentExports([string]$exe) {
 }
 
 function Test-StudioFiles([string]$exe, [string]$target) {
-    $prefix = if ($target -eq 'recovery_tests') { 'phase007-' } elseif ($target -eq 'preset_tests') { 'phase019-' } else { 'phase005-' }
+    $prefix = if ($target -eq 'recovery_tests') { 'phase007-' } elseif ($target -eq 'preset_tests') { 'phase019-' } elseif ($target -eq 'brush_tests') { 'phase027-' } else { 'phase005-' }
     $fixture = Join-Path $out ($prefix + [guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
     $files = if ($target -eq 'eye_tests') {
         'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png','Gradient.genart','Gradient.svg','Gradient.png',
         'Prism.genart','Prism.svg','Prism.png'
     } elseif ($target -eq 'live_tests') { 'live-test.genart' }
-      elseif ($target -eq 'preset_tests') { 'personal.gaspalette' } else { @() }
+      elseif ($target -eq 'preset_tests') { 'personal.gaspalette' }
+      elseif ($target -eq 'brush_tests') { 'test.gasbrushes' } else { @() }
     Push-Location -LiteralPath $fixture
     try {
         & $exe
@@ -517,7 +520,7 @@ function Invoke-Target {
         # Test-AssistantBridge runs these together once all three binaries pass their import checks.
     } elseif ($name -eq 'document_tests') {
         Test-DocumentExports $exe
-    } elseif ($name -in 'eye_tests','live_tests','recovery_tests','preset_tests') {
+    } elseif ($name -in 'eye_tests','live_tests','recovery_tests','preset_tests','brush_tests') {
         Test-StudioFiles $exe $name
     } else {
         & $exe

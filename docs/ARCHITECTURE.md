@@ -158,6 +158,12 @@ The [renderer](../source/studio/ink.d) finds each consecutive run of visible ope
 
 A nonzero coat requires drawing format 7 or later. Every record adds `coat N` between opacity and width. A zero value means independent paint and is required on closed shapes. Active gradients still carry their complete list of stops. Readers of versions 1–6 give every object coat 0. Saving after the last coat has been cleared returns to the oldest format that preserves all other properties.
 
+## Reusable Pencil brushes
+
+[BrushBook](../source/studio/brushes.d) lives on the editor, outside drawing snapshots. Each of six slots holds width, taper, RGB, stroke opacity, stabilization and nine pressure levels. Choosing a brush copies its settings into Pencil. Applying one to a curve changes the stroke style and pressure in one history entry. Fill, geometry, identity and stacking order stay with the curve. A cut curve supplies its nine local pressure samples when captured. Taper starts over the full interval when applied.
+
+The brush and palette files share [checked storage](../source/studio/platform/swatchfile.d) with separate baselines. Brush files have a `GenesisArtStudioBrushes 1` header and the same six-slot payload returned by Live. The reader validates all slots before changing memory. Saving checks the serialized copy and the previous disk contents. Only the artist can write these files. Saving a slot advances an active Live revision without dirtying the drawing. A brush stroke uses the current window's slot on the same saved-edit path as Pencil. Drawings have no external brush dependency.
+
 ## Pen pressure
 
 The [pen input module](../source/studio/platform/pen.d) reads [Windows pen packets](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-pointer_pen_info) in client coordinates. The host tracks one pen ID through contact, cancellation or release. For a coalesced update it walks the latest 128 [history packets](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getpointerpeninfohistory) in time order and fits the preview once. Contact pressure maps to 1–100 percent. A missing first reading uses full pressure. A missing later reading or lift retains the last pressure.

@@ -11,7 +11,8 @@ import studio.eraser;
 import studio.selection : Selection, assignCoat;
 import studio.palette : Channel;
 import studio.presets;
-import studio.platform.swatchfile : writePalette;
+import studio.brushes;
+import studio.platform.swatchfile : writePalette, writeBrushes;
 import studio.nodes;
 import studio.document;
 import studio.preview;
@@ -84,16 +85,29 @@ private struct SampleRequest
     }
 }
 
-private bool drawPencil(ref Reader r, ref Document next, uint seed, out int added)
+private bool drawPencil(ref Reader r, ref Document next, uint seed, out int added,
+                        const(Brush)* preset = null)
 {
     Style pen;
-    pen.width = r.number(maxWidth);
-    const taper = r.token();
-    bool known;
-    foreach (i, label; profiles)
-        if (equal(taper,label)) { pen.profile = cast(Profile)i; known = true; break; }
-    if (!known || pen.width < minWidth || !r.rgb(pen.paint.stroke)) return false;
-    pen.paint.strokeOpacity = r.number(100);
+    Stabilizer setting;
+    Pressure profile;
+    if (preset)
+    {
+        if (!preset.valid()) return false;
+        preset.configure(pen);
+        setting = preset.steady;
+        profile = preset.pressure;
+    }
+    else
+    {
+        pen.width = r.number(maxWidth);
+        const taper = r.token();
+        bool known;
+        foreach (i, label; profiles)
+            if (equal(taper,label)) { pen.profile = cast(Profile)i; known = true; break; }
+        if (!known || pen.width < minWidth || !r.rgb(pen.paint.stroke)) return false;
+        pen.paint.strokeOpacity = r.number(100);
+    }
     const mode = r.token();
     const fine = equal(mode,"fine");
     if (!fine && !equal(mode,"smooth")) return false;
@@ -105,11 +119,10 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
         points[i] = r.point();
         if (r.failed || !inPage(points[i])) return false;
     }
-    Stabilizer setting;
     ubyte[128] force = 100;
     r.skip();
     const optional = r.pos;
-    if (r.pos < r.text.length && r.take("steady"))
+    if (!preset && r.pos < r.text.length && r.take("steady"))
     {
         const level = r.token();
         if (equal(level,"low")) setting = Stabilizer.low;
@@ -132,7 +145,7 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
     trace.start(points[0],0,setting,1,force[0]);
     foreach (i; 1 .. n) trace.append(points[i],force[i]);
     uint nextId;
-    added = trace.fit(next.items,next.count,pen,fine ? 0.65 : 2.25,seed,nextId);
+    added = trace.fit(next.items,next.count,pen,fine ? 0.65 : 2.25,seed,nextId,profile);
     if (added <= 0) return false;
     next.count += added;
     return true;
@@ -186,6 +199,12 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     scope(exit) if (locked) error = "locked";
     auto op = r.token();
     if (equal(op,"erase")) return eraseStroke(r,next,e,erased,locked);
+    if (equal(op,"brush-stroke"))
+    {
+        const slot = r.number(brushCount);
+        if (!slot || r.failed) return false;
+        return drawPencil(r,next,e.copySeed(),penciled,&e.brushes.slots[slot-1]);
+    }
     if (equal(op,"pencil")) return drawPencil(r,next,e.copySeed(),penciled);
     if (equal(op,"mirror-copy"))
     {
@@ -345,6 +364,11 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         if (equal(channel,"stroke")) s.style.paint.setOpacity(Channel.stroke,percent);
         else if (equal(channel,"fill") && s.closed()) s.style.paint.setOpacity(Channel.fill,percent);
         else return false;
+    }
+    else if (equal(op,"apply-brush"))
+    {
+        const slot = r.number(brushCount);
+        if (!slot || r.failed || !e.brushes.slots[slot-1].apply(*s)) return false;
     }
     else if (equal(op,"pressure"))
     {
@@ -576,6 +600,12 @@ struct Session
             if (pixel.alpha) w.color(pixel.rgb);
             else w.add("none");
             w.put(' '); w.number(pixel.alpha);
+            return false;
+        }
+        if (equal(word,"brushes") && complete(r))
+        {
+            answer(w,"ok"); w.put(' ');
+            writeBrushes(w,e.brushes);
             return false;
         }
         if (equal(word,"palette"))

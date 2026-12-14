@@ -450,6 +450,50 @@ private int runTests()
     if (!e.dirty() || !e.strokes[e.find(777)].pressure.flat()) return 124;
     e.redo();
     if (e.dirty() || e.strokes[e.find(777)].pressure.levels[0] != 5) return 125;
+    const previousPen = e.pen;
+    const previousSteady = e.stabilizer();
+    const oldUpdates = session.updates;
+    if (!expect("brushes\n","ok 108 brushes 5 even #242436 100 off ") ||
+        !expect("brushes\n","paused 108",false,true) || session.updates != oldUpdates) return 126;
+    // Simulate an artist replacing a brush slot in the active window.
+    e.brushes.slots[2].width = 62;
+    session.advance();
+    enum stroke = "brush-stroke 3 smooth 2 100 650 500 650 pressure 50 50\n";
+    if (!expect("108 " ~ stroke,"stale 109") || !expect("109 " ~ stroke,"paused 109",false,true)) return 127;
+    static foreach (bad; ["brush-stroke 0 smooth 2 100 650 500 650","brush-stroke 7 fine 2 100 650 500 650",
+        "brush-stroke 3 smooth 2 100 650 500 650 steady high","brush-stroke 1 fine 2 100 650 500 650 pressure 50",
+        "apply-brush 777 0","apply-brush 777 7","apply-brush 777 3 extra","apply-brush 75 1"])
+        if (!expect("109 " ~ bad ~ "\n","invalid 109") || !unchanged(project.ptr,baseline)) return 128;
+    const priorSize = e.count;
+    if (!expect("109 " ~ stroke,"ok 110 pencil 1 ",true) || !loadProject(project.ptr,doc) ||
+        e.count != priorSize+1 || doc.count != e.count || e.dirty() ||
+        doc.items[priorSize].pressure.levels[0] != 6 || doc.items[priorSize].pressure.levels[4] != 50 ||
+        doc.items[priorSize].style.width != 62 || doc.items[priorSize].style.paint.stroke != 0x315ec4 ||
+        e.pen != previousPen || e.stabilizer() != previousSteady) return 129;
+    // In Edit mode the controls follow the selected object.
+    e.use(Tool.edit);
+    if (!e.selectId(777)) return 140;
+    const oldCurve = e.strokes[e.find(777)];
+    if (!expect("110 apply-brush 777 4\n","ok 111 saved",true)) return 130;
+    if (!expect("111 apply-brush 777 4\n","ok 111 unchanged")) return 133;
+    if (!loadProject(project.ptr,doc)) return 134;
+    if (doc.items[e.find(777)].style.paint.strokeOpacity != 68) return 135;
+    if (session.updates != oldUpdates+2) return 136;
+    if (doc.items[e.find(777)].pressure != e.brushes.slots[3].pressure) return 137;
+    if (e.selected != e.find(777) || e.pen != doc.items[e.selected].style) return 138;
+    e.undo();
+    if (!e.dirty() || e.strokes[e.find(777)] != oldCurve) return 131;
+    e.redo();
+    if (e.dirty() || !e.strokes[e.find(777)].equivalent(doc.items[e.find(777)])) return 132;
+    // In Pencil mode drawing and restyling must leave the working brush alone.
+    if (!e.chooseBrush(2)) return 141;
+    const activeStyle = e.pen;
+    const activePressure = e.profilePoints();
+    const activeSteady = e.stabilizer();
+    if (!expect("111 apply-brush 777 5\n","ok 112 saved",true) ||
+        !expect("112 brush-stroke 4 fine 2 100 200 300 200\n","ok 113 pencil 1 ",true) ||
+        e.selected != -1 || e.tool != Tool.pencil || e.pen != activeStyle ||
+        e.profilePoints() != activePressure || e.stabilizer() != activeSteady) return 142;
     return 0;
 }
 

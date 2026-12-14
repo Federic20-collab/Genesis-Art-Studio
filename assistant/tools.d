@@ -121,6 +121,33 @@ private J selection(Reply r)
     return obj("revision", r.revision, "primary", nullableID(primary), "ids", ids);
 }
 
+private J brushes(Reply r)
+{
+    check(take(r.body) == "brushes");
+    J[] list;
+    foreach (slot; 1 .. 7)
+    {
+        auto width = number(r.body);
+        auto taper = take(r.body);
+        auto color = take(r.body);
+        auto opacity = number(r.body);
+        auto steady = take(r.body);
+        check(width && width <= 96 && profiles[].canFind(taper) && isRGB(color) && opacity <= 100 &&
+              ["off","low","high"].canFind(steady));
+        uint[] levels;
+        foreach (i; 0 .. 9)
+        {
+            auto p = number(r.body);
+            check(p && p <= 100);
+            levels ~= p;
+        }
+        list ~= obj("slot",slot,"width",width,"taper",taper,"color",color,"opacity",opacity,
+                    "stabilizer",steady,"pressure",levels);
+    }
+    check(!r.body.length);
+    return obj("revision",r.revision,"brushes",list);
+}
+
 private J palette(Reply r, string name)
 {
     check(take(r.body) == "colors");
@@ -276,10 +303,13 @@ private string editCommand(string tool, J a)
     switch (tool)
     {
         case "move": return tool ~ values("id dx dy");
+        case "apply_brush": return "apply-brush" ~ values("id slot");
+        case "brush_stroke":
         case "pencil":
-            string line = "pencil " ~ token(a.field("width",J(16))) ~ " " ~ a.field("taper",J("both")).str ~
-                " " ~ val("color") ~ " " ~ token(a.field("opacity",J(100))) ~ " " ~
-                a.field("mode",J("smooth")).str ~ " " ~ a["points"].array.length.to!string;
+            string line = tool == "brush_stroke" ? "brush-stroke " ~ val("slot") :
+                "pencil " ~ token(a.field("width",J(16))) ~ " " ~ a.field("taper",J("both")).str ~
+                " " ~ val("color") ~ " " ~ token(a.field("opacity",J(100)));
+            line ~= " " ~ a.field("mode",J("smooth")).str ~ " " ~ a["points"].array.length.to!string;
             foreach (p; a["points"].array) line ~= " " ~ coord(p);
             if (a.has("stabilizer")) line ~= " steady " ~ val("stabilizer");
             if (a.has("pressure"))
@@ -496,6 +526,7 @@ J callTool(Send send, J tool, J args)
     {
         case "status": return client.status();
         case "selection": return selection(client.request("selection"));
+        case "brushes": return brushes(client.request("brushes"));
         case "palette":
             auto page = args["palette"].str;
             return palette(client.request("palette " ~ page), page);
@@ -530,7 +561,7 @@ J callTool(Send send, J tool, J args)
     else command = editCommand(name, args);
 
     auto saved = client.request(revision.to!string ~ " " ~ command);
-    if (name == "pencil" || (name == "erase" && saved.body != "unchanged"))
+    if (name == "pencil" || name == "brush_stroke" || (name == "erase" && saved.body != "unchanged"))
     {
         check(take(saved.body) == (name == "erase" ? "erased" : "pencil"));
         const n = number(saved.body);

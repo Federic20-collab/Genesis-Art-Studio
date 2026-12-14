@@ -38,7 +38,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 32 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 35 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
@@ -73,6 +73,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 025](PHASE-025.md) adds `eraser_tests` for circular taps, continuous cuts, curve geometry, protected objects, repeated passes, display scaling and atomic Undo. Document tests check format 8 and pixels at a cut. Live and bridge tests exercise explicit targets, surviving IDs and rejected edits. The bridge now has seven inspection tools and twenty-four editing tools.
 
 [Phase 026](PHASE-026.md) adds `pressure_tests` for Windows pen packet conversion, buffered samples, fitting, the pressure graph, Undo and erasing. Document tests cover format 9 and rendered ink thickness. The native input path uses User32 from Windows. The tests use synthetic samples and do not require a physical tablet. MCP now has seven inspection tools and twenty-five editing tools.
+
+[Phase 027](PHASE-027.md) adds `brush_tests` for preset transfer, pressure, Undo, startup defaults, persistent slots and malformed or changed files. Each run uses a temporary folder. Live and MCP tests verify slot inspection, new strokes and applying a brush to a target curve. The bridge now has eight inspection tools and twenty-seven editing tools.
 
 ## Windows downloads
 

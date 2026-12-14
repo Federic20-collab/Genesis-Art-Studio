@@ -74,12 +74,12 @@ private void protocol()
     assert(replies.length == 11);
     assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
     auto tools = replies[1]["result"]["tools"].array;
-    assert(tools.length == 7);
+    assert(tools.length == 8);
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
         assert(["studio_preview","studio_status","studio_selection","studio_objects","studio_get",
-                "studio_palette","studio_sample"].canFind(tool["name"].str));
+                "studio_palette","studio_sample","studio_brushes"].canFind(tool["name"].str));
     }
     error(replies[2], -32602);
     assert(replies[3]["result"]["supportedVersions"][0].str == "2026-07-28");
@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 32);
+    assert(tools.length == 35);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -525,6 +525,27 @@ private void runTests()
     assert(call("sample",obj("x",300,"y",815))["alpha"].integer == 255);
     edit("pressure",obj("id",weighted,"levels",levels));
     assert(get(weighted)["pressure"] == J(levels) && call("sample",obj("x",300,"y",815))["alpha"].integer == 0);
+    auto book = call("brushes");
+    auto brushes = book["brushes"].array;
+    assert(book["revision"].integer == revision && brushes.length == 6 &&
+        brushes[2]["slot"].integer == 3 && brushes[2]["color"].str == "#315EC4" &&
+        brushes[2]["pressure"][4].integer == 100 && brushes[2]["stabilizer"].str == "high");
+    auto originalBookDrawing = drawing();
+    reject("brush_stroke",obj("slot",7,"points",[[10,60],[400,60]]));
+    reject("brush_stroke",obj("slot",1,"points",[[10,60],[400,60]],"pressure",[20,80,40]));
+    reject("brush_stroke",obj("slot",1,"points",[[10,60],[400,60]],"width",22));
+    reject("apply_brush",obj("slot",1,"id",newShape));
+    assert(drawing() == originalBookDrawing);
+    auto ink = edit("brush_stroke",obj("slot",3,"points",[[100,700],[500,700]],"pressure",[50,50]));
+    assert(ink["ids"].array.length == 1);
+    auto brushId = cast(int)ink["ids"][0].integer;
+    auto drawn = get(brushId);
+    assert(drawn["width"].integer == 36 && drawn["pressure"][4].integer == 50 &&
+        drawn["stroke"]["color"].str == "#315EC4");
+    edit("apply_brush",obj("slot",4,"id",brushId));
+    auto restyled = get(brushId);
+    assert(restyled["nodes"] == drawn["nodes"] && restyled["stroke"]["opacity"].integer == 68 &&
+        restyled["pressure"] == brushes[3]["pressure"] && call("brushes")["brushes"] == book["brushes"]);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

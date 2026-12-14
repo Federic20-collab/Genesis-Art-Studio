@@ -2,6 +2,7 @@
 module studio.ink;
 
 import studio.curves;
+import studio.brushes : brushCount;
 import studio.view;
 import studio.transform : Members, Bounds;
 import studio.platform.direct2d;
@@ -87,6 +88,7 @@ private struct CachedPath
 struct InkCache
 {
     private CachedPath[maxCurves] paths;
+    private CachedPath[brushCount] tips;
     private Samples samples;
     private int used;
     private IUnknown layer;
@@ -206,6 +208,20 @@ struct InkCache
             if (target.linearBrush(&style,null,ramp,&brush) < 0) return false;
         }
         return true;
+    }
+
+    // Preview paths live outside the document cache and use the exact same
+    // tessellation, pressure and cap code as full-size Pencil strokes.
+    void drawTip(Factory factory, WindowTarget target, SolidBrush brush, int slot, ref const Stroke s)
+    {
+        auto path = &tips[slot];
+        if ((path.geometry is null || path.stroke != s) && !rebuild(factory,*path,s,96)) return;
+        if (path.geometry !is null) target.fillGeometry(path.geometry,brush,null);
+    }
+
+    void clearTips()
+    {
+        foreach (ref tip; tips) tip.clear();
     }
 
     void drawStrip(WindowTarget target, ref const Stroke s, Box strip)

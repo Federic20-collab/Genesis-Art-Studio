@@ -5,6 +5,7 @@ import studio.curves;
 import studio.contour;
 import studio.palette;
 import studio.presets;
+import studio.brushes;
 import studio.view;
 import studio.transform;
 import studio.nodes;
@@ -845,7 +846,7 @@ struct Editor
     private void travel(bool forward)
     {
         if (!history.travel(strokes,count,chosen,forward)) return;
-        if (tool == Tool.eraser && selected >= 0) tool = Tool.edit;
+        if ((tool == Tool.eraser || tool == Tool.pencil) && selected >= 0) tool = Tool.edit;
         if (selected >= 0) pen = strokes[selected].style;
         full = false;
         pendingRedo = canRedo();
@@ -879,6 +880,38 @@ struct Editor
 
     // The library belongs to this editor window and survives document changes.
     PalettePage personal = initialPalette;
+    BrushBook brushes = starterBrushes;
+
+    bool captureBrush(out Brush item) const
+    {
+        if (!canPressure() || busy()) return false;
+        const s = style();
+        item = Brush(s.width,s.profile,s.paint.stroke,s.paint.strokeOpacity,steady,profilePoints());
+        return item.valid();
+    }
+
+    bool chooseBrush(int slot)
+    {
+        if (slot < 0 || slot >= brushCount || busy() || plotting() || multiple()) return false;
+        const item = brushes.slots[slot];
+        if (!item.valid()) return false;
+        use(Tool.pencil);
+        item.configure(pen);
+        brush = item.pressure;
+        steady = item.steady;
+        return true;
+    }
+
+    bool applyBrush(int slot)
+    {
+        if (slot < 0 || slot >= brushCount || busy() || selected < 0 || !canPressure()) return false;
+        auto s = &strokes[selected];
+        const old = *s;
+        if (!brushes.slots[slot].apply(*s)) return false;
+        pen = s.style;
+        record(selected,old,*s);
+        return true;
+    }
 
     const(PalettePage)* palette(int page) const
     {

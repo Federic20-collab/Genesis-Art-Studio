@@ -8,7 +8,8 @@ import core.sys.windows.commdlg : ChooseColorW, CHOOSECOLORW, CC_FULLOPEN, CC_RG
 import studio.palette;
 import studio.platform.pen;
 import studio.presets;
-import studio.platform.swatchfile : SwatchFile;
+import studio.platform.swatchfile : SwatchFile, BrushFile;
+import studio.brushes;
 import studio.curves : ObjectName, nameLimit;
 import studio.platform.dialogs;
 import studio.platform.link;
@@ -57,6 +58,7 @@ private struct Studio
     Projects projects;
     Recovery recovery;
     SwatchFile personalFile;
+    BrushFile brushFile;
     Link link;
 
     bool choosingNode;
@@ -286,6 +288,36 @@ private struct Studio
         refresh();
     }
 
+    void brushSlot(Action action)
+    {
+        const slot = cast(int)action-Action.brush0;
+        const control = GetKeyState(VK_CONTROL) < 0;
+        if (GetKeyState(VK_SHIFT) < 0)
+        {
+            auto next = ui.editor.brushes;
+            if (control) next.slots[slot] = starterBrushes.slots[slot];
+            else if (!ui.editor.captureBrush(next.slots[slot]))
+            {
+                ui.paletteNotice = "Use Pencil or select a curve"w;
+                return;
+            }
+            if (!brushFile.save(next))
+            {
+                ui.paletteNotice = "Save failed. Reopen Studio."w;
+                return;
+            }
+            ui.editor.brushes = next;
+            if (link.active()) link.session.advance();
+            ui.paletteNotice = control ? "Starter brush restored"w : "Brush saved"w;
+        }
+        else if (control)
+        {
+            ui.paletteNotice = ui.editor.applyBrush(slot) ? "Brush applied   /   Ctrl + Z to undo"w :
+                "Select one editable curve"w;
+        }
+        else ui.activate(action);
+    }
+
     void storeSlot(Action action)
     {
         auto next = ui.editor.personal;
@@ -330,7 +362,8 @@ private struct Studio
         if (!ui.enabled(action)) return;
         if (action == Action.eyedropper) { togglePick(); return; }
         ui.dropper.clear();
-        if (ui.libraryOpen && ui.pageIndex == personalIndex && GetKeyState(VK_SHIFT) < 0 &&
+        if (action >= Action.brush0 && action <= Action.brush5) brushSlot(action);
+        else if (ui.libraryOpen && !ui.showingBrushes && ui.pageIndex == personalIndex && GetKeyState(VK_SHIFT) < 0 &&
             ((action >= Action.color0 && action <= Action.color15) ||
              (action >= Action.ramp0 && action <= Action.ramp5))) storeSlot(action);
         else if (action == Action.file)
@@ -804,6 +837,11 @@ private struct Studio
             const shift = GetKeyState(VK_SHIFT) < 0;
             switch (code)
             {
+                case VK_RETURN:
+                    if (ui.focus < Action.brush0 || ui.focus > Action.brush5 || !ui.enabled(ui.focus))
+                        return false;
+                    activate(ui.focus);
+                    return true;
                 case 'R':
                     if (!shift) return false;
                     command(Command.recover);
@@ -980,7 +1018,19 @@ private struct Studio
             case 'L': ui.toggleLibrary(); break;
             case 'K': activate(Action.custom); break;
             case VK_DELETE: case VK_BACK: ui.activate(Action.remove); break;
-            case 'B': ui.activate(Action.curve); ui.focus = Action.none; break;
+            case 'B':
+                if (GetKeyState(VK_SHIFT) < 0)
+                {
+                    if (!ui.libraryOpen) ui.toggleLibrary();
+                    ui.activate(Action.brushesTab);
+                    ui.focus = ui.enabled(Action.brush0) ? Action.brush0 : Action.none;
+                }
+                else
+                {
+                    ui.activate(Action.curve);
+                    ui.focus = Action.none;
+                }
+                break;
             case 'W':
                 if (!ui.editor.canPressure()) return false;
                 ui.activate(Action.pressure);
@@ -1032,6 +1082,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             host.window = hwnd;
             host.recovery.initialize();
             host.ui.paletteUnavailable = !host.personalFile.initialize(host.ui.editor.personal);
+            host.ui.brushesUnavailable = !host.brushFile.initialize(host.ui.editor.brushes);
             host.dpi = GetDpiForWindow(hwnd);
             host.layout();
             return 0;
@@ -1145,6 +1196,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if (!host.finishRename(false) || !host.projects.canLeave(hwnd,host.ui.editor)) return 0;
             host.recovery.close(true);
             host.personalFile.close();
+            host.brushFile.close();
             break;
         case WM_DESTROY:
             PostQuitMessage(0);
