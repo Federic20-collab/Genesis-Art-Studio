@@ -22,7 +22,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 009 optional local assistant tools over MCP"
+        "Phase 009 optional local assistant tools over MCP",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ]
     },
     {
@@ -75,7 +76,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 009 optional local assistant tools over MCP"
+        "Phase 009 optional local assistant tools over MCP",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ]
     },
     {
@@ -96,7 +98,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 009 optional local assistant tools over MCP"
+        "Phase 009 optional local assistant tools over MCP",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ]
     },
     {
@@ -119,7 +122,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 009 optional local assistant tools over MCP"
+        "Phase 009 optional local assistant tools over MCP",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ]
     },
     {
@@ -169,7 +173,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 009 optional local assistant tools over MCP"
+        "Phase 009 optional local assistant tools over MCP",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ]
     },
     {
@@ -230,7 +235,8 @@
         "Phase 005 live editing workflow and verification",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ]
     },
     {
@@ -260,7 +266,8 @@
         "Phase 005 live editing workflow and verification",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ]
     },
     {
@@ -328,7 +335,8 @@
         "Phase 005 live editing workflow and verification",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -474,7 +482,8 @@
         "Windows COM stream declarations",
         "source/studio/ink.d",
         "source/studio/platform/direct2d.d",
-        "Phase 005 side-by-side proof width"
+        "Phase 005 side-by-side proof width",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -494,7 +503,8 @@
         "Windows SDK CommDlg.h common dialog flags",
         "Phase 005 live editing workflow and verification",
         "Phase 006 searchable objects, framing, duplication and stacking order",
-        "Phase 007 local recovery for unsaved drawings"
+        "Phase 007 local recovery for unsaved drawings",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -510,7 +520,8 @@
         "source/studio/platform/files.d",
         "source/studio/platform/png.d",
         "source/studio/editor.d",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -645,7 +656,8 @@
         "source/studio/document.d",
         "Native shape and paint records",
         "Phase 006 searchable objects, framing, duplication and stacking order",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -657,7 +669,8 @@
       "inputs": [
         "Windows SDK named pipes, access control, overlapped IO and directory change notifications",
         "source/studio/live.d",
-        "source/studio/platform/files.d"
+        "source/studio/platform/files.d",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -683,7 +696,8 @@
         "source/studio/live.d",
         "source/studio/platform/link.d",
         "Phase 006 searchable objects, framing, duplication and stacking order",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -699,7 +713,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 009 optional local assistant tools over MCP"
+        "Phase 009 optional local assistant tools over MCP",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -810,7 +825,8 @@
         "Model Context Protocol versions 2025-11-25 and 2026-07-28",
         "Node.js built-in standard streams",
         "assistant/tools.mjs",
-        "assistant/pipe.mjs"
+        "assistant/pipe.mjs",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -821,7 +837,8 @@
       "source": "Original structured drawing tools for local assistants",
       "inputs": [
         "Studio Live v1 edit commands",
-        "Studio document versions 1 and 2"
+        "Studio document versions 1 and 2",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -843,7 +860,8 @@
       "source": "Original offline protocol and tool integration tests",
       "inputs": [
         "MCP server and local drawing tools",
-        "tests/bridge_fixture.d"
+        "tests/bridge_fixture.d",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -854,7 +872,8 @@
       "source": "Original isolated native test host for Live requests",
       "inputs": [
         "source/studio/live.d",
-        "Windows standard input and output"
+        "Windows standard input and output",
+        "Phase 010 clean viewing and in-memory assistant previews"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -866,6 +885,28 @@
       "inputs": [
         "Local checks",
         "Model Context Protocol reference and Qwen Code setup documentation"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/preview.d",
+      "source": "Original request handling and bounded encoding for rendered previews",
+      "inputs": [
+        "Studio Live v1 request format",
+        "Drawing reader and writer",
+        "Original PNG renderer"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-010.md",
+      "source": "Original guide to clean viewing and in-memory assistant previews",
+      "inputs": [
+        "Phase 010 source and local checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -922,7 +963,8 @@
         "assistant/tools.mjs",
         "assistant/pipe.mjs",
         "tests/mcp_tests.mjs",
-        "tests/bridge_fixture.d"
+        "tests/bridge_fixture.d",
+        "source/studio/preview.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -950,7 +992,8 @@
             "source/studio/live.d",
             "source/studio/platform/link.d",
             "source/studio/objects.d",
-            "source/studio/platform/recovery.d"
+            "source/studio/platform/recovery.d",
+            "source/studio/preview.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -1051,6 +1094,15 @@
             "build/Genesis Art Studio.exe"
           ],
           "source": "Private local development builds and test fixtures for phase 009",
+          "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase010-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "source/studio/preview.d"
+          ],
+          "source": "Private local development builds and test fixtures for phase 010",
           "spdx": "CC0-1.0"
         }
       ]

@@ -5,6 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.view;
 import studio.document;
+import studio.preview;
 import studio.platform.files;
 
 enum Disk { current, refreshed, waiting, invalid, missing, locked }
@@ -160,9 +161,11 @@ struct Session
     uint updates;
     Disk disk;
     private Document next;
+    Preview preview;
 
     void advance()
     {
+        preview.clear();
         if (!++revision) ++revision;
     }
 
@@ -240,6 +243,11 @@ struct Session
             return false;
         }
         if (blocked) { answer(w,"paused"); return false; }
+        if (equal(word,"preview") || equal(word,"preview-next"))
+        {
+            preview.request(r,w,e.strokes[0..e.count],revision,equal(word,"preview-next"));
+            return false;
+        }
         if (equal(word,"get") || equal(word,"at"))
         {
             const n = r.number(uint.max-1);

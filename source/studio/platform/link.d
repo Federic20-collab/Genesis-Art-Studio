@@ -7,6 +7,7 @@ import core.sys.windows.winnt;
 import core.sys.windows.winerror : ERROR_IO_PENDING, ERROR_PIPE_CONNECTED;
 import studio.platform.files : FilePath, Block;
 import studio.live;
+import studio.platform.png : renderPng;
 import studio.document : Writer;
 import studio.editor;
 
@@ -57,6 +58,7 @@ struct Link
         if (pipe == INVALID_HANDLE_VALUE) { pipe = null; stop(); return false; }
         session.revision = (GetTickCount() ^ GetCurrentProcessId()) | 1;
         session.updates = 0;
+        session.preview.render = &renderPng;
         session.disk = Disk.current;
         used = 0;
         if (!issue(Operation.connect)) { stop(); return false; }
@@ -65,6 +67,7 @@ struct Link
 
     void stop()
     {
+        session.preview.clear();
         if (pipe)
         {
             if (pending)
@@ -120,6 +123,7 @@ struct Link
 
     private void reconnect()
     {
+        session.preview.clear();
         DisconnectNamedPipe(pipe);
         used = 0;
         if (!issue(Operation.connect)) stop();

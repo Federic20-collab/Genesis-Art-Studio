@@ -222,6 +222,7 @@ private struct Studio
                     "Draft recovered. Save to choose a new file."w;
             }
         }
+        else if (op == Command.preview) ui.togglePreview();
         else if (op == Command.retry)
         {
             recovery.sync(ui.editor,projects.path.ptr,true);
@@ -291,8 +292,8 @@ private struct Studio
         ui.hasDraft = recovery.available;
         ui.backupFailed = recovery.failed;
         ui.protectedDraft = recovery.current() !is null && !recovery.failed;
-        ui.list.sync(ui.editor,ui.view.height);
-        projects.updateTitle(window,ui.editor.dirty());
+        if (!ui.preview) ui.list.sync(ui.editor,ui.view.height);
+        projects.updateTitle(window,ui.editor.dirty(),ui.preview,ui.linked,ui.paused);
         InvalidateRect(window, null, FALSE);
     }
 
@@ -445,6 +446,29 @@ private struct Studio
     bool key(WPARAM code)
     {
         ui.report = null;
+        if (!held && (code == VK_F4 || (ui.preview && code == VK_ESCAPE)))
+        {
+            ui.togglePreview();
+            setCursor();
+            refresh();
+            return true;
+        }
+        if (ui.preview && !held)
+        {
+            if (GetKeyState(VK_CONTROL) < 0)
+            {
+                if (code == 'L' && GetKeyState(VK_SHIFT) >= 0) command(Command.live);
+                return true;
+            }
+            switch (code)
+            {
+                case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN:
+                case '0': case '1': case VK_NUMPAD0: case VK_NUMPAD1:
+                case VK_OEM_PLUS: case VK_OEM_MINUS: case VK_ADD: case VK_SUBTRACT:
+                case 'F': case VK_HOME: break;
+                default: return true;
+            }
+        }
         if (!held && code == VK_F3) { command(Command.objects); return true; }
         if (!held && code == VK_F2) { command(Command.rename); return true; }
         if (!held && GetKeyState(VK_CONTROL) < 0)
@@ -679,7 +703,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_RETURN || wp == 'L' || wp == VK_F3 ||
+                wp == VK_BACK || wp == VK_RETURN || wp == 'L' || wp == VK_F3 || wp == VK_F4 ||
                 ((wp == 'D' || wp == 'H') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
             break;

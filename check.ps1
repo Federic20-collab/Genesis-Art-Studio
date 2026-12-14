@@ -90,21 +90,23 @@ function Invoke-ProjectBuild {
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
     $objects = 'source/studio/objects.d'
     Invoke-Target 'object_tests' 'objectTestEntry' (@('tests/object_tests.d', $objects) + $testInputs) @('kernel32')
-    $documents = @('source/studio/document.d', 'source/studio/svg.d', "$platform/files.d", "$platform/png.d")
+    $preview = 'source/studio/preview.d'
+    $documents = @($preview, 'source/studio/document.d', 'source/studio/svg.d', "$platform/files.d", "$platform/png.d")
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32')
     $eyeTests = @('tests/eye_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Invoke-Target 'eye_tests' 'eyeTestEntry' $eyeTests @('kernel32','d2d1','ole32')
     $live = 'source/studio/live.d'
-    $liveTests = @('tests/live_tests.d', $live, 'source/studio/document.d', "$platform/files.d") + $testInputs
+    $liveTests = @('tests/live_tests.d', $live, $preview, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'live_tests' 'liveTestEntry' $liveTests @('kernel32')
     $recovery = "$platform/recovery.d"
     $recoveryTests = @('tests/recovery_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'recovery_tests' 'recoveryTestEntry' $recoveryTests @('kernel32')
     $node = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($node -and $node.Version -ge [version]'24.15.0') {
-        $bridge = @('tests/bridge_fixture.d', $live, 'source/studio/document.d', "$platform/files.d") + $testInputs
-        Invoke-Target 'bridge_fixture' 'bridgeTestEntry' $bridge @('kernel32')
+        $bridge = @('tests/bridge_fixture.d', $live, $preview, 'source/studio/document.d', "$platform/files.d",
+                    "$platform/png.d", 'source/studio/ink.d', $d2d) + $testInputs
+        Invoke-Target 'bridge_fixture' 'bridgeTestEntry' $bridge @('kernel32','d2d1','ole32')
     } else {
         Write-Host 'SKIP  Optional assistant bridge checks need Node.js 24.15 or newer.'
     }
@@ -145,10 +147,24 @@ function Test-DocumentExports([string]$exe) {
             }
             if (!$softEdge) { throw 'Expected a partially transparent edge in the exported PNG.' }
         } finally { $img.Dispose() }
-        Write-Host 'PASS  Drawing formats 1 and 2, hidden objects, SVG XML and transparent PNG pixels'
+        foreach ($mode in 'white','alpha') {
+            $image = [Drawing.Bitmap]::FromFile((Join-Path $fixture "phase010-$mode.png"))
+            try {
+                $white = $mode -eq 'white'
+                $height = if ($white) { 500 } else { 400 }
+                $paper = if ($white) { [Drawing.Color]::White } else { [Drawing.Color]::FromArgb(0,0,0,0) }
+                $sample = if ($white) { $image.GetPixel(250,200) } else { $image.GetPixel(600,100) }
+                if ($image.Width -ne 800 -or $image.Height -ne $height -or
+                    $image.GetPixel(0,0).ToArgb() -ne $paper.ToArgb() -or
+                    $sample.ToArgb() -ne [Drawing.Color]::FromArgb(255,119,200,242).ToArgb()) {
+                    throw "Rendered preview mismatch for $mode."
+                }
+            } finally { $image.Dispose() }
+        }
+        Write-Host 'PASS  Drawing formats 1 and 2, visibility, SVG, transparent PNG and preview pixels'
     } finally {
         Pop-Location
-        foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png') {
+        foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

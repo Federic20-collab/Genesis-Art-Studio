@@ -2,6 +2,7 @@
 module live_tests;
 
 import studio.live;
+import studio.preview : RasterFrame;
 import studio.curves;
 import studio.editor;
 import studio.document;
@@ -22,6 +23,15 @@ private bool expect(string line, string reply, bool change = false, bool held = 
     if (session.request(line,w,project.ptr,baseline,e,held) != change ||
         w.failed || w.used < reply.length) return false;
     foreach (i,c; reply) if (output[i] != c) return false;
+    return true;
+}
+
+private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const RasterFrame frame)
+{
+    if (frame.width != 800 || frame.height != 500 || !frame.paper ||
+        frame.x || frame.y || frame.zoom != 0.5 || items.length != 1) return false;
+    if (!pixels.allocate(6001)) return false;
+    pixels.bytes[] = 'a';
     return true;
 }
 
@@ -114,12 +124,28 @@ private int runTests()
         !expect("59 put curve 10 \"Arc\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","ok 60 saved",true) ||
         !e.strokes[0].hidden || !expect("60 visible 10 on\n","ok 61 saved",true) ||
         e.strokes[0].hidden || !expect("get 10\n","ok 61 GenesisArtStudio 1")) return 38;
+    session.preview.render = &fakeImage;
+    if (!expect("preview 0 0 1600 1000 50 white\n","ok 61 png 800 500 6001 0 YWFh") ||
+        !expect("preview-next 61 10\n","invalid 61") ||
+        !expect("preview-next 61 6000\n","ok 61 png 800 500 6001 6000 YQ==") ||
+        !expect("preview-next 61 6000\n","invalid 61") || session.revision != 61) return 40;
+    foreach (bad; ["preview 0 0 1600 1000 200 white\n", "preview 1000 0 900 400 100 white\n",
+        "preview 0 0 0 1 50 white\n","preview -1 0 40 40 50 white\n",
+        "preview 0 0 40 40 51 white\n","preview 0 0 400 500 100 path.png\n",
+        "preview 0 0 40 40 100 white extra\n","preview-next 61 0\n"])
+        if (!expect(bad,"invalid 61")) return 41;
+    if (!expect("preview 0 0 1600 1000 50 white\n","paused 61",false,true) ||
+        !expect("preview 0 0 1600 1000 50 white\n","ok 61 png") ||
+        !expect("61 width 10 5\n","ok 62 saved",true) ||
+        !expect("preview-next 61 6000\n","stale 62") ||
+        !expect("preview-next 62 6000\n","invalid 62")) return 42;
     return 0;
 }
 
 extern(C) void liveTestEntry()
 {
     const code = runTests();
+    session.preview.clear();
     baseline.free();
     ExitProcess(code);
 }

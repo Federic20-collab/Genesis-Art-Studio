@@ -14,7 +14,7 @@ import studio.platform.files;
 import studio.platform.png;
 import studio.platform.recovery;
 
-enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry }
+enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview }
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed)
@@ -34,6 +34,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,MF_SEPARATOR,0,null);
     AppendMenuW(menu,live ? MF_CHECKED : 0,Command.live,"&Live edits\tCtrl+L"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.rename,"&Rename object…\tF2"w.ptr);
+    AppendMenuW(menu,0,Command.preview,"&Clean view\tF4"w.ptr);
     AppendMenuW(menu,objects ? MF_CHECKED : 0,Command.objects,"O&bjects\tF3"w.ptr);
     AppendMenuW(menu,0,Command.search,"&Find object…\tCtrl+F"w.ptr);
     POINT p = POINT(x,y);
@@ -143,17 +144,26 @@ struct Projects
     private Pending pending;
     private bool afterRecovery;
     Block baseline;
-    private bool titleDirty, initialized;
+    private bool titleDirty, initialized, cleanView, liveView, onHold;
 
     bool named() const { return path[0] != 0; }
 
-    void updateTitle(HWND owner, bool dirty)
+    void updateTitle(HWND owner, bool dirty, bool preview, bool linked, bool paused)
     {
-        if (initialized && titleDirty == dirty) return;
+        if (initialized && titleDirty == dirty && cleanView == preview &&
+            liveView == linked && onHold == paused) return;
+        cleanView = preview;
+        liveView = linked;
+        onHold = paused;
         titleDirty = dirty;
         initialized = true;
-        wchar[pathLimit+48] text = void;
+        wchar[pathLimit+96] text = void;
         size_t i;
+        if (preview)
+        {
+            foreach (c; "Clean view  ·  Esc to exit  ·  "w) text[i++] = c;
+            if (linked) foreach (c; paused ? "Live on hold  ·  "w : "Live  ·  "w) text[i++] = c;
+        }
         if (dirty) text[i++] = '*';
         if (named())
         {

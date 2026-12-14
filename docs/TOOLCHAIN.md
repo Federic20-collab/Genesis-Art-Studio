@@ -52,6 +52,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 009](PHASE-009.md) adds an optional Node.js test. When Node.js 24.15 or newer is available, `check.ps1` builds the D bridge fixture with KERNEL32.dll, runs the MCP tests and checks saved drawings after each request. The test communicates with its own standard-stream child process and leaves any live user session alone. It never uses a model, API key, package manager or external service. Node.js stays outside the repository under its own terms.
 
+[Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
+
 ## External components
 
 The installed DMD license file and the imported Win32 declaration headers identify the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). Microsoft tools, SDK components and Windows libraries remain external under their own terms. No compiler, SDK, third-party source package, runtime or DLL is included in the repository.

@@ -63,6 +63,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | --- | --- |
 | `status` | Read the revision, availability, object count, selected ID and accepted update count. ID 0 means no selection. |
 | `get ID` / `at INDEX` | Return one object as a single-line native drawing. INDEX is zero-based in back-to-front order. |
+| `preview X Y WIDTH HEIGHT SCALE BACKGROUND` | Read a PNG of a document region. SCALE is 50, 100, 200 or 400 percent. BACKGROUND is `white` or `transparent`. |
+| `preview-next REV OFFSET` | Read the next block on the same connection. See [Phase 010](PHASE-010.md) for limits and framing. |
 | `REV put RECORD` | Append a new ID at the front of the picture or replace an existing ID in place. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |
 | `REV move ID DX DY` | Translate the whole object. All anchors must remain on the page. |
 | `REV anchor ID INDEX X Y` | Move an anchor to an absolute location and carry its handles with it. Indices start at zero. |
@@ -73,7 +75,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV order ID INDEX` | Move an existing object to its final zero-based index. Zero is the back and the last index is the front. The panel displays the front first. |
 | `REV rename ID "Name"` / `REV remove ID` | Rename or remove one object. |
 
-Example reply lines are `ok 42 ready objects 137 selected 0 updates 0`, `ok 43 saved` and `ok 43 unchanged`. Errors include `paused`, `stale`, `invalid`, `locked`, `conflict` and `write-failed`, followed by the current revision. On a timeout, inspect the object again because a save might have completed. The revision is scoped to the current Live session.
+Example reply lines are `ok 42 ready objects 137 selected 0 updates 0`, `ok 43 saved` and `ok 43 unchanged`. Errors include `paused`, `stale`, `invalid`, `locked`, `conflict`, `render-failed` and `write-failed`, followed by the current revision. On a timeout, inspect the object again because a save might have completed. The revision is scoped to the current Live session.
 
 A lock protects the object's record against Live mutations, including `put`, `order` and `visible`. Ask the artist to unlock a protected part in Studio before editing it. The pipe has no lock or unlock command. A hidden but unlocked object can be edited. A replacement keeps the current visibility. Use `visible` to change it explicitly.
 

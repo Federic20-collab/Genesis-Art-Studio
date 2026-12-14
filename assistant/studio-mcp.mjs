@@ -6,7 +6,7 @@ import { catalog, callTool } from './tools.mjs';
 
 const modern = '2026-07-28';
 const legacy = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
-const serverInfo = { name: 'genesis-art-studio', version: '0.9.0' };
+const serverInfo = { name: 'genesis-art-studio', version: '0.10.0' };
 const capabilities = { tools: {} };
 const namespace = 'io.modelcontextprotocol/';
 const cache = { ttlMs: 0, cacheScope: 'private' };
@@ -87,7 +87,14 @@ export function makeServer({ connect = connectStudio, readOnly = false } = {}) {
         queue = task.catch(() => {});
         try {
             const result = await task;
-            if (!controller.signal.aborted) return ok(text(JSON.stringify(result)));
+            if (controller.signal.aborted) return;
+            if (params.name === 'studio_preview') {
+                const { image, ...description } = result;
+                const reply = text(JSON.stringify(description));
+                reply.content.push({ type: 'image', data: image, mimeType: 'image/png' });
+                return ok(reply);
+            }
+            return ok(text(JSON.stringify(result)));
         } catch (error) {
             if (!controller.signal.aborted) return ok(text(error.message || 'Studio request failed.', true));
         } finally {

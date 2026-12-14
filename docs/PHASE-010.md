@@ -1,0 +1,34 @@
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+# Phase 010 · Watching and inspecting the drawing
+
+## Clean view
+
+Press **F4** or choose **File → Clean view** to give the drawing the whole client area. A wide window also has a Clean view button in the bottom bar. The view initially fits the page. Zoom with the wheel, drag to pan, press **1** for actual size or **0** to fit again. **Esc** or **F4** returns to the previous editing view, including the panel, zoom, selected object and grid setting.
+
+Clean view hides menus, editing handles, the grid and unfinished paths. Local pointer input navigates the view. Live can keep applying saved edits while you watch. The title bar indicates when Live is connected or on hold. Ctrl+L toggles it. An in-progress gesture or an unsaved edit still protects the drawing.
+
+## Assistant preview
+
+The optional [MCP bridge](PHASE-009.md) exposes `studio_preview` in both inspection and editing mode. The tool returns the current revision, crop, dimensions and a PNG [image result](https://modelcontextprotocol.io/specification/2026-07-28/server/tools). A client needs image support to display or interpret it. The bridge only returns artwork pixels and never captures the desktop. As with other drawing data, choose a client you trust to see that content.
+
+Call it without arguments for an 800 × 500 view on white. To look at the outer wing of Lagoon, try the following arguments.
+
+```json
+{
+  "crop": { "x": 1200, "y": 120, "width": 360, "height": 400 },
+  "scale": 200,
+  "background": "white"
+}
+```
+
+This returns 720 × 800 pixels. The scale is a percentage. Choose 50, 100, 200 or 400. Output is bounded by 1600 × 1000 pixels. The crop must fit the page. At half scale an odd size rounds up to the next output pixel. Choose `transparent` to see the same alpha as a PNG export. The preview excludes hidden objects, toolbars, controls, grid and guides. It does not navigate the artist's viewport, write a file or advance the drawing revision.
+
+## Local wire protocol
+
+Use the [Live connection](LIVE.md) for the entire transfer. The bridge does this automatically. An initial request is `preview X Y WIDTH HEIGHT SCALE BACKGROUND`. A successful reply has the form `ok REV png PIXEL_WIDTH PIXEL_HEIGHT TOTAL OFFSET DATA`. TOTAL and OFFSET count bytes of the PNG before base64 encoding. Decode DATA and append its bytes. Each block contains 6,000 bytes except possibly the last.
+
+If fewer than TOTAL bytes have arrived, send `preview-next REV OFFSET` where OFFSET is the accumulated byte count. Check that the revision, dimensions, total and expected offset match on every reply. A revision change invalidates an incomplete image. Drop a partial result on any error or disconnection. The ephemeral buffer is capped at 8 MiB.
+
+## Checks
+
+The document test decodes a reduced white page and a transparent 2× crop. Both must show the expected visible fill under a hidden rectangle. Protocol tests cover malformed bounds, unsupported scales, incorrect offsets, holds and revision changes during transfer. The assistant test uses the real D renderer, checks the PNG dimensions, exercises multiple chunks and verifies that the revision remains unchanged.

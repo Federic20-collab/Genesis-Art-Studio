@@ -7,6 +7,10 @@ A local Windows drawing tool written in D. The goal is to create original anime 
 
 Open a saved working copy and press **Ctrl+L**. Studio applies, saves and redraws each accepted assistant edit. You can connect a local tool through the [Live client](docs/LIVE.md) or use the optional [MCP tools](docs/PHASE-009.md) in a compatible assistant such as Qwen Code. Run `node .\assistant\studio-mcp.mjs --config --read-only` for a local inspection-only configuration. Omit `--read-only` to make editing tools available when you choose to enable them.
 
+## Viewing the artwork
+
+Press **F4** for a clean, fitted view with no panels, selection handles or grid. Drag to pan and scroll to zoom independently. **F4** or **Esc** restores the editing view. The optional [assistant preview](docs/PHASE-010.md) renders a page or detail directly from the drawing, even when the editor is zoomed elsewhere. A client with read access to Live can receive the visible artwork as PNG.
+
 ## Recovering unfinished work
 
 Studio keeps a local recovery copy of unsaved edits after each completed gesture, including individual Path anchors. The star in the title means the drawing itself still needs **Ctrl+S**. After an interruption use **File → Recover draft** or **Ctrl+Shift+R**. The restored drawing opens as an unsaved copy with Live off. See [Phase 007](docs/PHASE-007.md) for what is preserved and when Studio removes drafts.

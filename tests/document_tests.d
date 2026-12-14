@@ -3,6 +3,7 @@ module document_tests;
 
 import studio.curves;
 import studio.view;
+import studio.preview : RasterFrame;
 import studio.editor;
 import studio.document;
 import studio.svg;
@@ -121,7 +122,9 @@ private int files()
     enum svg = "phase004-test.svg"w;
     enum png = "phase004-test.png"w;
     // Even standalone runs must not overwrite previously existing user files.
-    foreach (path; [project,svg,png])
+    enum white = "phase010-white.png"w;
+    enum alpha = "phase010-alpha.png"w;
+    foreach (path; [project,svg,png,white,alpha])
         if (GetFileAttributesW(path.ptr) != uint.max) return 37;
     const items = e.strokes[0..e.count];
     Block baseline;
@@ -144,6 +147,17 @@ private int files()
         return 38;
     if (!writeSvg(svg.ptr,doc.content())) return 27;
     if (!writePng(png.ptr,doc.content())) return 28;
+    Block preview;
+    scope(exit) preview.free();
+    RasterFrame area;
+    area.width = 800;
+    area.height = 500;
+    area.zoom = 0.5;
+    area.paper = true;
+    if (!renderPng(preview,doc.content(),area) || !writeFile(white.ptr,preview.bytes,false)) return 42;
+    preview.free();
+    area = RasterFrame(200,350,800,400,2,false);
+    if (!renderPng(preview,doc.content(),area) || !writeFile(alpha.ptr,preview.bytes,false)) return 43;
     if (!saveProject(project.ptr,items) || !unchanged(project.ptr,baseline)) return 39;
     doc.items[0].a.x = -1;
     if (saveProject(project.ptr,doc.content()) || !unchanged(project.ptr,baseline)) return 29;

@@ -47,7 +47,7 @@ const replies = runCLI(['--read-only'], lines).trim().split('\n').map(line => JS
 assert.equal(replies.length, 10);
 const byId = message => replies.find(r => r.id === message.id);
 assert.equal(byId(legacy).result.protocolVersion, '2025-11-25');
-assert.equal(byId(messages[2]).result.tools.length, 3);
+assert.equal(byId(messages[2]).result.tools.length, 4);
 assert.equal(byId(messages[3]).error.code, -32602);
 assert.equal(byId(messages[4]).result.supportedVersions[0], '2026-07-28');
 assert.equal(byId(messages[5]).result.cacheScope, 'private');
@@ -177,6 +177,27 @@ try {
     assert.equal(shifted.width, 9);
     assert.equal(shifted.taper, 'both');
     assert.equal((await call('objects', { query: '#2' })).matches[0].index, 0);
+    const render = async (args, expected) => {
+        const response = await server.handle(input('preview', args));
+        assert.equal(response.result.isError, false, response.result.content[0].text);
+        const [text, image] = response.result.content;
+        assert.equal(JSON.parse(text.text).revision, revision);
+        assert.equal(image.type, 'image');
+        assert.equal(image.mimeType, 'image/png');
+        const png = Buffer.from(image.data, 'base64');
+        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], expected);
+        called.add('studio_preview');
+        return png.length;
+    };
+    await render({}, [800, 500]);
+    const start = sends;
+    const bytes = await render({ scale: 100, background: 'transparent' }, [1600, 1000]);
+    assert.ok(bytes > 6000);
+    assert.equal(sends - start, Math.ceil(bytes / 6000));
+    await render({ crop: { x: 100, y: 160, width: 240, height: 150 }, scale: 400 }, [960, 600]);
+    await call('preview', { scale: 400 }, true);
+    await call('preview', { scale: 72 }, true);
+    await call('preview', { crop: { x: 1560, y: 0, width: 50, height: 80 } }, true);
     const disk = await readFile('bridge-test.genart', 'utf8');
     assert.match(disk, /^GenesisArtStudio 2\n/u);
     assert.match(disk, /state hidden editable/u);

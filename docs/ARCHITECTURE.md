@@ -68,6 +68,12 @@ The [stdio process](../assistant/studio-mcp.mjs) translates typed tool calls to 
 
 There are two separate gates. The client can expose inspection tools only. The artist must also enable Live in a Studio window. The desktop editor stays independent of Node.js. The offline fixture exercises the same D session on standard streams inside an isolated build folder. See [Phase 009](PHASE-009.md).
 
+## Clean view and image previews
+
+The window preserves its editing viewport during clean view. Only the temporary viewport navigates. The renderer composes the drawing over white paper with no editing overlays. Live remains in the same event loop.
+
+The [preview protocol](../source/studio/preview.d) accepts bounded document coordinates and renders through the same Direct2D and WIC path as PNG export. It has no destination path. A single in-memory PNG is sent in sequential base64 blocks and released on completion, disconnect, replacement or revision change. The assistant validates dimensions, revision, offsets and PNG framing before returning an image. See [Phase 010](PHASE-010.md).
+
 ## First checks
 
 1. **Blank canvas.** Launch and close cleanly. Resize the window, pan and zoom around the pointer. Verify document-to-screen-to-document round trips and check that navigation leaves document values unchanged.

@@ -46,7 +46,8 @@ function validate(schema, input, path = 'arguments') {
         case 'integer':
         case 'number':
             requireThat(Number.isFinite(input) && (schema.type !== 'integer' || Number.isSafeInteger(input)) &&
-                input >= schema.minimum && input <= schema.maximum, invalid);
+                input >= schema.minimum && input <= schema.maximum &&
+                (!schema.enum || schema.enum.includes(input)), invalid);
             break;
         case 'boolean':
             requireThat(typeof input === 'boolean', invalid);
@@ -81,6 +82,7 @@ const reasons = new Map([
     ['conflict', 'The file changed on disk. Ask the artist to resolve the conflict.'],
     ['locked', 'This object is locked. The artist controls locks in Studio.'],
     ['invalid', 'Check the object ID, geometry, paint and object count. Studio rejected the operation.'],
+    ['render-failed', 'Studio could not render this preview. Check the drawing and try a smaller crop.'],
     ['write-failed', 'Studio could not save. Check the drawing and the destination before trying again.']
 ]);
 
@@ -223,6 +225,49 @@ async function create(send, args, type, geometry) {
     ];
     return edit(send, args, record.join(' '), next);
 }
+
+async function preview(send, { crop, scale = 50, background = 'white' }) {
+    const { x, y, width, height } = crop ?? { x: 0, y: 0, width: 1600, height: 1000 };
+    const w = Math.ceil(width * scale / 100), h = Math.ceil(height * scale / 100);
+    requireThat(x + width <= 1600 && y + height <= 1000 && w <= 1600 && h <= 1000,
+        'Keep the crop on the page and the scaled output within 1600 by 1000 pixels.');
+    let part = await request(send, ['preview', x, y, width, height, scale, background].join(' '));
+    let offset = 0, total = 0;
+    const blocks = [];
+    const revision = part.revision;
+    for (;;) {
+        const match = /^png (\d+) (\d+) (\d+) (\d+) ([A-Za-z0-9+/]{1,8000}={0,2})$/u.exec(part.body);
+        requireThat(match && Number(match[1]) === w && Number(match[2]) === h && Number(match[4]) === offset);
+        if (!offset) total = Number(match[3]);
+        requireThat(total > 32 && total <= 8 * 1024 * 1024 && Number(match[3]) === total);
+        const block = Buffer.from(match[5], 'base64');
+        requireThat(block.length === Math.min(6000, total - offset) && block.toString('base64') === match[5]);
+        blocks.push(block);
+        offset += block.length;
+        if (offset === total) break;
+        part = await request(send, 'preview-next ' + revision + ' ' + offset, revision);
+    }
+    const png = Buffer.concat(blocks, total);
+    requireThat(png.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' &&
+        png.readUInt32BE(16) === w && png.readUInt32BE(20) === h &&
+        png.subarray(-8, -4).toString('ascii') === 'IEND');
+    return {
+        revision, crop: { x, y, width, height }, scale, background, pixels: [w, h],
+        image: png.toString('base64')
+    };
+}
+
+register('preview', 'Inspect the rendered drawing',
+    'Return PNG pixels of the visible artwork only. The default is an 800 by 500 white page. Crop in document coordinates to magnify a detail. No writes.',
+    object({
+        crop: object({
+            x: integer(0, 1599, 'Left edge.'), y: integer(0, 999, 'Top edge.'),
+            width: integer(1, 1600, 'Crop width.'), height: integer(1, 1000, 'Crop height.')
+        }),
+        scale: { type: 'integer', minimum: 50, maximum: 400, enum: [50, 100, 200, 400],
+            description: 'Percent. Output must fit within 1600 by 1000 pixels.' },
+        background: oneOf('white', 'transparent')
+    }, []), preview);
 
 register('status', 'Inspect the Live session',
     'Read the current revision, canvas dimensions, selection, object count and Live state. Start here.',

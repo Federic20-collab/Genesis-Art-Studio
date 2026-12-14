@@ -21,7 +21,7 @@ enum Action
     outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
-    custom, closePath, file, rename, live, recover,
+    custom, closePath, file, rename, live, recover, preview,
     objects, closeObjects, search, clearQuery, frame, duplicate, raise, lower
 }
 enum header = 114;
@@ -31,6 +31,8 @@ enum paletteHeight = 56;
 struct Workspace
 {
     View view;
+    private View editing;
+    bool preview;
     Editor editor;
     ObjectList list;
     double windowWidth = 0;
@@ -48,7 +50,27 @@ struct Workspace
     {
         const ratio = dpi / 96.0;
         windowWidth = width / ratio;
-        view.resize(canvasWidth(), height / ratio - header - footer, header, ratio);
+        if (preview)
+        {
+            editing.resize(canvasWidth(),height/ratio-header-footer,header,ratio);
+            view.resize(windowWidth,height/ratio,0,ratio);
+        }
+        else view.resize(canvasWidth(), height / ratio - header - footer, header, ratio);
+    }
+
+    void togglePreview()
+    {
+        if (dragging || editor.busy()) return;
+        if (preview) view = editing;
+        else
+        {
+            editing = view;
+            view.resize(windowWidth,view.height+header+footer,0,view.pixelRatio);
+            view.fit();
+        }
+        preview = !preview;
+        focus = Action.none;
+        space = false;
     }
 
     private double canvasWidth() const
@@ -66,7 +88,7 @@ struct Workspace
 
     bool inList(Point p) const
     {
-        return list.opened && p.x >= view.width && p.x < windowWidth &&
+        return !preview && list.opened && p.x >= view.width && p.x < windowWidth &&
                p.y >= header && p.y < header+view.height;
     }
 
@@ -114,7 +136,7 @@ struct Workspace
         return true;
     }
 
-    bool isPan() const { return space || editor.tool == Tool.pan; }
+    bool isPan() const { return preview || space || editor.tool == Tool.pan; }
     bool compact() const { return windowWidth < 1100; }
     bool narrow() const { return windowWidth < 780; }
 
@@ -157,6 +179,11 @@ struct Workspace
         }
         if (action == Action.live)
             return w >= 910 ? Box(327,14,405,48) : Box(0,0,0,0);
+        if (action == Action.preview)
+        {
+            const y = cast(float)(view.top+view.height+paletteHeight)+5;
+            return enabled(action) ? Box(760,y,884,y+28) : Box(0,0,0,0);
+        }
         if (action == Action.recover)
             return enabled(action) ? Box(417,14,button(Action.undo).left-12,48) : Box(0,0,0,0);
         if (action == Action.rename)
@@ -228,6 +255,7 @@ struct Workspace
                 return false;
             if (action == Action.frame && editor.strokes[editor.selected].hidden) return false;
         }
+        if (action == Action.preview) return windowWidth >= 1200;
         if (action == Action.live) return windowWidth >= 910;
         if (action == Action.recover)
             return hasDraft && windowWidth >= 980 && button(Action.undo).left >= 535 &&
@@ -285,6 +313,7 @@ struct Workspace
         }
         switch (action)
         {
+            case Action.preview: togglePreview(); break;
             case Action.objects: showList(!list.opened); break;
             case Action.closeObjects: showList(false); break;
             case Action.clearQuery: list.reset(); break;
@@ -438,10 +467,13 @@ struct Renderer
             auto background = color(pad);
             target.clear(&background);
             const drawn = canvas(ui);
-            if (ui.list.opened) objectPanel(ui);
-            toolbar(ui);
-            paintTools(ui);
-            status(ui);
+            if (!ui.preview)
+            {
+                if (ui.list.opened) objectPanel(ui);
+                toolbar(ui);
+                paintTools(ui);
+                status(ui);
+            }
             const hr = target.end(null, null);
             if (hr >= 0) return drawn;
             discard();
@@ -483,8 +515,9 @@ struct Renderer
     {
         const view = ui.view;
         const w = cast(float)view.width;
-        const bottom = cast(float)(header + view.height);
-        auto clip = Box(0, header, w, bottom);
+        const top = cast(float)view.top;
+        const bottom = cast(float)(view.top + view.height);
+        auto clip = Box(0, top, w, bottom);
         target.pushClip(&clip, 1);
         const a = view.screen(Point());
         const b = view.screen(Point(Sheet.width, Sheet.height));
@@ -492,7 +525,7 @@ struct Renderer
 
         // A quiet pasteboard texture stays fixed while the page moves.
         ink(0x32333b);
-        for (float y = header + 12; y < bottom; y += 24)
+        for (float y = top + 12; y < bottom; y += 24)
             for (float x = 12; x < w; x += 24)
             {
                 if (x > a.x && x < b.x && y > a.y && y < b.y) continue;
@@ -506,13 +539,13 @@ struct Renderer
             rect(Box(page.left-d, page.top-d+4, page.right+d, page.bottom+d+4), 0, 0.047f);
         }
         rect(page, 0xffffff);
-        if (ui.grid) drawGrid(ui.view, page, clip);
+        if (ui.grid && !ui.preview) drawGrid(ui.view, page, clip);
         target.pushClip(&page,1);
         const ok = paths.draw(factory,target,ink(0x1b1b25),ui.view,
                               ui.editor.strokes[0 .. ui.editor.count]);
         target.popClip();
-        if (ui.editor.plotting()) contourControls(ui,ui.editor.draft,true);
-        else if (ui.editor.selected >= 0 && !ui.editor.protectedSelection() &&
+        if (!ui.preview && ui.editor.plotting()) contourControls(ui,ui.editor.draft,true);
+        else if (!ui.preview && ui.editor.selected >= 0 && !ui.editor.protectedSelection() &&
                  ui.editor.tool != Tool.pan && !ui.dragging)
         {
             const s = &ui.editor.strokes[ui.editor.selected];
@@ -1145,6 +1178,7 @@ struct Renderer
         const hit = ui.inside ? ui.hit(ui.pointer) : Action.none;
         const hint =
             ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
+            hit == Action.preview ? "Clean view   /   F4 to enter or exit"w :
             hit == Action.recover ? "Recover a draft   /   Ctrl + Shift + R"w :
             ui.hasDraft && !ui.named && !ui.editor.dirty() && !ui.editor.count && hit == Action.none ?
                 "Drafts available   /   File → Recover draft"w :
@@ -1216,6 +1250,13 @@ struct Renderer
                   caption,Box(w-300,t,w-205,t+strip),ui.editor.dirty() ? accent : muted);
         }
 
+        if (ui.enabled(Action.preview))
+        {
+            const b = ui.button(Action.preview);
+            panel(b,5,hit == Action.preview ? 0x484953 : 0x35363f);
+            if (ui.focus == Action.preview) panel(b,5,accent,true);
+            label("Clean view    F4"w,keyFont,b,hit == Action.preview ? accent : light);
+        }
         const p = ui.view.document(ui.pointer);
         const active = ui.inside && ui.view.contains(ui.pointer) &&
             p.x >= 0 && p.x < Sheet.width && p.y >= 0 && p.y < Sheet.height;

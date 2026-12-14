@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: CC0-1.0
+module studio.preview;
+
+import studio.curves : Stroke;
+import studio.document : Reader, Writer;
+import studio.platform.files : Block;
+import studio.view : Sheet;
+
+struct RasterFrame
+{
+    uint x, y;
+    uint width = Sheet.width, height = Sheet.height; // Output dimensions.
+    double zoom = 1;
+    bool paper;
+}
+
+alias Rasterizer = bool function(ref Block, const(Stroke)[], ref const RasterFrame);
+
+private bool finished(ref Reader r)
+{
+    r.skip();
+    return !r.failed && r.pos == r.text.length;
+}
+
+private bool parseArea(ref Reader r, ref RasterFrame area)
+{
+    area.x = r.number(Sheet.width);
+    area.y = r.number(Sheet.height);
+    const w = r.number(Sheet.width), h = r.number(Sheet.height);
+    const scale = r.number(400);
+    if (!w || !h || area.x+w > Sheet.width || area.y+h > Sheet.height ||
+        (scale != 50 && scale != 100 && scale != 200 && scale != 400)) return false;
+    const saved = r.pos;
+    area.paper = r.take("white");
+    if (!area.paper) { r.pos = saved; if (!r.take("transparent")) return false; }
+    area.width = (w*scale+99)/100;
+    area.height = (h*scale+99)/100;
+    area.zoom = scale/100.0;
+    return finished(r) && area.width <= Sheet.width && area.height <= Sheet.height;
+}
+
+private void base64(ref Writer w, const(char)[] bytes)
+{
+    enum alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    size_t i;
+    while (i < bytes.length)
+    {
+        const n = bytes.length-i;
+        uint word = cast(ubyte)bytes[i++] << 16;
+        if (n >= 2) word |= cast(ubyte)bytes[i++] << 8;
+        if (n >= 3) word |= cast(ubyte)bytes[i++];
+        w.put(alphabet[word >> 18]);
+        w.put(alphabet[(word >> 12) & 63]);
+        w.put(n < 2 ? '=' : alphabet[(word >> 6) & 63]);
+        w.put(n < 3 ? '=' : alphabet[word & 63]);
+    }
+}
+
+// One image belongs to one client connection at one revision. A response
+// carries at most 6,000 bytes encoded as 8,000 characters, plus its header.
+struct Preview
+{
+    Rasterizer render;
+    private Block image;
+    private RasterFrame area;
+    private uint offset;
+
+    void clear()
+    {
+        image.free();
+        offset = 0;
+    }
+
+    private void answer(ref Writer w, string code, uint revision)
+    {
+        w.add(code);
+        w.put(' ');
+        w.number(revision);
+    }
+
+    void request(ref Reader r, ref Writer w, const(Stroke)[] items, uint revision, bool more)
+    {
+        if (more)
+        {
+            const expected = r.number(uint.max);
+            const next = r.number(uint.max);
+            if (!finished(r)) { answer(w,"invalid",revision); return; }
+            if (expected != revision) { answer(w,"stale",revision); return; }
+            if (!image.bytes.length || next != offset) { answer(w,"invalid",revision); return; }
+        }
+        else
+        {
+            clear();
+            if (!parseArea(r,area)) { answer(w,"invalid",revision); return; }
+            if (!render || !render(image,items,area) || !image.bytes.length || image.bytes.length > 8*1024*1024)
+            {
+                clear();
+                answer(w,"render-failed",revision);
+                return;
+            }
+        }
+        const total = cast(uint)image.bytes.length;
+        const end = total-offset > 6000 ? offset+6000 : total;
+        answer(w,"ok",revision);
+        w.add(" png "); w.number(area.width);
+        w.put(' '); w.number(area.height);
+        w.put(' '); w.number(total);
+        w.put(' '); w.number(offset);
+        w.put(' ');
+        base64(w,image.bytes[offset..end]);
+        offset = end;
+        if (offset == total) clear();
+    }
+}

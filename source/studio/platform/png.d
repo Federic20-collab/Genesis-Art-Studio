@@ -11,6 +11,7 @@ import core.sys.windows.winbase : GlobalLock, GlobalUnlock;
 import studio.curves;
 import studio.ink;
 import studio.view;
+import studio.preview : RasterFrame;
 import studio.platform.files;
 import studio.platform.direct2d;
 
@@ -64,7 +65,7 @@ private extern(Windows)
 
 private __gshared InkCache ink;
 
-private bool paint(IUnknown bitmap, const(Stroke)[] items, uint width)
+private bool paint(IUnknown bitmap, const(Stroke)[] items, ref const RasterFrame area)
 {
     auto factory = createFactory();
     if (factory is null) return false;
@@ -82,16 +83,17 @@ private bool paint(IUnknown bitmap, const(Stroke)[] items, uint width)
     scope(exit) release(brush);
     scope(exit) ink.trim(0);
     View page;
-    page.resize(width,Sheet.height,0,1);
-    page.actualSize();
-    page.center.x = width/2.0;
+    page.resize(area.width,area.height,0,1);
+    page.zoom = area.zoom;
+    page.center = Point(area.x+area.width/(2*area.zoom),area.y+area.height/(2*area.zoom));
     target.begin();
-    target.clear(&transparent);
+    auto paper = Color(1,1,1,1);
+    target.clear(area.paper ? &paper : &transparent);
     const ok = ink.draw(factory,target,brush,page,items);
     return target.end(null,null) >= 0 && ok;
 }
 
-private bool encode(Imaging factory, IUnknown bitmap, IStream stream, uint width)
+private bool encode(Imaging factory, IUnknown bitmap, IStream stream, uint width, uint height)
 {
     // PNG stores straight alpha. Convert only after ending Direct2D drawing.
     Converter pixels;
@@ -106,12 +108,12 @@ private bool encode(Imaging factory, IUnknown bitmap, IStream stream, uint width
     if (encoder.frame(&frame,null) < 0) return false;
     scope(exit) release(frame);
     GUID format = bgra;
-    return frame.initialize(null) >= 0 && frame.size(width,Sheet.height) >= 0 &&
+    return frame.initialize(null) >= 0 && frame.size(width,height) >= 0 &&
            frame.resolution(96,96) >= 0 && frame.format(&format) >= 0 && format == bgra &&
            frame.source(pixels,null) >= 0 && frame.commit() >= 0 && encoder.commit() >= 0;
 }
 
-bool writePng(const(wchar)* path, const(Stroke)[] items, uint width = Sheet.width)
+private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, ref const RasterFrame area)
 {
     if (CoInitializeEx(null,2) < 0) return false;
     scope(exit) CoUninitialize();
@@ -120,13 +122,13 @@ bool writePng(const(wchar)* path, const(Stroke)[] items, uint width = Sheet.widt
     if (CoCreateInstance(&cls,null,1,&iid,cast(void**)&factory) < 0) return false;
     scope(exit) release(factory);
     IUnknown bitmap;
-    if (factory.bitmap(width,Sheet.height,&pbgra,2,&bitmap) < 0) return false;
+    if (factory.bitmap(area.width,area.height,&pbgra,2,&bitmap) < 0) return false;
     scope(exit) release(bitmap);
-    if (!paint(bitmap,items,width)) return false;
+    if (!paint(bitmap,items,area)) return false;
     IStream stream;
     if (CreateStreamOnHGlobal(null,1,&stream) < 0) return false;
     scope(exit) release(stream);
-    if (!encode(factory,bitmap,stream,width)) return false;
+    if (!encode(factory,bitmap,stream,area.width,area.height)) return false;
     ULARGE_INTEGER end;
     HGLOBAL data;
     if (stream.Seek(LARGE_INTEGER.init,2,&end) < 0 || !end.QuadPart ||
@@ -134,5 +136,20 @@ bool writePng(const(wchar)* path, const(Stroke)[] items, uint width = Sheet.widt
     auto first = cast(const(ubyte)*)GlobalLock(data);
     if (!first) return false;
     scope(exit) GlobalUnlock(data);
-    return writeFile(path,first[0..end.QuadPart]);
+    if (!memory) return writeFile(path,first[0..end.QuadPart]);
+    if (end.QuadPart > 8*1024*1024 || !memory.allocate(end.QuadPart)) return false;
+    memory.bytes[] = (cast(const(char)*)first)[0..end.QuadPart];
+    return true;
+}
+
+bool renderPng(ref Block result, const(Stroke)[] items, ref const RasterFrame area)
+{
+    return produce(null,&result,items,area);
+}
+
+bool writePng(const(wchar)* path, const(Stroke)[] items, uint width = Sheet.width)
+{
+    RasterFrame area;
+    area.width = width;
+    return produce(path,null,items,area);
 }

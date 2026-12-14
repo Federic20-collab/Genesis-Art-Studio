@@ -8,6 +8,7 @@ import core.sys.windows.winbase;
 import studio.document;
 import studio.editor;
 import studio.live;
+import studio.platform.png : renderPng;
 import studio.platform.files;
 
 private __gshared Editor editor;
@@ -38,6 +39,7 @@ private int runTests()
     if (!serialize(w,null) || !writeFile(project.ptr,output[0..w.used],false) ||
         !loadProject(project.ptr,verify,&baseline)) return 2;
     session.revision = 100;
+    session.preview.render = &renderPng;
     size_t used;
     for (;;)
     {
@@ -60,6 +62,7 @@ private int runTests()
 extern(C) void bridgeTestEntry()
 {
     const code = runTests();
+    session.preview.clear();
     baseline.free();
     ExitProcess(code);
 }
