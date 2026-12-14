@@ -11,6 +11,8 @@
 
 ## Explore Lagoon Prism
 
+[View the Phase 018 editor with the Objects panel open](Studio-018.jpg).
+
 ![Lagoon Prism with a violet pupil, turquoise iris and warm reflection](../art/eye-001/Lagoon-Prism.png)
 
 Open the [editable drawing](../art/eye-001/Lagoon-Prism.genart) and choose **Save as** to make a working copy outside the project. Press **Ctrl+F**, enter `#31`, press **Enter**, then **J**. Press **X** to cycle through the five stops in the pupil. The final blue stop has 84% opacity. Press **J** to finish. Repeat with `#67` to explore a radial highlight or `#25` for the six-stop band in the lower iris.

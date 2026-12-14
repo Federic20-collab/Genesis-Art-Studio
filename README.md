@@ -5,7 +5,7 @@ Genesis Art Studio is a vector drawing app written in D for Windows x64. Draw ta
 
 [**CC0 1.0 Universal**](LICENSE) covers the original code, artwork, tests and documentation. See the [file register](PROVENANCE.json) for their origins.
 
-![Genesis Art Studio showing Lagoon Prism on the canvas, with drawing tools above, 137 objects on the right and color swatches below](docs/Studio-018.jpg)
+![Genesis Art Studio with Lagoon Prism on the canvas, the Objects panel at right and six Lagoon gradients in the open Library below](docs/Studio-019.jpg)
 
 ## Get started
 

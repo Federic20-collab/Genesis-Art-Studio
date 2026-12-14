@@ -31,7 +31,7 @@ function Get-ProjectChecksums {
         $digest = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($path -eq 'LICENSE') {
             if ($digest -ne $record.upstream_sha256) { throw 'The CC0 legal text changed.' }
-        } elseif ($path -ceq 'docs/Studio-018.jpg') {
+        } elseif ($path -cin 'docs/Studio-018.jpg','docs/Studio-019.jpg') {
             if ($record.format -cne 'jpg' -or $record.inputs[0] -cne 'art/eye-001/Lagoon-Prism.genart') {
                 throw 'Incorrect Studio screenshot record.'
             }

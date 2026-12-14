@@ -36,7 +36,8 @@
         "Phase 018 Lagoon Prism example and export checks",
         "Owner’s request to publish the CC0 project on GitHub",
         "docs/Studio-018.jpg",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "docs/Studio-019.jpg"
       ]
     },
     {
@@ -104,7 +105,8 @@
         "Phase 018 Lagoon Prism example and export checks",
         "Owner’s request to publish the CC0 project on GitHub",
         "docs/Studio-018.jpg",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "docs/Studio-019.jpg"
       ]
     },
     {
@@ -234,7 +236,8 @@
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 018 Lagoon Prism example and export checks",
         "docs/Studio-018.jpg",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "docs/Studio-019.jpg"
       ]
     },
     {
@@ -1359,7 +1362,8 @@
       "source": "Original guide to multi-stop gradients with individual color and opacity",
       "inputs": [
         "Phase 018 source and local checks",
-        "Phase 018 Lagoon Prism example and export checks"
+        "Phase 018 Lagoon Prism example and export checks",
+        "docs/Studio-018.jpg"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1473,6 +1477,23 @@
         "assistant/tools.mjs",
         "tests/preset_tests.d"
       ]
+    },
+    {
+      "path": "docs/Studio-019.jpg",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Unedited 1266 × 853 capture of the Phase 019 editor with Lagoon Prism, the Objects panel and the Lagoon palette in the Library. Windows UI elements retain their own terms.",
+      "inputs": [
+        "art/eye-001/Lagoon-Prism.genart",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/presets.d",
+        "Phase 019 build from commit a5965d0"
+      ],
+      "format": "jpg",
+      "width": 1266,
+      "height": 853
     }
   ],
   "local_only": [
