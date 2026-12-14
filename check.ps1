@@ -31,6 +31,18 @@ function Get-ProjectChecksums {
         $digest = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($path -eq 'LICENSE') {
             if ($digest -ne $record.upstream_sha256) { throw 'The CC0 legal text changed.' }
+        } elseif ($path -ceq 'docs/Studio-018.jpg') {
+            if ($record.format -cne 'jpg' -or $record.inputs[0] -cne 'art/eye-001/Lagoon-Prism.genart') {
+                throw 'Incorrect Studio screenshot record.'
+            }
+            Add-Type -AssemblyName System.Drawing
+            $capture = [Drawing.Image]::FromFile((Join-Path $PSScriptRoot $path))
+            try {
+                if ($capture.RawFormat.Guid -ne [Drawing.Imaging.ImageFormat]::Jpeg.Guid -or
+                    $capture.Width -ne $record.width -or $capture.Height -ne $record.height) {
+                    throw 'Studio screenshot format or dimensions changed.'
+                }
+            } finally { $capture.Dispose() }
         } elseif ($path -match '^art/eye-001/Lagoon-(?:[AB]|Gradient|Prism|pair)\.(genart|png|svg)$') {
             # The native drawing and export formats have their own required headers.
             $format = $Matches[1]

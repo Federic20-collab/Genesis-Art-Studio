@@ -34,7 +34,8 @@
         "Phase 017 Lagoon gradient example and export checks",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 018 Lagoon Prism example and export checks",
-        "Owner’s request to publish the CC0 project on GitHub"
+        "Owner’s request to publish the CC0 project on GitHub",
+        "docs/Studio-018.jpg"
       ]
     },
     {
@@ -56,7 +57,8 @@
       "source": "Consistent file bytes across checkouts",
       "inputs": [
         "Project hash verification policy",
-        "Phase 005 native artwork and export verification"
+        "Phase 005 native artwork and export verification",
+        "docs/Studio-018.jpg"
       ]
     },
     {
@@ -99,7 +101,8 @@
         "Phase 017 Lagoon gradient example and export checks",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 018 Lagoon Prism example and export checks",
-        "Owner’s request to publish the CC0 project on GitHub"
+        "Owner’s request to publish the CC0 project on GitHub",
+        "docs/Studio-018.jpg"
       ]
     },
     {
@@ -225,7 +228,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 017 Lagoon gradient example and export checks",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 018 Lagoon Prism example and export checks"
+        "Phase 018 Lagoon Prism example and export checks",
+        "docs/Studio-018.jpg"
       ]
     },
     {
@@ -1387,6 +1391,22 @@
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0",
       "format": "svg"
+    },
+    {
+      "path": "docs/Studio-018.jpg",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Unedited 1266 × 853 capture of the Genesis Art Studio window at Phase 018 with the Objects panel and the original Lagoon Prism drawing. Windows UI elements retain their own terms.",
+      "inputs": [
+        "art/eye-001/Lagoon-Prism.genart",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "Phase 018 build from commit 318c124"
+      ],
+      "format": "jpg",
+      "width": 1266,
+      "height": 853
     }
   ],
   "local_only": [

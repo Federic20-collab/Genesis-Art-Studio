@@ -2,3 +2,4 @@
 * text=auto eol=lf
 LICENSE -text
 *.png -text
+*.jpg -text
