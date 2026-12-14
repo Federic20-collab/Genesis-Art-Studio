@@ -12,6 +12,7 @@ Local inventory recorded on 14 December 2026. Target and test host are Windows 1
 | Visual Studio 2022 Build Tools | 17.14.37301.10 | Locate x64 tools with vswhere |
 | MSVC | 14.44.35207 | Link and inspect the executable |
 | Windows SDK | 10.0.26100.0 | Windows x64 import libraries |
+| Node.js | 24.15.0 | Optional local MCP client bridge and tests using built-in modules |
 | PowerShell | 5.1.19041.6456 and 7.7.0 | Verification script tested with both hosts |
 | Git for Windows | 2.53.0.windows.2 | Private local history |
 
@@ -35,9 +36,9 @@ The installed D headers provide the Win32 declarations and IUnknown. No Direct2D
 
 The Phase 000 probe still runs. Phase 001 adds a navigation test executable using KERNEL32.dll and a GUI executable using KERNEL32.dll, USER32.dll, d2d1.dll, DWrite.dll and dwmapi.dll. The latter two support interface text and the optional dark window frame. The Windows host uses the native Segoe UI font. No font files are copied.
 
-Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. Target names are `windows_probe`, `view_tests`, `curve_tests`, `shape_tests`, `document_tests`, `eye_tests`, `object_tests`, `live_tests`, `recovery_tests` and `studio`. The app uses BetterC, explicit entry points and the x64 floating-point marker in `startup.d`. The build requests reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay local.
+Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. Target names are `windows_probe`, `view_tests`, `curve_tests`, `shape_tests`, `document_tests`, `eye_tests`, `object_tests`, `live_tests`, `recovery_tests`, optional `bridge_fixture` and `studio`. The app uses BetterC, explicit entry points and the x64 floating-point marker in `startup.d`. The build requests reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay local.
 
-The build script verifies each executable's imports before running it. Nine programs cover the Windows probe, navigation, curve editing, closed shapes, document IO, artwork, object management, live sessions and recovery. Both the curve and shape tests use only KERNEL32.dll. DMD supplies a square root intrinsic from core.math. The Phase 003 GUI also imports COMDLG32.dll for the Windows color picker, bringing the app to six direct DLL imports. Phase 004 adds ole32.dll for COM and memory streams. That version of the GUI had seven direct imports. The document tests use KERNEL32.dll, d2d1.dll and ole32.dll.
+The build script verifies each executable's imports before running it. Nine required programs cover the Windows probe, navigation, curve editing, closed shapes, document IO, artwork, object management, live sessions and recovery. Both the curve and shape tests use only KERNEL32.dll. DMD supplies a square root intrinsic from core.math. The Phase 003 GUI also imports COMDLG32.dll for the Windows color picker, bringing the app to six direct DLL imports. Phase 004 adds ole32.dll for COM and memory streams. That version of the GUI had seven direct imports. The document tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
 The script runs the document tests in a unique directory under `build`. It reads exported SVG with the .NET XML parser and decodes exported PNG using System.Drawing. This checks transparency, antialiasing, dimensions and the expected colors of overlapping objects. The script cleans up its own test files. The tests require the local Windows PNG codec. The GUI is checked manually. See [Phase 001](PHASE-001.md), [Phase 002](PHASE-002.md), [Phase 003](PHASE-003.md) and [Phase 004](PHASE-004.md) for the observed results.
 
@@ -48,6 +49,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 007](PHASE-007.md) adds `recovery_tests`, using only KERNEL32.dll. It exercises local recovery using synthetic files inside its own build fixture. Successful runs leave that folder empty. The app keeps the same nine direct imports.
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
+
+[Phase 009](PHASE-009.md) adds an optional Node.js test. When Node.js 24.15 or newer is available, `check.ps1` builds the D bridge fixture with KERNEL32.dll, runs the MCP tests and checks saved drawings after each request. The test communicates with its own standard-stream child process and leaves any live user session alone. It never uses a model, API key, package manager or external service. Node.js stays outside the repository under its own terms.
 
 ## External components
 

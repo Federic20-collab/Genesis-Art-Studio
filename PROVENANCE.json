@@ -21,7 +21,8 @@
         "Phase 005 live editing workflow and verification",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 009 optional local assistant tools over MCP"
       ]
     },
     {
@@ -73,7 +74,8 @@
         "Phase 005 live editing workflow and verification",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 009 optional local assistant tools over MCP"
       ]
     },
     {
@@ -93,7 +95,8 @@
         "Phase 005 live editing workflow and verification",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 009 optional local assistant tools over MCP"
       ]
     },
     {
@@ -115,7 +118,8 @@
         "Phase 005 live editing workflow and verification",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 009 optional local assistant tools over MCP"
       ]
     },
     {
@@ -164,7 +168,8 @@
         "Phase 005 live editing workflow and verification",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 009 optional local assistant tools over MCP"
       ]
     },
     {
@@ -693,7 +698,8 @@
         "Windows API documentation",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 009 optional local assistant tools over MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -796,6 +802,74 @@
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
+    },
+    {
+      "path": "assistant/studio-mcp.mjs",
+      "source": "Original optional standard input and output MCP server",
+      "inputs": [
+        "Model Context Protocol versions 2025-11-25 and 2026-07-28",
+        "Node.js built-in standard streams",
+        "assistant/tools.mjs",
+        "assistant/pipe.mjs"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "assistant/tools.mjs",
+      "source": "Original structured drawing tools for local assistants",
+      "inputs": [
+        "Studio Live v1 edit commands",
+        "Studio document versions 1 and 2"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "assistant/pipe.mjs",
+      "source": "Original fixed local named pipe client",
+      "inputs": [
+        "Studio Live v1 protocol",
+        "Node.js built-in Windows IPC"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/mcp_tests.mjs",
+      "source": "Original offline protocol and tool integration tests",
+      "inputs": [
+        "MCP server and local drawing tools",
+        "tests/bridge_fixture.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/bridge_fixture.d",
+      "source": "Original isolated native test host for Live requests",
+      "inputs": [
+        "source/studio/live.d",
+        "Windows standard input and output"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-009.md",
+      "source": "Original guide to the optional local assistant bridge",
+      "inputs": [
+        "Local checks",
+        "Model Context Protocol reference and Qwen Code setup documentation"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
     }
   ],
   "local_only": [
@@ -843,7 +917,12 @@
         "source/studio/objects.d",
         "tests/object_tests.d",
         "source/studio/platform/recovery.d",
-        "tests/recovery_tests.d"
+        "tests/recovery_tests.d",
+        "assistant/studio-mcp.mjs",
+        "assistant/tools.mjs",
+        "assistant/pipe.mjs",
+        "tests/mcp_tests.mjs",
+        "tests/bridge_fixture.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -956,6 +1035,22 @@
             "Manual Studio visibility, stacking and lock tests on a temporary copy"
           ],
           "source": "Private local development builds and test fixtures for phase 008",
+          "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase009-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/studio-mcp.mjs",
+            "assistant/tools.mjs",
+            "assistant/pipe.mjs",
+            "tests/mcp_tests.mjs",
+            "tests/bridge_fixture.d",
+            "art/eye-001/Lagoon-A.genart",
+            "art/eye-001/Lagoon-B.genart",
+            "build/Genesis Art Studio.exe"
+          ],
+          "source": "Private local development builds and test fixtures for phase 009",
           "spdx": "CC0-1.0"
         }
       ]

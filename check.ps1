@@ -101,6 +101,13 @@ function Invoke-ProjectBuild {
     $recovery = "$platform/recovery.d"
     $recoveryTests = @('tests/recovery_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'recovery_tests' 'recoveryTestEntry' $recoveryTests @('kernel32')
+    $node = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($node -and $node.Version -ge [version]'24.15.0') {
+        $bridge = @('tests/bridge_fixture.d', $live, 'source/studio/document.d', "$platform/files.d") + $testInputs
+        Invoke-Target 'bridge_fixture' 'bridgeTestEntry' $bridge @('kernel32')
+    } else {
+        Write-Host 'SKIP  Optional assistant bridge checks need Node.js 24.15 or newer.'
+    }
     $sources = @('source/app.d', 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
                  $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, "$platform/link.d", $objects, $recovery) + $geometry + $documents
     Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
@@ -179,6 +186,21 @@ function Test-StudioFiles([string]$exe, [string]$target) {
     }
 }
 
+function Test-AssistantBridge {
+    $fixture = Join-Path $out ('phase009-' + [guid]::NewGuid().ToString('N'))
+    [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
+    Push-Location -LiteralPath $fixture
+    try {
+        & $node.Source (Join-Path $PSScriptRoot 'tests/mcp_tests.mjs')
+        if ($LASTEXITCODE) { throw 'Assistant bridge tests failed.' }
+    } finally {
+        Pop-Location
+        $drawing = Join-Path $fixture 'bridge-test.genart'
+        if (Test-Path -LiteralPath $drawing -PathType Leaf) { Remove-Item -LiteralPath $drawing }
+        [IO.Directory]::Delete($fixture, $false)
+    }
+}
+
 function Invoke-Target {
     param([string]$name, [string]$entry, [string[]]$sources, [string[]]$libraries, [switch]$Windowed)
 
@@ -252,6 +274,8 @@ function Invoke-Target {
         }
         $record | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$out\BUILD.json" -Encoding UTF8
         Write-Host "Built $app"
+    } elseif ($name -eq 'bridge_fixture') {
+        Test-AssistantBridge
     } elseif ($name -eq 'document_tests') {
         Test-DocumentExports $exe
     } elseif ($name -in 'eye_tests','live_tests','recovery_tests') {

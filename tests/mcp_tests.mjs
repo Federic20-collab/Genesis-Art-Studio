@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: CC0-1.0
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { makeServer } from '../assistant/studio-mcp.mjs';
+import { catalog } from '../assistant/tools.mjs';
+
+const script = fileURLToPath(new URL('../assistant/studio-mcp.mjs', import.meta.url));
+const fixture = fileURLToPath(new URL('../build/bridge_fixture.exe', import.meta.url));
+const meta = {
+    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+    'io.modelcontextprotocol/clientCapabilities': {}
+};
+let seq = 0;
+const request = (method, params = {}) => ({ jsonrpc: '2.0', id: ++seq, method, params });
+const modern = (method, params = {}) => request(method, { _meta: meta, ...params });
+const input = (name, args = {}) => modern('tools/call', { name: 'studio_' + name, arguments: args });
+const legacy = request('initialize', {
+    protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '1' }
+});
+
+function runCLI(args, stdin = '') {
+    const child = spawnSync(process.execPath, [script, ...args], {
+        input: stdin, encoding: 'utf8', windowsHide: true, timeout: 10000
+    });
+    assert.equal(child.status, 0, child.stderr || String(child.error));
+    assert.equal(child.stderr, '');
+    return child.stdout;
+}
+
+// This subprocess only handles discovery and invalid calls. It never opens
+// the production pipe, even when a Studio window happens to be running.
+const config = JSON.parse(runCLI(['--config', '--read-only']));
+assert.deepEqual(config.mcpServers['genesis-art-studio'].args, [script, '--read-only']);
+const messages = [
+    legacy, { jsonrpc: '2.0', method: 'notifications/initialized' },
+    request('tools/list'), input('remove', { revision: 1, id: 1 }),
+    modern('server/discover'), modern('tools/list'), modern('ping'),
+    modern('tools/list', { _meta: { ...meta, 'io.modelcontextprotocol/protocolVersion': 'unknown' } })
+];
+const lines = messages.map(JSON.stringify).join('\n') + '\n' + '{broken}\n' + 'x'.repeat(65537) +
+    '\n' + JSON.stringify(modern('ping')) + '\n' + '{"unfinished":';
+const replies = runCLI(['--read-only'], lines).trim().split('\n').map(line => JSON.parse(line));
+assert.equal(replies.length, 10);
+const byId = message => replies.find(r => r.id === message.id);
+assert.equal(byId(legacy).result.protocolVersion, '2025-11-25');
+assert.equal(byId(messages[2]).result.tools.length, 3);
+assert.equal(byId(messages[3]).error.code, -32602);
+assert.equal(byId(messages[4]).result.supportedVersions[0], '2026-07-28');
+assert.equal(byId(messages[5]).result.cacheScope, 'private');
+assert.equal(byId(messages[6]).result.resultType, 'complete');
+assert.equal(byId(messages[7]).error.code, -32022);
+assert.deepEqual(replies.filter(r => r.id === null).map(r => r.error.code), [-32700, -32600]);
+assert.equal(replies.at(-1).result.resultType, 'complete');
+
+const offline = makeServer({ connect: async () => { throw new Error('No connection allowed'); } });
+assert.equal((await offline.handle(request('tools/list'))).error.code, -32600);
+assert.equal((await offline.handle(modern('other'))).error.code, -32601);
+assert.equal((await offline.handle(modern('tools/list'))).result.tools.length, catalog(false).length);
+assert.equal((await offline.handle(input('status'))).result.isError, true);
+
+const aborting = makeServer({
+    connect: async signal => ({
+        send: () => new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+        }),
+        close() {}
+    })
+});
+const pending = input('status');
+const waiting = aborting.handle(pending);
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(await aborting.handle({ jsonrpc: '2.0', method: 'notifications/cancelled',
+    params: { requestId: pending.id } }), undefined);
+assert.equal(await waiting, undefined);
+
+// Everything below uses the D editor, document writer and Session on a
+// new file inside check.ps1's temporary directory.
+const native = spawn(fixture, [], { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true });
+const finished = once(native, 'exit');
+const stream = createInterface({ input: native.stdout, crlfDelay: Infinity })[Symbol.asyncIterator]();
+let sends = 0;
+const connect = async () => ({
+    async send(line) {
+        assert.doesNotMatch(line, /[\r\n\0]/u);
+        assert.ok(Buffer.byteLength(line) < 8192);
+        sends++;
+        native.stdin.write(line + '\n');
+        const reply = await stream.next();
+        assert.equal(reply.done, false);
+        return reply.value;
+    },
+    close() {}
+});
+const server = makeServer({ connect });
+const called = new Set();
+async function call(name, args, fails = false) {
+    const reply = await server.handle(input(name, args));
+    assert.ok(reply.result, JSON.stringify(reply));
+    const { content, isError } = reply.result;
+    assert.equal(isError, fails, name + ' ' + content[0].text);
+    if (fails) return content[0].text;
+    called.add('studio_' + name);
+    return JSON.parse(content[0].text);
+}
+let revision;
+async function edit(name, args) {
+    const result = await call(name, { revision, ...args });
+    assert.equal(result.revision, revision + 1);
+    assert.equal(result.result, 'saved');
+    revision = result.revision;
+    return result;
+}
+
+try {
+    const initial = await call('status');
+    revision = initial.revision;
+    assert.equal(revision, 100);
+    assert.equal(initial.objects, 0);
+    const before = sends;
+    await call('move', { revision, id: 1, dx: 1, dy: 2, extra: 'invalid' }, true);
+    await call('move', { revision, id: 1, dx: Infinity, dy: 2 }, true);
+    await call('rename', { revision, id: 1, name: 'x"\nremove 1' }, true);
+    await call('rename', { revision, id: 1, name: 'x'.repeat(49) }, true);
+    await call('rename', { revision, id: 1, name: '\ud800' }, true);
+    await call('point', { revision, id: 1, kind: 'anchor', node: 1, position: [-1, 100] }, true);
+    await call('width', { id: 1, width: 10 }, true);
+    await call('create_shape', { revision, name: 'Blank', nodes: [{ anchor: [1, 2] }, { anchor: [3, 4] }] }, true);
+    assert.equal(sends, before);
+
+    const curve = {
+        name: 'Arc é 線', start: [120, 310], outgoing: [240, 40],
+        incoming: [600, 150], end: [750, 250], stroke: '#1B1B25', width: 7, taper: 'start'
+    };
+    const first = await edit('create_curve', curve);
+    assert.equal(first.id, 1);
+    assert.match(await call('create_curve', { revision: 100, ...curve }, true), /revision changed/u);
+    const second = await edit('create_shape', {
+        name: 'Loop', fill: '#80C2E8',
+        nodes: [{ anchor: [50, 50] }, { anchor: [400, 60], outgoing: [605, 60] }, { anchor: [320, 420] }]
+    });
+    assert.equal(second.id, 2);
+    const info = await call('get', { id: 1 });
+    assert.equal(info.object.name, curve.name);
+    assert.deepEqual(info.object.nodes[0].outgoing, curve.outgoing);
+    const loop = await call('get', { id: 2 });
+    assert.deepEqual(loop.object.nodes[0].incoming, [50, 50]);
+    assert.deepEqual(loop.object.nodes[1].outgoing, [605, 60]);
+    assert.equal(loop.object.stroke.enabled, false);
+    assert.equal((await call('objects', { query: 'é arc' })).matches[0].id, 1);
+    const short = await call('objects', { limit: 1 });
+    assert.equal(short.matches[0].index, 1);
+    assert.equal(short.nextOffset, 1);
+    assert.equal((await call('objects', { offset: 1 })).matches[0].id, 1);
+    await edit('move', { id: 1, dx: 4.25, dy: 6 });
+    await edit('point', { id: 2, node: 1, kind: 'anchor', position: [401.25, 55] });
+    await edit('point', { id: 1, node: 1, kind: 'in', position: [500, 101] });
+    await edit('paint', { id: 2, channel: 'fill', color: '#0099FF', enabled: true });
+    await edit('width', { id: 1, width: 9 });
+    await edit('taper', { id: 1, taper: 'both' });
+    await edit('rename', { id: 2, name: 'Blue \\ sky' });
+    await edit('visible', { id: 2, visible: false });
+    assert.equal((await call('visible', { revision, id: 2, visible: false })).result, 'unchanged');
+    await edit('order', { id: 2, index: 0 });
+    const hidden = (await call('get', { id: 2 })).object;
+    assert.equal(hidden.name, 'Blue \\ sky');
+    assert.equal(hidden.visible, false);
+    assert.equal(hidden.locked, false);
+    assert.equal(hidden.fill.color, '#0099FF');
+    assert.deepEqual(hidden.nodes[1].outgoing, [606.25, 55]);
+    const shifted = (await call('get', { id: 1 })).object;
+    assert.deepEqual(shifted.nodes[0].anchor, [124.25, 316]);
+    assert.deepEqual(shifted.nodes[1].incoming, [500, 101]);
+    assert.equal(shifted.width, 9);
+    assert.equal(shifted.taper, 'both');
+    assert.equal((await call('objects', { query: '#2' })).matches[0].index, 0);
+    const disk = await readFile('bridge-test.genart', 'utf8');
+    assert.match(disk, /^GenesisArtStudio 2\n/u);
+    assert.match(disk, /state hidden editable/u);
+    await call('move', { revision, id: 1, dx: -2000, dy: 0 }, true);
+    await call('remove', { revision: 1, id: 1 }, true);
+    assert.equal(await readFile('bridge-test.genart', 'utf8'), disk);
+    await edit('remove', { id: 2 });
+    assert.equal((await call('status')).objects, 1);
+    assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 1\n/u);
+    assert.deepEqual(called, new Set(catalog(false).map(tool => tool.name)));
+} finally {
+    native.stdin.end();
+    const [exit] = await finished;
+    assert.equal(exit, 0, 'Native fixture failed');
+}
+console.log('PASS  MCP discovery, read-only mode, cancellation and all ' + called.size + ' tools against D Live');

@@ -62,6 +62,12 @@ The native document keeps two independent per-object flags. Hidden parts disappe
 
 The [version 2 writer](PHASE-008.md) emits an explicit state line on each object in a drawing that needs one. A drawing with only visible, unlocked items keeps the original version 1 encoding. Comparison for file round trips and lock checks excludes transient box corners and unused contour slots.
 
+## Optional MCP bridge
+
+The [stdio process](../assistant/studio-mcp.mjs) translates typed tool calls to local Live operations. It has no network listener, user-supplied path, shell or file-opening tool. [Input schemas and validation](../assistant/tools.mjs) share the same definitions. Each call opens the [fixed local endpoint](../assistant/pipe.mjs) for one operation, then releases it. Reads and ID allocation verify a consistent revision across the full scan. Calls are serialized and a rejected edit is never replayed.
+
+There are two separate gates. The client can expose inspection tools only. The artist must also enable Live in a Studio window. The desktop editor stays independent of Node.js. The offline fixture exercises the same D session on standard streams inside an isolated build folder. See [Phase 009](PHASE-009.md).
+
 ## First checks
 
 1. **Blank canvas.** Launch and close cleanly. Resize the window, pan and zoom around the pointer. Verify document-to-screen-to-document round trips and check that navigation leaves document values unchanged.
