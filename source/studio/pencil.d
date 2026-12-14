@@ -4,6 +4,7 @@ module studio.pencil;
 import studio.curves;
 import studio.selection : labelWithId, freshCoat;
 import studio.view : Point;
+import studio.mirror : MirrorAxis;
 
 enum Stabilizer { off, low, high }
 
@@ -63,6 +64,7 @@ struct PencilTrace
 {
     enum capacity = 1024;
     enum maxPieces = 128;
+    enum outsideGuide = -2;
     private Point[capacity] samples = void;
     private ubyte[capacity] force = void;
     private double spacing = 0;
@@ -113,14 +115,22 @@ struct PencilTrace
     }
 
     // Only the unused end of a private candidate is written. Return the
-    // number of pieces, zero for a tap, or -1 if the whole line cannot fit.
+    // total pieces, zero for a tap, -1 for a limit or -2 for a reflection
+    // outside the page. A failed preview never consumes an ID.
     int fit(Stroke[] drawing, int base, Style pen, double tolerance, uint seed, out uint nextId,
-            Pressure brush = Pressure.init) const
+            Pressure brush = Pressure.init, const(MirrorAxis)* symmetry = null) const
     {
         nextId = seed;
         if (count < 2) return 0;
         if (base < 0 || base > drawing.length || drawing.length > maxCurves ||
             !inPage(samples[0]) || !(tolerance > 0 && tolerance <= 100)) return -1;
+        if (symmetry)
+        {
+            if (symmetry.position < 0 || symmetry.position > symmetry.extent()) return outsideGuide;
+            const mapping = symmetry.reflection();
+            foreach (p; samples[0..count])
+                if (!inPage(mapping.map(p))) return outsideGuide;
+        }
         Fitter f;
         if (!force[0] || force[0] > 100 || !brush.valid(false)) return -1;
         f.force = force[0..count];
@@ -140,10 +150,32 @@ struct PencilTrace
         if (!f.fitSpan(0,count-1,0)) return -1;
         if (!f.used) return 0;
 
+        // Reflect fitted geometry, never fit a second trace. Keep the two
+        // halves in one coat so crossings don't double the ink opacity.
+        int total = f.used;
+        if (symmetry)
+        {
+            const mapping = symmetry.reflection();
+            bool distinct;
+            foreach (ref s; f.output[0..f.used])
+            {
+                foreach (p; [s.a,s.h1,s.h2,s.b])
+                    if (length(minus(mapping.map(p),p)) > 1e-8) distinct = true;
+                if (distinct) break;
+            }
+            // A line entirely on the guide needs only the original pieces.
+            if (distinct)
+            {
+                total += f.used;
+                if (total > f.output.length) return -1;
+                foreach (i; 0 .. f.used)
+                    if (!mapping.apply(f.output[i],f.output[i+f.used])) return outsideGuide;
+            }
+        }
         ObjectName group = 0;
-        const coat = f.used > 1 ? freshCoat(drawing[0..base]) : 0;
+        const coat = total > 1 ? freshCoat(drawing[0..base]) : 0;
         pen.paint.outline = true;
-        foreach (i; 0 .. f.used)
+        foreach (i; 0 .. total)
         {
             auto s = &drawing[base+i];
             // IDs can wrap in an externally edited project. A matching group
@@ -151,10 +183,10 @@ struct PencilTrace
             for (;; ++seed)
             {
                 if (!seed || seed == uint.max) seed = 1;
-                if (!i && f.used > 1) labelWithId("Pencil"w,group,seed);
+                if (!i && total > 1) labelWithId("Pencil"w,group,seed);
                 bool taken;
                 foreach (ref other; drawing[0..base+i])
-                    if (other.id == seed || (!i && f.used > 1 && other.group == group))
+                    if (other.id == seed || (!i && total > 1 && other.group == group))
                     {
                         taken = true;
                         break;
@@ -170,13 +202,14 @@ struct PencilTrace
             // ends inherit taper from the pen.
             if (f.used > 1)
             {
-                const a = !i && (pen.profile == Profile.both || pen.profile == Profile.start);
-                const b = i+1 == f.used && (pen.profile == Profile.both || pen.profile == Profile.end);
+                const piece = i % f.used;
+                const a = !piece && (pen.profile == Profile.both || pen.profile == Profile.start);
+                const b = piece+1 == f.used && (pen.profile == Profile.both || pen.profile == Profile.end);
                 s.style.profile = a ? Profile.start : b ? Profile.end : Profile.even;
             }
         }
         nextId = seed;
-        return f.used;
+        return total;
     }
 }
 

@@ -102,7 +102,7 @@ The [preview protocol](../source/studio/preview.d) accepts bounded document coor
 2. **One tapered curve.** Drag a control handle, undo the drag and verify that the original values return. Save, reopen and compare the path ID, name, geometry, width and color. Confirm that changing zoom leaves the exported shape unchanged.
 3. **One original eye.** Keep the eyelids, lashes, iris, pupil, highlights and shadows independently editable. Compare two revisions after lifting only the outer eyelid corner. Check that the other object records are unchanged. See [the verified study](PHASE-005.md).
 
-Start with a blank document. Keep image generators, imported artwork and character project files outside the prototype. Tablet pressure, symmetry, masks, character guides and Blender integration can wait until the art test.
+Start with a blank document. Keep image generators, imported artwork and character project files outside the prototype. Pressure and symmetry are available in Pencil. Masks, character guides and Blender integration can wait until the art test.
 
 ## Paint opacity
 
@@ -143,6 +143,14 @@ Studio clears the map on dismissal, completion or a Live change. A Live session 
 The [Pencil fitter](../source/studio/pencil.d) samples in page coordinates. Pointer spacing and fitting tolerance scale with the inverse view scale. The fitter uses cumulative distance along the samples to estimate the cubic parameter. It solves for the two handle lengths along the endpoint tangents, splitting at a corner or the largest sampled deviation if needed. The recursion switches to midpoint subdivision after ten levels to bound stack depth.
 
 During a manual drag, the renderer reads the existing staging buffer. Canceling leaves document history, IDs and the saved revision alone. On release the editor commits all the new curves together. The [Live command](LIVE.md) uses the same fitter on a private candidate and acknowledges the edit after saving. Each piece is an ordinary open cubic, so the existing group, transform, recovery and export code handles the result. See [Phase 022](PHASE-022.md).
+
+## Pencil symmetry
+
+The [symmetry guide](PHASE-028.md) belongs to the current editor. The workspace borrows the mirror-copy controls to stage a new axis. It commits the position only on confirmation. Changing the guide leaves drawing history untouched. The renderer draws the working guide under the ink, outside the document, and omits the guide and cursor in Clean view.
+
+The [fitter](../source/studio/pencil.d) validates the reflected samples, stabilizes and fits once, then uses the existing reflection mapping on the resulting cubics in the free portion of the staging buffer. It assigns unique IDs to the originals and then the reflected pieces. Both sides share a fresh coat and group. Taper starts and ends independently on each side. A line lying entirely along the guide has a single set of pieces. Only the complete candidate can enter history or a Live save.
+
+Live requests can supply a private axis. The editor's Pencil switch and the assistant's request never override each other. A new or opened document starts with symmetry off and the vertical guide centered.
 
 ## Pencil stabilization
 

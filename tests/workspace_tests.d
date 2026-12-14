@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: 0BSD
+module workspace_tests;
+
+import studio.workspace;
+import studio.editor;
+import studio.mirror;
+import studio.view;
+import core.sys.windows.winbase : ExitProcess;
+
+// Exercise the same hit regions and action dispatch as the interactive
+// workspace. No window, pointer events or personal settings are required.
+private __gshared Workspace ui;
+private __gshared Renderer renderer;
+
+private bool reachable(Action action)
+{
+    const b = ui.button(action);
+    if (!ui.enabled(action) || b.right <= b.left || b.bottom <= b.top ||
+        b.left < 0 || b.right > ui.windowWidth || b.bottom > ui.paintTop()+footer) return false;
+    return ui.hit(Point((b.left+b.right)/2,(b.top+b.bottom)/2)) == action;
+}
+
+private int runTests()
+{
+    scope(exit) renderer.close();
+    if (!renderer.initialize()) return 20;
+    ui.editor.load(null);
+    ui.resize(1264,820,96);
+    if (ui.enabled(Action.symmetry) || ui.enabled(Action.symmetryGuide)) return 1;
+    ui.activate(Action.pencil);
+    foreach (uint dpi; [96u,144u,192u])
+    foreach (uint width; [618u,790u,900u,1190u,1264u])
+    {
+        ui.resize(width*dpi/96,510*dpi/96,dpi);
+        foreach (pass; 0 .. 2)
+        {
+            if (!reachable(Action.symmetry) || !reachable(Action.symmetryGuide)) return 2;
+            ui.activate(Action.symmetryGuide);
+            if (!ui.placingAxis || !ui.mirroring || ui.showSymmetry() || ui.enabled(Action.symmetry) ||
+                ui.enabled(Action.pencil) || !ui.enabled(Action.fit)) return 3;
+            foreach (action; [Action.verticalAxis,Action.horizontalAxis,Action.centerAxis,
+                             Action.applyMirror,Action.cancelMirror])
+                if (!reachable(action)) return 4;
+            ui.activate(Action.horizontalAxis);
+            ui.moveGuide(Point(128,327.6));
+            ui.nudgeGuide(10);
+            if (ui.guide != MirrorAxis(true,338)) return 5;
+            ui.activate(Action.centerAxis);
+            if (ui.guide != MirrorAxis(true,500)) return 6;
+            ui.activate(Action.cancelMirror);
+            if (ui.placingAxis || ui.mirroring || ui.editor.symmetryOn() ||
+                ui.editor.symmetryAxis() != MirrorAxis.init || ui.editor.dirty()) return 7;
+            ui.toggleLibrary();
+        }
+    }
+
+    ui.resize(1264,820,96);
+    ui.activate(Action.symmetry);
+    if (!ui.editor.symmetryOn() || ui.editor.canUndo()) return 8;
+    ui.activate(Action.symmetryGuide);
+    ui.activate(Action.horizontalAxis);
+    ui.moveGuide(Point(790,480));
+    ui.activate(Action.applyMirror);
+    if (ui.editor.symmetryAxis() != MirrorAxis(true,480) || !ui.editor.symmetryOn() ||
+        ui.mirroring || ui.placingAxis || ui.editor.canUndo()) return 9;
+    ui.togglePreview();
+    if (ui.showSymmetry() || ui.enabled(Action.symmetryGuide)) return 10;
+    ui.togglePreview();
+    if (!ui.showSymmetry() || !ui.editor.symmetryOn()) return 11;
+    auto v = ui.view;
+    if (!ui.editor.begin(v,v.screen(Point(380,200))) || ui.enabled(Action.symmetry)) return 12;
+    ui.editor.move(v,v.screen(Point(635,295)));
+    if (ui.editor.scene().length != 2 || ui.editor.count) return 13;
+    ui.editor.finish();
+    if (ui.editor.count != 2 || ui.editor.symmetryAxis() != MirrorAxis(true,480)) return 14;
+    ui.activate(Action.symmetry);
+    ui.activate(Action.edit);
+    if (ui.showSymmetry() || ui.editor.symmetryOn() || !ui.editor.selectId(1)) return 15;
+    // The existing mirror-copy dialog must keep its own independent guide.
+    ui.startMirror(false);
+    if (!ui.mirroring || ui.placingAxis || !ui.fitsMirror || ui.guide != MirrorAxis.init) return 16;
+    ui.finishMirror(true);
+    if (ui.editor.count != 3 || ui.mirroring || ui.editor.symmetryAxis() != MirrorAxis(true,480)) return 17;
+    ui.activate(Action.undo);
+    if (ui.editor.count != 2) return 18;
+    ui.activate(Action.undo);
+    if (ui.editor.count || ui.editor.dirty()) return 19;
+    return 0;
+}
+
+extern(C) void workspaceTestEntry()
+{
+    ExitProcess(runTests());
+}

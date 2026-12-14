@@ -35,6 +35,10 @@ In **Objects**, click the eye to hide a part from the canvas and exports. Click 
 
 Choose **Pencil** (`N`) and drag. Hold **Shift** when you start to capture finer detail. Click **Steady** or press **S** to [reduce hand jitter](docs/PHASE-024.md) with Low or High stabilization. Each stroke is one Undo step. Switch to **Edit** (`V`) to refine the resulting curves, or use **Objects → Groups** to move a multi-part stroke together. See the [Pencil guide](docs/PHASE-022.md) for controls and Live drawing.
 
+### Draw both sides together
+
+Choose **Pencil** (`N`) and press **Y** to turn on [symmetry](docs/PHASE-028.md). Draw on either side of the teal guide. **Shift+Y** lets you drag the guide or choose a horizontal axis. Press **Enter** to use it. Both sides appear while you draw and share one Undo step. Press **Y** again to turn symmetry off.
+
 ### Save and reuse a brush
 
 Open **Library → Brushes** (`Shift+B`). Click a sample to draw with it. Adjust the width, color, opacity, taper, [pressure](docs/PHASE-026.md) or stabilization, then **Shift-click** a slot to save your brush for other drawings. To restyle an existing line, select it with **Edit** (`V`) and **Ctrl-click** a brush. The [brush guide](docs/PHASE-027.md) covers the six starter settings, replacing slots and assistant tools.

@@ -5,6 +5,7 @@ import studio.live;
 import studio.preview : RasterFrame;
 import studio.curves;
 import studio.editor;
+import studio.mirror : MirrorAxis;
 import studio.document;
 import studio.view;
 import studio.platform.files;
@@ -494,6 +495,31 @@ private int runTests()
         !expect("112 brush-stroke 4 fine 2 100 200 300 200\n","ok 113 pencil 1 ",true) ||
         e.selected != -1 || e.tool != Tool.pencil || e.pen != activeStyle ||
         e.profilePoints() != activePressure || e.stabilizer() != activeSteady) return 142;
+    const artistAxis = MirrorAxis(false,700);
+    if (!e.setSymmetry(true,artistAxis)) return 143;
+    enum pair = "brush-stroke 3 fine 2 120 200 450 250 pressure 25 80 symmetry horizontal 400\n";
+    const originalCount = e.count;
+    const priorUpdates = session.updates;
+    if (!expect("112 " ~ pair,"stale 113") || !expect("113 " ~ pair,"paused 113",false,true)) return 144;
+    static foreach (bad; ["symmetry","symmetry sideways","symmetry vertical 1601",
+                           "symmetry horizontal 1001","symmetry horizontal 20",
+                           "symmetry vertical 800 extra","symmetry vertical pressure 40 60"])
+        if (!expect("113 brush-stroke 2 smooth 2 20 100 200 250 " ~ bad ~ "\n","invalid 113") ||
+            !unchanged(project.ptr,baseline) || e.count != originalCount) return 145;
+    if (!expect("113 " ~ pair,"ok 114 pencil 2 ",true) || session.updates != priorUpdates+1 ||
+        e.count != originalCount+2 || e.dirty() || !loadProject(project.ptr,doc) || doc.count != e.count ||
+        doc.items[originalCount+1].a != Point(120,600) || doc.items[originalCount+1].b != Point(450,550) ||
+        doc.items[originalCount].pressure != doc.items[originalCount+1].pressure ||
+        !e.symmetryOn() || e.symmetryAxis() != artistAxis || e.pen != activeStyle) return 146;
+    e.undo();
+    if (e.count != originalCount || !e.dirty()) return 147;
+    e.redo();
+    if (e.count != doc.count || e.dirty()) return 148;
+    // No implicit symmetry on requests from an older client.
+    if (!expect("114 pencil 9 both #113355 90 smooth 2 100 180 400 180\n","ok 115 pencil 1 ",true) ||
+        !expect("115 pencil 9 both #113355 90 smooth 2 100 180 400 180 steady low symmetry vertical\n",
+                "ok 116 pencil 2 ",true) || e.strokes[e.count-1].a != Point(1500,180) ||
+        e.count != originalCount+5 || !e.symmetryOn() || e.symmetryAxis() != artistAxis) return 149;
     return 0;
 }
 

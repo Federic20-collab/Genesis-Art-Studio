@@ -133,19 +133,37 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
     r.skip();
     if (r.pos < r.text.length)
     {
-        if (!r.take("pressure")) return false;
-        foreach (i; 0 .. n)
+        const start = r.pos;
+        if (r.take("pressure"))
         {
-            force[i] = cast(ubyte)r.number(100);
-            if (!force[i] || r.failed) return false;
+            foreach (i; 0 .. n)
+            {
+                force[i] = cast(ubyte)r.number(100);
+                if (!force[i] || r.failed) return false;
+            }
         }
+        else r.pos = start;
+    }
+    // Symmetry belongs to this request only, independent of the UI toggle.
+    MirrorAxis axis;
+    r.skip();
+    const reflect = r.pos < r.text.length;
+    if (reflect)
+    {
+        if (!r.take("symmetry")) return false;
+        const direction = r.token();
+        axis.center(equal(direction,"horizontal"));
+        if (!axis.horizontal && !equal(direction,"vertical")) return false;
+        r.skip();
+        if (r.pos < r.text.length) axis.position = r.number(axis.extent());
     }
     if (!complete(r)) return false;
     PencilTrace trace;
     trace.start(points[0],0,setting,1,force[0]);
     foreach (i; 1 .. n) trace.append(points[i],force[i]);
     uint nextId;
-    added = trace.fit(next.items,next.count,pen,fine ? 0.65 : 2.25,seed,nextId,profile);
+    added = trace.fit(next.items,next.count,pen,fine ? 0.65 : 2.25,seed,nextId,profile,
+                      reflect ? &axis : null);
     if (added <= 0) return false;
     next.count += added;
     return true;

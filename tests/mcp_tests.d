@@ -152,6 +152,7 @@ private void runTests()
         assert(reply.has("result"), reply.toString);
         auto result = reply["result"];
         auto text = result["content"][0]["text"].str;
+        assert(!text.startsWith("Too many calls."), name ~ " " ~ text);
         assert(result["isError"].boolean == fails, name ~ " " ~ text);
         if (fails) return J(text);
         called[name] = true;
@@ -431,6 +432,11 @@ private void runTests()
     assert(get(newShape)["gradient"]["stops"] == get(2)["gradient"]["stops"]);
     auto otherSide = edit("mirror_copy", obj("ids",[2],"axis","horizontal","position",300));
     point(get(cast(int)otherSide["copies"][0]["id"].integer)["nodes"][0]["anchor"],60,570);
+    // Exercise a new client on the same saved drawing for the Pencil suite.
+    // Keep each suite below the per-client call limit even on fast machines.
+    server.finish();
+    server = new Server(false, execute, emit);
+    assert(call("status")["revision"].integer == revision);
     auto beforePencil = drawing();
     reject("pencil", obj("points",[[1,2]],"color","#1030AF"));
     reject("pencil", obj("points",[[1,2],[4,1001]],"color","#1030AF"));
@@ -546,6 +552,33 @@ private void runTests()
     auto restyled = get(brushId);
     assert(restyled["nodes"] == drawn["nodes"] && restyled["stroke"]["opacity"].integer == 68 &&
         restyled["pressure"] == brushes[3]["pressure"] && call("brushes")["brushes"] == book["brushes"]);
+    auto beforeSymmetry = drawing();
+    reject("brush_stroke",obj("slot",3,"points",[[90,165],[500,190]],"position",500));
+    reject("brush_stroke",obj("slot",3,"points",[[90,165],[500,190]],"symmetry","horizontal","position",1001));
+    reject("pencil",obj("points",[[90,165],[500,190]],"color","#1030AF","symmetry","diagonal"));
+    reject("pencil",obj("points",[[90,165],[500,190]],"color","#1030AF","symmetry","vertical","position",100));
+    assert(drawing() == beforeSymmetry);
+    auto twins = edit("brush_stroke",obj("slot",3,"points",[[130,550],[430,590]],
+        "symmetry","horizontal","position",510,"pressure",[40,90]))["ids"].array;
+    assert(twins.length == 2);
+    auto upper = get(cast(int)twins[1].integer);
+    point(upper["nodes"][0]["anchor"],130,470);
+    point(upper["nodes"][1]["anchor"],430,430);
+    assert(upper["pressure"] == get(cast(int)twins[0].integer)["pressure"]);
+    auto crossing = edit("pencil",obj("points",[[740,880],[860,980]],"symmetry","vertical",
+        "color","#1675AE","taper","even","width",24,"opacity",50,"stabilizer","low"))["ids"].array;
+    assert(crossing.length == 2);
+    auto crossAlpha = call("sample",obj("x",800,"y",930))["alpha"].integer;
+    assert(crossAlpha >= 127 && crossAlpha <= 129);
+    auto centerLine = edit("pencil",obj("points",[[800,100],[800,180]],"symmetry","vertical",
+        "color","#1030AF"))["ids"].array;
+    assert(centerLine.length == 1);
+    // A symmetrical 128-point zigzag can return more than 128 IDs.
+    int[][] zigzag;
+    foreach (int i; 0 .. 128) zigzag ~= [55+5*i,i%2 ? 750 : 650];
+    auto longLine = edit("pencil",obj("points",zigzag,"mode","fine","symmetry","vertical",
+        "color","#1030AF"))["ids"].array;
+    assert(longLine.length == 254);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

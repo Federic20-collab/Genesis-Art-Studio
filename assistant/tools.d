@@ -318,6 +318,13 @@ private string editCommand(string tool, J a)
                     "Supply exactly one pressure percentage per point.");
                 line ~= " pressure " ~ val("pressure");
             }
+            check(!a.has("position") || a.has("symmetry"), "Choose a symmetry axis before setting its position.");
+            if (a.has("symmetry"))
+            {
+                if (val("symmetry") == "horizontal" && a.has("position"))
+                    check(a["position"].get!long <= 1000, "A horizontal axis uses Y from 0 to 1000.");
+                line ~= " symmetry " ~ val("symmetry") ~ (a.has("position") ? values("position") : "");
+            }
             return line;
         case "pressure": return tool ~ values("id levels");
         case "width": return tool ~ values("id width");
@@ -565,7 +572,7 @@ J callTool(Send send, J tool, J args)
     {
         check(take(saved.body) == (name == "erase" ? "erased" : "pencil"));
         const n = number(saved.body);
-        check(name == "erase" ? n <= 512 : n && n <= 128);
+        check(name == "erase" ? n <= 512 : n && n <= (args.has("symmetry") ? 256 : 128));
         uint[] ids;
         foreach (i; 0 .. n)
         {

@@ -160,6 +160,9 @@ function Invoke-ProjectBuild {
     Invoke-Target 'pressure_tests' 'pressureTestEntry' (@('tests/pressure_tests.d', $pen, 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32','user32')
     Invoke-Target 'eraser_tests' 'eraserTestEntry' (@('tests/eraser_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
     Invoke-Target 'mirror_tests' 'mirrorTestEntry' (@('tests/mirror_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
+    $workspaceTests = @('tests/workspace_tests.d', 'source/studio/workspace.d', $d2d, "$platform/directwrite.d",
+                        'source/studio/ink.d', $objects, $preview, 'source/studio/document.d', "$platform/files.d") + $testInputs
+    Invoke-Target 'workspace_tests' 'workspaceTestEntry' $workspaceTests @('kernel32','d2d1','dwrite')
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32')
     $eyeTests = @('tests/eye_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents

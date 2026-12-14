@@ -658,8 +658,7 @@ private struct Studio
     {
         if (ui.dragging && revert) ui.view = beforeDrag;
         if (!revert && ui.editor.eraseFailure().length) ui.report = ui.editor.eraseFailure();
-        if (!revert && ui.editor.pencilRejected())
-            ui.report = "Stroke too complex for the space left. Try a shorter line."w;
+        if (!revert && ui.editor.pencilRejected()) ui.report = ui.editor.pencilFailure();
         if (revert) ui.editor.cancel();
         else ui.editor.finish();
         ui.dragging = false;
@@ -1038,6 +1037,11 @@ private struct Studio
                 break;
             case 'E': ui.activate(Action.eraser); ui.focus = Action.none; break;
             case 'N': ui.activate(Action.pencil); ui.focus = Action.none; break;
+            case 'Y':
+                if (ui.editor.tool != Tool.pencil) return false;
+                ui.activate(GetKeyState(VK_SHIFT) < 0 ? Action.symmetryGuide : Action.symmetry);
+                ui.focus = Action.none;
+                break;
             case 'S':
                 if (ui.editor.tool != Tool.pencil) return false;
                 ui.activate(Action.steady);
@@ -1185,7 +1189,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || wp == VK_F3 || wp == VK_F4 ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;

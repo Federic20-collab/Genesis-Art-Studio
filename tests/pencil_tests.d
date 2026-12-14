@@ -290,6 +290,76 @@ private int stabilization()
     return 0;
 }
 
+private int symmetry()
+{
+    View v;
+    v.resize(1600,1000,0,1);
+    v.actualSize();
+    e.load(null);
+    MirrorAxis axis;
+    if (e.symmetryOn() || e.setSymmetry(true,axis)) return 81;
+    if (!e.chooseBrush(2) || !e.setSymmetry(true,axis) ||
+        e.setSymmetry(true,MirrorAxis(true,1001)) || e.symmetryAxis() != axis) return 82;
+    e.pen.profile = Profile.both;
+    e.pen.paint.strokeOpacity = 37;
+    if (!e.begin(v,Point(100,300),true,false,40) || e.setSymmetry(false,axis)) return 83;
+    e.move(v,Point(260,300),false,false,80);
+    if (e.scene().length != 2 || e.scene()[1].b != Point(1340,300) || e.count || e.dirty()) return 84;
+    e.move(v,Point(260,500),false,false,60);
+    if (e.scene().length != 4 || e.scene()[3].b != Point(1340,500) || e.canUndo()) return 85;
+    foreach (i; 0 .. 4) drawing[i] = e.scene()[i];
+    e.cancel();
+    if (e.count || e.dirty() || e.canUndo() || e.copySeed() != 1) return 86;
+    if (!e.begin(v,Point(100,300),true,false,40)) return 87;
+    e.move(v,Point(260,300),false,false,80);
+    e.move(v,Point(260,500),false,false,60);
+    e.finish();
+    if (e.count != 4 || !e.dirty() || e.copySeed() != 5 || !e.strokes[0].coat ||
+        !e.strokes[0].group[0]) return 88;
+    foreach (i; 0 .. 4)
+    {
+        const s = &e.strokes[i];
+        if (*s != drawing[i] || s.id != i+1 || s.coat != e.strokes[0].coat ||
+            s.group != e.strokes[0].group || s.style.paint.strokeOpacity != 37 ||
+            s.style.profile != (i%2 ? Profile.end : Profile.start)) return 89;
+        if (i < 2)
+        {
+            const copy = &e.strokes[i+2];
+            if (s.pressure != copy.pressure || s.style != copy.style) return 90;
+            foreach (j; 0 .. 11)
+                if (length(minus(axis.reflection().map(s.at(j/10.0)),copy.at(j/10.0))) > 1e-7) return 91;
+        }
+    }
+    auto w = Writer(bytes[]);
+    if (!serialize(w,e.scene()) || !parse(bytes[0..w.used],doc) || doc.count != 4) return 92;
+    foreach (i; 0 .. 4) if (!doc.items[i].equivalent(drawing[i])) return 93;
+    e.undo();
+    if (e.count || e.canUndo() || !e.canRedo() || e.dirty() || !e.symmetryOn()) return 94;
+    e.redo();
+    if (e.count != 4 || e.canRedo()) return 95;
+    foreach (i; 0 .. 4) if (e.strokes[i] != drawing[i]) return 96;
+    // The guide uses page coordinates at every zoom, including after panning.
+    axis = MirrorAxis(true,370);
+    v.zoomAt(v.midpoint(),2);
+    v.pan(19,-38);
+    if (!e.setSymmetry(true,axis) || !e.begin(v,v.screen(Point(610,340)))) return 97;
+    e.move(v,v.screen(Point(835,490)));
+    if (e.scene().length != 6 || e.scene()[5].a != Point(610,400) ||
+        e.scene()[5].b != Point(835,250)) return 98;
+    e.finish();
+    if (e.count != 6 || e.strokes[4].coat == e.strokes[0].coat) return 99;
+    e.undo();
+    const seed = e.copySeed();
+    if (!e.begin(v,v.screen(Point(710,410)))) return 100;
+    e.move(v,v.screen(Point(610,765)));
+    if (!e.pencilRejected() || !e.pencilFailure().length || e.scene().length != 4) return 101;
+    e.finish();
+    if (!e.canRedo() || e.count != 4 || e.copySeed() != seed) return 102;
+    e.load(null);
+    if (e.symmetryOn() || e.symmetryAxis() != MirrorAxis.init) return 103;
+    return 0;
+}
+
 private int capacity()
 {
     View v;
@@ -317,6 +387,16 @@ private int capacity()
     e.undo();
     if (e.dirty() || e.count != maxCurves-1) return 34;
     foreach (i; 0 .. e.count) if (e.strokes[i] != drawing[i]) return 35;
+    if (!e.setSymmetry(true,MirrorAxis.init) || !e.begin(v,Point(100,80))) return 104;
+    e.move(v,Point(250,80));
+    if (!e.pencilRejected() || e.scene().length != maxCurves-1) return 105;
+    e.finish();
+    if (e.dirty() || e.count != maxCurves-1 || !e.canRedo()) return 106;
+    // The very last slot is sufficient for a stroke on the guide.
+    if (!e.begin(v,Point(800,100))) return 107;
+    e.move(v,Point(800,600));
+    e.finish();
+    if (e.count != maxCurves || e.strokes[maxCurves-1].coat) return 108;
     return 0;
 }
 
@@ -326,6 +406,7 @@ extern(C) void pencilTestEntry()
     if (!code) code = fitting();
     if (!code) code = coats();
     if (!code) code = stabilization();
+    if (!code) code = symmetry();
     if (!code) code = capacity();
     ExitProcess(code);
 }

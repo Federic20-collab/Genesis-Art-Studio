@@ -208,11 +208,17 @@ J[] catalog(bool readOnly)
     add("brushes", "Inspect Pencil brushes",
         "List all six brushes in this Studio window with width, color, opacity, taper, stabilization " ~
         "and nine pressure percentages. The artist manages the saved slots.", obj(), []);
+    auto symmetry = choices("vertical", "horizontal");
+    auto axisPosition = integer(0, 1600, "Requires symmetry. X for vertical or Y up to 1000 for horizontal. Defaults to page center.");
+    enum symmetryHelp = " Optional symmetry reflects across a vertical or horizontal axis in the same edit. " ~
+        "The whole stroke and its reflection must fit. IDs list originals first, then matching reflections. " ~
+        "A line on the guide is drawn once.";
     add("brush_stroke", "Draw with a saved brush",
         "Draw one Pencil stroke using a brush slot, without changing artist settings. Optional point " ~
-        "pressure multiplies the saved profile. Returns the new curve IDs in path order.",
+        "pressure multiplies the saved profile. Returns the new curve IDs in path order." ~ symmetryHelp,
         obj("revision", revision, "slot", brushSlot, "mode", choices("smooth", "fine"),
             "points", arrayOf(point, 2, 128, "Ordered page points. Defaults to smooth fitting."),
+            "symmetry", symmetry, "position", axisPosition,
             "pressure", arrayOf(pressure, 2, 128, "One percentage per point. Defaults to 100.")),
         ["revision", "slot", "points"], true);
     add("apply_brush", "Apply brush to a curve",
@@ -225,10 +231,10 @@ J[] catalog(bool readOnly)
         "Fit editable cubic curves through a sequence of page points in one saved edit. Returns ids in " ~
         "stroke order. Multiple pieces share a group and one coat of ink. Defaults to width 16, both ends tapered, 100 percent " ~
         "opacity and smooth fitting. Fine mode follows small changes more closely. Optional stabilizer " ~
-        "low or high reduces jitter before fitting and preserves endpoints. It defaults to off.",
+        "low or high reduces jitter before fitting and preserves endpoints. It defaults to off." ~ symmetryHelp,
         obj("revision", revision, "points", arrayOf(point, 2, 128, "Ordered [x, y] samples on the 1600 by 1000 page."),
             "color", rgb, "width", width, "taper", taper, "opacity", opacity, "mode", choices("smooth", "fine"),
-            "stabilizer", choices("off", "low", "high"),
+            "stabilizer", choices("off", "low", "high"), "symmetry", symmetry, "position", axisPosition,
             "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);
 
