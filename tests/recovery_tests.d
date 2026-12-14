@@ -101,6 +101,8 @@ private int runTests()
     if (!capture(b.current(),path)) return 22;
     e.closePath();
     if (!e.setGroup("Recovered shapes"w)) return 43;
+    e.setGradient(FillKind.radial);
+    if (!e.strokes[1].gradient.active()) return 44;
     b.sync(e,empty.ptr);
     if (b.failed || e.count != 2 || !e.dirty()) return 23;
     const shape = e.strokes[1];

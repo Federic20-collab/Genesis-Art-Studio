@@ -8,7 +8,7 @@ import studio.contour;
 import studio.platform.files;
 
 enum signature = "GenesisArtStudio 1";
-enum RecordForm { plain, states, groups, opacity, either }
+enum RecordForm { plain, states, groups, opacity, gradients, either }
 enum string[4] profiles = ["even","start","end","both"];
 
 struct Document
@@ -125,14 +125,17 @@ struct Writer
 bool serialize(ref Writer w, const(Stroke)[] items)
 {
     if (items.length > maxCurves) return false;
-    bool states, groups, opacity;
+    bool states, groups, opacity, gradients;
     foreach (ref s; items)
     {
         if (!s.editable()) states = true;
         if (s.group[0]) states = groups = true;
-        if (s.style.paint.translucent()) { states = groups = opacity = true; break; }
+        if (s.style.paint.translucent()) states = groups = opacity = true;
+        if (!s.gradient.valid() || (!s.closed() && s.gradient.active())) return false;
+        if (s.gradient.active()) states = groups = opacity = gradients = true;
     }
-    w.add(opacity ? "GenesisArtStudio 4" : groups ? "GenesisArtStudio 3" : states ? "GenesisArtStudio 2" : signature);
+    w.add(gradients ? "GenesisArtStudio 5" : opacity ? "GenesisArtStudio 4" :
+          groups ? "GenesisArtStudio 3" : states ? "GenesisArtStudio 2" : signature);
     w.add("\ncanvas 1600 1000\nobjects ");
     w.number(cast(uint)items.length);
     w.put('\n');
@@ -167,6 +170,18 @@ bool serialize(ref Writer w, const(Stroke)[] items)
         const p = s.style.paint;
         w.add("\n  stroke "); w.color(p.stroke); w.add(p.outline ? " on" : " off");
         w.add(" fill "); w.color(p.fill); w.add(p.solid ? " on\n" : " off\n");
+        if (gradients)
+        {
+            const g = s.gradient;
+            w.add("  gradient ");
+            if (!g.active()) w.add("solid");
+            else
+            {
+                w.add(g.kind == FillKind.radial ? "radial " : "linear ");
+                w.color(g.endColor); w.point(g.start); w.point(g.end);
+            }
+            w.put('\n');
+        }
         if (s.closed())
         {
             w.add("  nodes "); w.number(s.loop.count); w.put('\n');
@@ -291,7 +306,7 @@ struct Reader
         return Point(x,decimal());
     }
 
-    bool paint(ref uint color, ref bool enabled)
+    bool rgb(ref uint color)
     {
         const s = token();
         if (s.length != 7 || s[0] != '#') return false;
@@ -303,6 +318,31 @@ struct Reader
             else if (c >= 'a' && c <= 'f') color = color*16 + c-'a'+10;
             else return false;
         }
+        return true;
+    }
+
+    bool readGradient(ref Gradient g)
+    {
+        g = Gradient.init;
+        const mark = pos;
+        if (take("solid")) return true;
+        pos = mark;
+        if (take("linear")) g.kind = FillKind.linear;
+        else
+        {
+            pos = mark;
+            if (!take("radial")) return false;
+            g.kind = FillKind.radial;
+        }
+        if (!rgb(g.endColor)) return false;
+        g.start = point();
+        g.end = point();
+        return !failed && g.valid();
+    }
+
+    bool paint(ref uint color, ref bool enabled)
+    {
+        if (!rgb(color)) return false;
         const start = pos;
         enabled = take("on");
         if (enabled) return true;
@@ -345,7 +385,7 @@ struct Reader
         }
         else
         {
-            if (form == RecordForm.groups || form == RecordForm.opacity) return false;
+            if (form >= RecordForm.groups && form != RecordForm.either) return false;
             pos = start;
         }
         start = pos;
@@ -357,7 +397,7 @@ struct Reader
         }
         else
         {
-            if (form == RecordForm.opacity) return false;
+            if (form >= RecordForm.opacity && form != RecordForm.either) return false;
             pos = start;
         }
         if (!take("width")) return false;
@@ -373,6 +413,16 @@ struct Reader
         auto p = &s.style.paint;
         if (!found || !take("stroke") || !paint(p.stroke,p.outline) ||
             !take("fill") || !paint(p.fill,p.solid) || (!p.outline && (!shape || !p.solid))) return false;
+        start = pos;
+        if (form >= RecordForm.gradients && take("gradient"))
+        {
+            if (!readGradient(s.gradient) || (!shape && s.gradient.active())) return false;
+        }
+        else
+        {
+            if (form == RecordForm.gradients) return false;
+            pos = start;
+        }
         if (shape)
         {
             if (!take("nodes")) return false;
@@ -404,7 +454,7 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    if (n.length != 1 || n[0] < '1' || n[0] > '4') return false;
+    if (n.length != 1 || n[0] < '1' || n[0] > '5') return false;
     const form = cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))
         return false;

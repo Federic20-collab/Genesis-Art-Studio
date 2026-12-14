@@ -24,6 +24,7 @@ enum Action
     color8, color9, color10, color11, color12, color13, color14, color15,
     custom, opacity, closePath, file, rename, live, recover, preview,
     setTransform, setFrame, setDuplicate, setHide, setLock, setClear,
+    linear, radial, swapColors, resetAxis, solid,
     objects, closeObjects, objectTab, groupTab, search, clearQuery, groupName, ungroup, byPrefix,
     frame, duplicate, raise, lower,
     transformBox, flipX, flipY, turn
@@ -171,6 +172,16 @@ struct Workspace
             const x = left+(cast(int)action-Action.setTransform)*step;
             return Box(x,top,x+step-6,top+36);
         }
+        if (action >= Action.linear && action <= Action.solid)
+        {
+            if (!editor.editingGradient()) return Box(0,0,0,0);
+            const left = button(Action.path).right+16;
+            const right = narrow() ? 620.0f : (compact() ? 770 : 1081);
+            const step = (right-left)/5;
+            const x = left+(cast(int)action-Action.linear)*step;
+            return Box(x,70,x+step-3,105);
+        }
+        if (editor.editingGradient() && action >= Action.width && action <= Action.painted) return Box(0,0,0,0);
         if (editor.multiple() && action >= Action.width && action <= Action.closePath) return Box(0,0,0,0);
         if (action == Action.width)
         {
@@ -277,6 +288,9 @@ struct Workspace
 
     bool enabled(Action action) const
     {
+        if (action >= Action.linear && action <= Action.solid) return editor.editingGradient();
+        if (editor.editingGradient() && ((action >= Action.width && action <= Action.painted) ||
+            action == Action.clearPaint)) return false;
         if (action >= Action.setTransform && action <= Action.setClear) return editor.multiple();
         if (editor.multiple() && (action == Action.rename || action == Action.width ||
             (action >= Action.even && action <= Action.closePath))) return false;
@@ -315,7 +329,7 @@ struct Workspace
         if (action == Action.smaller) return view.zoom > View.minZoom;
         if (action == Action.larger) return view.zoom < View.maxZoom;
         if (action == Action.opacity) return editor.canAdjust(channel);
-        if (action == Action.closePath) return editor.canClose();
+        if (action == Action.closePath) return editor.closedSelection() ? editor.canGradient() : editor.canClose();
         if (action == Action.clearPaint) return editor.canHide(channel);
         if (action >= Action.curve && action <= Action.path) return !editor.plotting();
         if (action >= Action.even && action <= Action.painted)
@@ -335,8 +349,22 @@ struct Workspace
         return Action.none;
     }
 
+    uint currentColor() const
+    {
+        if (editor.editingGradient() && editor.endStop) return editor.strokes[editor.selected].gradient.endColor;
+        return editor.style().paint.rgb(channel);
+    }
+
+    void chooseColor(uint rgb)
+    {
+        if (editor.editingGradient()) editor.colorStop(rgb);
+        else editor.paint(channel,rgb);
+    }
+
     void syncChannel()
     {
+        editor.syncGradient();
+        if (editor.editingGradient()) channel = Channel.fill;
         const id = editor.selected < 0 ? 0 : editor.strokes[editor.selected].id;
         if (id && id != channelObject && !editor.multiple())
         {
@@ -391,7 +419,7 @@ struct Workspace
         editor.full = false;
         if (action >= Action.color0 && action <= Action.color15)
         {
-            editor.paint(channel,swatches[cast(int)action-Action.color0]);
+            chooseColor(swatches[cast(int)action-Action.color0]);
             return;
         }
         switch (action)
@@ -437,10 +465,25 @@ struct Workspace
                 editor.appearance(action != Action.fillOnly, action != Action.outlineOnly);
                 if (action != Action.painted) channel = action == Action.fillOnly ? Channel.fill : Channel.stroke;
                 break;
-            case Action.stroke: channel = Channel.stroke; break;
-            case Action.fill: channel = Channel.fill; break;
+            case Action.linear: editor.setGradient(FillKind.linear); break;
+            case Action.radial: editor.setGradient(FillKind.radial); break;
+            case Action.swapColors: editor.swapStops(); break;
+            case Action.resetAxis: editor.setGradient(editor.strokes[editor.selected].gradient.kind,true); break;
+            case Action.solid: editor.setGradient(FillKind.solid); focus = Action.none; break;
+            case Action.stroke: case Action.fill:
+                if (editor.editingGradient()) editor.endStop = action == Action.fill;
+                else channel = action == Action.fill ? Channel.fill : Channel.stroke;
+                break;
             case Action.clearPaint: editor.paint(channel,0,true); break;
-            case Action.closePath: editor.closePath(); break;
+            case Action.closePath:
+                if (editor.closedSelection())
+                {
+                    editor.toggleGradient();
+                    channel = Channel.fill;
+                    focus = Action.none;
+                }
+                else editor.closePath();
+                break;
             case Action.grid:    grid = !grid; break;
             case Action.smaller: view.wheel(view.midpoint(), -120); break;
             case Action.larger:  view.wheel(view.midpoint(), 120); break;
@@ -514,6 +557,7 @@ struct Renderer
 
     void discard()
     {
+        paths.trim(0);
         release(brush);
         release(target);
     }
@@ -521,7 +565,6 @@ struct Renderer
     void close()
     {
         discard();
-        paths.trim(0);
         release(title);
         release(caption);
         release(buttonFont);
@@ -659,7 +702,8 @@ struct Renderer
                  ui.editor.tool != Tool.pan && !ui.dragging)
         {
             const s = &ui.editor.strokes[ui.editor.selected];
-            if (ui.editor.transforming()) transformControls(ui);
+            if (ui.editor.editingGradient()) gradientControls(ui,*s);
+            else if (ui.editor.transforming()) transformControls(ui);
             else if (ui.editor.multiple())
             {
                 const f = ui.editor.frame(ui.view);
@@ -673,6 +717,29 @@ struct Renderer
         }
         target.popClip();
         return ok;
+    }
+
+    private void gradientControls(ref const Workspace ui, ref const Stroke s)
+    {
+        const g = s.gradient;
+        const a = ui.view.screen(g.start), b = ui.view.screen(g.end);
+        const first = XY(cast(float)a.x,cast(float)a.y), last = XY(cast(float)b.x,cast(float)b.y);
+        if (g.kind == FillKind.radial)
+        {
+            const r = cast(float)(g.radius()*ui.view.scale());
+            auto ring = Oval(first,r,r);
+            target.ellipse(&ring,ink(0xffffff,0.82f),2.5f,null);
+            target.ellipse(&ring,ink(0x282736,0.88f),1,null);
+        }
+        target.line(first,last,ink(0xffffff),3.5f,null);
+        target.line(first,last,ink(0x282736),1.5f,null);
+        foreach (end; [false,true])
+        {
+            auto stop = Oval(end ? last : first,8,8);
+            target.fillEllipse(&stop,ink(end ? g.endColor : s.style.paint.fill));
+            target.ellipse(&stop,ink(0x24232b),4.5f,null);
+            target.ellipse(&stop,ink(end == ui.editor.endStop ? accent : 0xffffff),2.5f,null);
+        }
     }
 
     private void transformControls(ref const Workspace ui)
@@ -815,7 +882,8 @@ struct Renderer
             return;
         }
         const settings = ui.editor.style().paint;
-        const selected = settings.rgb(ui.channel);
+        const selected = ui.currentColor();
+        const editing = ui.editor.editingGradient();
         const hover = ui.inside ? ui.hit(ui.pointer) : Action.none;
         foreach (i; cast(int)Action.stroke .. cast(int)Action.closePath+1)
         {
@@ -827,18 +895,32 @@ struct Renderer
             if (action == Action.stroke || action == Action.fill)
             {
                 const which = action == Action.stroke ? Channel.stroke : Channel.fill;
-                const on = which == ui.channel;
-                const rgb = settings.rgb(which);
+                const on = editing ? (ui.editor.endStop == (action == Action.fill)) : which == ui.channel;
+                const visible = editing || settings.visible(which);
+                const rgb = editing ? (action == Action.stroke ? settings.fill :
+                    ui.editor.strokes[ui.editor.selected].gradient.endColor) : settings.rgb(which);
                 const size = ui.narrow() ? 13.0f : 19.0f;
                 const left = b.left+(ui.narrow() ? 5 : 10);
                 const chip = Box(left,cy-size/2,left+size,cy+size/2);
                 panel(b,6,hot ? 0x414149 : 0x1e1f25);
                 if (on) panel(b,6,accent,true);
-                panel(chip,3,settings.visible(which) ? rgb : 0xffffff);
+                panel(chip,3,visible ? rgb : 0xffffff);
+                if (!editing && visible && which == Channel.fill && ui.editor.closedSelection())
+                {
+                    const g = ui.editor.strokes[ui.editor.selected].gradient;
+                    if (g.active())
+                    {
+                        const half = Box(chip.left+size/2,chip.top,chip.right,chip.bottom);
+                        target.pushClip(&half,1);
+                        panel(chip,3,g.endColor);
+                        target.popClip();
+                    }
+                }
                 panel(chip,3,0x676875,true);
-                if (!settings.visible(which))
+                if (!visible)
                     line(chip.left,chip.bottom,chip.right,chip.top,0xe94e63,2);
-                label(which == Channel.stroke ? "Stroke"w : "Fill"w,caption,
+                label(editing ? (action == Action.stroke ? "Start"w : "End"w) :
+                      (which == Channel.stroke ? "Stroke"w : "Fill"w),caption,
                       Box(chip.right+(ui.narrow() ? 4 : 7),b.top,b.right,b.bottom),on ? light : muted);
                 if (!ui.compact())
                 {
@@ -846,7 +928,7 @@ struct Renderer
                     hex.data[hex.count++] = '#';
                     foreach_reverse (k; 0 .. 6)
                         hex.data[hex.count++] = "0123456789ABCDEF"w[(rgb>>(4*k)) & 15];
-                    label(settings.visible(which) ? hex.text() : "None"w,keyFont,
+                    label(visible ? hex.text() : "None"w,keyFont,
                           Box(b.right-68,b.top,b.right-3,b.bottom),muted);
                 }
             }
@@ -891,7 +973,9 @@ struct Renderer
             else
             {
                 const close = action == Action.closePath;
-                const name = close ? (ui.narrow() ? "Close"w : "Close path"w) :
+                const name = close && ui.editor.closedSelection() ?
+                    (editing ? "Done"w : (ui.narrow() ? "Grad."w : "Gradient"w)) :
+                    close ? (ui.narrow() ? "Close"w : "Close path"w) :
                                      (ui.narrow() ? "…"w : "Custom…"w);
                 panel(b,6,hot ? 0x484952 : (close && enabled ? 0x503630 : 0x373840));
                 label(name,buttonFont,b,enabled ? (close ? accent : light) : 0x90929e);
@@ -1325,12 +1409,28 @@ struct Renderer
             label(size.text(),buttonFont,Box(start+107,73,start+263,102),light);
             if (!ui.compact()) label("T to transform   /   Shift + F to frame"w,caption,Box(start+278,70,start+555,105),muted);
         }
+        else if (ui.editor.editingGradient())
+        {
+            const kind = ui.editor.strokes[ui.editor.selected].gradient.kind;
+            foreach (i; cast(int)Action.linear .. cast(int)Action.solid+1)
+            {
+                const action = cast(Action)i;
+                const b = ui.button(action);
+                const active = action == Action.linear && kind == FillKind.linear ||
+                               action == Action.radial && kind == FillKind.radial;
+                const text = action == Action.linear ? "Linear"w : action == Action.radial ? "Radial"w :
+                             action == Action.swapColors ? "Swap"w : action == Action.resetAxis ? "Reset"w : "Solid"w;
+                panel(b,6,active ? 0x503630 : (hover == action ? 0x484952 : 0x383942));
+                if (ui.focus == action) panel(b,6,accent,true);
+                label(text,buttonFont,b,active ? accent : light);
+            }
+        }
         else panel(Box(profile.left-2,68,last.right+2,107),8,0x1e1f25);
         const style = ui.editor.style();
         foreach (i; cast(int)Action.curve .. cast(int)Action.painted+1)
         {
             const action = cast(Action)i;
-            if (ui.editor.multiple() && action >= Action.width) break;
+            if ((ui.editor.multiple() || ui.editor.editingGradient()) && action >= Action.width) break;
             if (action >= Action.even && (action >= Action.outlineOnly) != shapes) continue;
             const b = ui.button(action);
             const hot = hover == action && ui.enabled(action);
@@ -1430,7 +1530,7 @@ struct Renderer
             if (ui.focus == action) panel(b,6,accent,true);
         }
         if (!ui.compact()) rect(Box(495,75,496,100),0x474852);
-        if (!ui.compact() && !ui.editor.multiple()) label(shapes ? "Paint"w : "Taper"w,caption,Box(745,70,793,105),muted);
+        if (!ui.compact() && !ui.editor.multiple() && !ui.editor.editingGradient()) label(shapes ? "Paint"w : "Taper"w,caption,Box(745,70,793,105),muted);
         if (ui.enabled(Action.objects))
         {
             const b = ui.button(Action.objects);
@@ -1520,9 +1620,17 @@ struct Renderer
                 (!ui.enabled(Action.opacity) ? "Select an active paint to change opacity"w :
                 ui.channel == Channel.stroke ? "Stroke opacity   /   Drag or scroll to adjust"w :
                 "Fill opacity   /   Drag or scroll to adjust"w) :
+            ui.editor.editingGradient() && hit == Action.solid ? "Keep the start color as a solid fill"w :
+            ui.editor.editingGradient() && hit == Action.resetAxis ? "Fit the gradient to the shape"w :
+            ui.editor.editingGradient() && hit == Action.swapColors ? "Exchange start and end colors"w :
+            ui.editor.editingGradient() ? "Drag handles or draw a new axis. X selects a stop."w :
+            hit == Action.closePath && ui.editor.closedSelection() ?
+                (ui.editor.canGradient() ? "Edit the fill gradient   /   J"w : "Enable Fill or Both for a gradient"w) :
             hit == Action.closePath ? "Join the selected curve ends with an editable edge"w :
             hit == Action.clearPaint ? "Remove the active paint. Keep one visible color."w :
             hit == Action.custom ? "Choose a custom RGB color"w :
+            hit == Action.fill && ui.editor.closedSelection() && ui.editor.strokes[ui.editor.selected].gradient.active() ?
+                "Start color   /   J to edit the gradient"w :
             hit == Action.fill ? "Fill color for closed shapes"w :
             ui.channel == Channel.fill && ui.editor.selected >= 0 && !ui.editor.closedSelection() &&
                 (hit == Action.none || hit >= Action.color0) ?

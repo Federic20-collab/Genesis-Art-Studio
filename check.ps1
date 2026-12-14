@@ -89,6 +89,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
     $objects = 'source/studio/objects.d'
+    Invoke-Target 'gradient_tests' 'gradientTestEntry' (@('tests/gradient_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'opacity_tests' 'opacityTestEntry' (@('tests/opacity_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'group_tests' 'groupTestEntry' (@('tests/group_tests.d', $objects) + $testInputs) @('kernel32')
     Invoke-Target 'selection_tests' 'selectionTestEntry' (@('tests/selection_tests.d', $objects) + $testInputs) @('kernel32')
@@ -187,10 +188,45 @@ function Test-DocumentExports([string]$exe) {
                 throw "PNG compositing mismatch. Fill $red overlap $mix outline $edge curve $line"
             }
         } finally { $blend.Dispose() }
-        Write-Host 'PASS  Drawing formats 1 to 4, groups, opacity, visibility, SVG, PNG and preview pixels'
+        $rampSvg = [xml](Get-Content -LiteralPath 'phase017-gradient.svg' -Raw -Encoding UTF8)
+        $linear = $rampSvg.svg.defs.linearGradient
+        $radial = $rampSvg.svg.defs.radialGradient
+        $items = @($rampSvg.svg.path)
+        if ($items.Count -ne 3 -or $items[0].fill -cne 'url(#gradient-1)' -or
+            $items[1].fill -cne 'url(#gradient-2)' -or $items[1].'fill-opacity' -cne '0.50' -or
+            $linear.id -cne 'gradient-1' -or $linear.gradientUnits -cne 'userSpaceOnUse' -or
+            [double]$linear.x1 -ne 150 -or [double]$linear.x2 -ne 350 -or
+            $linear.stop[0].'stop-color' -cne '#FF0000' -or $linear.stop[1].'stop-color' -cne '#0000FF' -or
+            $radial.id -cne 'gradient-2' -or [double]$radial.r -ne 150 -or [double]$radial.cx -ne 700 -or
+            $rampSvg.OuterXml.Contains('gradient-4')) { throw 'SVG gradient definition mismatch.' }
+        $ramp = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase017-gradient.png'))
+        try {
+            $first = $ramp.GetPixel(125,200)
+            $mid = $ramp.GetPixel(250,200)
+            $last = $ramp.GetPixel(380,200)
+            $center = $ramp.GetPixel(700,300)
+            $half = $ramp.GetPixel(775,300)
+            $rim = $ramp.GetPixel(700,470)
+            if ($first.R -ne 255 -or $first.B -ne 0 -or $last.R -ne 0 -or $last.B -ne 255 -or
+                $mid.A -ne 255 -or [Math]::Abs($mid.R - 127) -gt 3 -or [Math]::Abs($mid.B - 128) -gt 3 -or
+                [Math]::Abs($center.A - 128) -gt 1 -or $center.R -lt 250 -or
+                [Math]::Abs($half.A - 128) -gt 1 -or [Math]::Abs($half.R - 127) -gt 5 -or
+                [Math]::Abs($rim.A - 128) -gt 1 -or $rim.R -gt 2) {
+                throw "PNG gradient mismatch. Linear $first $mid $last radial $center $half $rim"
+            }
+        } finally { $ramp.Dispose() }
+        $crop = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase017-crop.png'))
+        try {
+            $detail = $crop.GetPixel(300,200)
+            if ([Math]::Abs($detail.R - $mid.R) -gt 2 -or [Math]::Abs($detail.B - $mid.B) -gt 2) {
+                throw "Preview transform mismatch. Page $mid crop $detail"
+            }
+        } finally { $crop.Dispose() }
+        Write-Host 'PASS  Drawing formats 1 to 5, groups, gradients, opacity, visibility, SVG, PNG and preview pixels'
     } finally {
         Pop-Location
-        foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png') {
+        foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png',
+                          'phase017-gradient.png','phase017-gradient.svg','phase017-crop.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

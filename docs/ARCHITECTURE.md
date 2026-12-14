@@ -60,7 +60,7 @@ A separate file created with exclusive access and delete-on-close marks a draft 
 
 The native document keeps two independent per-object flags. Hidden parts disappear from the shared Direct2D display and PNG pass as well as the SVG writer. The hit test skips both hidden and locked parts. The list still selects them. Local state controls and history remain available. Direct editing, duplication and stacking of a protected selection are disabled. The Live protocol checks a target lock before applying a command.
 
-The [version 2 writer](PHASE-008.md) emits an explicit state line on each object in a drawing that needs one. A drawing with only visible, unlocked, ungrouped items at full opacity keeps the original version 1 encoding. Comparison for file round trips and lock checks excludes transient box corners and unused contour slots.
+The [version 2 writer](PHASE-008.md) emits an explicit state line on each object in a drawing that needs one. A drawing with only visible, unlocked, ungrouped items with solid colors at full opacity keeps the original version 1 encoding. Comparison for file round trips and lock checks excludes transient box corners and unused contour slots.
 
 ## Optional MCP bridge
 
@@ -108,4 +108,12 @@ Start with a blank document. Keep image generators, imported artwork and charact
 
 [Phase 016](PHASE-016.md) adds two integers to each paint. A drag keeps the original stroke and pen until release, so Undo and draft recovery each see one edit. Hit testing skips a fully transparent channel. The renderer sets brush alpha independently before each fill and outline draw. SVG uses a filled ribbon for open strokes, so their stroke percentage becomes the ribbon's `fill-opacity`.
 
-If any stored percentage differs from 100, the document writer uses version 4. Every record then includes state, group and opacity in that order. Recovery uses its own version 2 wrapper only for a translucent pen on an unfinished path. The embedded drawing chooses its version independently.
+If any stored percentage differs from 100, the document writer uses at least version 4. Every record then includes state, group and opacity in that order. Recovery uses its own version 2 wrapper only for a translucent pen on an unfinished path. The embedded drawing chooses its version independently.
+
+## Gradient fills
+
+[Phase 017](PHASE-017.md) stores the second RGB color, mode and axis in the closed shape. The first RGB and the overall fill opacity stay in the paint. This keeps gradient geometry out of the pen. Switching off a fill preserves its shading. File version 5 encodes these fields and is used only when needed. Draft recovery embeds the same document. Live accepts an axis and its colors together in one revision.
+
+Both endpoints are document coordinates. Moving, duplicating and transforming objects maps those endpoints along with the anchors. A radial brush uses the distance between the mapped points as its radius. Separate edits to individual Bézier nodes leave the gradient in place. The editor keeps the selected stop and the handle gesture outside the document.
+
+The [renderer](../source/studio/ink.d) caches each gradient brush on the Direct2D target that created it. A paint edit drops the brush and keeps the closed path geometry. Replacing the render target drops both. PNG and preview draws have a separate cache cleared after each draw. Direct2D clamps colors beyond the stops. SVG uses matching user-space coordinates with sRGB interpolation and keeps fill opacity on the path.

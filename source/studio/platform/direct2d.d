@@ -19,6 +19,10 @@ struct Box { float left, top, right, bottom; }
 struct Rounded { Box rect; float rx, ry; }
 struct Oval { XY center; float rx, ry; }
 struct Color { float r, g, b, a; }
+struct GradientStop { float offset; Color color; }
+struct LinearOptions { XY start, end; }
+struct RadialOptions { XY center, focusOffset; float rx, ry; }
+static assert(GradientStop.sizeof == 20 && LinearOptions.sizeof == 16 && RadialOptions.sizeof == 24);
 struct TargetOptions
 {
     uint kind, format, alpha;
@@ -97,9 +101,9 @@ extern(Windows) interface WindowTarget : IUnknown
     void _sharedBitmap();
     void _bitmapBrush();
     int createSolidBrush(const(Color)*, const(void)*, SolidBrush*);
-    void _gradientStops();
-    void _linear();
-    void _radial();
+    int gradientStops(const(GradientStop)*, uint, uint, uint, IUnknown*);
+    int linearBrush(const(LinearOptions)*, const(void)*, IUnknown, IUnknown*);
+    int radialBrush(const(RadialOptions)*, const(void)*, IUnknown, IUnknown*);
     void _compatible();
     void _layer();
     void _mesh();
@@ -111,7 +115,7 @@ extern(Windows) interface WindowTarget : IUnknown
     void ellipse(const(Oval)*, SolidBrush, float, void*);
     void fillEllipse(const(Oval)*, SolidBrush);
     void drawGeometry(PathGeometry, SolidBrush, float, void*);
-    void fillGeometry(PathGeometry, SolidBrush, void*);
+    void fillGeometry(PathGeometry, IUnknown, void*);
     void _fillMesh();
     void _mask();
     void _drawBitmap();

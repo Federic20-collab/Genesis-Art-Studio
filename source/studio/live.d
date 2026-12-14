@@ -129,6 +129,16 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
         s.name[] = 0;
         if (!r.name(s.name)) return false;
     }
+    else if (equal(op,"gradient"))
+    {
+        if (!s.closed() || !r.readGradient(s.gradient)) return false;
+        if (s.gradient.active())
+        {
+            r.skip();
+            if (r.pos < r.text.length && !r.rgb(s.style.paint.fill)) return false;
+            s.style.paint.solid = true;
+        }
+    }
     else if (equal(op,"opacity"))
     {
         const channel = r.token();
@@ -194,6 +204,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
     else if (equal(op,"move"))
     {
         auto d = r.point();
+        if (r.failed || !s.gradient.shift(d)) return false;
         if (s.closed())
         {
             foreach (i; 0 .. s.loop.count)

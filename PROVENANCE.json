@@ -29,7 +29,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ]
     },
     {
@@ -89,7 +90,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ]
     },
     {
@@ -117,7 +119,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ]
     },
     {
@@ -147,7 +150,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ]
     },
     {
@@ -163,7 +167,8 @@
         "Windows SDK d2d1.h method order and ABI types",
         "Windows SDK ID2D1PathGeometry and ID2D1GeometrySink method order",
         "Windows SDK ID2D1RenderTarget DrawGeometry signature",
-        "Windows SDK ID2D1Factory CreateWicBitmapRenderTarget signature"
+        "Windows SDK ID2D1Factory CreateWicBitmapRenderTarget signature",
+        "Phase 017 editable linear and radial fills"
       ]
     },
     {
@@ -204,7 +209,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ]
     },
     {
@@ -271,7 +277,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ]
     },
     {
@@ -307,7 +314,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ]
     },
     {
@@ -357,7 +365,8 @@
         "Phase 004 named objects and project file controls",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -384,7 +393,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -403,7 +413,8 @@
         "Shared Phase 004 Direct2D and SVG outline construction",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 014 interactive selection outlines over cached curves",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -495,7 +506,8 @@
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -511,7 +523,8 @@
         "SVG path and paint syntax",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -581,7 +594,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -724,7 +738,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 inspecting the active selection through Live and MCP",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -770,7 +785,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 inspecting the active selection through Live and MCP",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -793,7 +809,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -877,7 +894,8 @@
         "Generated test geometry and isolated local files",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -917,7 +935,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 inspecting the active selection through Live and MCP",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -935,7 +954,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 inspecting the active selection through Live and MCP",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -964,7 +984,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 inspecting the active selection through Live and MCP",
         "Phase 015 saved object groups and shared visibility controls",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1022,7 +1043,8 @@
         "Studio curve and contour models",
         "Cubic Bézier derivatives and affine geometry",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 017 editable linear and radial fills"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1202,6 +1224,28 @@
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/gradient_tests.d",
+      "source": "Original tests of editable fill geometry, painting, transforms and Undo",
+      "inputs": [
+        "source/studio/curves.d",
+        "source/studio/transform.d",
+        "source/studio/editor.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-017.md",
+      "source": "Original guide to editable linear and radial fills",
+      "inputs": [
+        "Phase 017 source and local checks"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
     }
   ],
   "local_only": [
@@ -1266,7 +1310,8 @@
         "tests/selection_tests.d",
         "source/studio/groups.d",
         "tests/group_tests.d",
-        "tests/opacity_tests.d"
+        "tests/opacity_tests.d",
+        "tests/gradient_tests.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -1491,6 +1536,16 @@
             "tests/opacity_tests.d"
           ],
           "source": "Private local development builds and test fixtures for phase 016",
+          "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase017-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/gradient_tests.d",
+            "art/eye-001/Lagoon-B.genart"
+          ],
+          "source": "Private local development builds and test fixtures for phase 017",
           "spdx": "CC0-1.0"
         }
       ]

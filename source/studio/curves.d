@@ -56,6 +56,40 @@ bool validName(const(wchar)[] s)
     return !pair;
 }
 
+enum FillKind { solid, linear, radial }
+
+// A fill shares the paint's first RGB and opacity. Geometry belongs to
+// the shape, so the pen never copies an existing gradient to a new path.
+struct Gradient
+{
+    FillKind kind;
+    uint endColor;
+    Point start, end;
+
+    bool active() const { return kind != FillKind.solid; }
+    double radius() const { return length(minus(end,start)); }
+
+    bool valid() const
+    {
+        if (!active()) return this == Gradient.init;
+        if (kind != FillKind.linear && kind != FillKind.radial) return false;
+        foreach (p; [start,end])
+            if (!(p.x >= -100000 && p.x <= 100000 && p.y >= -100000 && p.y <= 100000)) return false;
+        return endColor <= 0xffffff && radius() >= 0.01;
+    }
+
+    bool shift(Point d)
+    {
+        if (!active()) return true;
+        auto next = this;
+        next.start = plus(start,d);
+        next.end = plus(end,d);
+        if (!next.valid()) return false;
+        this = next;
+        return true;
+    }
+}
+
 struct Stroke
 {
     ObjectName name = 0;
@@ -98,6 +132,7 @@ struct Stroke
     uint id; // 0 is reserved for an absent stroke in the change history.
     Point a, h1, h2, b;
     Style style;
+    Gradient gradient;
     Contour loop;
     bool hidden, locked;
 
@@ -109,7 +144,7 @@ struct Stroke
     bool equivalent(ref const Stroke other) const
     {
         if (id != other.id || name != other.name || group != other.group || style != other.style ||
-            hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
+            gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;
         if (!closed()) return a == other.a && b == other.b && h1 == other.h1 && h2 == other.h2;
         foreach (i; 0 .. loop.count) if (loop.nodes[i] != other.loop.nodes[i]) return false;

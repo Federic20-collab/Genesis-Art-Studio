@@ -132,6 +132,12 @@ struct Mapping
         Stroke item = source;
         if (item.closed())
         {
+            if (item.gradient.active())
+            {
+                item.gradient.start = map(item.gradient.start);
+                item.gradient.end = map(item.gradient.end);
+                if (!item.gradient.valid()) return false;
+            }
             foreach (i; 0 .. item.loop.count)
             {
                 auto n = &item.loop.nodes[i];

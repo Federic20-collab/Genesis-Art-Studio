@@ -290,11 +290,11 @@ private struct Studio
         else if (action == Action.live) command(Command.live);
         else if (action == Action.custom)
         {
-            const rgb = ui.editor.style().paint.rgb(ui.channel);
+            const rgb = ui.currentColor();
             auto request = CHOOSECOLORW(CHOOSECOLORW.sizeof,window,null,swapRedBlue(rgb),
                 customColors.ptr,CC_FULLOPEN | CC_RGBINIT | CC_ANYCOLOR,0,null,null);
             if (ChooseColorW(&request))
-                ui.editor.paint(ui.channel,swapRedBlue(request.rgbResult));
+                ui.chooseColor(swapRedBlue(request.rgbResult));
         }
         else ui.activate(action);
         refresh();
@@ -599,7 +599,7 @@ private struct Studio
         }
         if (code == VK_ESCAPE)
         {
-            if (!held && ui.editor.tool == Tool.transformBox)
+            if (!held && (ui.editor.tool == Tool.transformBox || ui.editor.editingGradient()))
             {
                 ui.editor.use(Tool.edit);
                 ui.focus = Action.none;
@@ -685,8 +685,15 @@ private struct Studio
             case 'O': ui.activate(Action.ellipse); ui.focus = Action.none; break;
             case 'R': ui.activate(Action.box); ui.focus = Action.none; break;
             case 'P': ui.activate(Action.path); ui.focus = Action.none; break;
-            case 'C': ui.activate(Action.closePath); break;
-            case 'X': ui.activate(ui.channel == Channel.stroke ? Action.fill : Action.stroke); break;
+            case 'C': if (!ui.editor.closedSelection()) ui.activate(Action.closePath); break;
+            case 'J':
+                if (ui.editor.canGradient()) ui.activate(Action.closePath);
+                else ui.report = "Select one unlocked shape with a fill"w;
+                break;
+            case 'X':
+                if (ui.editor.editingGradient()) ui.editor.endStop = !ui.editor.endStop;
+                else ui.activate(ui.channel == Channel.stroke ? Action.fill : Action.stroke);
+                break;
             case 'K': activate(Action.custom); break;
             case VK_DELETE: case VK_BACK: ui.activate(Action.remove); break;
             case 'B': ui.activate(Action.curve); ui.focus = Action.none; break;

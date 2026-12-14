@@ -11,7 +11,7 @@ import studio.selection;
 import studio.groups;
 
 enum Tool { curve, edit, pan, ellipse, box, path, transformBox }
-enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity }
+enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, fillStart, fillEnd, fillAxis }
 
 public import studio.history : moveTo;
 import studio.history : History;
@@ -266,6 +266,7 @@ struct Editor
 
     void load(const(Stroke)[] items)
     {
+        gradientId = 0;
         count = cast(int)items.length;
         selected = -1;
         draft.count = 0;
@@ -415,6 +416,7 @@ struct Editor
         if (s.closed())
         {
             d = s.loop.translation(d);
+            if (!s.gradient.shift(d)) return false;
             foreach (i; 0 .. s.loop.count) s.loop.nodes[i].shift(d);
         }
         else
@@ -484,6 +486,7 @@ struct Editor
     void use(Tool next)
     {
         if (busy() || plotting()) return;
+        gradientId = 0;
         tool = next;
         if (shapeTool() || tool == Tool.curve) selected = -1;
         if (tool == Tool.curve) pen.paint.outline = true;
@@ -573,7 +576,7 @@ struct Editor
 
     bool refining() const
     {
-        return !multiple() && tool == Tool.edit && closedSelection() && !protectedSelection() && !busy() && !plotting();
+        return !editingGradient() && !multiple() && tool == Tool.edit && closedSelection() && !protectedSelection() && !busy() && !plotting();
     }
 
     NodeHit targetNode(ref const View view, Point p) const
@@ -611,6 +614,9 @@ struct Editor
         if (part == Part.body)
         {
             d = original.loop.translation(d);
+            auto g = original.gradient;
+            if (!g.shift(d)) return;
+            s.gradient = g;
             foreach (i; 0 .. original.loop.count)
             {
                 s.loop.nodes[i] = original.loop.nodes[i];
@@ -702,6 +708,101 @@ struct Editor
         record(selected,old,strokes[selected]);
     }
 
+    // These controls are transient. Only the two colors and the axis are saved.
+    private uint gradientId;
+    bool endStop;
+
+    bool canGradient() const
+    {
+        return !multiple() && !plotting() && closedSelection() && !protectedSelection() &&
+               strokes[selected].style.paint.solid;
+    }
+
+    bool editingGradient() const
+    {
+        return gradientId && tool == Tool.edit && canGradient() &&
+            strokes[selected].id == gradientId && strokes[selected].gradient.active();
+    }
+
+    void syncGradient()
+    {
+        if (!editingGradient()) gradientId = 0;
+    }
+
+    void toggleGradient()
+    {
+        if (busy()) return;
+        if (editingGradient()) { gradientId = 0; return; }
+        if (!canGradient()) return;
+        use(Tool.edit);
+        gradientId = strokes[selected].id;
+        endStop = true;
+        if (!strokes[selected].gradient.active()) setGradient(FillKind.linear);
+    }
+
+    void setGradient(FillKind kind, bool reset = false)
+    {
+        if (busy() || !canGradient()) return;
+        auto s = &strokes[selected];
+        const old = *s;
+        auto g = &s.gradient;
+        if (kind == FillKind.solid)
+        {
+            *g = Gradient.init;
+            gradientId = 0;
+        }
+        else
+        {
+            if (!g.active())
+            {
+                // Pick a second color that contrasts even with black or white.
+                const c = s.style.paint.fill;
+                const bright = ((c>>16)*3 + ((c>>8)&255)*6 + (c&255)) >= 1280;
+                g.endColor = ((c & 0xfefefe) >> 1) + (bright ? 0 : 0x808080);
+            }
+            if (reset || g.kind != kind)
+            {
+                const b = boundsOf(*s);
+                const center = b.center();
+                const half = clamp((kind == FillKind.linear || b.height() > b.width() ?
+                    b.height() : b.width())*0.5,0.5,50000);
+                g.start = kind == FillKind.linear ? Point(center.x,center.y-half) : center;
+                g.end = Point(center.x,center.y+half);
+                g.kind = kind;
+            }
+            if (!g.valid()) { *s = old; return; }
+        }
+        record(selected,old,*s);
+    }
+
+    void colorStop(uint rgb)
+    {
+        if (busy() || !editingGradient()) return;
+        if (!endStop) { paint(Channel.fill,rgb); return; }
+        const old = strokes[selected];
+        strokes[selected].gradient.endColor = rgb & 0xffffff;
+        record(selected,old,strokes[selected]);
+    }
+
+    void swapStops()
+    {
+        if (busy() || !editingGradient()) return;
+        auto s = &strokes[selected];
+        const old = *s;
+        pen.paint.fill = s.style.paint.fill = s.gradient.endColor;
+        s.gradient.endColor = old.style.paint.fill;
+        record(selected,old,*s);
+    }
+
+    private Part gradientGrip(ref const View view, Point p) const
+    {
+        const g = &strokes[selected].gradient;
+        const a = minus(view.screen(g.start),p), b = minus(view.screen(g.end),p);
+        const first = dot(a,a), last = dot(b,b);
+        if (first > 121 && last > 121) return Part.none;
+        return first < last ? Part.fillStart : Part.fillEnd;
+    }
+
     bool canAdjust(Channel which) const
     {
         if (multiple() || protectedSelection()) return false;
@@ -763,6 +864,7 @@ struct Editor
     Part grip(ref const View view, Point p, bool handlesFirst = false) const
     {
         if (selected < 0 || tool == Tool.pan || protectedSelection() || (multiple() && !transforming())) return Part.none;
+        if (editingGradient()) return gradientGrip(view,p);
         if (transforming())
         {
             const g = frame(view).hit(p);
@@ -803,6 +905,15 @@ struct Editor
     // or an active transform grip still wins over Shift selection.
     bool press(ref const View view, Point p, bool shift, bool control)
     {
+        if (editingGradient() && !busy())
+        {
+            original = strokes[selected];
+            origin = view.document(p);
+            part = gradientGrip(view,p);
+            if (part == Part.none) part = Part.fillAxis;
+            endStop = part != Part.fillStart;
+            return true;
+        }
         if (busy() || plotting() || tool != Tool.edit) return begin(view,p,shift,control);
         if (grip(view,p,shift) != Part.none) return begin(view,p,shift,control);
         const hit = pick(view,p);
@@ -891,6 +1002,20 @@ struct Editor
             return;
         }
         auto d = minus(pos,origin);
+        if (part == Part.fillStart || part == Part.fillEnd || part == Part.fillAxis)
+        {
+            auto g = original.gradient;
+            if (part == Part.fillAxis)
+            {
+                if (length(d)*view.scale() < 3) { strokes[selected].gradient = g; return; }
+                g.start = origin;
+                g.end = pos;
+            }
+            else if (part == Part.fillStart) g.start = plus(g.start,d);
+            else g.end = plus(g.end,d);
+            if (g.valid()) strokes[selected].gradient = g;
+            return;
+        }
         if (multiple())
         {
             Mapping m;
@@ -922,6 +1047,7 @@ struct Editor
                 s.h1 = plus(original.h1,d);
                 s.h2 = plus(original.h2,d);
                 break;
+            case Part.fillStart: case Part.fillEnd: case Part.fillAxis:
             case Part.width: case Part.none: case Part.vertex:
             case Part.incoming: case Part.outgoing: case Part.place: case Part.transformBox: case Part.marquee: case Part.opacity: break;
         }

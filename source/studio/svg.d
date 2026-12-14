@@ -49,6 +49,28 @@ private void coverage(ref Writer w, string attribute, int percent)
     w.put('"');
 }
 
+private void definition(ref Writer w, ref const Stroke s)
+{
+    const g = s.gradient;
+    if (!g.valid()) { w.failed = true; return; }
+    const radial = g.kind == FillKind.radial;
+    const tag = radial ? "radialGradient" : "linearGradient";
+    w.add("    <"); w.add(tag);
+    w.add(" id=\"gradient-"); w.number(s.id);
+    w.add("\" gradientUnits=\"userSpaceOnUse\" color-interpolation=\"sRGB\"");
+    w.add(radial ? " cx=\"" : " x1=\""); w.decimal(g.start.x);
+    w.add(radial ? "\" cy=\"" : "\" y1=\""); w.decimal(g.start.y);
+    if (radial) { w.add("\" r=\""); w.decimal(g.radius()); }
+    else
+    {
+        w.add("\" x2=\""); w.decimal(g.end.x);
+        w.add("\" y2=\""); w.decimal(g.end.y);
+    }
+    w.add("\">\n      <stop offset=\"0\" stop-color=\""); w.color(s.style.paint.fill);
+    w.add("\"/>\n      <stop offset=\"1\" stop-color=\""); w.color(g.endColor);
+    w.add("\"/>\n    </"); w.add(tag); w.add(">\n");
+}
+
 bool writeSvg(const(wchar)* path, const(Stroke)[] items)
 {
     Block block;
@@ -59,6 +81,14 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
     auto sink = SvgPath(&w);
     w.add("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     w.add("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1600\" height=\"1000\" viewBox=\"0 0 1600 1000\" overflow=\"hidden\">\n");
+    bool defs;
+    foreach (ref s; items)
+    {
+        if (s.hidden || !s.closed() || !s.style.paint.solid || !s.gradient.active()) continue;
+        if (!defs) { w.add("  <defs>\n"); defs = true; }
+        definition(w,s);
+    }
+    if (defs) w.add("  </defs>\n");
     foreach (ref s; items)
     {
         if (s.hidden) continue;
@@ -72,6 +102,10 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
         }
         w.add("\" fill=\"");
         if (!s.closed()) w.color(p.stroke);
+        else if (p.solid && s.gradient.active())
+        {
+            w.add("url(#gradient-"); w.number(s.id); w.put(')');
+        }
         else if (p.solid) w.color(p.fill);
         else w.add("none");
         w.put('"');

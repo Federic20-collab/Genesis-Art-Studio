@@ -143,6 +143,7 @@ try {
     assert.match(await call('create_curve', { revision: 100, ...curve }, true), /revision changed/u);
     const second = await edit('create_shape', {
         name: 'Loop', fill: '#80C2E8', fillOpacity: 65,
+        gradient: { mode: 'linear', endColor: '#0102FF', start: [90, 90], end: [220.5, 245] },
         nodes: [{ anchor: [50, 50] }, { anchor: [400, 60], outgoing: [605, 60] }, { anchor: [320, 420] }]
     });
     assert.equal(second.id, 2);
@@ -156,6 +157,21 @@ try {
     assert.equal(info.object.stroke.opacity, 25);
     assert.equal(loop.object.fill.opacity, 65);
     assert.equal(loop.object.stroke.opacity, 100);
+    assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 5\n/u);
+    assert.deepEqual(loop.object.gradient, { mode: 'linear', endColor: '#0102FF', start: [90, 90], end: [220.5, 245] });
+    assert.equal(info.object.gradient, null);
+    const radial = { mode: 'radial', endColor: '#3456CC', start: [175, 200], end: [265, 290] };
+    await call('gradient', { revision, id: 1, ...radial }, true);
+    await call('gradient', { revision, id: 2, mode: 'linear' }, true);
+    await call('gradient', { revision, id: 2, ...radial, start: radial.end }, true);
+    await call('gradient', { revision, id: 2, mode: 'solid', endColor: '#909090' }, true);
+    await edit('gradient', { id: 2, ...radial, startColor: '#11CCEF' });
+    const shaded = (await call('get', { id: 2 })).object;
+    assert.deepEqual(shaded.gradient, radial);
+    assert.equal(shaded.fill.color, '#11CCEF');
+    assert.equal(shaded.fill.opacity, 65);
+    await edit('gradient', { id: 2, mode: 'solid' });
+    assert.equal((await call('get', { id: 2 })).object.gradient, null);
     assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 4\n/u);
     await call('opacity', { revision, id: 1, channel: 'stroke', percent: 101 }, true);
     await call('opacity', { revision, id: 1, channel: 'stroke', percent: 3.5 }, true);

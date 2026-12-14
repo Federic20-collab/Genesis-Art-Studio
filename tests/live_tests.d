@@ -108,7 +108,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -239,6 +239,21 @@ private int runTests()
     e.redo();
     if (!expect("81 group 1 75 \"線線線線線線線線線線線線線線線線線線線線線線線線線線線線線線線線\"\n","ok 82 saved",true) ||
         e.strokes[0].groupName().length != 32 || !unchanged(project.ptr,baseline)) return 67;
+    foreach (cmd; ["82 gradient 10 linear #333388 0 0 50 50\n","82 gradient 75 radial #fff 0 0 1 1\n",
+                   "82 gradient 75 solid #fff000\n","82 gradient 75 radial #000000 20 20 20 20\n",
+                   "82 gradient 75 linear #000000 20 20 40 30 #badbad extra\n"])
+        if (!expect(cmd,"invalid 82") || !unchanged(project.ptr,baseline)) return 68;
+    if (!expect("82 gradient 75 linear #445566 30 40 290 310 #112233\n","ok 83 saved",true) ||
+        !expect("get 75\n","ok 83 GenesisArtStudio 5") ||
+        !expect("83 gradient 75 linear #445566 30 40 290 310\n","ok 83 unchanged") ||
+        e.strokes[0].style.paint.fill != 0x112233 || e.strokes[0].style.paint.fillOpacity != 50 ||
+        !expect("83 move 75 5 10\n","ok 84 saved",true) ||
+        e.strokes[0].gradient != Gradient(FillKind.linear,0x445566,Point(35,50),Point(295,320)) ||
+        !expect("84 gradient 75 radial #ffffff 120 125 200 200\n","ok 85 saved",true) ||
+        e.strokes[0].gradient.kind != FillKind.radial ||
+        !expect("85 gradient 75 solid\n","ok 86 saved",true) ||
+        e.strokes[0].gradient.active() || !expect("get 75\n","ok 86 GenesisArtStudio 4") ||
+        !unchanged(project.ptr,baseline)) return 69;
     return 0;
 }
 

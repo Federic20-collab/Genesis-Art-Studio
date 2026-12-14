@@ -5,6 +5,7 @@ import studio.curves;
 import studio.view;
 import studio.transform : Members;
 import studio.platform.direct2d;
+import core.sys.windows.unknwn : IUnknown;
 
 private XY xy(Point p) { return XY(cast(float)p.x, cast(float)p.y); }
 
@@ -56,8 +57,15 @@ void trace(Path)(ref Path sink, ref const Stroke s, ref const Samples samples)
 private struct CachedPath
 {
     PathGeometry geometry;
+    IUnknown gradientBrush;
     Stroke stroke;
     int divisions;
+
+    void clear()
+    {
+        release(gradientBrush);
+        release(geometry);
+    }
 }
 
 // Store geometry in document units. Panning only changes the draw transform.
@@ -69,7 +77,7 @@ struct InkCache
 
     void trim(int count)
     {
-        while (used > count) release(paths[--used].geometry);
+        while (used > count) paths[--used].clear();
     }
 
     // Draw selection edges from the just-rendered geometry. This method
@@ -91,7 +99,7 @@ struct InkCache
 
     private bool rebuild(Factory factory, ref CachedPath path, ref const Stroke s, int n)
     {
-        release(path.geometry);
+        path.clear();
         if (!s.closed() && !samples.sample(s,n)) return true;
         PathGeometry shape;
         if (factory.createPath(&shape) < 0) return false;
@@ -118,10 +126,42 @@ struct InkCache
         return true;
     }
 
+    private Color pigment(uint rgb, int percent)
+    {
+        return Color((rgb>>16)/255.0f, ((rgb>>8)&255)/255.0f, (rgb&255)/255.0f, percent/100.0f);
+    }
+
     private void setInk(SolidBrush brush, uint rgb, int percent)
     {
-        const c = Color((rgb>>16)/255.0f, ((rgb>>8)&255)/255.0f, (rgb&255)/255.0f, percent/100.0f);
+        const c = pigment(rgb,percent);
         brush.setColor(&c);
+    }
+
+    private bool makeGradient(WindowTarget target, ref CachedPath path, ref const Stroke s)
+    {
+        const p = s.style.paint;
+        const g = s.gradient;
+        if (!g.valid()) return false;
+        GradientStop[2] stops = void;
+        stops[0] = GradientStop(0,pigment(p.fill,p.fillOpacity));
+        stops[1] = GradientStop(1,pigment(g.endColor,p.fillOpacity));
+        // Gamma 2.2, clamp beyond the two stops. Objects are target-specific.
+        IUnknown ramp, brush;
+        scope(exit) release(ramp);
+        if (target.gradientStops(stops.ptr,2,0,0,&ramp) < 0) return false;
+        if (g.kind == FillKind.radial)
+        {
+            const r = cast(float)g.radius();
+            const style = RadialOptions(xy(g.start),XY(0,0),r,r);
+            if (target.radialBrush(&style,null,ramp,&brush) < 0) return false;
+        }
+        else
+        {
+            const style = LinearOptions(xy(g.start),xy(g.end));
+            if (target.linearBrush(&style,null,ramp,&brush) < 0) return false;
+        }
+        path.gradientBrush = brush;
+        return true;
     }
 
     bool draw(Factory factory, WindowTarget target, SolidBrush brush,
@@ -140,17 +180,34 @@ struct InkCache
         }
         foreach (i, ref s; strokes)
         {
-            if (s.hidden) continue;
             auto path = &paths[i];
+            if (s.hidden) { path.clear(); continue; }
             const n = s.closed() ? 0 : s.divisions(view.zoom);
-            if (path.geometry is null || path.stroke != s || path.divisions != n)
+            // A stop drag or palette change only invalidates a closed shape's brush.
+            if (path.geometry is null || path.divisions != n ||
+                (s.closed() ? path.stroke.loop != s.loop : path.stroke != s))
+            {
                 if (!rebuild(factory,*path,s,n)) return false;
+            }
+            else if (s.closed() && path.stroke != s)
+            {
+                release(path.gradientBrush);
+                path.stroke = s;
+            }
             if (path.geometry is null) continue;
             const paint = s.style.paint;
             if (s.closed() && paint.solid)
             {
-                setInk(brush,paint.fill,paint.fillOpacity);
-                target.fillGeometry(path.geometry,brush,null);
+                if (s.gradient.active())
+                {
+                    if (path.gradientBrush is null && !makeGradient(target,*path,s)) return false;
+                    target.fillGeometry(path.geometry,path.gradientBrush,null);
+                }
+                else
+                {
+                    setInk(brush,paint.fill,paint.fillOpacity);
+                    target.fillGeometry(path.geometry,brush,null);
+                }
             }
             if (paint.outline)
             {
