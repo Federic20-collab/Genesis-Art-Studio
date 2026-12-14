@@ -136,13 +136,13 @@ try {
 
     const curve = {
         name: 'Arc é 線', start: [120, 310], outgoing: [240, 40],
-        incoming: [600, 150], end: [750, 250], stroke: '#1B1B25', width: 7, taper: 'start'
+        incoming: [600, 150], end: [750, 250], stroke: '#1B1B25', width: 7, taper: 'start', strokeOpacity: 25
     };
     const first = await edit('create_curve', curve);
     assert.equal(first.id, 1);
     assert.match(await call('create_curve', { revision: 100, ...curve }, true), /revision changed/u);
     const second = await edit('create_shape', {
-        name: 'Loop', fill: '#80C2E8',
+        name: 'Loop', fill: '#80C2E8', fillOpacity: 65,
         nodes: [{ anchor: [50, 50] }, { anchor: [400, 60], outgoing: [605, 60] }, { anchor: [320, 420] }]
     });
     assert.equal(second.id, 2);
@@ -153,6 +153,17 @@ try {
     assert.deepEqual(loop.object.nodes[0].incoming, [50, 50]);
     assert.deepEqual(loop.object.nodes[1].outgoing, [605, 60]);
     assert.equal(loop.object.stroke.enabled, false);
+    assert.equal(info.object.stroke.opacity, 25);
+    assert.equal(loop.object.fill.opacity, 65);
+    assert.equal(loop.object.stroke.opacity, 100);
+    assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 4\n/u);
+    await call('opacity', { revision, id: 1, channel: 'stroke', percent: 101 }, true);
+    await call('opacity', { revision, id: 1, channel: 'stroke', percent: 3.5 }, true);
+    await call('opacity', { revision, id: 1, channel: 'fill', percent: 50 }, true);
+    await edit('opacity', { id: 1, channel: 'stroke', percent: 0 });
+    assert.equal((await call('get', { id: 1 })).object.stroke.opacity, 0);
+    await edit('opacity', { id: 1, channel: 'stroke', percent: 100 });
+    await edit('opacity', { id: 2, channel: 'fill', percent: 100 });
     assert.equal((await call('objects', { query: 'é arc' })).matches[0].id, 1);
     const short = await call('objects', { limit: 1 });
     assert.equal(short.matches[0].index, 1);

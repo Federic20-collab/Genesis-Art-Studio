@@ -8,7 +8,7 @@ import studio.contour;
 import studio.platform.files;
 
 enum signature = "GenesisArtStudio 1";
-enum RecordForm { plain, states, groups, either }
+enum RecordForm { plain, states, groups, opacity, either }
 enum string[4] profiles = ["even","start","end","both"];
 
 struct Document
@@ -125,13 +125,14 @@ struct Writer
 bool serialize(ref Writer w, const(Stroke)[] items)
 {
     if (items.length > maxCurves) return false;
-    bool states, groups;
+    bool states, groups, opacity;
     foreach (ref s; items)
     {
         if (!s.editable()) states = true;
-        if (s.group[0]) { states = groups = true; break; }
+        if (s.group[0]) states = groups = true;
+        if (s.style.paint.translucent()) { states = groups = opacity = true; break; }
     }
-    w.add(groups ? "GenesisArtStudio 3" : states ? "GenesisArtStudio 2" : signature);
+    w.add(opacity ? "GenesisArtStudio 4" : groups ? "GenesisArtStudio 3" : states ? "GenesisArtStudio 2" : signature);
     w.add("\ncanvas 1600 1000\nobjects ");
     w.number(cast(uint)items.length);
     w.put('\n');
@@ -152,6 +153,14 @@ bool serialize(ref Writer w, const(Stroke)[] items)
                 w.add("group \""); w.name(s.groupName()); w.add("\"\n  ");
             }
             else w.add("group -\n  ");
+        }
+        if (opacity)
+        {
+            const paint = s.style.paint;
+            if (paint.strokeOpacity < 0 || paint.strokeOpacity > 100 ||
+                paint.fillOpacity < 0 || paint.fillOpacity > 100) return false;
+            w.add("opacity "); w.number(paint.strokeOpacity); w.put(' ');
+            w.number(paint.fillOpacity); w.add("\n  ");
         }
         w.add("width ");
         w.number(s.style.width); w.add(" taper "); w.add(profiles[s.style.profile]);
@@ -321,18 +330,34 @@ struct Reader
         }
         else
         {
-            if (form == RecordForm.states || form == RecordForm.groups) return false;
+            if (form != RecordForm.plain && form != RecordForm.either) return false;
             pos = start;
         }
         start = pos;
-        if ((form == RecordForm.groups || form == RecordForm.either) && take("group"))
+        if (form >= RecordForm.groups && take("group"))
         {
-            start = pos;
-            if (!take("-")) { pos = start; if (!name(s.group)) return false; }
+            skip();
+            if (pos < text.length && text[pos] == '-')
+            {
+                if (!take("-")) return false;
+            }
+            else if (!name(s.group)) return false;
         }
         else
         {
-            if (form == RecordForm.groups) return false;
+            if (form == RecordForm.groups || form == RecordForm.opacity) return false;
+            pos = start;
+        }
+        start = pos;
+        if (form >= RecordForm.opacity && take("opacity"))
+        {
+            s.style.paint.strokeOpacity = number(100);
+            s.style.paint.fillOpacity = number(100);
+            if (failed) return false;
+        }
+        else
+        {
+            if (form == RecordForm.opacity) return false;
             pos = start;
         }
         if (!take("width")) return false;
@@ -378,15 +403,9 @@ bool parse(const(char)[] bytes, ref Document doc)
     auto r = Reader(bytes);
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
-    const start = r.pos;
-    auto form = RecordForm.plain;
-    if (r.take("3")) form = RecordForm.groups;
-    else
-    {
-        r.pos = start;
-        if (r.take("2")) form = RecordForm.states;
-        else { r.pos = start; if (!r.take("1")) return false; }
-    }
+    const n = r.token();
+    if (n.length != 1 || n[0] < '1' || n[0] > '4') return false;
+    const form = cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))
         return false;
     const count = r.number(maxCurves);

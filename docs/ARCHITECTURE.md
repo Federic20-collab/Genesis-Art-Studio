@@ -22,7 +22,7 @@ The [workspace](../source/studio/workspace.d) draws the toolbar, a clipped viewp
 
 The platform-independent [stroke model](../source/studio/curves.d) stores the session ID, style and geometry. Open curves use two endpoints and two controls. A nonempty [contour](../source/studio/contour.d) supplies the geometry for a closed shape. Each of its 2–16 anchors has an incoming and outgoing cubic control. Boxes and ovals start with four anchors. Closing an open curve preserves the original cubic and adds a straight return segment. The [editor](../source/studio/editor.d) converts the pointer through the view's inverse transform and picks from the top of the drawing order. A selection stores membership and its primary row in the current drawing order. Insertion and removal restore order and retain IDs on undo and redo. One drag produces one reversible change. A canceled gesture restores its original state.
 
-The [palette](../source/studio/palette.d) stores two 24-bit RGB values and separate visibility flags. Hiding one color preserves its value. An open stroke always shows its outline. The host converts between RGB and Windows COLORREF only at the color dialog boundary. A path under construction lives in the editor until committed. Completed shapes and open strokes share the same 512 object slots, IDs, stacking order and a history of up to 128 edits.
+The [palette](../source/studio/palette.d) stores two 24-bit RGB values with independent opacity percentages and visibility flags. Hiding one color preserves its value and opacity. An open curve uses its stroke channel. The host converts between RGB and Windows COLORREF only at the color dialog boundary. A path under construction lives in the editor until committed. Completed shapes and open strokes share the same 512 object slots, IDs, stacking order and a history of up to 128 edits.
 
 The [outline renderer](../source/studio/ink.d) derives an open stroke's outline from arc-length samples. Width is evaluated along the stroke and offsets are applied along the local normal. The renderer closes non-tapered ends with rounded caps. It caches the Direct2D path in document units until the stroke or required sampling density changes. The view transform applies zoom and pan. The page clips ink, while handles can extend onto the surrounding workspace.
 
@@ -60,7 +60,7 @@ A separate file created with exclusive access and delete-on-close marks a draft 
 
 The native document keeps two independent per-object flags. Hidden parts disappear from the shared Direct2D display and PNG pass as well as the SVG writer. The hit test skips both hidden and locked parts. The list still selects them. Local state controls and history remain available. Direct editing, duplication and stacking of a protected selection are disabled. The Live protocol checks a target lock before applying a command.
 
-The [version 2 writer](PHASE-008.md) emits an explicit state line on each object in a drawing that needs one. A drawing with only visible, unlocked items keeps the original version 1 encoding. Comparison for file round trips and lock checks excludes transient box corners and unused contour slots.
+The [version 2 writer](PHASE-008.md) emits an explicit state line on each object in a drawing that needs one. A drawing with only visible, unlocked, ungrouped items at full opacity keeps the original version 1 encoding. Comparison for file round trips and lock checks excludes transient box corners and unused contour slots.
 
 ## Optional MCP bridge
 
@@ -103,3 +103,9 @@ The [preview protocol](../source/studio/preview.d) accepts bounded document coor
 3. **One original eye.** Keep the eyelids, lashes, iris, pupil, highlights and shadows independently editable. Compare two revisions after lifting only the outer eyelid corner. Check that the other object records are unchanged. See [the verified study](PHASE-005.md).
 
 Start with a blank document. Keep image generators, imported artwork and character project files outside the prototype. Tablet pressure, symmetry, masks, character guides and Blender integration can wait until the art test.
+
+## Paint opacity
+
+[Phase 016](PHASE-016.md) adds two integers to each paint. A drag keeps the original stroke and pen until release, so Undo and draft recovery each see one edit. Hit testing skips a fully transparent channel. The renderer sets brush alpha independently before each fill and outline draw. SVG uses a filled ribbon for open strokes, so their stroke percentage becomes the ribbon's `fill-opacity`.
+
+If any stored percentage differs from 100, the document writer uses version 4. Every record then includes state, group and opacity in that order. Recovery uses its own version 2 wrapper only for a translucent pen on an unfinished path. The embedded drawing chooses its version independently.

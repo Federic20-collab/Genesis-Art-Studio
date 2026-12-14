@@ -22,7 +22,7 @@ enum Action
     outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
-    custom, closePath, file, rename, live, recover, preview,
+    custom, opacity, closePath, file, rename, live, recover, preview,
     setTransform, setFrame, setDuplicate, setHide, setLock, setClear,
     objects, closeObjects, objectTab, groupTab, search, clearQuery, groupName, ungroup, byPrefix,
     frame, duplicate, raise, lower,
@@ -43,6 +43,7 @@ struct Workspace
     bool scrolling;
     double grab = 0;
     Channel channel;
+    private uint channelObject;
     Point pointer;
     bool inside, grid, dragging, space, named;
     wstring report;
@@ -244,7 +245,8 @@ struct Workspace
             const close = narrow() ? 68 : 100;
             const custom = narrow() ? 42 : 86;
             const start = left + 2*chip + (compact() ? 5 : 20);
-            const available = w-start-left-close-custom-12;
+            const alpha = narrow() ? 104 : (compact() ? 134 : 202);
+            const available = w-start-left-close-custom-alpha-18;
             const step = available / 17 < 36 ? available / 17 : 36.0f;
             if (action == Action.stroke || action == Action.fill)
             {
@@ -258,6 +260,8 @@ struct Workspace
             }
             if (action == Action.custom)
                 return Box(start+17*step+5,y-17,start+17*step+5+custom,y+17);
+            if (action == Action.opacity)
+                return Box(w-left-close-alpha-8,y-17,w-left-close-8,y+17);
             return Box(w-left-close,y-17,w-left,y+17);
         }
         switch (action)
@@ -310,6 +314,7 @@ struct Workspace
         if (action == Action.remove) return editor.selected >= 0 || editor.plotting();
         if (action == Action.smaller) return view.zoom > View.minZoom;
         if (action == Action.larger) return view.zoom < View.maxZoom;
+        if (action == Action.opacity) return editor.canAdjust(channel);
         if (action == Action.closePath) return editor.canClose();
         if (action == Action.clearPaint) return editor.canHide(channel);
         if (action >= Action.curve && action <= Action.path) return !editor.plotting();
@@ -328,6 +333,31 @@ struct Workspace
                 return cast(Action)i;
         }
         return Action.none;
+    }
+
+    void syncChannel()
+    {
+        const id = editor.selected < 0 ? 0 : editor.strokes[editor.selected].id;
+        if (id && id != channelObject && !editor.multiple())
+        {
+            const paint = editor.style().paint;
+            if (!editor.closedSelection() || !paint.solid) channel = Channel.stroke;
+            else if (!paint.outline) channel = Channel.fill;
+        }
+        channelObject = editor.multiple() ? 0 : id;
+    }
+
+    Box opacityTrack() const
+    {
+        const b = button(Action.opacity);
+        const y = (b.top+b.bottom)/2;
+        return Box(b.left+(compact() ? 10 : 65),y-2,b.right-46,y+2);
+    }
+
+    void updateOpacity(double x)
+    {
+        const b = opacityTrack();
+        editor.previewOpacity(cast(int)(clamp((x-b.left)/(b.right-b.left),0,1)*100+0.5));
     }
 
     void updateWidth(double x)
@@ -398,6 +428,7 @@ struct Workspace
                 if (action == Action.curve) channel = Channel.stroke;
                 if (action >= Action.ellipse) channel = Channel.fill;
                 break;
+            case Action.opacity: focus = Action.opacity; break;
             case Action.width:   focus = Action.width; break;
             case Action.even: case Action.start: case Action.end: case Action.both:
                 editor.setProfile(cast(Profile)(cast(int)action - Action.even));
@@ -837,6 +868,25 @@ struct Renderer
                     target.ellipse(&rim,ink(mark ? accent : light),1.5f,null);
                 }
                 continue;
+            }
+            else if (action == Action.opacity)
+            {
+                const percent = settings.opacity(ui.channel);
+                const track = ui.opacityTrack();
+                const value = track.left+(track.right-track.left)*percent/100;
+                panel(b,6,hot ? 0x393a43 : 0x1e1f25);
+                if (!ui.compact()) label("Opacity"w,caption,Box(b.left+9,b.top,track.left,b.bottom),enabled ? muted : 0x838390);
+                panel(track,2,0x53535f);
+                if (enabled)
+                {
+                    if (value > track.left) rect(Box(track.left,track.top,value,track.bottom),accent);
+                    auto knob = Oval(XY(value,cy),5.5f,5.5f);
+                    target.fillEllipse(&knob,ink(hot ? 0xffc19b : accent));
+                }
+                Label num;
+                num.number(percent);
+                num.data[num.count++] = '%';
+                label(enabled ? num.text() : "—"w,keyFont,Box(track.right+4,b.top,b.right-2,b.bottom),enabled ? light : muted);
             }
             else
             {
@@ -1466,6 +1516,10 @@ struct Renderer
                 "Drag a selected part to move all. T transforms."w :
             ui.editor.plotting() ? (ui.editor.draft.count == maxNodes ? "16 anchors reached. Enter closes the path."w :
                 "Click or drag points. Enter closes. Escape cancels."w) :
+            ui.editor.part == Part.opacity || hit == Action.opacity ?
+                (!ui.enabled(Action.opacity) ? "Select an active paint to change opacity"w :
+                ui.channel == Channel.stroke ? "Stroke opacity   /   Drag or scroll to adjust"w :
+                "Fill opacity   /   Drag or scroll to adjust"w) :
             hit == Action.closePath ? "Join the selected curve ends with an editable edge"w :
             hit == Action.clearPaint ? "Remove the active paint. Keep one visible color."w :
             hit == Action.custom ? "Choose a custom RGB color"w :

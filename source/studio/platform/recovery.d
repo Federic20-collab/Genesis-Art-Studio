@@ -18,7 +18,11 @@ private enum suffix = ".gasdraft"w;
 // preserves the open Path without inventing closing edges in the drawing.
 private bool decode(ref Reader r, ref Contour draft, ref Style style)
 {
-    if (!r.take("GenesisArtStudioRecovery") || !r.take("1") || !r.take("pending")) return false;
+    if (!r.take("GenesisArtStudioRecovery")) return false;
+    const start = r.pos;
+    const alpha = r.take("2");
+    if (!alpha) { r.pos = start; if (!r.take("1")) return false; }
+    if (!r.take("pending")) return false;
     draft.count = r.number(maxNodes);
     if (r.failed) return false;
     if (draft.count)
@@ -29,6 +33,13 @@ private bool decode(ref Reader r, ref Contour draft, ref Style style)
         auto p = &style.paint;
         if (r.failed || !style.width || !r.paint(p.stroke,p.outline) ||
             !r.paint(p.fill,p.solid) || (!p.outline && !p.solid)) return false;
+        if (alpha)
+        {
+            if (!r.take("opacity")) return false;
+            p.strokeOpacity = r.number(100);
+            p.fillOpacity = r.number(100);
+            if (r.failed) return false;
+        }
         foreach (i; 0 .. draft.count)
         {
             if (!r.take("point")) return false;
@@ -45,7 +56,8 @@ private bool decode(ref Reader r, ref Contour draft, ref Style style)
 
 private bool encode(ref Writer w, ref const Editor e)
 {
-    w.add("GenesisArtStudioRecovery 1\npending ");
+    const alpha = e.plotting() && e.pen.paint.translucent();
+    w.add(alpha ? "GenesisArtStudioRecovery 2\npending " : "GenesisArtStudioRecovery 1\npending ");
     w.number(e.draft.count);
     w.put('\n');
     if (e.plotting())
@@ -60,6 +72,11 @@ private bool encode(ref Writer w, ref const Editor e)
         w.add(paint.outline ? " on " : " off ");
         w.color(paint.fill);
         w.add(paint.solid ? " on\n" : " off\n");
+        if (alpha)
+        {
+            w.add("opacity "); w.number(paint.strokeOpacity); w.put(' ');
+            w.number(paint.fillOpacity); w.put('\n');
+        }
         foreach (i; 0 .. e.draft.count)
         {
             const n = &e.draft.nodes[i];

@@ -89,6 +89,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
     $objects = 'source/studio/objects.d'
+    Invoke-Target 'opacity_tests' 'opacityTestEntry' (@('tests/opacity_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'group_tests' 'groupTestEntry' (@('tests/group_tests.d', $objects) + $testInputs) @('kernel32')
     Invoke-Target 'selection_tests' 'selectionTestEntry' (@('tests/selection_tests.d', $objects) + $testInputs) @('kernel32')
     Invoke-Target 'history_tests' 'historyTestEntry' (@('tests/history_tests.d') + $testInputs) @('kernel32')
@@ -167,10 +168,29 @@ function Test-DocumentExports([string]$exe) {
                 }
             } finally { $image.Dispose() }
         }
-        Write-Host 'PASS  Drawing formats 1 to 3, groups, visibility, SVG, transparent PNG and preview pixels'
+        $blendSvg = [xml](Get-Content -LiteralPath 'phase016-alpha.svg' -Raw -Encoding UTF8)
+        $blendPaths = @($blendSvg.svg.path)
+        if ($blendPaths.Count -ne 3 -or $blendPaths[0].'fill-opacity' -cne '0.50' -or
+            $blendPaths[1].'fill-opacity' -cne '0.50' -or $blendPaths[1].'stroke-opacity' -cne '0.25' -or
+            $blendPaths[2].'fill-opacity' -cne '0.40') { throw 'SVG paint opacity mismatch.' }
+        $blend = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase016-alpha.png'))
+        try {
+            $red = $blend.GetPixel(200,200)
+            $mix = $blend.GetPixel(350,300)
+            $edge = $blend.GetPixel(605,300)
+            $line = $blend.GetPixel(400,650)
+            if ([Math]::Abs($red.A - 128) -gt 1 -or $red.R -ne 255 -or
+                [Math]::Abs($mix.A - 192) -gt 2 -or [Math]::Abs($mix.R - 85) -gt 3 -or
+                [Math]::Abs($mix.B - 170) -gt 3 -or $mix.G -ne 0 -or
+                [Math]::Abs($edge.A - 64) -gt 1 -or $edge.G -ne 255 -or
+                [Math]::Abs($line.A - 102) -gt 1 -or $line.R -ne 0) {
+                throw "PNG compositing mismatch. Fill $red overlap $mix outline $edge curve $line"
+            }
+        } finally { $blend.Dispose() }
+        Write-Host 'PASS  Drawing formats 1 to 4, groups, opacity, visibility, SVG, PNG and preview pixels'
     } finally {
         Pop-Location
-        foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png') {
+        foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

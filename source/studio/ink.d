@@ -118,9 +118,9 @@ struct InkCache
         return true;
     }
 
-    private void setInk(SolidBrush brush, uint rgb)
+    private void setInk(SolidBrush brush, uint rgb, int percent)
     {
-        const c = Color((rgb>>16)/255.0f, ((rgb>>8)&255)/255.0f, (rgb&255)/255.0f, 1);
+        const c = Color((rgb>>16)/255.0f, ((rgb>>8)&255)/255.0f, (rgb&255)/255.0f, percent/100.0f);
         brush.setColor(&c);
     }
 
@@ -149,12 +149,12 @@ struct InkCache
             const paint = s.style.paint;
             if (s.closed() && paint.solid)
             {
-                setInk(brush,paint.fill);
+                setInk(brush,paint.fill,paint.fillOpacity);
                 target.fillGeometry(path.geometry,brush,null);
             }
             if (paint.outline)
             {
-                setInk(brush,paint.stroke);
+                setInk(brush,paint.stroke,paint.strokeOpacity);
                 if (s.closed()) target.drawGeometry(path.geometry,brush,s.style.width,null);
                 else target.fillGeometry(path.geometry,brush,null);
             }

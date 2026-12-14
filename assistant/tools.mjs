@@ -17,6 +17,7 @@ const rgb = { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$', description: 'Opaque
 const revision = integer(1, 4294967295, 'Revision from your latest Studio inspection or successful edit.');
 const id = integer(1, 4294967294, 'Stable numeric object ID.');
 const index = integer(0, 511, 'Zero-based stacking index from the back toward the front.');
+const opacity = integer(0, 100, 'Opacity in percent. Zero is transparent and 100 is opaque.');
 const width = integer(1, 96, 'Line width in document pixels.');
 const taper = oneOf('even', 'start', 'end', 'both');
 const delta = { type: 'number', minimum: -100000000, maximum: 100000000 };
@@ -130,21 +131,21 @@ function decode(body) {
     };
     take('GenesisArtStudio');
     const version = read();
-    requireThat(version === '1' || version === '2' || version === '3');
+    requireThat(['1', '2', '3', '4'].includes(version));
     for (const key of ['canvas', '1600', '1000', 'objects', '1']) take(key);
     const type = read(), objectId = number(), label = read();
     requireThat(['curve', 'shape'].includes(type) && label?.startsWith('"') && label.endsWith('"'));
     const item = { id: objectId, type, name: label.slice(1, -1), visible: true, locked: false, group: null };
     validate(id, item.id);
     validate(name, item.name);
-    if (version === '2' || version === '3') {
+    if (version !== '1') {
         take('state');
         const visibility = read(), permission = read();
         requireThat(['visible', 'hidden'].includes(visibility) && ['locked', 'editable'].includes(permission));
         item.visible = visibility === 'visible';
         item.locked = permission === 'locked';
     }
-    if (version === '3') {
+    if (version === '3' || version === '4') {
         take('group');
         const value = read();
         if (value !== '-') {
@@ -152,6 +153,14 @@ function decode(body) {
             item.group = value.slice(1, -1);
             validate(name, item.group);
         }
+    }
+    let strokeOpacity = 100, fillOpacity = 100;
+    if (version === '4') {
+        take('opacity');
+        strokeOpacity = number();
+        fillOpacity = number();
+        validate(opacity, strokeOpacity);
+        validate(opacity, fillOpacity);
     }
     take('width');
     item.width = number();
@@ -161,6 +170,8 @@ function decode(body) {
     validate(taper, item.taper);
     item.stroke = paint('stroke');
     item.fill = paint('fill');
+    item.stroke.opacity = strokeOpacity;
+    item.fill.opacity = fillOpacity;
     if (type === 'curve') {
         take('cubic');
         item.nodes = [{ anchor: pair(), outgoing: pair() }, { incoming: pair(), anchor: pair() }];
@@ -228,7 +239,10 @@ async function create(send, args, type, geometry) {
     let next = largest < 4294967294 ? largest + 1 : 1;
     while (ids.has(next)) next++;
     const record = [
-        'put', type, next, '"' + args.name + '"', 'width', args.width ?? 4, 'taper', args.taper ?? 'even',
+        'put', type, next, '"' + args.name + '"',
+        ...((args.strokeOpacity ?? 100) !== 100 || (args.fillOpacity ?? 100) !== 100 ?
+            ['state', 'visible', 'editable', 'group', '-', 'opacity', args.strokeOpacity ?? 100, args.fillOpacity ?? 100] : []),
+        'width', args.width ?? 4, 'taper', args.taper ?? 'even',
         'stroke', args.stroke ?? '#1B1B25', args.stroke ? 'on' : 'off',
         'fill', args.fill ?? '#FFFFFF', args.fill ? 'on' : 'off', geometry
     ];
@@ -305,7 +319,7 @@ register('get', 'Inspect one object',
 
 register('create_curve', 'Draw an open cubic curve',
     'Create and save one new stroke on top. Supply start, two control points and end in document pixels.',
-    object({ revision, name, start: point, outgoing: point, incoming: point, end: point, stroke: rgb, width, taper },
+    object({ revision, name, start: point, outgoing: point, incoming: point, end: point, stroke: rgb, width, taper, strokeOpacity: opacity },
         ['revision', 'name', 'start', 'outgoing', 'incoming', 'end', 'stroke']),
     (send, a) => {
         checkAnchor(a.start);
@@ -317,7 +331,7 @@ register('create_curve', 'Draw an open cubic curve',
 register('create_shape', 'Draw a closed shape',
     'Create and save a new closed cubic path on top. Supply fill, stroke or both. Missing handles sit on the anchor, forming a corner.',
     object({ revision, name, nodes: array(node, 2, 16, 'Ordered anchors with optional absolute incoming and outgoing handles.'),
-        fill: rgb, stroke: rgb, width }, ['revision', 'name', 'nodes']),
+        fill: rgb, stroke: rgb, width, strokeOpacity: opacity, fillOpacity: opacity }, ['revision', 'name', 'nodes']),
     (send, a) => {
         requireThat(a.fill || a.stroke, 'Choose a stroke, a fill or both.');
         const nodes = a.nodes.map(({ anchor, incoming = anchor, outgoing = anchor }) => {
@@ -400,6 +414,10 @@ register('node', 'Refine a closed shape',
 change('paint', 'Change paint', 'Set RGB and enable or disable one paint channel. Keep a visible paint on the object.',
     { channel: oneOf('stroke', 'fill'), color: rgb, enabled: { type: 'boolean' } },
     a => [a.channel, a.id, a.color, a.enabled ? 'on' : 'off'].join(' '));
+change('opacity', 'Set paint opacity',
+    'Change stroke or fill opacity without changing RGB or enabling a hidden paint. Open curves use stroke.',
+    { channel: oneOf('stroke', 'fill'), percent: opacity },
+    a => ['opacity', a.id, a.channel, a.percent].join(' '));
 change('width', 'Set line width', 'Set the outline or stroke width in document pixels.',
     { width }, a => 'width ' + a.id + ' ' + a.width);
 change('taper', 'Set taper', 'Choose the pointed ends of an open curve. Use even for uniform width.',

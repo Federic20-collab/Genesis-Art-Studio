@@ -28,7 +28,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ]
     },
     {
@@ -87,7 +88,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ]
     },
     {
@@ -114,7 +116,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ]
     },
     {
@@ -143,7 +146,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ]
     },
     {
@@ -199,7 +203,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ]
     },
     {
@@ -265,7 +270,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ]
     },
     {
@@ -300,7 +306,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ]
     },
     {
@@ -349,7 +356,8 @@
         "source/studio/palette.d",
         "Phase 004 named objects and project file controls",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -375,7 +383,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -393,7 +402,8 @@
         "source/studio/palette.d",
         "Shared Phase 004 Direct2D and SVG outline construction",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 014 interactive selection outlines over cached curves"
+        "Phase 014 interactive selection outlines over cached curves",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -440,7 +450,8 @@
       "inputs": [
         "Phase 003 goals",
         "Windows COLORREF byte order",
-        "Original RGB values"
+        "Original RGB values",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -483,7 +494,8 @@
         "Recheck baseline before committing live edits",
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -498,7 +510,8 @@
         "source/studio/ink.d",
         "SVG path and paint syntax",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -567,7 +580,8 @@
         "source/studio/editor.d",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -709,7 +723,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 inspecting the active selection through Live and MCP",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -754,7 +769,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 inspecting the active selection through Live and MCP",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -776,7 +792,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -845,7 +862,8 @@
       "inputs": [
         "Studio document reader and writer",
         "Editor state",
-        "Windows local file services"
+        "Windows local file services",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -858,7 +876,8 @@
         "Recovery store",
         "Generated test geometry and isolated local files",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -897,7 +916,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 inspecting the active selection through Live and MCP",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -914,7 +934,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 inspecting the active selection through Live and MCP",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -942,7 +963,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 inspecting the active selection through Live and MCP",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 016 independent fill and stroke opacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1158,6 +1180,28 @@
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/opacity_tests.d",
+      "source": "Original tests of independent paint percentages, selection and editing gestures",
+      "inputs": [
+        "source/studio/palette.d",
+        "source/studio/editor.d",
+        "source/studio/curves.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-016.md",
+      "source": "Original guide to independent fill and stroke opacity",
+      "inputs": [
+        "Phase 016 source and local checks"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
     }
   ],
   "local_only": [
@@ -1221,7 +1265,8 @@
         "source/studio/selection.d",
         "tests/selection_tests.d",
         "source/studio/groups.d",
-        "tests/group_tests.d"
+        "tests/group_tests.d",
+        "tests/opacity_tests.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -1437,6 +1482,15 @@
             "art/eye-001/Lagoon-B.genart"
           ],
           "source": "Private local development builds and test fixtures for phase 015",
+          "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase016-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/opacity_tests.d"
+          ],
+          "source": "Private local development builds and test fixtures for phase 016",
           "spdx": "CC0-1.0"
         }
       ]

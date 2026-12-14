@@ -108,7 +108,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -225,6 +225,20 @@ private int runTests()
     if (!expect("77 put curve 10 \"Line\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","ok 78 saved",true) ||
         e.strokes[1].group != e.strokes[0].group ||
         !expect("78 group 2 10 75 -\n","ok 79 saved",true) || e.strokes[1].group[0]) return 63;
+    foreach (cmd; ["79 opacity 10 fill 32\n","79 opacity 10 stroke -1\n","79 opacity 10 stroke 101\n",
+                   "79 opacity 10 stroke 0.1\n","79 opacity 75 fill\n","79 opacity 75 rgb 50\n"])
+        if (!expect(cmd,"invalid 79") || !unchanged(project.ptr,baseline)) return 64;
+    if (!expect("79 opacity 10 stroke 42\n","ok 80 saved",true) ||
+        !expect("80 opacity 75 fill 50\n","ok 81 saved",true) ||
+        !expect("get 10\n","ok 81 GenesisArtStudio 4") ||
+        !expect("81 opacity 75 fill 50\n","ok 81 unchanged") ||
+        e.strokes[1].style.paint.strokeOpacity != 42 || e.strokes[0].style.paint.fillOpacity != 50 ||
+        !unchanged(project.ptr,baseline)) return 65;
+    e.undo();
+    if (e.strokes[0].style.paint.fillOpacity != 100 || e.strokes[1].style.paint.strokeOpacity != 42) return 66;
+    e.redo();
+    if (!expect("81 group 1 75 \"線線線線線線線線線線線線線線線線線線線線線線線線線線線線線線線線\"\n","ok 82 saved",true) ||
+        e.strokes[0].groupName().length != 32 || !unchanged(project.ptr,baseline)) return 67;
     return 0;
 }
 

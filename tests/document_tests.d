@@ -118,6 +118,17 @@ private int invalidFiles()
         if (parse(s,doc)) return 44;
     if (!parse(grouped ~ "group \"Group 1\"" ~ tail,doc) || doc.items[0].group[6] != '1' ||
         !parse(grouped ~ "group -" ~ tail,doc) || doc.items[0].group[0]) return 45;
+    enum v4 = "GenesisArtStudio 4 canvas 1600 1000 objects 1 curve 7 \"Marked\" ";
+    enum state = "state visible editable ";
+    enum fields = state ~ "group - opacity ";
+    static foreach (s; ["","0","50 101","-1 75","25.2 50","1 2 3","100 100 opacity 1 1"])
+        if (parse(v4 ~ fields ~ s ~ tail,doc)) return 48;
+    static foreach (s; [v4 ~ state ~ "group -",v4 ~ state ~ "opacity 40 20",
+                  v4 ~ "group - opacity 40 20",grouped ~ "group - opacity 50 50"])
+        if (parse(s ~ tail,doc)) return 49;
+    if (!parse(v4 ~ state ~ "group \"線線線線線線線線線線線線線線線線線線線線線線線線線線線線線線線線\" opacity 0 75" ~ tail,doc) ||
+        doc.items[0].groupName().length != 32 || doc.items[0].style.paint.strokeOpacity ||
+        doc.items[0].style.paint.fillOpacity != 75) return 50;
     if (e.count != 3 || e.dirty()) return 22;
     if (!parse(head ~ "0 end",doc) || doc.count != 0) return 23;
     return 0;
@@ -131,7 +142,9 @@ private int files()
     // Even standalone runs must not overwrite previously existing user files.
     enum white = "phase010-white.png"w;
     enum alpha = "phase010-alpha.png"w;
-    foreach (path; [project,svg,png,white,alpha])
+    enum blendPng = "phase016-alpha.png"w;
+    enum blendSvg = "phase016-alpha.svg"w;
+    foreach (path; [project,svg,png,white,alpha,blendPng,blendSvg])
         if (GetFileAttributesW(path.ptr) != uint.max) return 37;
     const items = e.strokes[0..e.count];
     Block baseline;
@@ -177,6 +190,35 @@ private int files()
     if (!saveProject(project.ptr,null) || unchanged(project.ptr,baseline)) return 30;
     if (!saveProject(project.ptr,items) || !loadProject(project.ptr,doc) ||
         !unchanged(project.ptr,baseline)) return 31;
+
+    // Overlap two translucent fills, and sample the outline and ribbon separately.
+    foreach (i; 0 .. 3)
+    {
+        auto s = &doc.items[i];
+        *s = Stroke.init;
+        s.id = i+1;
+        s.defaultName();
+    }
+    auto red = &doc.items[0], blue = &doc.items[1], line = &doc.items[2];
+    red.loop.box(Point(100,100),Point(400,400),false);
+    red.style.paint.fill = 0xff0000;
+    red.style.paint.fillOpacity = 50;
+    red.style.paint.outline = false;
+    blue.loop.box(Point(300,200),Point(600,500),false);
+    blue.style.paint.fill = 0x0000ff;
+    blue.style.paint.fillOpacity = 50;
+    blue.style.paint.stroke = 0x00ff00;
+    blue.style.paint.strokeOpacity = 25;
+    blue.style.width = 20;
+    line.span(Point(100,650),Point(700,650));
+    line.style.paint.stroke = 0;
+    line.style.paint.strokeOpacity = 40;
+    line.style.profile = Profile.even;
+    line.style.width = 40;
+    if (!saveProject(project.ptr,doc.content()) || !loadProject(project.ptr,doc) ||
+        doc.count != 3 || red.style.paint.fillOpacity != 50 || blue.style.paint.strokeOpacity != 25 ||
+        line.style.paint.strokeOpacity != 40 || !writeSvg(blendSvg.ptr,doc.content()) ||
+        !writePng(blendPng.ptr,doc.content())) return 51;
     return 0;
 }
 
@@ -201,6 +243,7 @@ private int capacity()
         s.hidden = (i%2) == 1;
         s.locked = (i%3) == 1;
         s.group = s.name;
+        s.style.paint.strokeOpacity = i%101;
         s.loop.nodes[0].outgoing.x = (i+0.125)/67.0;
     }
     doc.count = maxCurves;
@@ -208,7 +251,7 @@ private int capacity()
     if (!serialize(w,doc.content()) || !parse(scratch[0..w.used],doc)) return 34;
     foreach (i; 0 .. maxCurves)
         if (doc.items[i].hidden != ((i%2) == 1) || doc.items[i].locked != ((i%3) == 1) ||
-            doc.items[i].name != doc.items[i].group ||
+            doc.items[i].name != doc.items[i].group || doc.items[i].style.paint.strokeOpacity != i%101 ||
             doc.items[i].loop.nodes[0].outgoing.x != (i+0.125)/67.0 ||
             doc.items[i].loop.nodes[15] != e.strokes[0].loop.nodes[15]) return 35;
     e.load(doc.content());

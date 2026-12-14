@@ -309,6 +309,7 @@ private struct Studio
         ui.paused = ui.linked && (ui.editor.dirty() || ui.editor.protectRedo() ||
             link.session.disk == Disk.waiting || link.session.disk == Disk.invalid ||
             link.session.disk == Disk.missing || link.session.disk == Disk.locked);
+        ui.syncChannel();
         ui.named = projects.named();
         recovery.sync(ui.editor,projects.path.ptr);
         ui.hasDraft = recovery.available;
@@ -333,7 +334,8 @@ private struct Studio
         const button = ui.hit(ui.pointer);
         const inView = ui.view.contains(ui.pointer);
         if (ui.dragging || (ui.isPan() && inView)) SetCursor(move);
-        else if ((button == Action.width && ui.enabled(button)) || ui.editor.part == Part.width) SetCursor(slider);
+        else if (((button == Action.width || button == Action.opacity) && ui.enabled(button)) ||
+                 ui.editor.part == Part.width || ui.editor.part == Part.opacity) SetCursor(slider);
         else if (ui.scrolling || ui.rowAt(ui.pointer) >= 0) SetCursor(hand);
         else if (button != Action.none) SetCursor(ui.enabled(button) ? hand : arrow);
         else if (inView && (ui.editor.busy() || ui.editor.grip(ui.view,ui.pointer) != Part.none))
@@ -353,6 +355,7 @@ private struct Studio
         if (ui.scrolling) ui.scroll(p.y);
         else if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
         else if (ui.editor.part == Part.width) ui.updateWidth(p.x);
+        else if (ui.editor.part == Part.opacity) ui.updateOpacity(p.x);
         else if (ui.editor.busy()) ui.editor.move(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0);
         ui.inside = true;
         ui.pointer = p;
@@ -436,7 +439,12 @@ private struct Studio
         {
             if (!ui.enabled(ui.hit(p))) return;
             ui.pressed = ui.hit(p);
-            if (ui.pressed == Action.width)
+            if (ui.pressed == Action.opacity)
+            {
+                ui.editor.beginOpacity(ui.channel);
+                ui.updateOpacity(p.x);
+            }
+            else if (ui.pressed == Action.width)
             {
                 ui.editor.beginWidth();
                 ui.updateWidth(p.x);
@@ -467,7 +475,7 @@ private struct Studio
         pointerMove(p);
         const action = ui.pressed;
         stopGesture();
-        if (action != Action.none && action != Action.width && ui.hit(p) == action) activate(action);
+        if (action != Action.none && action != Action.width && action != Action.opacity && ui.hit(p) == action) activate(action);
         setCursor();
     }
 
@@ -482,6 +490,12 @@ private struct Studio
         if (ui.inList(p))
         {
             ui.list.wheel(cast(short)(wp >> 16));
+            pointerMove(p);
+            return;
+        }
+        if (ui.hit(p) == Action.opacity)
+        {
+            ui.editor.stepOpacity(ui.channel,cast(short)(wp >> 16) > 0 ? 5 : -5);
             pointerMove(p);
             return;
         }
@@ -616,6 +630,12 @@ private struct Studio
             refresh();
             return true;
         }
+        if (ui.focus == Action.opacity && (code == VK_LEFT || code == VK_RIGHT))
+        {
+            ui.editor.stepOpacity(ui.channel,code == VK_LEFT ? -1 : 1);
+            refresh();
+            return true;
+        }
         if (ui.focus == Action.width && (code == VK_LEFT || code == VK_RIGHT))
         {
             ui.editor.stepWidth(code == VK_LEFT ? -1 : 1);
@@ -672,8 +692,11 @@ private struct Studio
             case 'B': ui.activate(Action.curve); ui.focus = Action.none; break;
             case 'V': ui.activate(Action.edit); ui.focus = Action.none; break;
             case 'H': ui.activate(Action.pan); ui.focus = Action.none; break;
-            case 0xdb: ui.editor.stepWidth(-1); break;
-            case 0xdd: ui.editor.stepWidth(1); break;
+            case 0xdb: case 0xdd:
+                const sign = code == 0xdb ? -1 : 1;
+                if (GetKeyState(VK_SHIFT) < 0) ui.editor.stepOpacity(ui.channel,sign*5);
+                else ui.editor.stepWidth(sign);
+                break;
             case 'G': ui.activate(Action.grid); break;
             case 'F':
                 if (GetKeyState(VK_SHIFT) < 0) frameSelection(ui.editor,ui.view);

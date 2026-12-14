@@ -37,6 +37,18 @@ private struct SvgPath
 
 private __gshared Samples samples;
 
+private void coverage(ref Writer w, string attribute, int percent)
+{
+    if (percent == 100) return;
+    if (percent < 0 || percent > 100) { w.failed = true; return; }
+    w.put(' ');
+    w.add(attribute);
+    w.add("=\"0.");
+    w.put(cast(char)('0'+percent/10));
+    w.put(cast(char)('0'+percent%10));
+    w.put('"');
+}
+
 bool writeSvg(const(wchar)* path, const(Stroke)[] items)
 {
     Block block;
@@ -63,6 +75,8 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
         else if (p.solid) w.color(p.fill);
         else w.add("none");
         w.put('"');
+        if (!s.closed()) coverage(w,"fill-opacity",p.strokeOpacity);
+        else if (p.solid) coverage(w,"fill-opacity",p.fillOpacity);
         if (s.closed())
         {
             w.add(" fill-rule=\"evenodd\"");
@@ -70,6 +84,7 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
             {
                 w.add(" stroke=\""); w.color(p.stroke); w.add("\" stroke-width=\"");
                 w.number(s.style.width); w.add("\" stroke-miterlimit=\"10\"");
+                coverage(w,"stroke-opacity",p.strokeOpacity);
             }
         }
         w.add(" d=\"");

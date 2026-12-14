@@ -197,9 +197,12 @@ struct Samples
 
     bool hit(ref const Stroke s, Point p, double tolerance, double zoom)
     {
+        const paint = s.style.paint;
+        const line = paint.outline && paint.strokeOpacity > 0;
+        const fill = s.closed() && paint.solid && paint.fillOpacity > 0;
+        if (!line && !fill) return false;
         if (s.closed())
-            return s.loop.hit(p,tolerance + (s.style.paint.outline ? s.style.width*0.5 : 0),
-                              s.style.paint.solid,zoom);
+            return s.loop.hit(p,tolerance + (line ? s.style.width*0.5 : 0),fill,zoom);
         if (!s.nearby(p,tolerance) || !sample(s,s.divisions(zoom))) return false;
         foreach (i; 0 .. count)
         {

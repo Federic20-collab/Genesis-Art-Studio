@@ -11,7 +11,7 @@ import studio.selection;
 import studio.groups;
 
 enum Tool { curve, edit, pan, ellipse, box, path, transformBox }
-enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee }
+enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity }
 
 public import studio.history : moveTo;
 import studio.history : History;
@@ -702,6 +702,40 @@ struct Editor
         record(selected,old,strokes[selected]);
     }
 
+    bool canAdjust(Channel which) const
+    {
+        if (multiple() || protectedSelection()) return false;
+        if (which == Channel.fill && !shapeStyle()) return false;
+        return style().paint.visible(which);
+    }
+
+    private Channel coverage;
+
+    void beginOpacity(Channel which)
+    {
+        if (busy() || !canAdjust(which)) return;
+        part = Part.opacity;
+        coverage = which;
+        oldPen = pen;
+        if (selected >= 0) original = strokes[selected];
+    }
+
+    void previewOpacity(int value)
+    {
+        if (part != Part.opacity) return;
+        const percent = value < 0 ? 0 : value > 100 ? 100 : value;
+        pen.paint.setOpacity(coverage,percent);
+        if (selected >= 0) strokes[selected].style.paint.setOpacity(coverage,percent);
+    }
+
+    void stepOpacity(Channel which, int delta)
+    {
+        if (busy()) return;
+        beginOpacity(which);
+        previewOpacity(style().paint.opacity(which)+delta);
+        finish();
+    }
+
     void beginWidth()
     {
         if (multiple() || busy() || protectedSelection()) return;
@@ -841,7 +875,7 @@ struct Editor
 
     void move(ref const View view, Point p, bool square = false, bool linked = false)
     {
-        if (part == Part.none || part == Part.width) return;
+        if (part == Part.none || part == Part.width || part == Part.opacity) return;
         const pos = view.document(p);
         if (part == Part.place) { draft.tangent(pos); return; }
         if (part == Part.transformBox)
@@ -889,7 +923,7 @@ struct Editor
                 s.h2 = plus(original.h2,d);
                 break;
             case Part.width: case Part.none: case Part.vertex:
-            case Part.incoming: case Part.outgoing: case Part.place: case Part.transformBox: case Part.marquee: break;
+            case Part.incoming: case Part.outgoing: case Part.place: case Part.transformBox: case Part.marquee: case Part.opacity: break;
         }
     }
 
@@ -904,7 +938,7 @@ struct Editor
             return;
         }
         if (part == Part.place) { --draft.count; part = Part.none; return; }
-        if (part == Part.width || part == Part.draw) pen = oldPen;
+        if (part == Part.width || part == Part.opacity || part == Part.draw) pen = oldPen;
         if (part == Part.draw)
         {
             --count;

@@ -5,6 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.view;
 import studio.transform;
+import studio.palette : Channel;
 import studio.nodes;
 import studio.document;
 import studio.preview;
@@ -65,8 +66,12 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
         Members parts;
         if (!readSet(r,e,parts,locked)) return false;
         ObjectName value = 0;
-        const mark = r.pos;
-        if (!r.take("-")) { r.pos = mark; if (!r.name(value)) return false; }
+        r.skip();
+        if (r.pos < r.text.length && r.text[r.pos] == '-')
+        {
+            if (!r.take("-")) return false;
+        }
+        else if (!r.name(value)) return false;
         if (!complete(r)) return false;
         foreach (i; 0 .. next.count) if (parts.has(i)) next.items[i].group = value;
         return true;
@@ -123,6 +128,15 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
     {
         s.name[] = 0;
         if (!r.name(s.name)) return false;
+    }
+    else if (equal(op,"opacity"))
+    {
+        const channel = r.token();
+        const percent = r.number(100);
+        if (r.failed) return false;
+        if (equal(channel,"stroke")) s.style.paint.setOpacity(Channel.stroke,percent);
+        else if (equal(channel,"fill") && s.closed()) s.style.paint.setOpacity(Channel.fill,percent);
+        else return false;
     }
     else if (equal(op,"width"))
     {

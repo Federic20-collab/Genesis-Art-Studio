@@ -7,6 +7,7 @@ import studio.document;
 import studio.curves;
 import studio.editor;
 import studio.view;
+import studio.palette : Channel;
 import core.sys.windows.winbase : ExitProcess, GetCurrentDirectoryW, GetFileAttributesW, DeleteFileW;
 
 private __gshared Editor e;
@@ -76,6 +77,9 @@ private int runTests()
     if (!e.begin(v,Point(302.375,101))) return 14;
     e.finish();
     e.stepWidth(5);
+    e.stepOpacity(Channel.stroke,-35);
+    e.stepOpacity(Channel.fill,-80);
+    if (e.pen.paint.strokeOpacity != 65 || e.pen.paint.fillOpacity != 20) return 42;
     a.sync(e,title.ptr);
     if (a.failed || e.draft.count != 2 || !e.plotting()) return 15;
     const old = e.draft;
