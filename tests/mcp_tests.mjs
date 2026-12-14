@@ -204,6 +204,11 @@ try {
     await call('move', { revision, id: 1, dx: -2000, dy: 0 }, true);
     await call('remove', { revision: 1, id: 1 }, true);
     assert.equal(await readFile('bridge-test.genart', 'utf8'), disk);
+    await call('transform', { revision, id: 2, scaleX: 0, scaleY: 1, degrees: 90 }, true);
+    await edit('transform', { id: 1, scaleX: -1, scaleY: 1, degrees: 0, pivot: [600, 400] });
+    const reflected = await call('get', { id: 1 });
+    assert.deepEqual(reflected.object.nodes[0].anchor, [1075.75, 316]);
+    assert.deepEqual(reflected.object.nodes[1].incoming, [700, 101]);
     await edit('remove', { id: 2 });
     assert.equal((await call('status')).objects, 1);
     assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 1\n/u);

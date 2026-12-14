@@ -10,6 +10,7 @@ import studio.contour;
 import studio.palette;
 import studio.editor;
 import studio.objects;
+import studio.transform;
 import studio.ink : InkCache;
 
 enum Column { name, visibility, lock }
@@ -22,7 +23,8 @@ enum Action
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
     custom, closePath, file, rename, live, recover, preview,
-    objects, closeObjects, search, clearQuery, frame, duplicate, raise, lower
+    objects, closeObjects, search, clearQuery, frame, duplicate, raise, lower,
+    transformBox, flipX, flipY, turn
 }
 enum header = 114;
 enum footer = 94;
@@ -207,6 +209,10 @@ struct Workspace
                 case Action.duplicate: return Box(left+90,y,left+185,y+33);
                 case Action.raise: return Box(w-131,y,w-76,y+33);
                 case Action.lower: return Box(w-69,y,w-14,y+33);
+                case Action.transformBox: return Box(left,y+40,left+99,y+73);
+                case Action.flipX: return Box(left+105,y+40,left+169,y+73);
+                case Action.flipY: return Box(left+175,y+40,left+239,y+73);
+                case Action.turn: return Box(left+245,y+40,w-14,y+73);
                 default: return Box(0,0,0,0);
             }
         }
@@ -302,6 +308,24 @@ struct Workspace
         editor.previewWidth(cast(int)(minWidth + t*(maxWidth-minWidth) + 0.5));
     }
 
+    void transformSelection(Action action)
+    {
+        if (editor.busy() || editor.plotting() || editor.selected < 0 || editor.protectedSelection())
+        {
+            report = "Select a visible, unlocked object first"w;
+            return;
+        }
+        focus = Action.none;
+        if (action == Action.transformBox)
+        {
+            editor.use(editor.transforming() ? Tool.edit : Tool.transformBox);
+            return;
+        }
+        if (!editor.transformObject(action == Action.flipX ? -1 : 1,
+                                    action == Action.flipY ? -1 : 1,action == Action.turn ? 90 : 0))
+            report = "Keep all anchors on the page"w;
+    }
+
     void activate(Action action)
     {
         if (!enabled(action)) return;
@@ -313,6 +337,9 @@ struct Workspace
         }
         switch (action)
         {
+            case Action.transformBox: case Action.flipX: case Action.flipY: case Action.turn:
+                transformSelection(action);
+                break;
             case Action.preview: togglePreview(); break;
             case Action.objects: showList(!list.opened); break;
             case Action.closeObjects: showList(false); break;
@@ -549,11 +576,56 @@ struct Renderer
                  ui.editor.tool != Tool.pan && !ui.dragging)
         {
             const s = &ui.editor.strokes[ui.editor.selected];
-            if (s.closed()) contourControls(ui,s.loop,false);
+            if (ui.editor.transforming()) transformControls(ui);
+            else if (s.closed()) contourControls(ui,s.loop,false);
             else controls(ui,*s);
         }
         target.popClip();
         return ok;
+    }
+
+    private void transformControls(ref const Workspace ui)
+    {
+        const f = ui.editor.frame(ui.view);
+        const tone = ui.editor.transformRejected() ? 0xcd2c32 : 0xcf4618;
+        const over = ui.inside ? f.hit(ui.pointer) : Grip.none;
+        const Grip[5] corners = [Grip.nw,Grip.ne,Grip.se,Grip.sw,Grip.nw];
+        foreach (pass; 0 .. 2)
+        {
+            const fg = pass ? tone : 0xffffff;
+            const size = pass ? 1.2f : 3.2f;
+            foreach (i; 0 .. 5)
+            {
+                const a = f.handle(i == 4 ? Grip.n : corners[i]);
+                const b = f.handle(i == 4 ? Grip.rotate : corners[i+1]);
+                line(cast(float)a.x,cast(float)a.y,cast(float)b.x,cast(float)b.y,fg,size);
+            }
+            const x = cast(float)f.center.x, y = cast(float)f.center.y;
+            line(x-5,y,x+5,y,fg,size);
+            line(x,y-5,x,y+5,fg,size);
+        }
+        foreach (i; cast(int)Grip.rotate .. cast(int)Grip.max+1)
+        {
+            const g = cast(Grip)i;
+            if (!f.enabled(g)) continue;
+            const p = f.handle(g);
+            const x = cast(float)p.x, y = cast(float)p.y;
+            const inner = g == over ? accent : 0xffffff;
+            if (g == Grip.rotate)
+            {
+                auto circle = Oval(XY(x,y),6,6);
+                target.fillEllipse(&circle,ink(inner));
+                target.ellipse(&circle,ink(tone),2,null);
+                auto dot = Oval(XY(x,y),2,2);
+                target.fillEllipse(&dot,ink(tone));
+            }
+            else
+            {
+                auto b = Box(x-4.5f,y-4.5f,x+4.5f,y+4.5f);
+                rect(b,inner);
+                target.rectangle(&b,ink(tone),1.8f,null);
+            }
+        }
     }
 
     private void contourControls(ref const Workspace ui, ref const Contour path, bool draft)
@@ -855,15 +927,20 @@ struct Renderer
         const edge = bottom-ObjectList.footer;
         rect(Box(x+1,edge,w,bottom),chrome);
         rect(Box(x+1,edge,w,edge+1),border);
-        foreach (action; [Action.frame,Action.duplicate,Action.raise,Action.lower])
+        foreach (action; [Action.frame,Action.duplicate,Action.raise,Action.lower,
+                          Action.transformBox,Action.flipX,Action.flipY,Action.turn])
         {
             const b = ui.button(action);
             const ok = ui.enabled(action);
             const hot = hover == action && ok;
-            const fg = !ok ? 0x81828e : (hot ? accent : light);
-            panel(b,6,hot ? 0x4a4040 : (ok ? 0x393a43 : 0x2d2e35));
+            const active = action == Action.transformBox && ui.editor.transforming();
+            const fg = !ok ? 0x81828e : (hot || active ? accent : light);
+            panel(b,6,active ? 0x503630 : (hot ? 0x4a4040 : (ok ? 0x393a43 : 0x2d2e35)));
             if (ui.focus == action) panel(b,6,accent,true);
-            if (action == Action.frame || action == Action.duplicate)
+            if (action >= Action.transformBox)
+                label(action == Action.transformBox ? "Transform"w : action == Action.flipX ? "Flip X"w :
+                      action == Action.flipY ? "Flip Y"w : "90°"w,keyFont,b,fg);
+            else if (action == Action.frame || action == Action.duplicate)
                 label(action == Action.frame ? "Frame"w : "Duplicate"w,keyFont,b,fg);
             else
             {
@@ -1185,6 +1262,10 @@ struct Renderer
             hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
             hit == Action.search ? "Find by name or #ID   /   Ctrl + F"w :
             hit == Action.clearQuery ? "Show all objects"w :
+            hit == Action.transformBox ? "Transform   /   T     Drag a square or rotate with the circle"w :
+            hit == Action.flipX ? "Flip horizontally   /   Shift + H"w :
+            hit == Action.flipY ? "Flip vertically   /   Shift + V"w :
+            hit == Action.turn ? "Rotate 90° clockwise   /   Shift + R"w :
             hit == Action.frame ? "Zoom to the selection   /   Shift + F"w :
             hit == Action.duplicate ? "Duplicate the selection   /   Ctrl + D"w :
             hit == Action.raise ? "Move forward   /   Ctrl + ]"w :
@@ -1204,6 +1285,9 @@ struct Renderer
             ui.editor.protectedSelection() && (hit == Action.none || !ui.enabled(hit)) ?
                 (ui.editor.strokes[ui.editor.selected].hidden ? "Hidden   /   Ctrl + H to show this object"w :
                 "Locked   /   Ctrl + Shift + L to unlock"w) :
+            ui.editor.transformRejected() ? "Limit reached. Keeping the last valid position."w :
+            ui.editor.transforming() && hit == Action.none ?
+                "Shift locks proportions or snaps rotation. Esc exits."w :
             ui.editor.full ? "512 objects reached. Remove one to continue."w :
             ui.editor.plotting() ? (ui.editor.draft.count == maxNodes ? "16 anchors reached. Enter closes the path."w :
                 "Click or drag points. Enter closes. Escape cancels."w) :

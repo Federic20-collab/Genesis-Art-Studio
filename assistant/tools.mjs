@@ -306,6 +306,17 @@ register('create_shape', 'Draw a closed shape',
         return create(send, a, 'shape', 'nodes ' + nodes.length + ' ' + nodes.join(' '));
     }, true);
 
+const factor = { type: 'number', minimum: -64, maximum: 64,
+    description: 'Scale factor from 0.001 to 64 in magnitude. Negative values reflect the object.' };
+register('transform', 'Scale, flip and rotate one object',
+    'Scale in X and Y, then rotate clockwise. The default pivot is the center of the curve bounds. Stroke width stays fixed. All anchors must stay on the page.',
+    object({ ...base, scaleX: factor, scaleY: factor, degrees: { type: 'number', minimum: -3600, maximum: 3600 },
+        pivot: point }, ['revision', 'id', 'scaleX', 'scaleY', 'degrees']),
+    (send, a) => {
+        requireThat(Math.abs(a.scaleX) >= 0.001 && Math.abs(a.scaleY) >= 0.001, 'Scale magnitude must be at least 0.001.');
+        return edit(send, a, ['transform', a.id, a.scaleX, a.scaleY, a.degrees, ...(a.pivot ?? [])].join(' '));
+    }, true);
+
 function change(key, title, description, fields, command, destructive = false) {
     register(key, title, description, object({ ...base, ...fields }),
         (send, a) => edit(send, a, command(a)), true, destructive);

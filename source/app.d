@@ -222,6 +222,7 @@ private struct Studio
                     "Draft recovered. Save to choose a new file."w;
             }
         }
+        else if (op == Command.transformBox) ui.transformSelection(Action.transformBox);
         else if (op == Command.preview) ui.togglePreview();
         else if (op == Command.retry)
         {
@@ -480,6 +481,13 @@ private struct Studio
                     if (!shift) return false;
                     command(Command.recover);
                     return true;
+                case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN:
+                    const n = shift ? 10 : 1;
+                    const x = code == VK_LEFT ? -n : (code == VK_RIGHT ? n : 0);
+                    const y = code == VK_UP ? -n : (code == VK_DOWN ? n : 0);
+                    if (!ui.editor.nudge(Point(x,y))) ui.report = "Select an unlocked part and stay on the page"w;
+                    refresh();
+                    return true;
                 case 'F': command(Command.search); return true;
                 case 'D': ui.editor.duplicate(); refresh(); return true;
                 case 0xdb: case 0xdd:
@@ -511,6 +519,13 @@ private struct Studio
         }
         if (code == VK_ESCAPE)
         {
+            if (!held && ui.editor.tool == Tool.transformBox)
+            {
+                ui.editor.use(Tool.edit);
+                ui.focus = Action.none;
+                refresh();
+                return true;
+            }
             if (!held)
             {
                 ui.editor.selected = -1;
@@ -525,6 +540,13 @@ private struct Studio
         if (GetKeyState(VK_CONTROL) < 0 && (code == 'Z' || code == 'Y'))
         {
             ui.activate(code == 'Y' || GetKeyState(VK_SHIFT) < 0 ? Action.redo : Action.undo);
+            refresh();
+            return true;
+        }
+        if (code == 'T' || (GetKeyState(VK_SHIFT) < 0 && (code == 'H' || code == 'V' || code == 'R')))
+        {
+            ui.transformSelection(code == 'T' ? Action.transformBox : code == 'H' ? Action.flipX :
+                                  code == 'V' ? Action.flipY : Action.turn);
             refresh();
             return true;
         }
@@ -623,7 +645,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
         case WM_GETMINMAXINFO:
             auto sizes = cast(MINMAXINFO*)lp;
             sizes.ptMinTrackSize.x = 640 * host.dpi / 96;
-            sizes.ptMinTrackSize.y = 450 * host.dpi / 96;
+            sizes.ptMinTrackSize.y = 480 * host.dpi / 96;
             return 0;
         case WM_CTLCOLOREDIT:
             if (cast(HWND)lp == host.searchBox || cast(HWND)lp == host.nameBox)
@@ -703,7 +725,8 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_RETURN || wp == 'L' || wp == VK_F3 || wp == VK_F4 ||
+                wp == VK_BACK || wp == VK_RETURN || wp == 'L' || wp == 'T' || wp == VK_F3 || wp == VK_F4 ||
+                ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'H') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
             break;

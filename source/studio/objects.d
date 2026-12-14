@@ -4,6 +4,7 @@ module studio.objects;
 import studio.curves;
 import studio.editor;
 import studio.view;
+import studio.transform : Bounds, boundsOf;
 
 // This list is a transient view of the drawing. Only the editor changes art.
 private wchar fold(wchar c)
@@ -56,7 +57,7 @@ struct ObjectList
     enum width = 336;
     enum top = 96;
     enum row = 34;
-    enum footer = 54;
+    enum footer = 94;
 
     bool opened, typing;
     int first, count, rows = 1;
@@ -156,42 +157,12 @@ struct ObjectList
     }
 }
 
-private struct Bounds
-{
-    double left = double.max, right = -double.max, top = double.max, bottom = -double.max;
-
-    void includePoint(Point p)
-    {
-        if (p.x < left) left = p.x;
-        if (p.x > right) right = p.x;
-        if (p.y < top) top = p.y;
-        if (p.y > bottom) bottom = p.y;
-    }
-}
-
 // Include both controls in the frame, even when they extend beyond the page.
 bool frameSelection(ref const Editor e, ref View v)
 {
     if (e.selected < 0 || e.strokes[e.selected].hidden || v.width <= 0 || v.height <= 0) return false;
     const s = &e.strokes[e.selected];
-    Bounds b;
-    if (s.closed())
-    {
-        foreach (i; 0 .. s.loop.count)
-        {
-            const n = &s.loop.nodes[i];
-            b.includePoint(n.anchor);
-            b.includePoint(n.incoming);
-            b.includePoint(n.outgoing);
-        }
-    }
-    else
-    {
-        b.includePoint(s.a);
-        b.includePoint(s.b);
-        b.includePoint(s.h1);
-        b.includePoint(s.h2);
-    }
+    const b = boundsOf(*s,true);
     const pad = s.style.paint.outline ? s.style.width : 1;
     const horizontal = (v.width-84) / (b.right-b.left+pad);
     const vertical = (v.height-84) / (b.bottom-b.top+pad);

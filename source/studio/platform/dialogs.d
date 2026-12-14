@@ -14,7 +14,7 @@ import studio.platform.files;
 import studio.platform.png;
 import studio.platform.recovery;
 
-enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview }
+enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox }
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed)
@@ -34,6 +34,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,MF_SEPARATOR,0,null);
     AppendMenuW(menu,live ? MF_CHECKED : 0,Command.live,"&Live edits\tCtrl+L"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.rename,"&Rename object…\tF2"w.ptr);
+    AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.transformBox,"&Transform selection\tT"w.ptr);
     AppendMenuW(menu,0,Command.preview,"&Clean view\tF4"w.ptr);
     AppendMenuW(menu,objects ? MF_CHECKED : 0,Command.objects,"O&bjects\tF3"w.ptr);
     AppendMenuW(menu,0,Command.search,"&Find object…\tCtrl+F"w.ptr);

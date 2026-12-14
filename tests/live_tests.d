@@ -108,7 +108,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -139,6 +139,17 @@ private int runTests()
         !expect("61 width 10 5\n","ok 62 saved",true) ||
         !expect("preview-next 61 6000\n","stale 62") ||
         !expect("preview-next 62 6000\n","invalid 62")) return 42;
+    foreach (cmd; ["62 transform 10 0 1 90\n","62 transform 10 65 1 90\n",
+        "62 transform 10 1 1 4000\n","62 transform 10 1 -1 0 0 0\n",
+        "62 transform 10 1 1 0 100\n","62 transform 10 1 1 0 100 100 extra\n"])
+        if (!expect(cmd,"invalid 62")) return 43;
+    if (!expect("62 transform 10 1 1 0\n","ok 62 unchanged") ||
+        !expect("62 transform 10 -1 1 0\n","ok 63 saved",true) ||
+        e.strokes[0].a != Point(120,0) || e.strokes[0].b != Point(0,120) ||
+        !expect("63 transform 10 1 1 90 60 60\n","ok 64 saved",true) ||
+        e.strokes[0].a != Point(120,120) || e.strokes[0].b != Point(0,0)) return 44;
+    e.undo();
+    if (e.strokes[0].a != Point(120,0) || !e.dirty()) return 45;
     return 0;
 }
 

@@ -1,0 +1,291 @@
+// SPDX-License-Identifier: CC0-1.0
+module studio.transform;
+
+import core.math : sqrt, cos, sin;
+import studio.curves;
+import studio.view;
+
+// Bound the actual curve by checking the extrema of each coordinate.
+// A control hull is also useful when framing editable handles.
+struct Bounds
+{
+    double left = double.max, right = -double.max, top = double.max, bottom = -double.max;
+
+    Point center() const { return Point((left+right)*0.5,(top+bottom)*0.5); }
+    double width() const { return right-left; }
+    double height() const { return bottom-top; }
+
+    void includePoint(Point p)
+    {
+        if (p.x < left) left = p.x;
+        if (p.x > right) right = p.x;
+        if (p.y < top) top = p.y;
+        if (p.y > bottom) bottom = p.y;
+    }
+
+    private static void at(ref double lo, ref double hi, double p, double q, double r, double s, double t)
+    {
+        if (!(t > 0 && t < 1)) return;
+        const u = 1-t;
+        const v = p*u*u*u + 3*q*t*u*u + 3*r*t*t*u + s*t*t*t;
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+    }
+
+    private static void extrema(ref double lo, ref double hi, double p, double q, double r, double s)
+    {
+        const a = (s-r)-2*(r-q)+(q-p);
+        const b = 2*((r-q)-(q-p));
+        const c = q-p;
+        if (a == 0)
+        {
+            if (b != 0) at(lo,hi,p,q,r,s,-c/b);
+            return;
+        }
+        const disc = b*b-4*a*c;
+        if (disc < 0) return;
+        const root = sqrt(disc);
+        const n = -0.5*(b+(b < 0 ? -root : root));
+        at(lo,hi,p,q,r,s,n/a);
+        if (n != 0) at(lo,hi,p,q,r,s,c/n);
+    }
+
+    private void edge(Point p, Point q, Point r, Point s, bool hull)
+    {
+        includePoint(p);
+        includePoint(s);
+        if (hull) { includePoint(q); includePoint(r); return; }
+        extrema(left,right,p.x,q.x,r.x,s.x);
+        extrema(top,bottom,p.y,q.y,r.y,s.y);
+    }
+}
+
+Bounds boundsOf(ref const Stroke s, bool hull = false)
+{
+    Bounds b;
+    if (s.closed())
+    {
+        foreach (i; 0 .. s.loop.count)
+        {
+            const p = &s.loop.nodes[i], q = &s.loop.nodes[s.loop.next(i)];
+            b.edge(p.anchor,p.outgoing,q.incoming,q.anchor,hull);
+        }
+    }
+    else b.edge(s.a,s.h1,s.h2,s.b,hull);
+    return b;
+}
+
+private double magnitude(double x) { return x < 0 ? -x : x; }
+
+struct Mapping
+{
+    Point pivot;
+    double sx = 1, sy = 1;
+    double cosine = 1, sine = 0;
+    Point offset;
+
+    void angle(double degrees)
+    {
+        // Exact quarter turns avoid adding tiny residuals at the page edges.
+        if (!(degrees >= -3600 && degrees <= 3600)) { cosine = double.nan; sine = double.nan; return; }
+        while (degrees < 0) degrees += 360;
+        while (degrees >= 360) degrees -= 360;
+        if (degrees == 0) { cosine = 1; sine = 0; }
+        else if (degrees == 90) { cosine = 0; sine = 1; }
+        else if (degrees == 180) { cosine = -1; sine = 0; }
+        else if (degrees == 270) { cosine = 0; sine = -1; }
+        else
+        {
+            const rad = degrees * (3.14159265358979323846L/180);
+            cosine = cast(double)cos(rad);
+            sine = cast(double)sin(rad);
+        }
+    }
+
+    Point map(Point p) const
+    {
+        if (cosine == 1 && sine == 0 && sx == 1 && sy == 1) return plus(p,offset);
+        const x = (p.x-pivot.x)*sx, y = (p.y-pivot.y)*sy;
+        return Point(pivot.x+offset.x+(x*cosine-y*sine),pivot.y+offset.y+(x*sine+y*cosine));
+    }
+
+    private bool anchor(ref Point p) const
+    {
+        p = map(p);
+        if (!(p.x >= -1e-9 && p.x <= Sheet.width+1e-9 &&
+              p.y >= -1e-9 && p.y <= Sheet.height+1e-9)) return false;
+        p = onPage(p);
+        return true;
+    }
+
+    private bool control(ref Point p) const
+    {
+        p = map(p);
+        return magnitude(p.x) <= 1e8 && magnitude(p.y) <= 1e8;
+    }
+
+    // Validate the entire candidate before modifying any object in place.
+    bool apply(ref const Stroke source, ref Stroke dest) const
+    {
+        if (source.locked || !(magnitude(sx) >= 0.001 && magnitude(sx) <= 64 &&
+                               magnitude(sy) >= 0.001 && magnitude(sy) <= 64)) return false;
+        Stroke item = source;
+        if (item.closed())
+        {
+            foreach (i; 0 .. item.loop.count)
+            {
+                auto n = &item.loop.nodes[i];
+                if (!anchor(n.anchor) || !control(n.incoming) || !control(n.outgoing)) return false;
+            }
+        }
+        else if (!anchor(item.a) || !anchor(item.b) || !control(item.h1) || !control(item.h2)) return false;
+        dest = item;
+        return true;
+    }
+}
+
+enum Grip { none, body, rotate, nw, n, ne, e, se, s, sw, w }
+
+private int horizontal(Grip g)
+{
+    return g == Grip.nw || g == Grip.w || g == Grip.sw ? -1 :
+           g == Grip.ne || g == Grip.e || g == Grip.se ? 1 : 0;
+}
+
+private int vertical(Grip g)
+{
+    return g == Grip.nw || g == Grip.n || g == Grip.ne ? -1 :
+           g == Grip.sw || g == Grip.s || g == Grip.se ? 1 : 0;
+}
+
+// Frame positions are in viewport DIPs. A minimum screen size keeps
+// straight lines and tiny details usable without changing the model.
+struct TransformFrame
+{
+    Point center, u, v;
+    double rx = 0, ry = 0;
+    bool flatX, flatY;
+
+    Point handle(Grip g) const
+    {
+        const x = horizontal(g)*rx;
+        const y = g == Grip.rotate ? -ry-25 : vertical(g)*ry;
+        return plus(plus(center,times(u,x)),times(v,y));
+    }
+
+    bool enabled(Grip g) const
+    {
+        return !(flatX && (g == Grip.e || g == Grip.w)) &&
+               !(flatY && (g == Grip.n || g == Grip.s));
+    }
+
+    Grip hit(Point p) const
+    {
+        foreach (i; cast(int)Grip.rotate .. cast(int)Grip.max+1)
+        {
+            const g = cast(Grip)i;
+            if (enabled(g) && length(minus(p,handle(g))) <= 8) return g;
+        }
+        const d = minus(p,center);
+        if (magnitude(dot(d,u)) <= rx && magnitude(dot(d,v)) <= ry) return Grip.body;
+        return Grip.none;
+    }
+}
+
+TransformFrame makeFrame(ref const View view, ref const Stroke s, Bounds b, Mapping m = Mapping.init)
+{
+    const pad = 8.0+(s.style.paint.outline ? s.style.width*view.scale()/2 : 0);
+    const x = b.width()*magnitude(m.sx)*view.scale()/2+pad;
+    const y = b.height()*magnitude(m.sy)*view.scale()/2+pad;
+    return TransformFrame(view.screen(m.map(b.center())),Point(m.cosine,m.sine),Point(-m.sine,m.cosine),
+                          x < 21 ? 21 : x,y < 21 ? 21 : y,b.width() < 1e-8,b.height() < 1e-8);
+}
+
+struct TransformDrag
+{
+    Grip grip;
+    Bounds bounds;
+    Mapping mapping;
+    bool rejected;
+    Point start;
+
+    void begin(Grip g, Point p, ref const Stroke s)
+    {
+        grip = g;
+        start = p;
+        rejected = false;
+        bounds = boundsOf(s);
+        mapping = Mapping.init;
+        mapping.pivot = bounds.center();
+        if (g != Grip.rotate)
+        {
+            mapping.pivot.x -= horizontal(g)*bounds.width()/2;
+            mapping.pivot.y -= vertical(g)*bounds.height()/2;
+        }
+    }
+
+    private bool rotate(ref Mapping m, Point p, bool snap) const
+    {
+        const a = minus(start,m.pivot), b = minus(p,m.pivot);
+        const denominator = length(a)*length(b);
+        if (denominator < 1e-12) return false;
+        const c = dot(a,b)/denominator, s = (a.x*b.y-a.y*b.x)/denominator;
+        if (!snap)
+        {
+            m.cosine = c;
+            m.sine = s;
+            return true;
+        }
+        // Choose the closest multiple of 15 degrees on the unit circle.
+        double best = -2;
+        foreach (step; 0 .. 24)
+        {
+            Mapping sample;
+            sample.angle(step*15);
+            const score = sample.cosine*c + sample.sine*s;
+            if (score > best)
+            {
+                best = score;
+                m.cosine = sample.cosine;
+                m.sine = sample.sine;
+            }
+        }
+        return true;
+    }
+
+    private void scale(ref Mapping m, Point p, bool uniform) const
+    {
+        const delta = minus(p,start);
+        const w = horizontal(grip)*bounds.width(), h = vertical(grip)*bounds.height();
+        const wide = magnitude(w) > 1e-8, tall = magnitude(h) > 1e-8;
+        if (uniform && (wide || tall))
+            m.sx = m.sy = 1+dot(delta,Point(w,h))/(w*w+h*h);
+        else
+        {
+            if (wide) m.sx = 1+delta.x/w;
+            if (tall) m.sy = 1+delta.y/h;
+        }
+    }
+
+    void update(ref const Stroke original, ref Stroke dest, Point p, bool shift)
+    {
+        Mapping next;
+        next.pivot = mapping.pivot;
+        rejected = true;
+        if (p != start)
+        {
+            if (grip == Grip.rotate)
+            {
+                if (!rotate(next,p,shift)) return;
+            }
+            else
+            {
+                scale(next,p,shift);
+                if (next.sx <= 0 || next.sy <= 0) return;
+            }
+        }
+        if (!next.apply(original,dest)) return;
+        mapping = next;
+        rejected = false;
+    }
+}

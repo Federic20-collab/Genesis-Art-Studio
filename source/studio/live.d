@@ -4,6 +4,7 @@ module studio.live;
 import studio.curves;
 import studio.editor;
 import studio.view;
+import studio.transform;
 import studio.document;
 import studio.preview;
 import studio.platform.files;
@@ -102,6 +103,18 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
         }
         else if (!r.paint(paint.fill,paint.solid)) return false;
         if (!paint.outline && (!paint.solid || !s.closed())) return false;
+    }
+    else if (equal(op,"transform"))
+    {
+        Mapping m;
+        m.sx = r.decimal();
+        m.sy = r.decimal();
+        const degrees = r.decimal();
+        if (r.failed || degrees < -3600 || degrees > 3600) return false;
+        m.angle(degrees);
+        r.skip();
+        m.pivot = r.pos == r.text.length ? boundsOf(*s).center() : r.point();
+        if (r.failed || !m.apply(*s,*s)) return false;
     }
     else if (equal(op,"move"))
     {

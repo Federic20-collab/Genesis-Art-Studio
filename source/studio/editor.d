@@ -5,9 +5,10 @@ import studio.curves;
 import studio.contour;
 import studio.palette;
 import studio.view;
+import studio.transform;
 
-enum Tool { curve, edit, pan, ellipse, box, path }
-enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place }
+enum Tool { curve, edit, pan, ellipse, box, path, transformBox }
+enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox }
 
 private struct Change
 {
@@ -41,6 +42,48 @@ struct Editor
     bool full;
     Contour draft;
     private int nodeIndex;
+    private TransformDrag dragBox;
+
+    bool transforming() const
+    {
+        return tool == Tool.transformBox && selected >= 0 && !protectedSelection();
+    }
+
+    bool transformRejected() const { return part == Part.transformBox && dragBox.rejected; }
+
+    TransformFrame frame(ref const View view) const
+    {
+        if (part == Part.transformBox) return makeFrame(view,original,dragBox.bounds,dragBox.mapping);
+        const s = &strokes[selected];
+        return makeFrame(view,*s,boundsOf(*s));
+    }
+
+    bool changeGeometry(Mapping m)
+    {
+        if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
+        const before = strokes[selected];
+        if (!m.apply(before,strokes[selected])) return false;
+        record(selected,before,strokes[selected]);
+        return true;
+    }
+
+    bool transformObject(double x, double y, double angle)
+    {
+        if (selected < 0) return false;
+        Mapping m;
+        m.pivot = boundsOf(strokes[selected]).center();
+        m.sx = x;
+        m.sy = y;
+        m.angle(angle);
+        return changeGeometry(m);
+    }
+
+    bool nudge(Point offset)
+    {
+        Mapping m;
+        m.offset = offset;
+        return changeGeometry(m);
+    }
 
     private uint nextId = 1;
     private ulong current, saved, serial;
@@ -511,6 +554,12 @@ struct Editor
     Part grip(ref const View view, Point p, bool handlesFirst = false) const
     {
         if (selected < 0 || tool == Tool.pan || protectedSelection()) return Part.none;
+        if (transforming())
+        {
+            const g = frame(view).hit(p);
+            if (g == Grip.body) return Part.body;
+            return g == Grip.none ? Part.none : Part.transformBox;
+        }
         int index;
         if (closedSelection()) return nodeGrip(view,p,handlesFirst,index);
         const s = &strokes[selected];
@@ -548,14 +597,25 @@ struct Editor
         if (tool == Tool.path) return place(view,p);
         origin = view.document(p);
         prior = selected;
-        if (!forceNew && !protectedSelection())
+        if (transforming())
+        {
+            const g = frame(view).hit(p);
+            if (g == Grip.body) part = Part.body;
+            else if (g != Grip.none)
+            {
+                dragBox.begin(g,origin,strokes[selected]);
+                part = Part.transformBox;
+            }
+        }
+        else if (!forceNew && !protectedSelection())
             part = closedSelection() ? nodeGrip(view,p,shift,nodeIndex) : grip(view,p,shift);
         if (part == Part.none)
         {
-            selected = forceNew && tool != Tool.edit ? -1 : pick(view,p);
+            selected = forceNew && tool != Tool.edit && tool != Tool.transformBox ? -1 : pick(view,p);
             if (selected >= 0) part = Part.body;
             else
             {
+                if (tool == Tool.transformBox) tool = Tool.edit;
                 if (tool == Tool.edit || !inPage(origin)) return false;
                 if (count == maxCurves)
                 {
@@ -588,6 +648,11 @@ struct Editor
         if (part == Part.none || part == Part.width) return;
         const pos = view.document(p);
         if (part == Part.place) { draft.tangent(pos); return; }
+        if (part == Part.transformBox)
+        {
+            dragBox.update(original,strokes[selected],pos,square);
+            return;
+        }
         auto d = minus(pos,origin);
         if (closedSelection()) { moveShape(pos,d,square); return; }
         auto s = &strokes[selected];
@@ -614,7 +679,7 @@ struct Editor
                 s.h2 = plus(original.h2,d);
                 break;
             case Part.width: case Part.none: case Part.vertex:
-            case Part.incoming: case Part.outgoing: case Part.place: break;
+            case Part.incoming: case Part.outgoing: case Part.place: case Part.transformBox: break;
         }
     }
 

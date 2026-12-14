@@ -23,7 +23,8 @@
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ]
     },
     {
@@ -77,7 +78,8 @@
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ]
     },
     {
@@ -99,7 +101,8 @@
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ]
     },
     {
@@ -123,7 +126,8 @@
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ]
     },
     {
@@ -174,7 +178,8 @@
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ]
     },
     {
@@ -236,7 +241,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ]
     },
     {
@@ -267,7 +273,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ]
     },
     {
@@ -336,7 +343,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -504,7 +512,8 @@
         "Phase 005 live editing workflow and verification",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -657,7 +666,8 @@
         "Native shape and paint records",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -697,7 +707,8 @@
         "source/studio/platform/link.d",
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -714,7 +725,8 @@
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -742,7 +754,8 @@
         "source/studio/editor.d",
         "source/studio/view.d",
         "source/studio/curves.d",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -826,7 +839,8 @@
         "Node.js built-in standard streams",
         "assistant/tools.mjs",
         "assistant/pipe.mjs",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -838,7 +852,8 @@
       "inputs": [
         "Studio Live v1 edit commands",
         "Studio document versions 1 and 2",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -861,7 +876,8 @@
       "inputs": [
         "MCP server and local drawing tools",
         "tests/bridge_fixture.d",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 011 scaling, rotation, reflection and precise movement"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -907,6 +923,38 @@
       "source": "Original guide to clean viewing and in-memory assistant previews",
       "inputs": [
         "Phase 010 source and local checks"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/transform.d",
+      "source": "Original cubic bounds, transformations and mouse interaction",
+      "inputs": [
+        "Studio curve and contour models",
+        "Cubic Bézier derivatives and affine geometry"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/transform_tests.d",
+      "source": "Original tests for transform geometry and gestures",
+      "inputs": [
+        "Transform module",
+        "History and viewport model"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-011.md",
+      "source": "Original guide to scaling, rotation, reflection and precise movement",
+      "inputs": [
+        "Phase 011 source and local checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -964,7 +1012,9 @@
         "assistant/pipe.mjs",
         "tests/mcp_tests.mjs",
         "tests/bridge_fixture.d",
-        "source/studio/preview.d"
+        "source/studio/preview.d",
+        "source/studio/transform.d",
+        "tests/transform_tests.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -993,7 +1043,8 @@
             "source/studio/platform/link.d",
             "source/studio/objects.d",
             "source/studio/platform/recovery.d",
-            "source/studio/preview.d"
+            "source/studio/preview.d",
+            "source/studio/transform.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -1103,6 +1154,17 @@
             "source/studio/preview.d"
           ],
           "source": "Private local development builds and test fixtures for phase 010",
+          "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase011-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/transform_tests.d",
+            "source/studio/transform.d",
+            "art/eye-001/Lagoon-B.genart"
+          ],
+          "source": "Private local development builds and test fixtures for phase 011",
           "spdx": "CC0-1.0"
         }
       ]
