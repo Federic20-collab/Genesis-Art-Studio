@@ -6,6 +6,8 @@ import studio.editor;
 import studio.view;
 import studio.transform;
 import studio.palette : Channel;
+import studio.presets;
+import studio.platform.swatchfile : writePalette;
 import studio.nodes;
 import studio.document;
 import studio.preview;
@@ -24,6 +26,14 @@ private bool complete(ref Reader r)
 {
     r.skip();
     return !r.failed && r.pos == r.text.length;
+}
+
+private const(PalettePage)* readPage(ref Reader r, ref const Editor e)
+{
+    const key = r.token();
+    foreach (i, label; paletteKeys)
+        if (equal(key,label)) return e.palette(cast(int)i);
+    return null;
 }
 
 private bool readSet(ref Reader r, ref const Editor e, out Members parts, out bool locked)
@@ -128,6 +138,20 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
     {
         s.name[] = 0;
         if (!r.name(s.name)) return false;
+    }
+    else if (equal(op,"preset"))
+    {
+        const page = readPage(r,e);
+        const target = r.token();
+        const slot = r.number(16);
+        if (!page || r.failed || !slot) return false;
+        if (equal(target,"gradient"))
+        {
+            if (slot > presetCount || !page.ramps[slot-1].apply(*s)) return false;
+        }
+        else if (equal(target,"stroke")) s.style.paint.set(Channel.stroke,page.colors[slot-1]);
+        else if (equal(target,"fill") && s.closed()) s.style.paint.set(Channel.fill,page.colors[slot-1]);
+        else return false;
     }
     else if (equal(op,"stops"))
     {
@@ -367,6 +391,14 @@ struct Session
             return false;
         }
         if (blocked) { answer(w,"paused"); return false; }
+        if (equal(word,"palette"))
+        {
+            const page = readPage(r,e);
+            if (!page || !complete(r)) { answer(w,"invalid"); return false; }
+            answer(w,"ok"); w.put(' ');
+            writePalette(w,*page);
+            return false;
+        }
         if (equal(word,"selection") && complete(r))
         {
             answer(w,"ok");

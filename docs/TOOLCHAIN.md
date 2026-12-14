@@ -75,3 +75,5 @@ Before distributing any future binary, review its linked libraries, bundled file
 [Phase 017](PHASE-017.md) adds `gradient_tests` using KERNEL32.dll. The existing Direct2D interface now includes gradient stops and brushes. The app has the same nine direct Windows imports. File tests cover formats 1–5, linear and radial PNG pixels, a magnified crop and SVG gradient references. The optional bridge test now covers 22 tools.
 
 [Phase 018](PHASE-018.md) adds `stop_tests` using KERNEL32.dll. Document and export checks cover formats 1–6, a full 512-shape drawing with eight stops per gradient, SVG opacity and raster samples including overlapping alpha settings. The optional bridge test exercises 23 tools. The application adds no Windows imports.
+
+[Phase 019](PHASE-019.md) adds `preset_tests` using KERNEL32.dll. The test opens two independent readers on an isolated palette in the build directory, checks stale writes and reopens the saved presets. The optional bridge test exercises 25 tools, including palette inspection and application. The editor keeps the same nine direct Windows imports.

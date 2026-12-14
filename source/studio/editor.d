@@ -4,6 +4,7 @@ module studio.editor;
 import studio.curves;
 import studio.contour;
 import studio.palette;
+import studio.presets;
 import studio.view;
 import studio.transform;
 import studio.nodes;
@@ -708,6 +709,27 @@ struct Editor
         record(selected,old,strokes[selected]);
     }
 
+    // The library belongs to this editor window and survives document changes.
+    PalettePage personal = initialPalette;
+
+    const(PalettePage)* palette(int page) const
+    {
+        if (page == personalIndex) return &personal;
+        return page >= 0 && page < builtins.length ? &builtins[page] : null;
+    }
+
+    bool applyPreset(ref const Preset item)
+    {
+        if (busy() || !canGradient()) return false;
+        auto s = &strokes[selected];
+        const old = *s;
+        if (!item.apply(*s)) return false;
+        pen.paint.fill = s.style.paint.fill;
+        if (editingGradient()) stopChoice = 0;
+        record(selected,old,*s);
+        return true;
+    }
+
     // Selection and drag state are transient. The shape owns the axis and stops.
     private uint gradientId;
     private int stopChoice, oldChoice;
@@ -861,16 +883,7 @@ struct Editor
                 const bright = ((c>>16)*3 + ((c>>8)&255)*6 + (c&255)) >= 1280;
                 g.endColor = ((c & 0xfefefe) >> 1) + (bright ? 0 : 0x808080);
             }
-            if (reset || g.kind != kind)
-            {
-                const b = boundsOf(*s);
-                const center = b.center();
-                const half = clamp((kind == FillKind.linear || b.height() > b.width() ?
-                    b.height() : b.width())*0.5,0.5,50000);
-                g.start = kind == FillKind.linear ? Point(center.x,center.y-half) : center;
-                g.end = Point(center.x,center.y+half);
-                g.kind = kind;
-            }
+            if (reset || g.kind != kind) fitAxis(*g,*s,kind);
             if (!g.valid()) { *s = old; return; }
         }
         record(selected,old,*s);

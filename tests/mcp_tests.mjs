@@ -48,7 +48,7 @@ assert.equal(replies.length, 10);
 const byId = message => replies.find(r => r.id === message.id);
 assert.equal(byId(legacy).result.protocolVersion, '2025-11-25');
 assert.deepEqual(byId(messages[2]).result.tools.map(t => t.name).sort(),
-    ['studio_get', 'studio_objects', 'studio_preview', 'studio_selection', 'studio_status']);
+    ['studio_get', 'studio_objects', 'studio_palette', 'studio_preview', 'studio_selection', 'studio_status']);
 assert.ok(byId(messages[2]).result.tools.every(t => t.annotations.readOnlyHint === true));
 assert.equal(byId(messages[3]).error.code, -32602);
 assert.equal(byId(messages[4]).result.supportedVersions[0], '2026-07-28');
@@ -97,7 +97,7 @@ const connect = async () => ({
     },
     close() {}
 });
-const server = makeServer({ connect });
+let server = makeServer({ connect });
 const called = new Set();
 async function call(name, args, fails = false) {
     const reply = await server.handle(input(name, args));
@@ -303,6 +303,37 @@ try {
     assert.deepEqual(glow.gradient.stops, stops);
     assert.equal(glow.fill.color, stops[0].color);
     await render({ scale: 100, background: 'transparent' }, [1600, 1000]);
+    // A second MCP client joins the same saved drawing for palette work.
+    // Keep each suite within the normal per-client request budget.
+    server = makeServer({ connect });
+    const lagoon = await call('palette', { palette: 'lagoon' });
+    assert.equal(lagoon.revision, revision);
+    assert.deepEqual(lagoon.colors[0], { slot: 1, color: '#100E29' });
+    assert.equal(lagoon.gradients[3].stops.length, 6);
+    assert.deepEqual(lagoon.gradients[5].stops.at(-1), { position: 100, color: '#78C8FF', opacity: 85 });
+    for (const palette of ['studio', 'ember', 'personal']) {
+        const page = await call('palette', { palette });
+        assert.equal(page.colors.length, 16);
+        assert.equal(page.gradients.length, 6);
+    }
+    await call('palette', { palette: 'file' }, true);
+    const preset = { id: added.id, target: 'gradient', palette: 'lagoon', slot: 4 };
+    for (const args of [{ id: 1 }, { slot: 0 }, { slot: 7 }, { revision: 1 }, { target: 'store' }])
+        await call('preset', { revision, ...preset, ...args }, true);
+    await edit('preset', preset);
+    const prism = (await call('get', { id: added.id })).object;
+    assert.deepEqual(prism.gradient.stops, lagoon.gradients[3].stops);
+    assert.deepEqual(prism.gradient.start, glow.gradient.start);
+    assert.deepEqual(prism.gradient.end, glow.gradient.end);
+    assert.equal((await call('preset', { revision, ...preset })).result, 'unchanged');
+    await edit('preset', { ...preset, slot: 6 });
+    const reflection = (await call('get', { id: added.id })).object;
+    assert.equal(reflection.gradient.mode, 'radial');
+    assert.deepEqual(reflection.gradient.stops, lagoon.gradients[5].stops);
+    await edit('preset', { ...preset, target: 'fill', slot: 1 });
+    assert.equal((await call('get', { id: added.id })).object.fill.color, '#100E29');
+    await edit('preset', { ...preset, id: 1, target: 'stroke', slot: 8 });
+    assert.equal((await call('get', { id: 1 })).object.stroke.color, lagoon.colors[7].color);
     assert.deepEqual(called, new Set(catalog(false).map(tool => tool.name)));
 } finally {
     native.stdin.end();

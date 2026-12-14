@@ -480,6 +480,37 @@ register('gradient', 'Edit a shape gradient',
         return edit(send, a, ['gradient', id, ...axis, ...(first ? [first] : []),
             ...(g.stops ? ['stops', ...stopFields(g.stops, first, g.endColor)] : [])].join(' '));
     }, true);
+const palette = oneOf('studio', 'lagoon', 'ember', 'personal');
+register('palette', 'Inspect a palette',
+    'Read 16 RGB swatches and six gradient presets with stop opacity. Slots start at 1. Personal is saved by the artist in Studio.',
+    object({ palette }), async (send, a) => {
+        const { revision, body } = await request(send, 'palette ' + a.palette);
+        const words = body?.split(' ') ?? [];
+        requireThat(words.shift() === 'colors');
+        const colors = Array.from({ length: 16 }, (_, i) => {
+            const color = words.shift();
+            validate(rgb, color);
+            return { slot: i + 1, color };
+        });
+        const gradients = Array.from({ length: 6 }, (_, i) => {
+            const mode = words.shift();
+            const count = Number(words.shift());
+            requireThat((mode === 'linear' || mode === 'radial') && Number.isInteger(count) && count >= 2 && count <= 8);
+            const stops = Array.from({ length: count }, () =>
+                ({ position: Number(words.shift()), color: words.shift(), opacity: Number(words.shift()) }));
+            stopFields(stops);
+            return { slot: i + 1, mode, stops };
+        });
+        requireThat(!words.length);
+        return { revision, palette: a.palette, colors, gradients };
+    });
+change('preset', 'Apply a palette slot',
+    'Use a slot from studio_palette. Stroke or fill uses RGB slots 1–16 and leaves opacity unchanged. Fill sets the first color on a gradient. Gradient slots 1–6 require a filled shape. They retain a matching axis or fit the new mode to the shape.',
+    { palette, target: oneOf('stroke', 'fill', 'gradient'), slot: integer(1, 16, 'One-based preset or color slot.') },
+    a => {
+        requireThat(a.target !== 'gradient' || a.slot <= 6, 'Use gradient slots 1–6.');
+        return ['preset', a.id, a.palette, a.target, a.slot].join(' ');
+    });
 change('stops', 'Replace gradient stops',
     'Replace all colors, positions and stop opacities on an existing gradient in one save. Keep the axis and overall fill opacity. Read gradient.stops from studio_get first.',
     { stops }, a => ['stops', a.id, ...stopFields(a.stops)].join(' '));

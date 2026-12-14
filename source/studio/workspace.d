@@ -8,6 +8,7 @@ import studio.view;
 import studio.curves;
 import studio.contour;
 import studio.palette;
+import studio.presets;
 import studio.editor;
 import studio.objects;
 import studio.transform;
@@ -22,8 +23,10 @@ enum Action
     outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
-    custom, opacity, closePath, file, rename, live, recover, preview,
+    library, custom, opacity, closePath, file, rename, live, recover, preview,
     setTransform, setFrame, setDuplicate, setHide, setLock, setClear,
+    studioTab, lagoonTab, emberTab, personalTab, dismissLibrary,
+    ramp0, ramp1, ramp2, ramp3, ramp4, ramp5,
     stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
     objects, closeObjects, objectTab, groupTab, search, clearQuery, groupName, ungroup, byPrefix,
     frame, duplicate, raise, lower,
@@ -32,6 +35,7 @@ enum Action
 enum header = 114;
 enum footer = 94;
 enum paletteHeight = 56;
+enum drawer = 88;
 
 struct Workspace
 {
@@ -51,6 +55,24 @@ struct Workspace
     bool linked, paused, hasDraft, backupFailed, protectedDraft;
     uint changes;
     Action pressed, focus;
+    int pageIndex;
+    bool libraryOpen, paletteUnavailable;
+    wstring paletteNotice;
+
+    int extra() const { return libraryOpen ? drawer : 0; }
+    float paintTop() const { return cast(float)(view.top+view.height+extra()); }
+    const(PalettePage)* colors() const { return editor.palette(pageIndex); }
+
+    void toggleLibrary()
+    {
+        if (preview || dragging || editor.busy()) return;
+        const h = view.height+extra();
+        libraryOpen = !libraryOpen;
+        paletteNotice = null;
+        focus = Action.none;
+        view.resize(canvasWidth(),h-extra(),header,view.pixelRatio);
+        list.sync(editor,view.height,true);
+    }
 
     void resize(uint width, uint height, uint dpi)
     {
@@ -58,10 +80,10 @@ struct Workspace
         windowWidth = width / ratio;
         if (preview)
         {
-            editing.resize(canvasWidth(),height/ratio-header-footer,header,ratio);
+            editing.resize(canvasWidth(),height/ratio-header-footer-extra(),header,ratio);
             view.resize(windowWidth,height/ratio,0,ratio);
         }
-        else view.resize(canvasWidth(), height / ratio - header - footer, header, ratio);
+        else view.resize(canvasWidth(), height / ratio - header - footer - extra(), header, ratio);
     }
 
     void togglePreview()
@@ -71,7 +93,7 @@ struct Workspace
         else
         {
             editing = view;
-            view.resize(windowWidth,view.height+header+footer,0,view.pixelRatio);
+            view.resize(windowWidth,view.height+header+footer+extra(),0,view.pixelRatio);
             view.fit();
         }
         preview = !preview;
@@ -165,12 +187,28 @@ struct Workspace
         if (action >= Action.setTransform && action <= Action.setClear)
         {
             if (!editor.multiple()) return Box(0,0,0,0);
-            const top = cast(float)(view.top+view.height)+10;
+            const top = paintTop()+10;
             const left = compact() ? 10.0f : 20.0f;
             const available = (w-2*left+6)/6;
             const step = available < 139 ? available : 139;
             const x = left+(cast(int)action-Action.setTransform)*step;
             return Box(x,top,x+step-6,top+36);
+        }
+        if (action >= Action.studioTab && action <= Action.ramp5)
+        {
+            if (!libraryOpen) return Box(0,0,0,0);
+            const left = compact() ? 10.0f : 20.0f;
+            const y = paintTop()-drawer;
+            if (action == Action.dismissLibrary) return Box(w-left-30,y+5,w-left,y+33);
+            if (action <= Action.personalTab)
+            {
+                const step = narrow() ? 76.0f : (compact() ? 88.0f : 106.0f);
+                const x = left+(cast(int)action-Action.studioTab)*step;
+                return Box(x,y+5,x+step-4,y+33);
+            }
+            const step = (w-2*left+6)/presetCount;
+            const x = left+(cast(int)action-Action.ramp0)*step;
+            return Box(x,y+38,x+step-6,y+82);
         }
         if (action >= Action.stopStrip && action <= Action.dropStop)
         {
@@ -218,7 +256,7 @@ struct Workspace
             return w >= 910 ? Box(327,14,405,48) : Box(0,0,0,0);
         if (action == Action.preview)
         {
-            const y = cast(float)(view.top+view.height+paletteHeight)+5;
+            const y = paintTop()+paletteHeight+5;
             return enabled(action) ? Box(760,y,884,y+28) : Box(0,0,0,0);
         }
         if (action == Action.recover)
@@ -260,12 +298,14 @@ struct Workspace
         }
         if (action >= Action.stroke)
         {
-            const y = cast(float)(view.top+view.height)+28;
+            const y = paintTop()+28;
             const left = compact() ? 10.0f : 20.0f;
             const chip = narrow() ? 70 : (compact() ? 86 : 149);
             const close = narrow() ? 68 : 100;
             const custom = narrow() ? 42 : 86;
-            const start = left + 2*chip + (compact() ? 5 : 20);
+            const lib = narrow() ? 42 : (compact() ? 64 : 82);
+            const start = left + 2*chip + lib + (compact() ? 5 : 14);
+            if (action == Action.library) return Box(left+2*chip,y-17,left+2*chip+lib,y+17);
             const alpha = narrow() ? 104 : (compact() ? 134 : 202);
             const available = w-start-left-close-custom-alpha-18;
             const step = available / 17 < 36 ? available / 17 : 36.0f;
@@ -298,6 +338,10 @@ struct Workspace
 
     bool enabled(Action action) const
     {
+        if (action == Action.library) return !editor.multiple();
+        if (action >= Action.studioTab && action <= Action.dismissLibrary) return libraryOpen;
+        if (action >= Action.ramp0 && action <= Action.ramp5)
+            return libraryOpen && editor.canGradient();
         if (action == Action.stopStrip) return editor.editingGradient();
         if (action == Action.addStop)
             return editor.editingGradient() && editor.strokes[editor.selected].gradient.count() < maxStops;
@@ -453,11 +497,24 @@ struct Workspace
         editor.full = false;
         if (action >= Action.color0 && action <= Action.color15)
         {
-            chooseColor(swatches[cast(int)action-Action.color0]);
+            chooseColor(colors().colors[cast(int)action-Action.color0]);
+            return;
+        }
+        if (action >= Action.studioTab && action <= Action.personalTab)
+        {
+            pageIndex = cast(int)action-Action.studioTab;
+            paletteNotice = null;
+            return;
+        }
+        if (action >= Action.ramp0 && action <= Action.ramp5)
+        {
+            if (editor.applyPreset(colors().ramps[cast(int)action-Action.ramp0]))
+                channel = Channel.fill;
             return;
         }
         switch (action)
         {
+            case Action.library: case Action.dismissLibrary: toggleLibrary(); break;
             case Action.setTransform: transformSelection(Action.transformBox); break;
             case Action.setFrame: frameSelection(editor,view); break;
             case Action.setDuplicate: editor.duplicate(); break;
@@ -653,6 +710,7 @@ struct Renderer
             {
                 if (ui.list.opened) objectPanel(ui);
                 toolbar(ui);
+                if (ui.libraryOpen) libraryPanel(ui);
                 paintTools(ui);
                 status(ui);
             }
@@ -906,9 +964,97 @@ struct Renderer
         }
     }
 
+    private void checker(Box b)
+    {
+        rect(b,0x646570);
+        const size = (b.bottom-b.top)/2;
+        bool bottom;
+        for (float x = b.left; x < b.right; x += size)
+        {
+            const y = bottom ? b.top+size : b.top;
+            rect(Box(x,y,x+size < b.right ? x+size : b.right,y+size),0xbfc1cc);
+            bottom = !bottom;
+        }
+    }
+
+    private void libraryPanel(ref const Workspace ui)
+    {
+        const y = ui.paintTop()-drawer;
+        const w = cast(float)ui.windowWidth;
+        const hover = ui.inside ? ui.hit(ui.pointer) : Action.none;
+        rect(Box(0,y,w,y+drawer),chrome);
+        rect(Box(0,y,w,y+1),border);
+        foreach (i, title; paletteNames)
+        {
+            const action = cast(Action)(Action.studioTab+i);
+            const b = ui.button(action);
+            const on = i == ui.pageIndex;
+            panel(b,5,on ? 0x503630 : (hover == action ? 0x484952 : 0x34353e));
+            label(title,buttonFont,b,on ? accent : light);
+            if (ui.focus == action) panel(b,5,accent,true);
+        }
+        const close = ui.button(Action.dismissLibrary);
+        const tone = hover == Action.dismissLibrary || ui.focus == Action.dismissLibrary ? accent : muted;
+        line(close.left+10,y+14,close.left+20,y+24,tone);
+        line(close.left+10,y+24,close.left+20,y+14,tone);
+        const personal = ui.pageIndex == personalIndex;
+        const help = ui.paletteNotice.length ? ui.paletteNotice :
+            personal && ui.paletteUnavailable ? "Personal file unavailable. Check your saved palette."w :
+            ui.editor.multiple() ? "Select just one filled shape"w :
+            personal ? (ui.narrow() ? "Shift-click a slot to save"w : "Shift-click a swatch or gradient to replace that slot"w) :
+            !ui.editor.canGradient() ? "Select a filled shape for gradients"w :
+            ui.editor.editingGradient() ? "Drag the dots to adjust the stops"w :
+            ui.narrow() ? "Click a gradient to apply"w : "Choose a gradient, then press J to edit its stops"w;
+        label(help,caption,Box(ui.button(Action.personalTab).right+12,y+4,close.left-2,y+34),
+              personal && (ui.paletteUnavailable || ui.paletteNotice.length) ? accent : muted);
+        const page = ui.colors();
+        Stroke preview;
+        foreach (i, ref preset; page.ramps)
+        {
+            const action = cast(Action)(Action.ramp0+i);
+            const b = ui.button(action);
+            const hot = hover == action && ui.enabled(action);
+            const active = ui.editor.canGradient() &&
+                ui.editor.strokes[ui.editor.selected].style.paint.fill == preset.first &&
+                sameRamp(ui.editor.strokes[ui.editor.selected].gradient,preset.gradient);
+            panel(b,6,hot ? 0x4c4d59 : (active ? 0x503630 : 0x32333c));
+            const strip = Box(b.left+6,b.top+5,b.right-6,b.top+21);
+            checker(strip);
+            preview.style.paint.fill = preset.first;
+            preview.gradient = preset.gradient;
+            paths.drawStrip(target,preview,strip);
+            const x = b.left+14;
+            const cy = b.top+32;
+            const fg = hot || active ? accent : muted;
+            if (preset.gradient.kind == FillKind.radial)
+            {
+                const ring = Oval(XY(x,cy),5,5);
+                const center = Oval(XY(x,cy),2,2);
+                target.ellipse(&ring,ink(fg),1,null);
+                target.fillEllipse(&center,ink(fg));
+            }
+            else
+            {
+                line(x-5,cy,x+5,cy,fg);
+                line(x+2,cy-3,x+5,cy,fg);
+                line(x+2,cy+3,x+5,cy,fg);
+            }
+            label(presetNames[ui.pageIndex][i],keyFont,Box(b.left+18,b.top+21,b.right-6,b.bottom),
+                  ui.enabled(action) ? light : muted);
+            if (hot || active || ui.focus == action) panel(b,6,ui.focus == action ? light : accent,true);
+        }
+    }
+
+    private static bool sameRamp(Gradient value, ref const Gradient preset)
+    {
+        value.start = preset.start;
+        value.end = preset.end;
+        return value == preset;
+    }
+
     private void paintTools(ref const Workspace ui)
     {
-        const top = cast(float)(ui.view.top + ui.view.height);
+        const top = ui.paintTop();
         const width = cast(float)ui.windowWidth;
         const cy = top + 28;
         rect(Box(0,top,width,top+paletteHeight),0x2b2c33);
@@ -988,7 +1134,7 @@ struct Renderer
             else if (action <= Action.color15)
             {
                 const erase = action == Action.clearPaint;
-                const rgb = erase ? 0xffffff : swatches[i-Action.color0];
+                const rgb = erase ? 0xffffff : ui.colors().colors[i-Action.color0];
                 const mark = erase ? !settings.visible(ui.channel) :
                                    settings.visible(ui.channel) && rgb == selected;
                 const r = (b.right-b.left)*0.34f;
@@ -1003,6 +1149,13 @@ struct Renderer
                     target.ellipse(&rim,ink(mark ? accent : light),1.5f,null);
                 }
                 continue;
+            }
+            else if (action == Action.library)
+            {
+                const on = ui.libraryOpen;
+                panel(b,6,on ? 0x503630 : (hot ? 0x484952 : 0x373840));
+                label(ui.narrow() ? "Lib."w : "Library"w,buttonFont,b,on || hot ? accent : light);
+                if (on) panel(b,6,accent,true);
             }
             else if (action == Action.opacity)
             {
@@ -1441,13 +1594,7 @@ struct Renderer
         const area = ui.button(Action.stopStrip);
         const b = ui.stopTrack();
         const active = ui.editor.currentStop();
-        // Checkerboard shows local stop alpha independently of the shape's fill opacity.
-        rect(b,0x646570);
-        for (float x = b.left; x < b.right; x += 8)
-        {
-            const offset = (cast(int)(x-b.left)/8)%2;
-            rect(Box(x,b.top+offset*7.5f,x+8 < b.right ? x+8 : b.right,b.top+(offset+1)*7.5f),0xbfc1cc);
-        }
+        checker(b);
         paths.drawStrip(target,*s,b);
         stopHandles(s.gradient,s.style.paint.fill,ui.editor.stopIndex(),XY(b.left,87.5f),XY(b.right,87.5f));
         if (ui.focus == Action.stopStrip) panel(area,6,accent,true);
@@ -1645,7 +1792,7 @@ struct Renderer
     private void status(ref const Workspace ui)
     {
         const w = cast(float)ui.windowWidth;
-        const t = cast(float)(ui.view.top + ui.view.height)+paletteHeight;
+        const t = ui.paintTop()+paletteHeight;
         enum strip = footer-paletteHeight;
         const cy = t + strip / 2;
         rect(Box(0,t,w,t+strip), chrome);
@@ -1655,6 +1802,12 @@ struct Renderer
         const hit = ui.inside ? ui.hit(ui.pointer) : Action.none;
         const hint =
             ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
+            hit == Action.library || hit == Action.dismissLibrary ? "Color palettes and gradient presets   /   L"w :
+            hit >= Action.studioTab && hit <= Action.personalTab ? "Switch palettes without changing the drawing"w :
+            hit >= Action.ramp0 && hit <= Action.ramp5 ?
+                (!ui.editor.canGradient() ? "Select one unlocked shape with a fill"w :
+                ui.pageIndex == personalIndex ? "Click to apply. Shift-click to store this gradient."w :
+                "Apply this gradient   /   Ctrl + Z to undo"w) :
             hit == Action.preview ? "Clean view   /   F4 to enter or exit"w :
             hit == Action.recover ? "Recover a draft   /   Ctrl + Shift + R"w :
             ui.hasDraft && !ui.named && !ui.editor.dirty() && !ui.editor.count && hit == Action.none ?

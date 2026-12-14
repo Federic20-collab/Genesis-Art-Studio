@@ -108,7 +108,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -270,6 +270,28 @@ private int runTests()
     e.undo();
     if (e.strokes[0].gradient.startOpacity != 90 || e.strokes[0].gradient.endOpacity ||
         e.strokes[0].gradient.count() != 3 || e.strokes[0].style.paint.fill != 0xff0000) return 73;
+    if (!expect("palette studio\n","paused 89")) return 74;
+    e.redo();
+    if (!expect("palette lagoon\n","ok 89 colors #100E29") ||
+        !expect("palette personal\n","ok 89 colors #1B1B25")) return 75;
+    foreach (cmd; ["palette unknown\n","palette studio extra\n","89 preset 75 studio fill 0\n",
+        "89 preset 75 personal fill 17\n","89 preset 75 ember gradient 7\n",
+        "89 preset 75 lagoon gradient 1 extra\n","89 preset 75 studio store 1\n"])
+        if (!expect(cmd,"invalid 89") || !unchanged(project.ptr,baseline)) return 76;
+    e.personal.colors[0] = 0x123456;
+    session.advance();
+    if (!expect("89 preset 75 personal fill 1\n","stale 90") ||
+        !expect("palette personal\n","ok 90 colors #123456") ||
+        !expect("90 preset 75 personal fill 1\n","ok 91 saved",true) ||
+        e.strokes[0].style.paint.fill != 0x123456) return 77;
+    const before = e.strokes[0];
+    if (!expect("91 preset 75 lagoon gradient 4\n","ok 92 saved",true) ||
+        !expect("92 preset 75 lagoon gradient 4\n","ok 92 unchanged") ||
+        e.strokes[0].gradient.start != before.gradient.start ||
+        e.strokes[0].gradient.end != before.gradient.end || e.strokes[0].gradient.count() != 6 ||
+        !loadProject(project.ptr,doc) || doc.items[0] != e.strokes[0]) return 78;
+    e.undo();
+    if (e.strokes[0] != before || !expect("92 preset 75 studio fill 1\n","paused 92")) return 79;
     return 0;
 }
 

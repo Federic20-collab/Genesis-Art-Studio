@@ -6,6 +6,8 @@ import core.sys.windows.wingdi : CreateFontW, DeleteObject, SetBkColor, SetTextC
     SetDCBrushColor, GetStockObject, DC_BRUSH, DEFAULT_CHARSET, DEFAULT_QUALITY;
 import core.sys.windows.commdlg : ChooseColorW, CHOOSECOLORW, CC_FULLOPEN, CC_RGBINIT, CC_ANYCOLOR;
 import studio.palette;
+import studio.presets;
+import studio.platform.swatchfile : SwatchFile;
 import studio.curves : ObjectName, nameLimit;
 import studio.platform.dialogs;
 import studio.platform.link;
@@ -52,6 +54,7 @@ private struct Studio
     }
     Projects projects;
     Recovery recovery;
+    SwatchFile personalFile;
     Link link;
 
     bool choosingNode;
@@ -274,10 +277,38 @@ private struct Studio
         refresh();
     }
 
+    void storeSlot(Action action)
+    {
+        auto next = ui.editor.personal;
+        const gradient = action >= Action.ramp0 && action <= Action.ramp5;
+        if (gradient)
+        {
+            if (!ui.editor.canGradient() ||
+                !next.ramps[cast(int)action-Action.ramp0].capture(ui.editor.strokes[ui.editor.selected]))
+            {
+                ui.paletteNotice = "Select a shape with a gradient first"w;
+                return;
+            }
+        }
+        else next.colors[cast(int)action-Action.color0] = ui.currentColor();
+        if (!personalFile.save(next))
+        {
+            ui.paletteNotice = "Palette save failed. Check the file."w;
+            return;
+        }
+        ui.editor.personal = next;
+        // A palette inspection used by an assistant may now be stale.
+        if (link.active()) link.session.advance();
+        ui.paletteNotice = gradient ? "Gradient saved to Personal"w : "Color saved to Personal"w;
+    }
+
     void activate(Action action)
     {
         if (!ui.enabled(action)) return;
-        if (action == Action.file)
+        if (ui.libraryOpen && ui.pageIndex == personalIndex && GetKeyState(VK_SHIFT) < 0 &&
+            ((action >= Action.color0 && action <= Action.color15) ||
+             (action >= Action.ramp0 && action <= Action.ramp5))) storeSlot(action);
+        else if (action == Action.file)
         {
             const b = ui.button(action);
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
@@ -402,6 +433,7 @@ private struct Studio
         if (held || !finishRename(false)) return;
         finishSearch();
         ui.report = null;
+        ui.paletteNotice = null;
         SetFocus(window);
         ui.focus = Action.none;
         pointerMove(p);
@@ -525,6 +557,7 @@ private struct Studio
     bool key(WPARAM code)
     {
         ui.report = null;
+        ui.paletteNotice = null;
         if (!held && (code == VK_F4 || (ui.preview && code == VK_ESCAPE)))
         {
             ui.togglePreview();
@@ -617,6 +650,12 @@ private struct Studio
         }
         if (code == VK_ESCAPE)
         {
+            if (!held && ui.libraryOpen)
+            {
+                ui.toggleLibrary();
+                refresh();
+                return true;
+            }
             if (!held && (ui.editor.tool == Tool.transformBox || ui.editor.editingGradient()))
             {
                 ui.editor.use(Tool.edit);
@@ -719,6 +758,7 @@ private struct Studio
                 if (ui.editor.editingGradient()) ui.editor.nextStop();
                 else ui.activate(ui.channel == Channel.stroke ? Action.fill : Action.stroke);
                 break;
+            case 'L': ui.toggleLibrary(); break;
             case 'K': activate(Action.custom); break;
             case VK_DELETE: case VK_BACK: ui.activate(Action.remove); break;
             case 'B': ui.activate(Action.curve); ui.focus = Action.none; break;
@@ -760,6 +800,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
         case WM_CREATE:
             host.window = hwnd;
             host.recovery.initialize();
+            host.ui.paletteUnavailable = !host.personalFile.initialize(host.ui.editor.personal);
             host.dpi = GetDpiForWindow(hwnd);
             host.layout();
             return 0;
@@ -869,6 +910,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if (host.held) host.stopGesture(true);
             if (!host.finishRename(false) || !host.projects.canLeave(hwnd,host.ui.editor)) return 0;
             host.recovery.close(true);
+            host.personalFile.close();
             break;
         case WM_DESTROY:
             PostQuitMessage(0);

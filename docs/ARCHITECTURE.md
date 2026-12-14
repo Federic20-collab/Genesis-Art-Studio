@@ -125,3 +125,9 @@ The [renderer](../source/studio/ink.d) caches each gradient brush on the Direct2
 The strip and shape share the Direct2D gradient brush builder. The strip shows local stop alpha over a checkerboard. A canvas or preview draw also multiplies each alpha by fill opacity. SVG emits `stop-opacity` within the gradient definition and `fill-opacity` on its path. Fully clear portions of the fill pass pointer picks through to the next visible object.
 
 Version 6 carries a complete ordered list for each active gradient. A reader validates all positions, opacity ranges, count and endpoint colors. Earlier documents imply two opaque endpoints. The separate Live `stops` operation replaces a list in one revision, preserving the axis, fill switch and global alpha.
+
+## Palette storage and transfer
+
+[Phase 019](PHASE-019.md) keeps the active palette tab in the workspace. The [preset model](../source/studio/presets.d) stores RGB and gradient stops with a fixed unit axis. Applying a preset reuses an existing axis of the same kind or fits one to the destination bounds. The editor records one change and the Live command uses the same transfer function on its candidate drawing. Saved drawings contain only their applied values.
+
+[Personal palette storage](../source/studio/platform/swatchfile.d) uses a versioned text file with 16 RGB swatches and six ordered gradient lists. The writer validates its output by parsing it back before a guarded replacement. An existing file must still match the loaded bytes. A new file uses a no-replace move. Only an explicit manual store can change these slots. Live inspection reads the window's in-memory snapshot. A successful store advances the Live revision without changing drawing history.

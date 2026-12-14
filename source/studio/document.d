@@ -59,6 +59,18 @@ struct Writer
         put(cast(char)('0'+n%10));
     }
 
+    void stopsOf(ref const Gradient g, uint first)
+    {
+        number(g.count());
+        foreach (i; 0 .. g.count())
+        {
+            const stop = g.at(i,first);
+            put(' '); number(stop.position);
+            put(' '); color(stop.rgb);
+            put(' '); number(stop.opacity);
+        }
+    }
+
     void color(uint rgb)
     {
         put('#');
@@ -182,14 +194,7 @@ bool serialize(ref Writer w, const(Stroke)[] items)
                 w.color(g.endColor); w.point(g.start); w.point(g.end);
                 if (stops)
                 {
-                    w.add("\n  stops "); w.number(g.count());
-                    foreach (i; 0 .. g.count())
-                    {
-                        const stop = g.at(i,p.fill);
-                        w.put(' '); w.number(stop.position);
-                        w.put(' '); w.color(stop.rgb);
-                        w.put(' '); w.number(stop.opacity);
-                    }
+                    w.add("\n  stops "); w.stopsOf(g,p.fill);
                 }
             }
             w.put('\n');
