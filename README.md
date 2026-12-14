@@ -23,6 +23,8 @@ In **Objects**, click the eye to hide a part from the canvas and exports. Click 
 
 Select a filled shape, press **J** and click the top color bar to add a stop. Drag its dot on the bar or canvas. Choose a color below and use the slider to set opacity for that stop. **X** selects the next stop. **Delete** removes an interior stop. Choose **Done** to return to the overall fill controls. [Phase 018](docs/PHASE-018.md) covers the eight-stop limit, keyboard controls and Live editing.
 
+Try [Lagoon Prism](art/eye-001/Lagoon-Prism.genart) in a working copy. Press **Ctrl+F**, enter `#31`, press **Enter**, then **J** to see the pupil's five colors. Try `#67` for the radial reflection. View the [transparent PNG](art/eye-001/Lagoon-Prism.png) or [SVG](art/eye-001/Lagoon-Prism.svg).
+
 ## Painting a gradient
 
 Select one filled shape and click **Gradient** at bottom right or press **J**. Choose **Linear** for a sweep of color or **Radial** for a highlight. Drag either handle on the canvas. Click **Start** or **End** and choose a swatch. Press **J** again to finish. **Solid** keeps the start color and removes the gradient. See [Phase 017](docs/PHASE-017.md) for examples and assistant controls.

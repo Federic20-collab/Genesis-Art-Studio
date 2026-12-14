@@ -9,6 +9,14 @@
 4. Drag the new dot on the bar or canvas. Moving an interior dot keeps the axis in place. Drag either endpoint on the canvas to change the axis. Drag away from handles to draw a new axis. **F4** previews the result without guides.
 5. Press **J** or choose **Done** to return to regular editing. Choose **Fill** for the overall opacity. A 40% stop inside a 50% fill gives 20% opacity at that position. The outline retains its own opacity.
 
+## Explore Lagoon Prism
+
+![Lagoon Prism with a violet pupil, turquoise iris and warm reflection](../art/eye-001/Lagoon-Prism.png)
+
+Open the [editable drawing](../art/eye-001/Lagoon-Prism.genart) and choose **Save as** to make a working copy outside the project. Press **Ctrl+F**, enter `#31`, press **Enter**, then **J**. Press **X** to cycle through the five stops in the pupil. The final blue stop has 84% opacity. Press **J** to finish. Repeat with `#67` to explore a radial highlight or `#25` for the six-stop band in the lower iris.
+
+Studio saved seven individual Live edits on a copy of [Lagoon B](../art/eye-001/Lagoon-B.genart). The [example tests](../tests/eye_tests.d) reopen the drawing and check that all 137 original objects keep their geometry, order and other properties. Five linear and two radial gradients contain 36 stops in the [SVG](../art/eye-001/Lagoon-Prism.svg). The exported 1600 × 1000 transparent PNG matched the full-size Live preview byte for byte.
+
 ## Controls
 
 | Action | How |

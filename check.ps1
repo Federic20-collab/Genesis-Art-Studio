@@ -31,14 +31,16 @@ function Get-ProjectChecksums {
         $digest = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($path -eq 'LICENSE') {
             if ($digest -ne $record.upstream_sha256) { throw 'The CC0 legal text changed.' }
-        } elseif ($path -match '^art/eye-001/Lagoon-(?:[AB]|Gradient|pair)\.(genart|png|svg)$') {
+        } elseif ($path -match '^art/eye-001/Lagoon-(?:[AB]|Gradient|Prism|pair)\.(genart|png|svg)$') {
             # The native drawing and export formats have their own required headers.
             $format = $Matches[1]
             if ($record.format -cne $format -or $record.spdx -cne 'CC0-1.0') {
                 throw "Artwork format or license mismatch for $path"
             }
             if ($format -eq 'genart') {
-                $version = if ($path -ceq 'art/eye-001/Lagoon-Gradient.genart') { 5 } else { 1 }
+                $version = if ($path -ceq 'art/eye-001/Lagoon-Prism.genart') { 6 }
+                           elseif ($path -ceq 'art/eye-001/Lagoon-Gradient.genart') { 5 }
+                           else { 1 }
                 if ((Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8) -cne "GenesisArtStudio $version") {
                     throw "Unknown document format in $path"
                 }
@@ -270,7 +272,8 @@ function Test-StudioFiles([string]$exe, [string]$target) {
     $fixture = Join-Path $out ($prefix + [guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
     $files = if ($target -eq 'eye_tests') {
-        'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png','Gradient.genart','Gradient.svg','Gradient.png'
+        'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png','Gradient.genart','Gradient.svg','Gradient.png',
+        'Prism.genart','Prism.svg','Prism.png'
     } elseif ($target -eq 'live_tests') { 'live-test.genart' } else { @() }
     Push-Location -LiteralPath $fixture
     try {
@@ -283,7 +286,7 @@ function Test-StudioFiles([string]$exe, [string]$target) {
                     throw "Local rendering differs from the recorded Lagoon-$file. Review the output and toolchain."
                 }
             }
-            Write-Host 'PASS  137 objects, one changed anchor, isolated radial reflection and matching art exports'
+            Write-Host 'PASS  137 objects, one changed anchor, radial reflection, seven Prism gradients and matching art exports'
         }
     } finally {
         Pop-Location

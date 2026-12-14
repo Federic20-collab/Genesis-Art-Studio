@@ -32,7 +32,8 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 017 Lagoon gradient example and export checks",
-        "Phase 018 multi-stop gradients with individual color and opacity"
+        "Phase 018 multi-stop gradients with individual color and opacity",
+        "Phase 018 Lagoon Prism example and export checks"
       ]
     },
     {
@@ -95,7 +96,8 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 017 Lagoon gradient example and export checks",
-        "Phase 018 multi-stop gradients with individual color and opacity"
+        "Phase 018 multi-stop gradients with individual color and opacity",
+        "Phase 018 Lagoon Prism example and export checks"
       ]
     },
     {
@@ -219,7 +221,8 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 017 Lagoon gradient example and export checks",
-        "Phase 018 multi-stop gradients with individual color and opacity"
+        "Phase 018 multi-stop gradients with individual color and opacity",
+        "Phase 018 Lagoon Prism example and export checks"
       ]
     },
     {
@@ -722,7 +725,8 @@
         "source/studio/platform/png.d",
         "source/studio/svg.d",
         "Phase 015 pixel comparison of the grouped Lagoon drawing",
-        "art/eye-001/Lagoon-Gradient.genart"
+        "art/eye-001/Lagoon-Gradient.genart",
+        "art/eye-001/Lagoon-Prism.genart"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1332,11 +1336,54 @@
       "path": "docs/PHASE-018.md",
       "source": "Original guide to multi-stop gradients with individual color and opacity",
       "inputs": [
-        "Phase 018 source and local checks"
+        "Phase 018 source and local checks",
+        "Phase 018 Lagoon Prism example and export checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
+    },
+    {
+      "path": "art/eye-001/Lagoon-Prism.genart",
+      "source": "Phase 018 original multi-stop color study derived from Lagoon B with seven Live gradient edits",
+      "inputs": [
+        "art/eye-001/Lagoon-B.genart",
+        "Original Live multi-stop fills",
+        "assistant/tools.mjs",
+        "source/studio/live.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "format": "genart"
+    },
+    {
+      "path": "art/eye-001/Lagoon-Prism.png",
+      "source": "Local PNG export of the Phase 018 Lagoon Prism color study",
+      "inputs": [
+        "art/eye-001/Lagoon-Prism.genart",
+        "tests/eye_tests.d",
+        "source/studio/ink.d",
+        "source/studio/platform/png.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "format": "png"
+    },
+    {
+      "path": "art/eye-001/Lagoon-Prism.svg",
+      "source": "Local SVG export of the Phase 018 Lagoon Prism color study",
+      "inputs": [
+        "art/eye-001/Lagoon-Prism.genart",
+        "tests/eye_tests.d",
+        "source/studio/ink.d",
+        "source/studio/svg.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "format": "svg"
     }
   ],
   "local_only": [
@@ -1497,7 +1544,8 @@
           "inputs": [
             "tests/eye_tests.d",
             "Original Lagoon eye study and in-progress controls",
-            "art/eye-001/Lagoon-Gradient.genart"
+            "art/eye-001/Lagoon-Gradient.genart",
+            "art/eye-001/Lagoon-Prism.genart"
           ],
           "spdx": "CC0-1.0",
           "source": "Local work files for visual checks, save and reopen tests, comparisons and exports"

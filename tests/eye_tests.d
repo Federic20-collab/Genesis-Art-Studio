@@ -127,14 +127,49 @@ private int reflection()
     return found ? 0 : 28;
 }
 
+private int prism()
+{
+    const code = verify(shaded,"../../art/eye-001/Lagoon-Prism.genart"w,
+                        "Prism.genart"w,"Prism.svg"w,"Prism.png"w);
+    if (code) return code;
+    if (shaded.count != b.count) return 29;
+    int changed;
+    foreach (i; 0 .. b.count)
+    {
+        auto check = shaded.items[i];
+        if (check.gradient.active())
+        {
+            switch (check.id)
+            {
+                case 22, 24, 25, 29, 31:
+                    if (check.gradient.kind != FillKind.linear) return 30;
+                    break;
+                case 26, 67:
+                    if (check.gradient.kind != FillKind.radial) return 31;
+                    break;
+                default: return 32;
+            }
+            if (check.gradient.count() != (check.id == 25 ? 6 : 5)) return 33;
+            // Only the gradient and its first RGB value may differ from Lagoon B.
+            check.gradient = Gradient.init;
+            check.style.paint.fill = b.items[i].style.paint.fill;
+            ++changed;
+        }
+        if (check != b.items[i]) return 34;
+    }
+    return changed == 7 ? 0 : 35;
+}
+
 extern(C) void eyeTestEntry()
 {
     foreach (name; ["A.genart"w, "B.genart"w, "A.svg"w, "B.svg"w, "A.png"w, "B.png"w, "pair.png"w,
-                   "Gradient.genart"w, "Gradient.svg"w, "Gradient.png"w])
+                   "Gradient.genart"w, "Gradient.svg"w, "Gradient.png"w,
+                   "Prism.genart"w, "Prism.svg"w, "Prism.png"w])
         if (GetFileAttributesW(name.ptr) != uint.max) ExitProcess(19);
     int status = verify(a,"../../art/eye-001/Lagoon-A.genart"w,"A.genart"w,"A.svg"w,"A.png"w);
     if (!status) status = verify(b,"../../art/eye-001/Lagoon-B.genart"w,"B.genart"w,"B.svg"w,"B.png"w);
     if (!status) status = compare();
     if (!status) status = reflection();
+    if (!status) status = prism();
     ExitProcess(status);
 }
