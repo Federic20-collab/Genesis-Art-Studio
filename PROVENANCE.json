@@ -106,7 +106,8 @@
         "Owner’s request to publish the CC0 project on GitHub",
         "docs/Studio-018.jpg",
         "Phase 019 reusable color palettes and gradient presets",
-        "docs/Studio-019.jpg"
+        "docs/Studio-019.jpg",
+        "DMD-only Windows build and native D assistant bridge"
       ]
     },
     {
@@ -137,7 +138,8 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "DMD-only Windows build and native D assistant bridge"
       ]
     },
     {
@@ -171,7 +173,9 @@
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Owner’s request to publish the CC0 project on GitHub",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "DMD-only Windows build and native D assistant bridge",
+        "Windows x64 builds with DMD 2.112.0 and 2.114.0, including emitted byte comparison calls"
       ]
     },
     {
@@ -212,7 +216,7 @@
       "source": "Local verification, build and executable origin report",
       "inputs": [
         "Project registry format",
-        "DMD and Microsoft tool command lines",
+        "DMD and LLD command lines, Windows x64 PE import directory",
         "Phase 001 build targets and approved system DLL lists",
         "Phase 002 implementation and verification",
         "Phase 003 tools and verification",
@@ -237,7 +241,9 @@
         "Phase 018 Lagoon Prism example and export checks",
         "docs/Studio-018.jpg",
         "Phase 019 reusable color palettes and gradient presets",
-        "docs/Studio-019.jpg"
+        "docs/Studio-019.jpg",
+        "DMD-only Windows build and native D assistant bridge",
+        "Windows x64 builds with DMD 2.112.0 and 2.114.0, including emitted byte comparison calls"
       ]
     },
     {
@@ -379,7 +385,8 @@
       "source": "Minimal original definitions for the Windows x64 BetterC build",
       "inputs": [
         "DMD x64 object file link requirements",
-        "Microsoft COFF ABI"
+        "Microsoft COFF ABI",
+        "Windows x64 builds with DMD 2.112.0 and 2.114.0, including emitted byte comparison calls"
       ]
     },
     {
@@ -857,7 +864,8 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "DMD-only Windows build and native D assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -970,13 +978,13 @@
       "spdx": "CC0-1.0"
     },
     {
-      "path": "assistant/studio-mcp.mjs",
+      "path": "assistant/server.d",
       "source": "Original optional standard input and output MCP server",
       "inputs": [
         "Model Context Protocol versions 2025-11-25 and 2026-07-28",
-        "Node.js built-in standard streams",
-        "assistant/tools.mjs",
-        "assistant/pipe.mjs",
+        "D standard library, Windows standard handles",
+        "assistant/tools.d",
+        "assistant/pipe.d",
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
@@ -986,14 +994,27 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "DMD-only Windows build and native D assistant bridge",
+        "assistant/catalog.d"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
     },
     {
-      "path": "assistant/tools.mjs",
+      "path": "assistant/catalog.d",
+      "source": "Original D definitions and validation for the local Studio tool schemas",
+      "inputs": [
+        "Studio Live v1 command fields and the Phase 019 CC0 tool catalog",
+        "source/studio/curves.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "assistant/tools.d",
       "source": "Original structured drawing tools for local assistants",
       "inputs": [
         "Studio Live v1 edit commands",
@@ -1007,25 +1028,29 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "DMD-only Windows build and native D assistant bridge",
+        "source/studio/document.d",
+        "assistant/catalog.d"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
     },
     {
-      "path": "assistant/pipe.mjs",
+      "path": "assistant/pipe.d",
       "source": "Original fixed local named pipe client",
       "inputs": [
         "Studio Live v1 protocol",
-        "Node.js built-in Windows IPC"
+        "DMD Win32 declarations and Studio Live named pipe",
+        "DMD-only Windows build and native D assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
     },
     {
-      "path": "tests/mcp_tests.mjs",
+      "path": "tests/mcp_tests.d",
       "source": "Original offline protocol and tool integration tests",
       "inputs": [
         "MCP server and local drawing tools",
@@ -1039,7 +1064,8 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "DMD-only Windows build and native D assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1062,7 +1088,8 @@
       "source": "Original guide to the optional local assistant bridge",
       "inputs": [
         "Local checks",
-        "Model Context Protocol reference and Qwen Code setup documentation"
+        "Model Context Protocol reference and Qwen Code setup documentation",
+        "DMD-only Windows build and native D assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1297,7 +1324,8 @@
       "source": "Original guide to editable linear and radial fills",
       "inputs": [
         "Phase 017 source and local checks",
-        "Phase 017 Lagoon gradient example and export checks"
+        "Phase 017 Lagoon gradient example and export checks",
+        "DMD-only Windows build and native D assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1309,7 +1337,7 @@
       "inputs": [
         "art/eye-001/Lagoon-B.genart",
         "Original Live gradient using studio_gradient and the native document writer",
-        "assistant/tools.mjs",
+        "assistant/tools.d",
         "source/studio/live.d"
       ],
       "created": "2026-12-14",
@@ -1375,7 +1403,7 @@
       "inputs": [
         "art/eye-001/Lagoon-B.genart",
         "Original Live multi-stop fills",
-        "assistant/tools.mjs",
+        "assistant/tools.d",
         "source/studio/live.d"
       ],
       "created": "2026-12-14",
@@ -1474,8 +1502,9 @@
       "inputs": [
         "source/studio/presets.d",
         "source/studio/workspace.d",
-        "assistant/tools.mjs",
-        "tests/preset_tests.d"
+        "assistant/tools.d",
+        "tests/preset_tests.d",
+        "DMD-only Windows build and native D assistant bridge"
       ]
     },
     {
@@ -1499,7 +1528,7 @@
   "local_only": [
     {
       "path": "build/",
-      "creator": "Local DMD, Microsoft tools and check.ps1",
+      "creator": "Local DMD, its bundled LLD and check.ps1",
       "created": "At build time",
       "source": "Local app and test executables, objects, dependency reports and build record",
       "inputs": [
@@ -1512,7 +1541,7 @@
         "tests/view_tests.d",
         "check.ps1",
         "DMD headers",
-        "Windows SDK import libraries",
+        "DMD Windows import libraries, D runtime and Phobos for assistant tools",
         "source/studio/platform/startup.d",
         "PROVENANCE.json",
         "SHA256SUMS",
@@ -1542,10 +1571,10 @@
         "tests/object_tests.d",
         "source/studio/platform/recovery.d",
         "tests/recovery_tests.d",
-        "assistant/studio-mcp.mjs",
-        "assistant/tools.mjs",
-        "assistant/pipe.mjs",
-        "tests/mcp_tests.mjs",
+        "assistant/server.d",
+        "assistant/tools.d",
+        "assistant/pipe.d",
+        "tests/mcp_tests.d",
         "tests/bridge_fixture.d",
         "source/studio/preview.d",
         "source/studio/transform.d",
@@ -1560,14 +1589,15 @@
         "tests/group_tests.d",
         "tests/opacity_tests.d",
         "tests/gradient_tests.d",
-        "tests/stop_tests.d"
+        "tests/stop_tests.d",
+        "assistant/catalog.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
         {
           "path": "build/Genesis Art Studio.exe",
           "target": "studio",
-          "creator": "check.ps1 using DMD and Microsoft LINK",
+          "creator": "check.ps1 using DMD and its bundled LLD",
           "inputs": [
             "source/app.d",
             "source/studio/view.d",
@@ -1623,7 +1653,7 @@
         },
         {
           "path": "build/Genesis Art Studio Candidate.exe",
-          "creator": "check.ps1 using DMD and Microsoft LINK",
+          "creator": "check.ps1 using DMD and its bundled LLD",
           "inputs": [
             "Same registered source inputs and direct Windows imports as build/Genesis Art Studio.exe"
           ],
@@ -1708,10 +1738,10 @@
           "path": "build/phase009-*",
           "creator": "Genesis Art Studio verification and development tools",
           "inputs": [
-            "assistant/studio-mcp.mjs",
-            "assistant/tools.mjs",
-            "assistant/pipe.mjs",
-            "tests/mcp_tests.mjs",
+            "assistant/server.d",
+            "assistant/tools.d",
+            "assistant/pipe.d",
+            "tests/mcp_tests.d",
             "tests/bridge_fixture.d",
             "art/eye-001/Lagoon-A.genart",
             "art/eye-001/Lagoon-B.genart",
@@ -1815,10 +1845,28 @@
           "creator": "Genesis Art Studio verification and development tools",
           "inputs": [
             "tests/preset_tests.d",
-            "tests/mcp_tests.mjs"
+            "tests/mcp_tests.d"
           ],
           "source": "Local development builds and isolated test palettes",
           "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/studio-mcp.exe",
+          "creator": "check.ps1 using DMD and its bundled LLD",
+          "inputs": [
+            "assistant/server.d",
+            "assistant/catalog.d",
+            "assistant/pipe.d",
+            "assistant/tools.d",
+            "source/studio/document.d",
+            "source/studio/curves.d",
+            "source/studio/view.d",
+            "source/studio/palette.d",
+            "source/studio/contour.d",
+            "source/studio/platform/files.d",
+            "D runtime, Phobos and Windows import libraries supplied with DMD"
+          ],
+          "original_work_spdx": "CC0-1.0"
         }
       ]
     },

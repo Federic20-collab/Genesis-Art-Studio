@@ -72,21 +72,58 @@ function Get-ProjectChecksums {
     }
 }
 
+# Read the PE32+ import table directly so every build can check its DLL list.
+function Get-DirectImports([string]$Path) {
+    $image = [IO.File]::ReadAllBytes($Path)
+    function Read-Word([int]$At) { [BitConverter]::ToUInt16($image, $At) }
+    function Read-Dword([int]$At) { [BitConverter]::ToUInt32($image, $At) }
+    $pe = Read-Dword 60
+    $optional = $pe + 24
+    if ((Read-Word 0) -ne 0x5A4D -or (Read-Dword $pe) -ne 0x4550 -or
+        (Read-Word ($pe + 4)) -ne 0x8664 -or (Read-Word $optional) -ne 0x20B -or
+        (Read-Dword ($optional + 108)) -lt 2) { throw "Expected an x64 PE image in $Path" }
+    $first = $optional + (Read-Word ($pe + 20))
+    $count = Read-Word ($pe + 6)
+    function Resolve-ImageOffset([uint32]$Rva) {
+        for ($i = 0; $i -lt $count; ++$i) {
+            $section = $first + 40 * $i
+            $base = Read-Dword ($section + 12)
+            if ($Rva -ge $base -and $Rva - $base -lt (Read-Dword ($section + 16))) {
+                return (Read-Dword ($section + 20)) + ($Rva - $base)
+            }
+        }
+        throw "Unmapped import address in $Path"
+    }
+    $start = Resolve-ImageOffset (Read-Dword ($optional + 120))
+    $size = Read-Dword ($optional + 124)
+    for ($i = 0; $i + 20 -le $size; $i += 20) {
+        $rva = Read-Dword ($start + $i + 12)
+        if (!$rva) { return }
+        $offset = Resolve-ImageOffset $rva
+        $end = [Array]::IndexOf($image, [byte]0, [int]$offset)
+        if ($end -le $offset) { throw "Invalid DLL name in $Path" }
+        [Text.Encoding]::ASCII.GetString($image, $offset, $end - $offset)
+    }
+    throw "Incomplete import directory in $Path"
+}
+
 function Invoke-ProjectBuild {
-    $dmd = (Get-Command dmd.exe -CommandType Application | Select-Object -First 1).Source
-    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-    $vsRoot = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-    if (!$vsRoot) { throw 'Visual Studio x64 build tools are required.' }
-    $vc = (Get-Content -LiteralPath "$vsRoot\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt" -Raw).Trim()
-    $bin = "$vsRoot\VC\Tools\MSVC\$vc\bin\Hostx64\x64"
-    $kits = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots').KitsRoot10
-    $sdk = Get-ChildItem -Directory -LiteralPath "$kits\Lib" |
-        Where-Object { $_.Name -match '^\d+(\.\d+){3}$' -and (Test-Path -LiteralPath "$($_.FullName)\um\x64\d2d1.lib") } |
-        Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-    if (!$sdk) { throw 'No x64 Windows SDK with Direct2D found.' }
-    $libs = "$($sdk.FullName)\um\x64"
+    $cmd = Get-Command dmd.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (!$cmd) { throw 'Install DMD for Windows, then open a new PowerShell window so dmd.exe is on PATH.' }
+    $dmd = $cmd.Source
+    $bin = Split-Path -Parent $dmd
+    $linker = Join-Path $bin 'lld-link.exe'
+    $lib64 = [IO.Path]::GetFullPath((Join-Path $bin '..\lib64'))
+    $libs = Join-Path $lib64 'mingw'
+    foreach ($path in @($linker, "$lib64\phobos64.lib", "$libs\kernel32.lib", "$libs\d2d1.lib",
+                         "$libs\msvcrt.lib", "$libs\ucrtbase.lib")) {
+        if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
+            throw "Missing $path. Use the complete Windows DMD distribution. Tested with DMD 2.112.0."
+        }
+    }
     $compiler = (& $dmd --version)[0]
-    Write-Host "$compiler, MSVC $vc, Windows SDK $($sdk.Name)"
+    $linkVersion = & $linker --version
+    Write-Host "$compiler, $linkVersion"
 
     $out = Join-Path $PSScriptRoot 'build'
     [void][IO.Directory]::CreateDirectory($out)
@@ -128,14 +165,16 @@ function Invoke-ProjectBuild {
     $recovery = "$platform/recovery.d"
     $recoveryTests = @('tests/recovery_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'recovery_tests' 'recoveryTestEntry' $recoveryTests @('kernel32')
-    $node = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($node -and $node.Version -ge [version]'24.15.0') {
-        $bridge = @('tests/bridge_fixture.d', $live, $swatchFile, $preview, 'source/studio/document.d', "$platform/files.d",
-                    "$platform/png.d", 'source/studio/ink.d', $d2d) + $testInputs
-        Invoke-Target 'bridge_fixture' 'bridgeTestEntry' $bridge @('kernel32','d2d1','ole32')
-    } else {
-        Write-Host 'SKIP  Optional assistant bridge checks need Node.js 24.15 or newer.'
-    }
+    $bridge = @('tests/bridge_fixture.d', $live, $swatchFile, $preview, 'source/studio/document.d', "$platform/files.d",
+                "$platform/png.d", 'source/studio/ink.d', $d2d) + $testInputs
+    Invoke-Target 'bridge_fixture' 'bridgeTestEntry' $bridge @('kernel32','d2d1','ole32')
+    $assistant = @('assistant/server.d','assistant/catalog.d','assistant/tools.d','assistant/pipe.d',
+                   'source/studio/document.d', $curves, $view, 'source/studio/contour.d', 'source/studio/palette.d',
+                   "$platform/files.d")
+    $runtime = @('kernel32','advapi32','shell32','msvcrt','ucrtbase')
+    Invoke-Target 'studio-mcp' '' $assistant $runtime -StandardD
+    Invoke-Target 'mcp_tests' '' ($assistant + 'tests/mcp_tests.d') $runtime -StandardD
+    Test-AssistantBridge
     $sources = @('source/app.d', 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
                  $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, $swatchFile, "$platform/link.d", $objects, $recovery) + $geometry + $documents
     Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
@@ -315,11 +354,30 @@ function Test-StudioFiles([string]$exe, [string]$target) {
 }
 
 function Test-AssistantBridge {
+    # Exercise the actual CLI and worker with a forbidden edit and invalid object ID.
+    $exe = Join-Path $out 'studio-mcp.exe'
+    $config = & $exe --read-only --config | Out-String | ConvertFrom-Json
+    $entry = $config.mcpServers.'genesis-art-studio'
+    if ($LASTEXITCODE -or $entry.command -ne $exe -or $entry.args.Count -ne 1 -or $entry.args[0] -ne '--read-only') {
+        throw 'Invalid local assistant configuration.'
+    }
+    $requests = @(
+        '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{}}}'
+        '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"studio_remove","arguments":{}}}'
+        '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"studio_get","arguments":{"id":0}}}'
+    )
+    $replies = @($requests | & $exe --read-only | ForEach-Object { $_ | ConvertFrom-Json } | Sort-Object -Property id)
+    if ($LASTEXITCODE -or $replies.Count -ne 3 -or $replies[0].result.protocolVersion -ne '2025-11-25' -or
+        $replies[1].error.code -ne -32602 -or $replies[2].result.isError -ne $true -or
+        $replies[2].result.content[0].text -notlike 'Invalid arguments.id.*') {
+        throw 'Assistant standard-stream checks failed.'
+    }
+
     $fixture = Join-Path $out ('phase009-' + [guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
     Push-Location -LiteralPath $fixture
     try {
-        & $node.Source (Join-Path $PSScriptRoot 'tests/mcp_tests.mjs')
+        & (Join-Path $out 'mcp_tests.exe')
         if ($LASTEXITCODE) { throw 'Assistant bridge tests failed.' }
     } finally {
         Pop-Location
@@ -330,15 +388,20 @@ function Test-AssistantBridge {
 }
 
 function Invoke-Target {
-    param([string]$name, [string]$entry, [string[]]$sources, [string[]]$libraries, [switch]$Windowed)
+    param([string]$name, [string]$entry, [string[]]$sources, [string[]]$libraries,
+          [switch]$Windowed, [switch]$StandardD)
 
-    $flags = @('-m64', '-betterC', '-O', '-w', '-checkaction=halt', '-c', '-Isource',
-               "-deps=build/$name.imports.txt", "-of=build/$name.obj")
+    $flags = @('-m64', '-O', '-w', '-c', '-Isource', "-deps=build/$name.imports.txt", "-of=build/$name.obj")
+    if ($StandardD) {
+        $flags += @('-I.', '-mscrtlib=msvcrt')
+        if ($name -eq 'mcp_tests') { $flags += '-version=BridgeTests' }
+    } else { $flags += @('-betterC','-checkaction=halt') }
     & $dmd @flags @sources
     if ($LASTEXITCODE) { throw "D compilation failed for $name." }
 
     # Check resolved imports, including transitive ones, before linking.
     $headers = [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $dmd) '..\..\src\druntime\import\'))
+    $phobos = [IO.Path]::GetFullPath((Join-Path $bin '..\..\src\phobos\'))
     $allowed = @($sources | ForEach-Object { [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $_)) })
     $imports = Get-Content -LiteralPath "$out\$name.imports.txt" -Encoding UTF8
     if (!$imports) { throw 'Empty DMD import report.' }
@@ -347,6 +410,7 @@ function Invoke-Target {
         $path = $Matches[1]
         if (![IO.Path]::IsPathRooted($path)) { $path = Join-Path $PSScriptRoot $path }
         $path = [IO.Path]::GetFullPath($path)
+        if ($StandardD -and $path.StartsWith($phobos, [StringComparison]::OrdinalIgnoreCase)) { continue }
         if ($path -notin $allowed -and !$path.StartsWith($headers, [StringComparison]::OrdinalIgnoreCase)) {
             throw "Unexpected D dependency $path"
         }
@@ -354,15 +418,23 @@ function Invoke-Target {
 
     $exe = "$out\$name.exe"
     $subsystem = if ($Windowed) { 'WINDOWS' } else { 'CONSOLE' }
-    $linkOptions = @('/NOLOGO','/MACHINE:X64','/NODEFAULTLIB','/Brepro',
-                     "/SUBSYSTEM:$subsystem", "/ENTRY:$entry", "/OUT:$exe", "$out\$name.obj")
-    $linkOptions += @($libraries | ForEach-Object { "$libs\$_.lib" })
-    & "$bin\link.exe" @linkOptions
-    if ($LASTEXITCODE) { throw "Link failed for $name." }
-    $report = & "$bin\dumpbin.exe" /NOLOGO /DEPENDENTS $exe
-    if ($LASTEXITCODE) { throw "Cannot inspect DLL dependencies for $name." }
-    $report | Set-Content -LiteralPath "$out\$name.dependencies.txt" -Encoding UTF8
-    $dlls = @(foreach ($line in $report) { if ($line -match '^\s*(.+\.dll)\s*$') { $Matches[1] } })
+    $linkOptions = @('/NOLOGO','/MACHINE:X64','/Brepro',"/SUBSYSTEM:$subsystem", "/OUT:$exe", "$out\$name.obj")
+    if ($StandardD) {
+        # Resolve the C file handles in one runtime before supplying the remaining UCRT symbols.
+        $linkOptions += @("/libpath:$lib64", "/libpath:$libs", "$lib64\phobos64.lib", "$libs\msvcrt.lib", "$libs\ucrtbase.lib")
+    } else {
+        $linkOptions += @('/NODEFAULTLIB', "/ENTRY:$entry")
+        $linkOptions += @($libraries | ForEach-Object { "$libs\$_.lib" })
+    }
+    $savedLib = $env:LIB
+    try {
+        $env:LIB = $null
+        & $linker @linkOptions
+        if ($LASTEXITCODE) { throw "Link failed for $name." }
+    } finally { $env:LIB = $savedLib }
+
+    $dlls = @(Get-DirectImports $exe)
+    $dlls | Set-Content -LiteralPath "$out\$name.dependencies.txt" -Encoding UTF8
     $expected = @($libraries | ForEach-Object { "$_.dll" })
     if (Compare-Object $expected $dlls) { throw "Unexpected DLLs in $name. Check $out\$name.dependencies.txt" }
 
@@ -398,14 +470,13 @@ function Invoke-Target {
             sha256 = $hash.ToLowerInvariant()
             inputs_sha256 = $sourceHashes
             compiler = $compiler
-            msvc = $vc
-            windows_sdk = $sdk.Name
+            linker = $linkVersion
             direct_windows_imports = $dlls
         }
         $record | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$out\$log" -Encoding UTF8
         Write-Host "Built $app"
-    } elseif ($name -eq 'bridge_fixture') {
-        Test-AssistantBridge
+    } elseif ($name -in 'bridge_fixture','studio-mcp','mcp_tests') {
+        # Test-AssistantBridge runs these together once all three binaries pass their import checks.
     } elseif ($name -eq 'document_tests') {
         Test-DocumentExports $exe
     } elseif ($name -in 'eye_tests','live_tests','recovery_tests','preset_tests') {

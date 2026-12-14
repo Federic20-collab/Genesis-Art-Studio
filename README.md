@@ -9,15 +9,15 @@ Genesis Art Studio is a vector drawing app written in D for Windows x64. Draw ta
 
 ## Get started
 
-1. Install DMD, Visual Studio Build Tools with the x64 C++ tools, and the Windows SDK. See the [tested toolchain](docs/TOOLCHAIN.md). Node.js is optional for the assistant tools.
-2. Clone this repository, open PowerShell in the project folder and run the [build and checks](#build-and-check).
+1. Install [DMD for Windows](https://dlang.org/download.html). It’s the only tool you need to install.
+2. Download and extract this repository or clone it. Open Windows PowerShell in the project folder and run the [build and checks](#build-and-check).
 3. Launch `build\Genesis Art Studio.exe`. Use **File → Open** to explore [Lagoon Prism](art/eye-001/Lagoon-Prism.genart). Choose **Save as** to make a working copy outside the repository.
 
 [Draw and edit](#draw-and-edit) · [Export](#editable-drawings-and-export) · [Live editing](#live-editing-with-an-assistant) · [CC0 dedication](#cc0-dedication)
 
 ## Live editing with an assistant
 
-Open a saved working copy and press **Ctrl+L**. Studio applies, saves and redraws each accepted assistant edit. You can connect a local tool through the [Live client](docs/LIVE.md) or use the optional [MCP tools](docs/PHASE-009.md) in a compatible assistant such as Qwen Code. Run `node .\assistant\studio-mcp.mjs --config --read-only` for a local inspection-only configuration. Omit `--read-only` to make editing tools available when you choose to enable them.
+Open a saved working copy and press **Ctrl+L**. Studio applies, saves and redraws each accepted assistant edit. You can connect a local tool through the [Live client](docs/LIVE.md) or use the optional [MCP tools](docs/PHASE-009.md) in a compatible assistant such as Qwen Code. Run `.\build\studio-mcp.exe --config --read-only` for a local inspection-only configuration. Omit `--read-only` to make editing tools available when you choose to enable them.
 
 ## Viewing the artwork
 
@@ -124,7 +124,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. With Node.js 24.15 or newer available, it also exercises the optional assistant tools on a separate temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 25 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 
@@ -132,7 +132,7 @@ The generated `build/BUILD.json` records the app's hash, input hashes, tool vers
 - [Color and shape guide](docs/PHASE-003.md) describes drawing and painting closed paths.
 - [Phase 002](docs/PHASE-002.md) describes the original curve tool and taper controls.
 - [Phase 001](docs/PHASE-001.md) documents the original navigation prototype.
-- [Toolchain and test results](docs/TOOLCHAIN.md) lists the required local tools and explains the checks.
+- [Toolchain and test results](docs/TOOLCHAIN.md) explains the DMD setup and the checks.
 - [Architecture](docs/ARCHITECTURE.md) describes the drawing model and first milestones.
 - [File register](PROVENANCE.json) records each file's creator, date, origin, inputs and license.
 

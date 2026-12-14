@@ -1,0 +1,399 @@
+// SPDX-License-Identifier: CC0-1.0
+module mcp_tests;
+
+import assistant.catalog;
+import assistant.server : Server;
+import assistant.tools : callTool;
+import core.sys.windows.windef;
+import core.sys.windows.winbase;
+import std.algorithm : canFind, startsWith;
+import std.array : split;
+import std.base64 : Base64;
+import std.bitmanip : bigEndianToNative;
+import std.conv : to;
+import std.file : readText, thisExePath;
+import std.json : parseJSON;
+import std.path : dirName, buildPath;
+import std.process : pipeProcess, Redirect, Config, wait;
+
+private J request(string method, J params, int id = 1)
+{
+    params["_meta"] = obj("io.modelcontextprotocol/protocolVersion", "2026-07-28",
+                          "io.modelcontextprotocol/clientCapabilities", obj());
+    return obj("jsonrpc", "2.0", "id", id, "method", method, "params", params);
+}
+
+private J input(string name, J args, int id = 1)
+{
+    return request("tools/call", obj("name", "studio_" ~ name, "arguments", args), id);
+}
+
+private void protocol()
+{
+    J[] replies;
+    int attempts;
+    auto server = new Server(false, delegate J(HANDLE cancelled, J tool, J args) {
+        ++attempts;
+        throw new Exception("Unavailable");
+    }, (reply) { replies ~= reply; });
+    scope(exit) server.finish();
+
+    void error(J reply, int code) { assert(reply["error"]["code"].integer == code); }
+    error(server.handle(obj("jsonrpc", "2.0", "id", 1, "method", "tools/list")), -32600);
+    error(server.handle(request("other", obj())), -32601);
+    auto pending = input("status", obj());
+    assert(server.handle(pending).type == Kind.null_);
+    error(server.handle(pending), -32600);
+    auto cancel = obj("jsonrpc", "2.0", "method", "notifications/cancelled", "params", obj("requestId", 1));
+    assert(server.handle(cancel).type == Kind.null_);
+    assert(server.processNext() && !attempts && !replies.length);
+    foreach (i; 1 .. 17) assert(server.handle(input("status", obj(), i)).type == Kind.null_);
+    assert(server.handle(input("status", obj(), 17))["result"]["isError"].boolean);
+    while (server.processNext()) {}
+    assert(attempts == 16 && replies.length == 16 && replies[0]["result"]["isError"].boolean);
+
+    auto reader = new Server(true, delegate J(HANDLE cancelled, J tool, J args) {
+        assert(false, "Inspection and invalid messages must stay offline");
+    }, (reply) { replies ~= reply; });
+    scope(exit) reader.finish();
+    replies = null;
+    reader.accept(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{}}}`);
+    reader.accept(`{"jsonrpc":"2.0","method":"notifications/initialized"}`);
+    reader.accept(`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`);
+    reader.accept(input("remove", obj("revision", 1, "id", 1)).toString);
+    reader.accept(request("server/discover", obj()).toString);
+    reader.accept(request("tools/list", obj()).toString);
+    reader.accept(request("ping", obj()).toString);
+    auto bad = request("ping", obj());
+    bad["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"] = "unknown";
+    reader.accept(bad.toString);
+    reader.accept("{broken}");
+    reader.accept((new char[65537]).idup);
+    reader.accept("\xff");
+    reader.accept(request("ping", obj()).toString);
+    assert(replies.length == 11);
+    assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
+    auto tools = replies[1]["result"]["tools"].array;
+    assert(tools.length == 6);
+    foreach (tool; tools)
+    {
+        assert(tool["annotations"]["readOnlyHint"].boolean);
+        assert(["studio_preview","studio_status","studio_selection","studio_objects","studio_get",
+                "studio_palette"].canFind(tool["name"].str));
+    }
+    error(replies[2], -32602);
+    assert(replies[3]["result"]["supportedVersions"][0].str == "2026-07-28");
+    assert(replies[4]["result"]["cacheScope"].str == "private");
+    assert(replies[5]["result"]["resultType"].str == "complete");
+    error(replies[6], -32022);
+    error(replies[7], -32700);
+    error(replies[8], -32600);
+    error(replies[9], -32700);
+    assert(replies[10]["result"]["resultType"].str == "complete");
+    assert(!reader.processNext());
+}
+
+int main()
+{
+    try { runTests(); return 0; }
+    catch (Throwable failure)
+    {
+        auto line = failure.file ~ "(" ~ failure.line.to!string ~ ") " ~ failure.msg ~ "\n";
+        DWORD wrote;
+        WriteFile(GetStdHandle(STD_ERROR_HANDLE), line.ptr, cast(uint)line.length, &wrote, null);
+        return 1;
+    }
+}
+
+private void runTests()
+{
+    protocol();
+    // Only the private standard-stream fixture can receive test commands.
+    auto fixture = buildPath(thisExePath.dirName, "bridge_fixture.exe");
+    auto child = pipeProcess([fixture], Redirect.stdin | Redirect.stdout, null, Config.suppressConsole);
+    scope(exit)
+    {
+        child.stdin.close();
+        assert(wait(child.pid) == 0, "The fixture could not reopen the saved drawing");
+    }
+    int sends;
+    string send(string line)
+    {
+        assert(line.length < 8192 && !line.canFind('\n') && !line.canFind('\r') && !line.canFind('\0'));
+        ++sends;
+        line ~= "\n";
+        DWORD n;
+        assert(WriteFile(child.stdin.windowsHandle, line.ptr, cast(uint)line.length, &n, null) && n == line.length);
+        char[8192] buffer = void;
+        uint used;
+        while (used < buffer.length)
+        {
+            assert(ReadFile(child.stdout.windowsHandle, buffer.ptr + used, cast(uint)buffer.length - used, &n, null) && n);
+            used += n;
+            if (buffer[used-1] == '\n') return buffer[0..used-1].idup;
+        }
+        assert(false, "Fixture reply exceeded the Live limit");
+    }
+
+    J reply;
+    auto execute = (HANDLE cancel, J tool, J args) => callTool(&send, tool, args);
+    auto emit = (J value) { reply = value; };
+    auto server = new Server(false, execute, emit);
+    scope(exit) server.finish();
+    auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
+    assert(tools.length == 25);
+    bool[string] called;
+    long revision = 100;
+    J call(string name, J args = J.init, bool fails = false)
+    {
+        if (args.type == Kind.null_) args = obj();
+        reply = server.handle(input(name, args));
+        if (reply.type == Kind.null_) assert(server.processNext());
+        assert(reply.has("result"), reply.toString);
+        auto result = reply["result"];
+        auto text = result["content"][0]["text"].str;
+        assert(result["isError"].boolean == fails, name ~ " " ~ text);
+        if (fails) return J(text);
+        called[name] = true;
+        return parseJSON(text);
+    }
+    J edit(string name, J args)
+    {
+        args["revision"] = revision;
+        auto result = call(name, args);
+        assert(result["revision"].integer == revision+1 && result["result"].str == "saved", name);
+        ++revision;
+        return result;
+    }
+    void reject(string name, J args)
+    {
+        if (!args.has("revision")) args["revision"] = revision;
+        call(name, args, true);
+    }
+    J get(int id) { return call("get", obj("id", id))["object"]; }
+    string drawing() { return readText("bridge-test.genart"); }
+    void point(J xy, double x, double y)
+    {
+        assert(xy[0].get!double == x && xy[1].get!double == y, xy.toString);
+    }
+    void render(J args, uint width, uint height)
+    {
+        auto start = sends;
+        auto text = call("preview", args);
+        assert(text["revision"].integer == revision && !text.has("image"));
+        auto image = reply["result"]["content"][1];
+        assert(image["type"].str == "image" && image["mimeType"].str == "image/png");
+        auto png = Base64.decode(image["data"].str);
+        assert(bigEndianToNative!uint(png[16..20]) == width && bigEndianToNative!uint(png[20..24]) == height);
+        assert(sends-start == (png.length+5999)/6000);
+        if (width == 1600) assert(png.length > 6000);
+    }
+
+    auto initial = call("status");
+    assert(initial["revision"].integer == revision && initial["objects"].integer == 0);
+    auto selected = call("selection");
+    assert(selected["primary"].type == Kind.null_ && !selected["ids"].array.length);
+    auto before = sends;
+    reject("move", obj("id", 1, "dx", 1, "dy", 2, "extra", "invalid"));
+    reject("move", obj("id", 1, "dx", double.infinity, "dy", 2));
+    reject("rename", obj("id", 1, "name", "x\"\nremove 1"));
+    reject("rename", obj("id", 1, "name", "1234567890123456789012345678901234567890123456789"));
+    reject("rename", obj("id", 1, "name", "\xed\xa0\x80"));
+    reject("point", obj("id", 1, "kind", "anchor", "node", 1, "position", [-1,100]));
+    call("width", obj("id", 1, "width", 10), true);
+    reject("create_shape", obj("name", "Blank", "nodes", [obj("anchor", [1,2]), obj("anchor", [3,4])]));
+    assert(sends == before);
+
+    auto curve = obj("name", "Arc é 線", "start", [120,310], "outgoing", [240,40], "incoming", [600,150],
+                     "end", [750,250], "stroke", "#1B1B25", "width", 7, "taper", "start", "strokeOpacity", 25);
+    assert(edit("create_curve", curve)["id"].integer == 1);
+    curve["revision"] = 100;
+    assert(call("create_curve", curve, true).str.canFind("revision changed"));
+    auto shape = obj("name", "Loop", "fill", "#80C2E8", "fillOpacity", 65,
+        "gradient", obj("mode", "linear", "endColor", "#0102FF", "start", [90,90], "end", [220.5,245]),
+        "nodes", [obj("anchor",[50,50]), obj("anchor",[400,60],"outgoing",[605,60]), obj("anchor",[320,420])]);
+    assert(edit("create_shape", shape)["id"].integer == 2);
+    auto arc = get(1), loop = get(2);
+    assert(arc["name"].str == curve["name"].str && arc["gradient"].type == Kind.null_);
+    point(arc["nodes"][0]["outgoing"], 240, 40);
+    point(loop["nodes"][0]["incoming"], 50, 50);
+    point(loop["nodes"][1]["outgoing"], 605, 60);
+    assert(!loop["stroke"]["enabled"].boolean && arc["stroke"]["opacity"].integer == 25);
+    assert(loop["fill"]["opacity"].integer == 65 && loop["stroke"]["opacity"].integer == 100);
+    assert(drawing.startsWith("GenesisArtStudio 5\n"));
+    auto opaque = loop["gradient"]["stops"];
+    assert(opaque.array.length == 2 && opaque[1]["color"].str == "#0102FF");
+    point(loop["gradient"]["end"], 220.5, 245);
+
+    J radial(int id) { return obj("id", id, "mode", "radial", "start", [175,200], "end", [265,290], "endColor", "#3456CC"); }
+    reject("gradient", radial(1));
+    reject("gradient", obj("id", 2, "mode", "linear"));
+    auto flat = radial(2);
+    flat["end"] = flat["start"];
+    reject("gradient", flat);
+    reject("gradient", obj("id", 2, "mode", "solid", "endColor", "#909090"));
+    auto shade = radial(2);
+    shade["startColor"] = "#11CCEF";
+    edit("gradient", shade);
+    auto shaded = get(2);
+    assert(shaded["fill"]["color"].str == "#11CCEF" && shaded["fill"]["opacity"].integer == 65);
+    assert(shaded["gradient"]["mode"].str == "radial" && shaded["gradient"]["endColor"].str == "#3456CC");
+    auto a = obj("position", 0, "color", "#00CCAA", "opacity", 100);
+    auto b = obj("position", 45, "color", "#ABCDEF", "opacity", 25);
+    auto c = obj("position", 100, "color", "#FFAAAA", "opacity", 0);
+    auto stops = [a,b,c];
+    foreach (bad; [[a],[b,c],[a,b,c,c],[a,b],[a,obj("position",25,"color","#ABCDEF","opacity",101),c],
+                   [a,obj("position",2.5,"color","#ABCDEF","opacity",10),c]])
+        reject("stops", obj("id", 2, "stops", bad));
+    reject("stops", obj("id", 1, "stops", stops));
+    auto mismatch = radial(2);
+    mismatch["stops"] = stops;
+    reject("gradient", mismatch);
+    edit("stops", obj("id", 2, "stops", stops));
+    auto layered = get(2);
+    assert(layered["fill"]["color"].str == "#00CCAA" && layered["fill"]["opacity"].integer == 65);
+    assert(layered["gradient"]["stops"] == J(stops) && layered["gradient"]["endColor"].str == "#FFAAAA");
+    assert(drawing.startsWith("GenesisArtStudio 6\n"));
+    auto linear = radial(2);
+    linear["mode"] = "linear";
+    linear["endColor"] = "#FFAAAA";
+    edit("gradient", linear);
+    assert(get(2)["gradient"]["stops"] == J(stops));
+    edit("gradient", obj("id",2,"mode","radial","start",[175,200],"end",[265,290],"stops",stops));
+    assert(get(2) == layered);
+    edit("stops", obj("id", 2, "stops", opaque));
+    assert(drawing.startsWith("GenesisArtStudio 5\n"));
+    edit("gradient", obj("id", 2, "mode", "solid"));
+    assert(get(2)["gradient"].type == Kind.null_ && drawing.startsWith("GenesisArtStudio 4\n"));
+
+    foreach (value; [101.0,3.5]) reject("opacity", obj("id",1,"channel","stroke","percent",value));
+    reject("opacity", obj("id",1,"channel","fill","percent",50));
+    edit("opacity", obj("id",1,"channel","stroke","percent",0));
+    assert(get(1)["stroke"]["opacity"].integer == 0);
+    edit("opacity", obj("id",1,"channel","stroke","percent",100));
+    edit("opacity", obj("id",2,"channel","fill","percent",100));
+    assert(call("objects", obj("query","é arc"))["matches"][0]["id"].integer == 1);
+    auto page = call("objects", obj("limit",1));
+    assert(page["matches"][0]["index"].integer == 1 && page["nextOffset"].integer == 1);
+    assert(call("objects", obj("offset",1))["matches"][0]["id"].integer == 1);
+    edit("move", obj("id",1,"dx",4.25,"dy",6));
+    edit("point", obj("id",2,"node",1,"kind","anchor","position",[401.25,55]));
+    edit("point", obj("id",1,"node",1,"kind","in","position",[500,101]));
+    edit("paint", obj("id",2,"channel","fill","color","#0099FF","enabled",true));
+    edit("width", obj("id",1,"width",9));
+    edit("taper", obj("id",1,"taper","both"));
+    edit("rename", obj("id",2,"name","Blue \\ sky"));
+    edit("visible", obj("id",2,"visible",false));
+    assert(call("visible", obj("revision",revision,"id",2,"visible",false))["result"].str == "unchanged");
+    edit("order", obj("id",2,"index",0));
+    auto hidden = get(2), shifted = get(1);
+    assert(hidden["name"].str == "Blue \\ sky" && !hidden["visible"].boolean && !hidden["locked"].boolean);
+    assert(hidden["fill"]["color"].str == "#0099FF");
+    point(hidden["nodes"][1]["outgoing"], 606.25, 55);
+    point(shifted["nodes"][0]["anchor"], 124.25, 316);
+    point(shifted["nodes"][1]["incoming"], 500, 101);
+    assert(shifted["width"].integer == 9 && shifted["taper"].str == "both");
+    assert(call("objects", obj("query","#2"))["matches"][0]["index"].integer == 0);
+    render(obj(), 800, 500);
+    render(obj("scale",100,"background","transparent"), 1600, 1000);
+    render(obj("crop",obj("x",100,"y",160,"width",240,"height",150),"scale",400), 960, 600);
+    call("preview", obj("scale",400), true);
+    call("preview", obj("scale",72), true);
+    call("preview", obj("crop",obj("x",1560,"y",0,"width",50,"height",80)), true);
+
+    auto disk = drawing();
+    assert(disk.startsWith("GenesisArtStudio 2\n") && disk.canFind("state hidden editable"));
+    reject("move", obj("id",1,"dx",-2000,"dy",0));
+    reject("remove", obj("revision",1,"id",1));
+    assert(drawing == disk);
+    reject("transform", obj("id",2,"scaleX",0,"scaleY",1,"degrees",90));
+    edit("transform", obj("id",1,"scaleX",-1,"scaleY",1,"degrees",0,"pivot",[600,400]));
+    auto reflected = get(1);
+    point(reflected["nodes"][0]["anchor"], 1075.75, 316);
+    point(reflected["nodes"][1]["incoming"], 700, 101);
+    reject("node", obj("id",2,"node",2,"operation","split"));
+    reject("node", obj("id",2,"node",2,"operation","split","t",1));
+    reject("node", obj("id",2,"node",2,"operation","corner","t",0.5));
+    edit("node", obj("id",2,"node",2,"operation","split","t",0.5));
+    auto divided = get(2);
+    assert(divided["nodes"].array.length == 4);
+    point(divided["nodes"][3]["anchor"], 185, 235);
+    edit("node", obj("id",2,"node",3,"operation","remove"));
+    assert(get(2)["nodes"].array.length == 3);
+    foreach (operation; ["smooth","corner","straighten"])
+        edit("node", obj("id",2,"node",1,"operation",operation));
+    edit("point", obj("id",2,"node",0,"kind","in","position",[60,75],"coupling","mirror"));
+    point(get(2)["nodes"][0]["outgoing"], 40, 25);
+    reject("point", obj("id",2,"node",0,"kind","anchor","position",[10,10],"coupling","link"));
+    reject("transform_set", obj("ids",[1,1],"dx",4));
+    reject("transform_set", obj("ids",cast(int[])null,"dx",4));
+    reject("transform_set", obj("ids",[1,2],"dx",-51));
+    auto moved = edit("transform_set", obj("ids",[2,1],"dx",40,"dy",45));
+    assert(moved["ids"] == J([2,1]));
+    point(get(2)["nodes"][0]["anchor"], 90, 95);
+    point(get(1)["nodes"][0]["anchor"], 1115.75, 361);
+    edit("transform_set", obj("ids",[2,1],"pivot",[800,500],"degrees",180));
+    point(get(2)["nodes"][0]["anchor"], 1510, 905);
+    reject("group", obj("ids",[1,1],"group","Both"));
+    reject("group", obj("ids",[1],"group","invalid \""));
+    auto grouped = edit("group", obj("ids",[1,2],"group","Éclat & light"));
+    assert(grouped["group"].str == "Éclat & light" && get(2)["group"] == grouped["group"]);
+    auto found = call("objects", obj("query","éclat"));
+    assert(found["total"].integer == 2);
+    foreach (item; found["matches"].array) assert(item["group"] == grouped["group"]);
+    edit("group", obj("ids",[2,1],"group",""));
+    assert(get(1)["group"].type == Kind.null_);
+    edit("remove", obj("id",2));
+    assert(call("status")["objects"].integer == 1 && drawing.startsWith("GenesisArtStudio 1\n"));
+    auto added = edit("create_shape", obj("name","Glow",
+        "nodes",[obj("anchor",[60,30]), obj("anchor",[400,60]), obj("anchor",[210,230])],
+        "gradient",obj("mode","linear","start",[70,50],"end",[218,65],"stops",stops)));
+    assert(added["id"].integer == 2);
+    auto glow = get(2);
+    assert(glow["gradient"]["stops"] == J(stops) && glow["fill"]["color"] == a["color"]);
+    render(obj("scale",100,"background","transparent"), 1600, 1000);
+
+    // A second client tests the library on the same saved drawing.
+    server.finish();
+    server = new Server(false, execute, emit);
+    auto lagoon = call("palette", obj("palette","lagoon"));
+    assert(lagoon["revision"].integer == revision && lagoon["colors"][0]["color"].str == "#100E29");
+    assert(lagoon["gradients"][3]["stops"].array.length == 6);
+    assert(lagoon["gradients"][5]["stops"].array[$-1] == obj("position",100,"color","#78C8FF","opacity",85));
+    foreach (palette; ["studio","ember","personal"])
+    {
+        auto other = call("palette", obj("palette",palette));
+        assert(other["colors"].array.length == 16 && other["gradients"].array.length == 6);
+    }
+    call("palette", obj("palette","file"), true);
+    J preset(int slot, string target = "gradient", int id = 2)
+    {
+        return obj("id",id,"target",target,"palette","lagoon","slot",slot);
+    }
+    reject("preset", preset(4,"gradient",1));
+    reject("preset", preset(0));
+    reject("preset", preset(7));
+    reject("preset", preset(4,"store"));
+    auto stale = preset(4);
+    stale["revision"] = 1;
+    reject("preset", stale);
+    edit("preset", preset(4));
+    auto prism = get(2)["gradient"];
+    assert(prism["stops"] == lagoon["gradients"][3]["stops"]);
+    assert(prism["start"] == glow["gradient"]["start"] && prism["end"] == glow["gradient"]["end"]);
+    auto same = preset(4);
+    same["revision"] = revision;
+    assert(call("preset", same)["result"].str == "unchanged");
+    edit("preset", preset(6));
+    auto reflection = get(2)["gradient"];
+    assert(reflection["mode"].str == "radial" && reflection["stops"] == lagoon["gradients"][5]["stops"]);
+    edit("preset", preset(1,"fill"));
+    assert(get(2)["fill"]["color"].str == "#100E29");
+    edit("preset", preset(8,"stroke",1));
+    assert(get(1)["stroke"]["color"] == lagoon["colors"][7]["color"]);
+    foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
+    auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
+                  called.length.to!string ~ " tools against D Live\n";
+    DWORD wrote;
+    assert(WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), report.ptr, cast(uint)report.length, &wrote, null));
+}

@@ -1,46 +1,34 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
-# Windows development environment
+# Building on Windows x64
 
-Local inventory recorded on 14 December 2026. Target and test host are Windows 10 Home x64, build 19045.
+Install [DMD for Windows](https://dlang.org/download.html). The complete distribution supplies the compiler, linker, Windows import libraries and D standard library. The project uses the PowerShell included with Windows. The build runs offline.
 
-| Component | Observed version | Local use |
-| --- | --- | --- |
-| DMD | 2.112.0 | Compile D source for x64 |
-| DUB | 1.41.0 | Available, no packages required |
-| rdmd | 20260106 | Available |
-| LLD | 9.0.0 | Bundled with DMD, unused |
-| Visual Studio 2022 Build Tools | 17.14.37301.10 | Locate x64 tools with vswhere |
-| MSVC | 14.44.35207 | Link and inspect the executable |
-| Windows SDK | 10.0.26100.0 | Windows x64 import libraries |
-| Node.js | 24.15.0 | Optional local MCP client bridge and tests using built-in modules |
-| PowerShell | 5.1.19041.6456 and 7.7.0 | Verification script tested with both hosts |
-| Git for Windows | 2.53.0.windows.2 | Version control |
+Open a new PowerShell window in the project folder and run
 
-The active compiler is `C:\D\dmd2\windows\bin64\dmd.exe`. The same installation has a second set of tools under `windows\bin`. Neither LDC nor GDC was found on the active PATH. The SDK also contains DirectWrite and Windows Imaging Component headers and import libraries. The app uses DirectWrite for interface text. Phase 004 uses Windows Imaging Component for transparent PNG encoding.
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
+```
 
-## Build and verification
+Open `build\Genesis Art Studio.exe` to draw. The same command builds the optional [assistant bridge](PHASE-009.md) as `build\studio-mcp.exe`. If you already configured a client, run `.\build\studio-mcp.exe --config --read-only` and update its Studio entry. Leave off `--read-only` for editing.
 
-Run [check.ps1](../check.ps1) with 64-bit PowerShell. DMD must be on PATH. The script locates Visual Studio Build Tools and the Windows SDK on the machine. A Visual Studio command prompt and a network connection are unnecessary.
+## Tested setup
 
-All targets use DMD's [BetterC mode](https://dlang.org/spec/betterc.html) and an explicit x64 entry point. The linker disables default libraries and links the explicit Windows import libraries for each target. This keeps the test small and makes the direct dependencies easy to inspect. The full editor's runtime choice remains open.
+On 14 December 2026 the full check ran on Windows 10 Home x64, build 19045, with DMD 2.112.0 and 2.114.0. Verification used Windows PowerShell 5.1 and PowerShell 7. The test process had only Windows folders and the selected DMD binaries on its search path. The test cleared the library and include search variables.
 
-The installed D headers provide the Win32 declarations and IUnknown. No Direct2D factory binding was found there. The [Direct2D binding](../source/studio/platform/direct2d.d) uses the factory interface identifier from the local SDK and the documented [D2D1CreateFactory API](https://learn.microsoft.com/en-us/windows/win32/api/d2d1/nf-d2d1-d2d1createfactory).
+If the command cannot find DMD, run `Get-Command dmd.exe` in a new shell. Check that the selected compiler belongs to a complete Windows installation. The script locates `lld-link.exe` beside `dmd.exe`, then resolves `lib64` and `lib64\mingw` relative to that directory. Both tested releases include LLD 9.0.0.
 
-| Test | Passing result |
-| --- | --- |
-| DMD dependency report | Imported files resolve inside the compiler's runtime headers or the target's listed sources |
-| Windows probe direct imports | KERNEL32.dll, USER32.dll and d2d1.dll |
-| Win32 | GetDesktopWindow returns a valid handle |
-| Direct2D | Create a single-threaded factory and release it |
-| Process | Exit code 0. Codes 10 and 20 identify desktop and factory failures respectively. |
+## What the build checks
 
-The Phase 000 probe still runs. Phase 001 adds a navigation test executable using KERNEL32.dll and a GUI executable using KERNEL32.dll, USER32.dll, d2d1.dll, DWrite.dll and dwmapi.dll. The latter two support interface text and the optional dark window frame. The Windows host uses the native Segoe UI font. No font files are copied.
+- The [file register](../PROVENANCE.json), license markers and SHA-256 checksums cover the project sources, documentation and art.
+- The editor, probe, native tests and Live fixture use DMD’s [BetterC mode](https://dlang.org/spec/betterc.html), explicit entry points and explicit Windows import libraries. The [startup module](../source/studio/platform/startup.d) supplies the floating-point marker and a byte comparison emitted by DMD 2.114. The editor imports nine Windows DLLs.
+- The bridge and its integration tests use the D runtime and Phobos supplied with DMD. They import KERNEL32, ADVAPI32, SHELL32, MSVCRT and UCRTBASE from Windows. The bridge shares the editor’s document parser.
+- Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. The script checks DMD’s import report against the listed project files and compiler headers. It allows Phobos only for the two standard D targets. It reads each executable’s x64 PE import directory and compares the DLLs with that target’s list.
+- The build uses reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay in `build/`. Run `.\check.ps1 -Candidate` to leave the main editor executable and its build record untouched while Studio is open. Close active bridge clients before rebuilding the bridge. Run one build at a time.
+- The [Windows probe](../tests/windows_probe.d) checks the desktop handle and a Direct2D factory. The editor uses DirectWrite for interface text, Segoe UI from Windows and Windows Imaging Component for PNG encoding. The document tests parse exported SVG and decode PNG pixels using Windows components.
 
-Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. Target names are `windows_probe`, `view_tests`, `curve_tests`, `shape_tests`, `stop_tests`, `gradient_tests`, `opacity_tests`, `group_tests`, `selection_tests`, `history_tests`, `node_tests`, `transform_tests`, `document_tests`, `eye_tests`, `object_tests`, `live_tests`, `recovery_tests`, optional `bridge_fixture` and `studio`. The app uses BetterC, explicit entry points and the x64 floating-point marker in `startup.d`. The build requests reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay local.
+## Test coverage by phase
 
-The build script verifies each executable's imports before running it. Seventeen required programs cover the Windows probe, navigation, curve editing, closed shapes, gradient stops, editable gradients, paint opacity, named groups, multi-selection, revision history, edge and anchor edits, transforms, document IO, artwork, object management, live sessions and recovery. Both the curve and shape tests use only KERNEL32.dll. DMD supplies a square root intrinsic from core.math. The Phase 003 GUI also imports COMDLG32.dll for the Windows color picker, bringing the app to six direct DLL imports. Phase 004 adds ole32.dll for COM and memory streams. That version of the GUI had seven direct imports. The document tests use KERNEL32.dll, d2d1.dll and ole32.dll.
-
-The script runs the document tests in a unique directory under `build`. It reads exported SVG with the .NET XML parser and decodes exported PNG using System.Drawing. This checks transparency, antialiasing, dimensions and the expected colors of overlapping objects. The script cleans up its own test files. The tests require the local Windows PNG codec. The GUI is checked manually. See [Phase 001](PHASE-001.md), [Phase 002](PHASE-002.md), [Phase 003](PHASE-003.md) and [Phase 004](PHASE-004.md) for the observed results.
+[Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
 Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringing the total to eight direct imports. The native eye test uses KERNEL32.dll, d2d1.dll and ole32.dll. The live protocol test uses only KERNEL32.dll. It runs synthetic requests in a temporary directory. The script runs both tests without connecting to any open user session. The [live client](../live.ps1) uses the .NET named pipe classes supplied with PowerShell. No additional runtime is distributed. See [Phase 005](PHASE-005.md).
 
@@ -50,30 +38,30 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an optional Node.js test. When Node.js 24.15 or newer is available, `check.ps1` builds the D bridge fixture with KERNEL32.dll, runs the MCP tests and checks saved drawings after each request. The test communicates with its own standard-stream child process and leaves any live user session alone. It never uses a model, API key, package manager or external service. Node.js stays outside the repository under its own terms.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 25 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
 [Phase 011](PHASE-011.md) adds `transform_tests` with KERNEL32.dll as its only direct dependency. The D compiler provides the sine and cosine intrinsics used for rotation.
 
-[Phase 012](PHASE-012.md) adds `node_tests` using KERNEL32.dll. To verify source changes while Studio is open, run `.\check.ps1 -Candidate`. It runs the same checks and writes `build/Genesis Art Studio Candidate.exe` and `build/CANDIDATE.json`. The main executable and its build record stay untouched. Close the main application after saving your work and run `.\check.ps1` to install the verified build in its usual place. Avoid overlapping builds because intermediate files are shared.
+[Phase 012](PHASE-012.md) adds `node_tests` using KERNEL32.dll.
 
 [Phase 013](PHASE-013.md) adds `history_tests` with KERNEL32.dll as its only direct dependency. The tests exercise history retention, multiple wraps, branching and set transforms. No runtime library is added.
 
-[Phase 014](PHASE-014.md) adds `selection_tests` using KERNEL32.dll. Multi-object selection, framing, history, gesture cancellation, duplication, deletion and order use the platform-independent editor. The optional MCP test verifies the exact set of five read-only tools.
+[Phase 014](PHASE-014.md) adds `selection_tests` using KERNEL32.dll. Multi-object selection, framing, history, gesture cancellation, duplication, deletion and order use the platform-independent editor. At this phase, five tools allowed inspection. Phase 019 adds palette inspection as the sixth.
 
 [Phase 015](PHASE-015.md) adds `group_tests` with KERNEL32.dll as its only direct dependency. The document tests now check drawing formats 1–3 and escaped SVG group attributes. The eye test renders Lagoon before and after grouping and compares PNG bytes in memory.
 
+[Phase 016](PHASE-016.md) adds `opacity_tests` using KERNEL32.dll. The document tests cover formats 1–4, SVG paint attributes and the PNG colors and alpha of overlapping fills, a shape outline and an open stroke. The bridge test at that phase covered 21 tools.
+
+[Phase 017](PHASE-017.md) adds `gradient_tests` using KERNEL32.dll. The existing Direct2D interface now includes gradient stops and brushes. The app has the same nine direct Windows imports. File tests cover formats 1–5, linear and radial PNG pixels, a magnified crop and SVG gradient references. The bridge test at that phase covered 22 tools.
+
+[Phase 018](PHASE-018.md) adds `stop_tests` using KERNEL32.dll. Document and export checks cover formats 1–6, a full 512-shape drawing with eight stops per gradient, SVG opacity and raster samples including overlapping alpha settings. The bridge test at that phase covered 23 tools. The application adds no Windows imports.
+
+[Phase 019](PHASE-019.md) adds `preset_tests` using KERNEL32.dll. The test opens two independent readers on an isolated palette in the build directory, checks stale writes and reopens the saved presets. The bridge test exercises 25 tools, including palette inspection and application. The editor keeps the same nine direct Windows imports.
+
 ## External components
 
-The installed DMD license file and the imported Win32 declaration headers identify the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). Microsoft tools, SDK components and Windows libraries remain external under their own terms. No compiler, SDK, third-party source package, runtime or DLL is included in the repository.
+The installed DMD license file and Win32 declaration headers identify the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). The original project work uses [CC0-1.0](../LICENSE). The compiler, bundled tools, D libraries and Windows components retain their own terms. The repository contains no third-party toolchain or compiled binaries.
 
-Before distributing any future binary, review its linked libraries, bundled files, origins and required notices. The current checks cover the D import paths and each target's direct DLL list. They do not audit transitive system DLLs, dynamically loaded code or future release packages.
-
-[Phase 016](PHASE-016.md) adds `opacity_tests` using KERNEL32.dll. The document tests cover formats 1–4, SVG paint attributes and the PNG colors and alpha of overlapping fills, a shape outline and an open stroke. The optional bridge test exercises 21 tools.
-
-[Phase 017](PHASE-017.md) adds `gradient_tests` using KERNEL32.dll. The existing Direct2D interface now includes gradient stops and brushes. The app has the same nine direct Windows imports. File tests cover formats 1–5, linear and radial PNG pixels, a magnified crop and SVG gradient references. The optional bridge test now covers 22 tools.
-
-[Phase 018](PHASE-018.md) adds `stop_tests` using KERNEL32.dll. Document and export checks cover formats 1–6, a full 512-shape drawing with eight stops per gradient, SVG opacity and raster samples including overlapping alpha settings. The optional bridge test exercises 23 tools. The application adds no Windows imports.
-
-[Phase 019](PHASE-019.md) adds `preset_tests` using KERNEL32.dll. The test opens two independent readers on an isolated palette in the build directory, checks stale writes and reopens the saved presets. The optional bridge test exercises 25 tools, including palette inspection and application. The editor keeps the same nine direct Windows imports.
+Before distributing any future binary, review its linked libraries, bundled files, origins and required notices. The checks cover resolved D import paths and direct DLLs. Transitive system dependencies, dynamically loaded code and future packages are outside these checks.

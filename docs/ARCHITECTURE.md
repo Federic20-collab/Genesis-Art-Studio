@@ -64,9 +64,9 @@ The [version 2 writer](PHASE-008.md) emits an explicit state line on each object
 
 ## Optional MCP bridge
 
-The [stdio process](../assistant/studio-mcp.mjs) translates typed tool calls to local Live operations. It has no network listener, user-supplied path, shell or file-opening tool. [Input schemas and validation](../assistant/tools.mjs) share the same definitions. Each call opens the [fixed local endpoint](../assistant/pipe.mjs) for one operation, then releases it. Reads and ID allocation verify a consistent revision across the full scan. Calls are serialized and a rejected edit is never replayed.
+The [D stdio server](../assistant/server.d) translates typed tool calls to local Live operations. It has no network listener, user-supplied path, shell or file-opening tool. [Input schemas and validation](../assistant/catalog.d) share the same definitions. Each call opens the [fixed local endpoint](../assistant/pipe.d) for one operation, then releases it. Reads and ID allocation verify a consistent revision across the full scan. Calls are serialized and a rejected edit is never replayed.
 
-There are two separate gates. The client can expose inspection tools only. The artist must also enable Live in a Studio window. The desktop editor stays independent of Node.js. The offline fixture exercises the same D session on standard streams inside an isolated build folder. See [Phase 009](PHASE-009.md).
+There are two separate gates. The client can expose inspection tools only. The artist must also enable Live in a Studio window. The [tool handlers](../assistant/tools.d) use the editor’s document parser. The bridge runs as a separate executable and uses the D standard library supplied with DMD. The offline fixture exercises the same D session on standard streams inside an isolated build folder. See [Phase 009](PHASE-009.md).
 
 ## Clean view and image previews
 

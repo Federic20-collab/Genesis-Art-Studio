@@ -1,0 +1,485 @@
+// SPDX-License-Identifier: CC0-1.0
+module assistant.tools;
+
+import assistant.catalog;
+import studio.document : Document, parse, profiles;
+import studio.curves : Stroke, FillKind;
+import studio.view : Point;
+import std.algorithm : canFind, min, max;
+import std.array : split, join;
+import std.ascii : isDigit;
+import std.base64 : Base64;
+import std.bitmanip : bigEndianToNative;
+import std.conv : to;
+import std.format : format;
+import std.math : abs, sqrt;
+import std.string : toLower, toUpper;
+import std.utf : toUTF8;
+
+alias Send = string delegate(string);
+
+private string reason(string code)
+{
+    switch (code)
+    {
+        case "paused": return "A manual edit or a gesture is in progress. Wait for the artist to finish.";
+        case "stale": return "The revision changed. Read the drawing and reassess the edit.";
+        case "conflict": return "The file changed on disk. Ask the artist to resolve the conflict.";
+        case "locked": return "This object is locked. The artist controls locks in Studio.";
+        case "invalid": return "Check the object ID, geometry, paint and object count. Studio rejected the operation.";
+        case "render-failed": return "Studio could not render this preview. Try a smaller crop.";
+        case "write-failed": return "Studio could not save. Check the drawing and destination before trying again.";
+        default: return "Studio rejected the request.";
+    }
+}
+
+private struct Reply
+{
+    uint revision;
+    string body;
+}
+
+private string take(ref string data)
+{
+    import std.algorithm : countUntil;
+    auto end = data.countUntil(' ');
+    if (end < 0) end = data.length;
+    check(end > 0);
+    auto word = data[0..end];
+    data = end == data.length ? null : data[end+1..$];
+    return word;
+}
+
+private uint number(ref string data)
+{
+    auto word = take(data);
+    foreach (c; word) check(c.isDigit);
+    return word.to!uint;
+}
+
+private J nullableID(uint id) { return id ? J(id) : J.init; }
+private string rgb(uint value) { return format!"#%06X"(value); }
+private J pair(Point p) { return J([p.x, p.y]); }
+
+// Use Studio's own document parser for every version returned by Live.
+private J describe(ref const Stroke s, bool summary)
+{
+    auto item = obj("id", s.id, "type", s.closed ? "shape" : "curve", "name", s.label.toUTF8,
+                    "visible", !s.hidden, "locked", s.locked, "group",
+                    s.groupName.length ? J(s.groupName.toUTF8) : J.init);
+    if (summary) return item;
+    auto p = s.style.paint;
+    item["width"] = s.style.width;
+    item["taper"] = profiles[s.style.profile];
+    item["stroke"] = obj("color", rgb(p.stroke), "enabled", p.outline, "opacity", p.strokeOpacity);
+    item["fill"] = obj("color", rgb(p.fill), "enabled", p.solid, "opacity", p.fillOpacity);
+    item["gradient"] = J.init;
+    auto g = s.gradient;
+    if (g.kind != FillKind.solid)
+    {
+        J[] stops;
+        foreach (i; 0 .. g.count)
+        {
+            auto stop = g.at(i, p.fill);
+            stops ~= obj("position", stop.position, "color", rgb(stop.rgb), "opacity", stop.opacity);
+        }
+        item["gradient"] = obj("mode", g.kind == FillKind.linear ? "linear" : "radial",
+                               "endColor", rgb(g.endColor), "start", pair(g.start), "end", pair(g.end),
+                               "stops", stops);
+    }
+    J[] nodes;
+    if (s.closed)
+        foreach (ref n; s.loop.nodes[0..s.loop.count])
+            nodes ~= obj("anchor", pair(n.anchor), "incoming", pair(n.incoming), "outgoing", pair(n.outgoing));
+    else
+        nodes = [obj("anchor", pair(s.a), "outgoing", pair(s.h1)),
+                 obj("incoming", pair(s.h2), "anchor", pair(s.b))];
+    item["nodes"] = nodes;
+    return item;
+}
+
+private J selection(Reply r)
+{
+    check(take(r.body) == "selection");
+    auto primary = number(r.body), count = number(r.body);
+    check(count <= 512);
+    uint[] ids;
+    foreach (i; 0 .. count)
+    {
+        auto id = number(r.body);
+        check(id && id < uint.max && !ids.canFind(id));
+        ids ~= id;
+    }
+    check(!r.body.length && (count ? ids.canFind(primary) : primary == 0));
+    return obj("revision", r.revision, "primary", nullableID(primary), "ids", ids);
+}
+
+private J palette(Reply r, string name)
+{
+    check(take(r.body) == "colors");
+    J[] colors, gradients;
+    foreach (slot; 1 .. 17)
+    {
+        auto color = take(r.body);
+        check(isRGB(color));
+        colors ~= obj("slot", slot, "color", color);
+    }
+    foreach (slot; 1 .. 7)
+    {
+        auto mode = take(r.body);
+        auto count = number(r.body);
+        check((mode == "linear" || mode == "radial") && count >= 2 && count <= 8);
+        J[] stops;
+        foreach (i; 0 .. count)
+        {
+            auto position = number(r.body);
+            auto color = take(r.body);
+            auto opacity = number(r.body);
+            check(position <= 100 && opacity <= 100 && isRGB(color));
+            stops ~= obj("position", position, "color", color, "opacity", opacity);
+        }
+        stopFields(stops);
+        gradients ~= obj("slot", slot, "mode", mode, "stops", stops);
+    }
+    check(!r.body.length);
+    return obj("revision", r.revision, "palette", name, "colors", colors, "gradients", gradients);
+}
+
+// All argument fields have passed the advertised schema before formatting.
+private uint asUint(J v) { return cast(uint)v.get!double; }
+private string token(J v)
+{
+    switch (v.type)
+    {
+        case Kind.string: return v.str;
+        case Kind.true_: return "on";
+        case Kind.false_: return "off";
+        case Kind.array:
+            string[] parts;
+            foreach (part; v.array) parts ~= token(part);
+            return parts.join(" ");
+        case Kind.float_:
+            auto n = v.get!double;
+            return cast(long)n == n ? (cast(long)n).to!string : format!"%.17g"(n);
+        case Kind.integer:
+        case Kind.uinteger: return v.toString;
+        default: throw new Exception("Invalid Studio field.");
+    }
+}
+
+private string quoted(string name) { return "\"" ~ name ~ "\""; }
+private string coord(J point)
+{
+    auto x = point[0].get!double, y = point[1].get!double;
+    check(x >= 0 && x <= 1600 && y >= 0 && y <= 1000, "An anchor must be on the 1600 by 1000 page.");
+    return token(point);
+}
+
+private string stopFields(J[] stops, string first = null, string last = null)
+{
+    auto fields = stops.length.to!string;
+    int previous = -1;
+    foreach (i, stop; stops)
+    {
+        int position = cast(int)asUint(stop["position"]);
+        check(position > previous && (i || !position) && (i+1 < stops.length || position == 100),
+              "Use ordered stops with distinct positions including 0 and 100.");
+        previous = position;
+        fields ~= " " ~ position.to!string ~ " " ~ stop["color"].str ~ " " ~ token(stop["opacity"]);
+    }
+    check((!first.length || first.toUpper == stops[0]["color"].str.toUpper) &&
+          (!last.length || last.toUpper == stops[$-1]["color"].str.toUpper),
+          "Endpoint colors must agree with the stop list.");
+    return fields;
+}
+
+private string axis(J g, string first, bool includeFirst)
+{
+    check(g.has("start") && g.has("end") && (g.has("endColor") || g.has("stops")),
+          "Supply the gradient axis and endColor or a full stop list.");
+    auto a = g["start"], b = g["end"];
+    auto dx = a[0].get!double-b[0].get!double, dy = a[1].get!double-b[1].get!double;
+    check(sqrt(dx*dx+dy*dy) >= 0.01, "Separate the gradient stops by at least 0.01 document pixels.");
+    string last = g.field("endColor", J("")).str;
+    string suffix;
+    if (g.has("stops"))
+    {
+        auto list = g["stops"].array;
+        suffix = " stops " ~ stopFields(list, first, last);
+        if (!first.length) first = list[0]["color"].str;
+        if (!last.length) last = list[$-1]["color"].str;
+    }
+    return g["mode"].str ~ " " ~ last ~ " " ~ token(a) ~ " " ~ token(b) ~
+           (includeFirst && first.length ? " " ~ first : "") ~ suffix;
+}
+
+private string record(J a, bool shape)
+{
+    string geometry;
+    auto fill = a.field("fill", J("")).str;
+    string shading;
+    if (shape)
+    {
+        auto nodes = a["nodes"].array;
+        geometry = "nodes " ~ nodes.length.to!string;
+        foreach (n; nodes)
+        {
+            auto anchor = n["anchor"];
+            geometry ~= " node " ~ coord(anchor) ~ " " ~ token(n.field("incoming", anchor)) ~
+                        " " ~ token(n.field("outgoing", anchor));
+        }
+        if (a.has("gradient"))
+        {
+            auto g = a["gradient"];
+            shading = " gradient " ~ axis(g, fill, false);
+            if (!fill.length && g.has("stops")) fill = g["stops"][0]["color"].str;
+            check(fill.length != 0, "Supply a fill for the gradient start.");
+        }
+        check(fill.length || a.has("stroke"), "Choose a stroke, a fill or both.");
+    }
+    else
+        geometry = "cubic " ~ coord(a["start"]) ~ " " ~ token(a["outgoing"]) ~ " " ~
+                   token(a["incoming"]) ~ " " ~ coord(a["end"]);
+    auto lineAlpha = token(a.field("strokeOpacity", J(100)));
+    auto fillAlpha = token(a.field("fillOpacity", J(100)));
+    string state;
+    if (shading.length || lineAlpha != "100" || fillAlpha != "100")
+        state = " state visible editable group - opacity " ~ lineAlpha ~ " " ~ fillAlpha;
+    return quoted(a["name"].str) ~ state ~
+        " width " ~ token(a.field("width", J(4))) ~ " taper " ~ a.field("taper", J("even")).str ~
+        " stroke " ~ (a.has("stroke") ? a["stroke"].str ~ " on" : "#1B1B25 off") ~
+        " fill " ~ (fill.length ? fill ~ " on" : "#FFFFFF off") ~ shading ~ " " ~ geometry;
+}
+
+private string editCommand(string tool, J a)
+{
+    string val(string key) { return token(a[key]); }
+    string values(string fields)
+    {
+        string result;
+        foreach (key; fields.split) result ~= " " ~ val(key);
+        return result;
+    }
+    auto id = a.has("id") ? val("id") : null;
+    switch (tool)
+    {
+        case "move": return tool ~ values("id dx dy");
+        case "width": return tool ~ values("id width");
+        case "order": return tool ~ values("id index");
+        case "taper": return tool ~ values("id taper");
+        case "visible": return tool ~ values("id visible");
+        case "opacity": return tool ~ values("id channel percent");
+        case "paint": return val("channel") ~ values("id color enabled");
+        case "remove": return tool ~ " " ~ id;
+        case "rename": return "rename " ~ id ~ " " ~ quoted(val("name"));
+        case "preset":
+            check(val("target") != "gradient" || asUint(a["slot"]) <= 6, "Use gradient slots 1 to 6.");
+            return tool ~ values("id palette target slot");
+        case "stops": return "stops " ~ id ~ " " ~ stopFields(a["stops"].array);
+        case "gradient":
+            if (val("mode") == "solid")
+            {
+                check(a.object.length == 3, "Solid uses the existing fill color.");
+                return "gradient " ~ id ~ " solid";
+            }
+            return "gradient " ~ id ~ " " ~ axis(a, a.field("startColor", J("")).str, true);
+        case "point":
+            if (val("kind") == "anchor")
+            {
+                check(!a.has("coupling"), "Coupling applies only to shape handles.");
+                coord(a["position"]);
+            }
+            return val("kind") ~ values("id node position") ~ (a.has("coupling") ? values("coupling") : "");
+        case "node":
+            bool split = val("operation") == "split";
+            check(split ? a.has("t") && a["t"].get!double > 0 && a["t"].get!double < 1 : !a.has("t"),
+                  "Only split needs t, with 0 < t < 1.");
+            return "node" ~ values("id node operation") ~ (split ? values("t") : "");
+        case "group":
+        case "transform_set":
+        case "transform":
+            string target = "transform " ~ id;
+            if (a.has("ids"))
+            {
+                bool[uint] used;
+                foreach (item; a["ids"].array)
+                {
+                    uint n = asUint(item);
+                    check((n in used) is null, "List each object ID only once.");
+                    used[n] = true;
+                }
+                auto ids = used.length.to!string ~ " " ~ val("ids");
+                if (tool == "group")
+                    return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
+                target = "transform-set " ~ ids;
+            }
+            auto sx = a.field("scaleX", J(1)), sy = a.field("scaleY", J(1));
+            check(abs(sx.get!double) >= 0.001 && abs(sy.get!double) >= 0.001, "Scale magnitude must be at least 0.001.");
+            target ~= " " ~ token(sx) ~ " " ~ token(sy) ~ " " ~ token(a.field("degrees", J(0)));
+            if (a.has("ids")) target ~= " " ~ token(a.field("dx", J(0))) ~ " " ~ token(a.field("dy", J(0)));
+            return target ~ (a.has("pivot") ? values("pivot") : "");
+        default: throw new Exception("Unknown Studio tool.");
+    }
+}
+
+private struct Client
+{
+    Send send;
+    Document* buffer;
+
+    Reply request(string command, uint expected = 0)
+    {
+        auto body = send(command);
+        auto code = take(body);
+        auto revision = number(body);
+        check(revision != 0);
+        check(code == "ok", reason(code));
+        check(!expected || revision == expected, reason("stale"));
+        return Reply(revision, body);
+    }
+
+    J status(uint expected = 0)
+    {
+        auto r = request("status", expected);
+        auto state = take(r.body);
+        check(["ready", "paused", "conflict", "invalid", "unavailable", "locked"].canFind(state));
+        check(take(r.body) == "objects");
+        uint objects = number(r.body);
+        check(objects <= 512 && take(r.body) == "selected");
+        uint selected = number(r.body);
+        check(take(r.body) == "updates");
+        uint updates = number(r.body);
+        check(!r.body.length);
+        return obj("revision", r.revision, "state", state, "objects", objects, "selected", nullableID(selected),
+                   "updates", updates, "canvas", obj("width", 1600, "height", 1000));
+    }
+
+    ref Stroke read(Reply r)
+    {
+        if (!buffer) buffer = new Document;
+        check(parse(r.body, *buffer) && buffer.count == 1);
+        return buffer.items[0];
+    }
+
+    J list(J a)
+    {
+        auto view = status();
+        check(view["state"].str != "paused", reason("paused"));
+        auto revision = asUint(view["revision"]);
+        auto words = a.field("query", J("")).str.toLower.split;
+        J[] matches;
+        foreach_reverse (i; 0 .. asUint(view["objects"]))
+        {
+            auto item = describe(read(request("at " ~ i.to!string, revision)), true);
+            auto label = item["name"].str.toLower;
+            auto group = item["group"].type == Kind.string ? item["group"].str.toLower : "";
+            bool found = true;
+            foreach (word; words)
+                if (word[0] == '#' ? word != "#" ~ token(item["id"]) :
+                    !label.canFind(word) && !group.canFind(word)) found = false;
+            if (found)
+            {
+                item["index"] = i;
+                matches ~= item;
+            }
+        }
+        status(revision);
+        auto first = min(asUint(a.field("offset", J(0))), matches.length);
+        auto next = min(first + asUint(a.field("limit", J(30))), matches.length);
+        return obj("revision", revision, "total", matches.length, "matches", matches[first..next],
+                   "nextOffset", next < matches.length ? J(next) : J.init);
+    }
+
+    uint allocate(uint revision)
+    {
+        auto view = status(revision);
+        check(view["state"].str == "ready", "Studio is on hold. Wait for the artist.");
+        auto count = asUint(view["objects"]);
+        check(count < 512, "The drawing is full.");
+        bool[uint] used;
+        uint largest;
+        foreach (i; 0 .. count)
+        {
+            auto id = read(request("at " ~ i.to!string, revision)).id;
+            used[id] = true;
+            largest = max(id, largest);
+        }
+        uint next = largest < uint.max-1 ? largest+1 : 1;
+        while (next in used) ++next;
+        return next;
+    }
+
+    J preview(J a)
+    {
+        auto crop = a.field("crop", obj("x", 0, "y", 0, "width", 1600, "height", 1000));
+        auto scale = asUint(a.field("scale", J(50)));
+        auto background = a.field("background", J("white")).str;
+        auto x = asUint(crop["x"]), y = asUint(crop["y"]);
+        auto width = asUint(crop["width"]), height = asUint(crop["height"]);
+        auto w = (width*scale+99)/100, h = (height*scale+99)/100;
+        check(x+width <= 1600 && y+height <= 1000 && w <= 1600 && h <= 1000,
+              "Keep the crop and scaled output within 1600 by 1000 pixels.");
+        auto r = request(format!"preview %s %s %s %s %s %s"(x, y, width, height, scale, background));
+        uint size;
+        ubyte[] png;
+        for (;;)
+        {
+            check(take(r.body) == "png" && number(r.body) == w && number(r.body) == h);
+            uint total = number(r.body);
+            if (!size) size = total;
+            check(size > 32 && size <= 8*1024*1024 && size == total && number(r.body) == png.length);
+            auto block = Base64.decode(r.body);
+            check(block.length == min(6000, total-png.length) && Base64.encode(block) == r.body);
+            png ~= block;
+            if (png.length == total) break;
+            r = request(format!"preview-next %s %s"(r.revision, png.length), r.revision);
+        }
+        check(png[0..8] == cast(const(ubyte)[])"\x89PNG\r\n\x1a\n" &&
+              bigEndianToNative!uint(png[16..20]) == w && bigEndianToNative!uint(png[20..24]) == h &&
+              png[$-8..$-4] == cast(const(ubyte)[])"IEND");
+        return obj("revision", r.revision, "crop", crop, "scale", scale, "background", background,
+                   "pixels", [w,h], "image", Base64.encode(png));
+    }
+}
+
+J callTool(Send send, J tool, J args)
+{
+    validate(tool["inputSchema"], args);
+    auto name = tool["name"].str["studio_".length..$];
+    auto client = Client(send);
+    switch (name)
+    {
+        case "status": return client.status();
+        case "selection": return selection(client.request("selection"));
+        case "palette":
+            auto page = args["palette"].str;
+            return palette(client.request("palette " ~ page), page);
+        case "objects": return client.list(args);
+        case "get":
+            auto r = client.request("get " ~ token(args["id"]));
+            return obj("revision", r.revision, "object", describe(client.read(r), false));
+        case "preview": return client.preview(args);
+        default: break;
+    }
+
+    uint revision = asUint(args["revision"]);
+    J target = args.field("id");
+    string command;
+    if (name == "create_curve" || name == "create_shape")
+    {
+        // Validate geometry before the scan. Use one revision for every read and the final put.
+        bool shape = name == "create_shape";
+        auto body = record(args, shape);
+        target = J(client.allocate(revision));
+        command = (shape ? "put shape " : "put curve ") ~ token(target) ~ " " ~ body;
+    }
+    else command = editCommand(name, args);
+
+    auto saved = client.request(revision.to!string ~ " " ~ command);
+    check(saved.body == "saved" || saved.body == "unchanged");
+    auto result = obj("revision", saved.revision, "result", saved.body);
+    if (args.has("ids")) result["ids"] = args["ids"];
+    else result["id"] = target;
+    if (name == "group") result["group"] = args["group"].str.length ? args["group"] : J.init;
+    return result;
+}

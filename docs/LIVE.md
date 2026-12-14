@@ -19,7 +19,7 @@ Use a separate copy for live work. The sample originals under `art/eye-001` have
 
 ## Connecting another assistant
 
-For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. It supports a read-only configuration. The PowerShell client and pipe below work independently.
+For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
 Studio does not run a model or require a cloud account. A local assistant such as a tool-enabled Qwen session can use the PowerShell client or the pipe directly. A chat interface without access to files or tools cannot control the canvas. No API credentials are stored. No model-specific integration or third-party service was used in the tests.
 

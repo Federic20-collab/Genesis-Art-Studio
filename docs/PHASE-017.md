@@ -42,6 +42,6 @@ For a new shape, pass the first color as `fill` to `studio_create_shape` and the
 
 ## Checks
 
-The [editor tests](../tests/gradient_tests.d) cover stop colors, axis gestures, cancel, Undo, transforms and locks. [File tests](../tests/document_tests.d) exercise a mixed drawing and 512 shaded shapes. [Export checks](../check.ps1) sample a linear red-to-blue ramp and a half-opacity radial fill, compare a zoomed crop, check SVG references and exclude hidden objects. Recovery and the [local bridge](../tests/mcp_tests.mjs) exercise gradients alongside groups and opacity.
+The [editor tests](../tests/gradient_tests.d) cover stop colors, axis gestures, cancel, Undo, transforms and locks. [File tests](../tests/document_tests.d) exercise a mixed drawing and 512 shaded shapes. [Export checks](../check.ps1) sample a linear red-to-blue ramp and a half-opacity radial fill, compare a zoomed crop, check SVG references and exclude hidden objects. Recovery and the [local bridge](../tests/mcp_tests.d) exercise gradients alongside groups and opacity.
 
 In a temporary Studio window, a blue oval changed from linear to radial shading. Moving the center moved the light spot. Clean view hid the controls. One Undo restored the center.

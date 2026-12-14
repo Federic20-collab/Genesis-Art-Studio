@@ -6,18 +6,18 @@ A compatible assistant can inspect the open drawing and work with editable curve
 ## Connect a client
 
 1. Open a working copy in Studio. Save it as a `.genart` file and turn on **Live** with **Ctrl+L**.
-2. With Node.js 24.15 or newer, run the following command in PowerShell from the Genesis Art Studio folder.
+2. Run the [project build](../README.md#build-and-check) once. From the project folder, print a read-only configuration in PowerShell.
 
 ```powershell
-node .\assistant\studio-mcp.mjs --config --read-only
+.\build\studio-mcp.exe --config --read-only
 ```
 
-3. The command prints a JSON configuration using the installed Node executable and this project's absolute script path. It leaves settings untouched. In a client using `mcpServers`, merge the `genesis-art-studio` entry into your existing server list. Keep any other entries. See the [Qwen Code settings guide](https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/) for its local standard-stream configuration.
+3. The command prints JSON with the absolute path to the D executable. It leaves settings untouched. In a client using `mcpServers`, add or replace the `genesis-art-studio` entry. Keep your other entries. See the [Qwen Code settings guide](https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/) for its local standard-stream configuration.
 4. Ask the assistant to use `studio_status`, find `upper lid` with `studio_objects` and inspect object 100 with `studio_get`. This is a safe first check on a copy of Lagoon.
 5. For editing, generate a configuration without `--read-only`. Review the tools you allow. Clients that present separate executable and argument fields can use the generated `command` and `args` values directly. Disable Live in Studio to disconnect the drawing.
 
 ```powershell
-node .\assistant\studio-mcp.mjs --config
+.\build\studio-mcp.exe --config
 ```
 
 The client starts and manages the process. There is no package installation step. The bridge has no API key or model and never starts a network listener. A model client can transmit tool results to its own provider. Use only a client you trust with the names and geometry of the open drawing. The read-only switch limits this process. It does not restrict unrelated software already running as your Windows account.
