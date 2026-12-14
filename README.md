@@ -1,15 +1,18 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio
 
-A local Windows drawing tool written in D. The goal is to create original anime art from a blank canvas. An artist can move points with a mouse or pen. A collaborator can edit the same named paths in a readable file. Both edits should survive saving, reopening and exporting.
+A local Windows drawing tool written in D. The goal is to create original anime art from a blank canvas. The current version supports mouse editing. A future readable document will let a collaborator edit the same named paths and preserve both sets of changes.
 
-## Phase 001 · Canvas navigation
+## Phase 002 · Editable Bézier strokes
 
 Open **`build/Genesis Art Studio.exe`** on Windows x64. If the build folder is missing, run the check command below to recreate it.
 
-The workspace opens with a blank 1600 × 1000 px page. Scroll over the page to zoom around the pointer. Drag with the left or middle mouse button to pan. Press **0** to fit the page, **1** for actual size or **G** for a grid. The lower right corner shows document coordinates.
+1. In **Curve** mode, drag across the blank 1600 × 1000 px page. Release to place the two ends of a stroke.
+2. Drag either round handle to bend the line. Move either square to reposition its endpoint. Drag the stroke itself to move the whole curve.
+3. Adjust **Width** and **Taper**. Press **Escape** to see the line without its control points. Press **Ctrl+Z** to undo.
+4. Scroll to zoom. Pan by dragging with the middle button, holding **Space** while dragging, or switching to **Pan**. Press **0** for Fit, **1** for actual size or **G** for a grid.
 
-This phase supports navigation. The next milestone is a single editable Bézier stroke. Drawing, saving and export are still planned.
+**Session only.** Closing the window discards the drawing. This prototype has no save or export command. The close prompt defaults to keeping a nonempty canvas open.
 
 ## Build and check
 
@@ -21,11 +24,12 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe and navigation tests, then builds the app and checks its dependencies. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe, navigation tests and curve tests, then builds the app and checks its dependencies. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 
-- [Canvas guide and verification record](docs/PHASE-001.md) covers the controls and test results.
+- [Curve guide and verification record](docs/PHASE-002.md) covers the current controls and test results.
+- [Phase 001](docs/PHASE-001.md) documents the original navigation prototype.
 - [Toolchain and test results](docs/TOOLCHAIN.md) lists the required local tools and explains the checks.
 - [Architecture](docs/ARCHITECTURE.md) describes the drawing model and first milestones.
 - [File register](PROVENANCE.json) records each file's creator, date, origin, inputs and license.

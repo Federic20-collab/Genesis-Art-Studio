@@ -6,6 +6,7 @@ import core.sys.windows.winuser;
 import core.sys.windows.winbase : ExitProcess, GetModuleHandleW;
 import studio.platform.direct2d : Pixels;
 import studio.view;
+import studio.editor;
 import studio.workspace;
 
 private extern(Windows)
@@ -29,7 +30,7 @@ private struct Studio
     uint dpi = 96;
     uint held;
     View beforeDrag;
-    HCURSOR arrow, hand, move;
+    HCURSOR arrow, hand, move, cross, slider;
     bool tracking;
 
     void refresh()
@@ -48,9 +49,14 @@ private struct Studio
 
     void setCursor()
     {
-        const overButton = ui.hit(ui.pointer) != Action.none;
-        SetCursor(ui.dragging ? move : (overButton ? hand :
-            (ui.view.contains(ui.pointer) ? move : arrow)));
+        const button = ui.hit(ui.pointer);
+        const inView = ui.view.contains(ui.pointer);
+        if (ui.dragging || (ui.isPan() && inView)) SetCursor(move);
+        else if (button == Action.width || ui.editor.part == Part.width) SetCursor(slider);
+        else if (button != Action.none) SetCursor(ui.enabled(button) ? hand : arrow);
+        else if (inView && (ui.editor.busy() || ui.editor.grip(ui.view,ui.pointer) != Part.none))
+            SetCursor(move);
+        else SetCursor(inView && ui.editor.tool == Tool.curve ? cross : arrow);
     }
 
     Point local(LPARAM coordinates)
@@ -63,6 +69,8 @@ private struct Studio
     void pointerMove(Point p)
     {
         if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
+        else if (ui.editor.part == Part.width) ui.updateWidth(p.x);
+        else if (ui.editor.busy()) ui.editor.move(ui.view,p);
         ui.inside = true;
         ui.pointer = p;
         if (!tracking)
@@ -82,11 +90,23 @@ private struct Studio
         pointerMove(p);
         if (ui.view.contains(p))
         {
-            beforeDrag = ui.view;
-            ui.dragging = true;
+            if (message == WM_MBUTTONDOWN || ui.isPan())
+            {
+                beforeDrag = ui.view;
+                ui.dragging = true;
+            }
+            else if (!ui.editor.begin(ui.view,p,GetKeyState(VK_SHIFT) < 0))
+                return;
         }
         else if (message == WM_LBUTTONDOWN && ui.hit(p) != Action.none)
+        {
             ui.pressed = ui.hit(p);
+            if (ui.pressed == Action.width)
+            {
+                ui.editor.beginWidth();
+                ui.updateWidth(p.x);
+            }
+        }
         else return;
         held = message;
         SetCapture(window);
@@ -96,6 +116,8 @@ private struct Studio
     void stopGesture(bool revert = false)
     {
         if (ui.dragging && revert) ui.view = beforeDrag;
+        if (revert) ui.editor.cancel();
+        else ui.editor.finish();
         ui.dragging = false;
         ui.pressed = Action.none;
         held = 0;
@@ -109,7 +131,7 @@ private struct Studio
         pointerMove(p);
         const action = ui.pressed;
         stopGesture();
-        if (action != Action.none && ui.hit(p) == action) ui.activate(action);
+        if (action != Action.none && action != Action.width && ui.hit(p) == action) ui.activate(action);
         setCursor();
     }
 
@@ -121,6 +143,12 @@ private struct Studio
         screen.y = cast(short)(lp >> 16);
         if (!ScreenToClient(window, &screen)) return;
         const p = Point(screen.x / ui.view.pixelRatio, screen.y / ui.view.pixelRatio);
+        if (ui.hit(p) == Action.width)
+        {
+            ui.editor.stepWidth(cast(short)(wp >> 16) > 0 ? 1 : -1);
+            pointerMove(p);
+            return;
+        }
         if (!ui.view.contains(p)) return;
         ui.view.wheel(p, cast(short)(wp >> 16));
         pointerMove(p);
@@ -130,11 +158,25 @@ private struct Studio
     {
         if (code == VK_ESCAPE)
         {
+            if (!held) ui.editor.selected = -1;
+            ui.editor.full = false;
             stopGesture(true);
             ui.focus = Action.none;
             return true;
         }
         if (held) return false;
+        if (GetKeyState(VK_CONTROL) < 0 && (code == 'Z' || code == 'Y'))
+        {
+            ui.activate(code == 'Y' || GetKeyState(VK_SHIFT) < 0 ? Action.redo : Action.undo);
+            refresh();
+            return true;
+        }
+        if (ui.focus == Action.width && (code == VK_LEFT || code == VK_RIGHT))
+        {
+            ui.editor.stepWidth(code == VK_LEFT ? -1 : 1);
+            refresh();
+            return true;
+        }
         enum step = 48;
         switch (code)
         {
@@ -145,7 +187,17 @@ private struct Studio
                 if (next > Action.max) next = 1;
                 ui.focus = cast(Action)next;
                 break;
-            case VK_SPACE: case VK_RETURN: ui.activate(ui.focus); break;
+            case VK_SPACE:
+                if (ui.focus == Action.none) ui.space = true;
+                else ui.activate(ui.focus);
+                break;
+            case VK_RETURN: ui.activate(ui.focus); break;
+            case VK_DELETE: case VK_BACK: ui.activate(Action.remove); break;
+            case 'B': ui.activate(Action.curve); ui.focus = Action.none; break;
+            case 'V': ui.activate(Action.edit); ui.focus = Action.none; break;
+            case 'H': ui.activate(Action.pan); ui.focus = Action.none; break;
+            case 0xdb: ui.editor.stepWidth(-1); break;
+            case 0xdd: ui.editor.stepWidth(1); break;
             case 'G': ui.activate(Action.grid); break;
             case '0': case VK_NUMPAD0: case 'F': case VK_HOME: ui.activate(Action.fit); break;
             case '1': case VK_NUMPAD1: ui.activate(Action.actual); break;
@@ -157,6 +209,7 @@ private struct Studio
             case VK_DOWN: ui.view.pan(0, -step); break;
             default: return false;
         }
+        setCursor();
         refresh();
         return true;
     }
@@ -180,7 +233,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             sizes.ptMinTrackSize.y = 420 * host.dpi / 96;
             return 0;
         case WM_SIZE:
-            if (host.held) host.stopGesture();
+            if (host.held) host.stopGesture(true);
             host.layout();
             return 0;
         case dpiChanged:
@@ -224,10 +277,29 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             host.up(msg == WM_LBUTTONUP ? WM_LBUTTONDOWN : WM_MBUTTONDOWN, host.local(lp));
             return 0;
         case WM_CANCELMODE: case WM_CAPTURECHANGED: case WM_KILLFOCUS:
-            if (host.held) host.stopGesture();
+            if (msg == WM_KILLFOCUS) host.ui.space = false;
+            if (host.held) host.stopGesture(true);
+            break;
+        case WM_KEYUP:
+            if (wp == VK_SPACE)
+            {
+                host.ui.space = false;
+                host.setCursor();
+                host.refresh();
+                return 0;
+            }
             break;
         case WM_KEYDOWN:
+            if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
+                wp == VK_BACK || wp == VK_RETURN)) return 0;
             if (host.key(wp)) return 0;
+            break;
+        case WM_CLOSE:
+            if (host.held) host.stopGesture(true);
+            if (host.ui.editor.count &&
+                MessageBoxW(hwnd,"This prototype cannot save yet. Close and discard the curves?"w.ptr,
+                    appName.ptr, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
+                return 0;
             break;
         case WM_DESTROY:
             PostQuitMessage(0);
@@ -266,6 +338,8 @@ private int run()
     host.arrow = LoadCursorW(null, IDC_ARROW);
     host.hand = LoadCursorW(null, IDC_HAND);
     host.move = LoadCursorW(null, IDC_SIZEALL);
+    host.cross = LoadCursorW(null, IDC_CROSS);
+    host.slider = LoadCursorW(null, IDC_SIZEWE);
     // BetterC has no exception runtime. COM declarations omit the nothrow annotation.
     auto wc = WNDCLASSEXW(WNDCLASSEXW.sizeof, CS_HREDRAW | CS_VREDRAW,
         cast(WNDPROC)&procedure, 0, 0, GetModuleHandleW(null),
@@ -312,7 +386,7 @@ extern(C) void studioEntry()
     const code = run();
     host.renderer.close();
     if (code) MessageBoxW(null, code == 30
-        ? "The drawing surface could not be restored. Please restart the host."w.ptr
+        ? "The drawing surface could not be restored. Please restart the studio."w.ptr
         : "The Windows drawing workspace could not start."w.ptr,
         appName.ptr, MB_OK | MB_ICONERROR);
     ExitProcess(code);

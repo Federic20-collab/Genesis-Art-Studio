@@ -11,6 +11,8 @@ private immutable GUID factoryId = GUID(0x06152247, 0x6f50, 0x465a,
 private extern(Windows) int D2D1CreateFactory(uint kind, const(GUID)* id,
     const(void)* options, void** result) nothrow @nogc;
 
+struct Matrix { float xx = 1, xy = 0, yx = 0, yy = 1, dx = 0, dy = 0; }
+struct Cubic { XY first, second, end; }
 struct XY { float x, y; }
 struct Pixels { uint w, h; }
 struct Box { float left, top, right, bottom; }
@@ -38,11 +40,43 @@ extern(Windows) interface Factory : IUnknown
     void _ellipse();
     void _group();
     void _transformed();
-    void _path();
+    int createPath(PathGeometry*);
     void _stroke();
     void _state();
     void _wicTarget();
     int createWindowTarget(const(TargetOptions)*, const(WindowOptions)*, WindowTarget*);
+}
+
+extern(Windows) interface PathGeometry : IUnknown
+{
+    void _factory();
+    void _bounds();
+    void _wideBounds();
+    void _strokeContains();
+    void _fillContains();
+    void _compare();
+    void _simplify();
+    void _tessellate();
+    void _combine();
+    void _outline();
+    void _area();
+    void _length();
+    void _pointAtLength();
+    void _widen();
+    int open(GeometrySink*);
+}
+
+extern(Windows) interface GeometrySink : IUnknown
+{
+    void fillMode(uint);
+    void _segmentFlags();
+    void beginFigure(XY, uint);
+    void _lines();
+    void _beziers();
+    void endFigure(uint);
+    int close();
+    void lineTo(XY);
+    void cubicTo(const(Cubic)*);
 }
 
 extern(Windows) interface SolidBrush : IUnknown
@@ -77,14 +111,14 @@ extern(Windows) interface WindowTarget : IUnknown
     void ellipse(const(Oval)*, SolidBrush, float, void*);
     void fillEllipse(const(Oval)*, SolidBrush);
     void _drawGeometry();
-    void _fillGeometry();
+    void fillGeometry(PathGeometry, SolidBrush, void*);
     void _fillMesh();
     void _mask();
     void _drawBitmap();
     void drawText(const(wchar)*, uint, IUnknown, const(Box)*, SolidBrush, uint, uint);
     void _layout();
     void _glyphs();
-    void _setTransform();
+    void transform(const(Matrix)*);
     void _getTransform();
     void antialias(uint);
     void _getAA();

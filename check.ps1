@@ -66,7 +66,11 @@ function Invoke-ProjectBuild {
     $native = @('kernel32','user32','d2d1')
     Invoke-Target 'windows_probe' 'probeEntry' @('tests/windows_probe.d', $d2d) $native
     Invoke-Target 'view_tests' 'viewTestEntry' @('tests/view_tests.d', $view, $startup) @('kernel32')
-    $sources = @('source/app.d', 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d")
+    $curves = 'source/studio/curves.d'
+    $editor = 'source/studio/editor.d'
+    Invoke-Target 'curve_tests' 'curveTestEntry' @('tests/curve_tests.d', $curves, $editor, $view, $startup) @('kernel32')
+    $sources = @('source/app.d', 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
+                 $curves, $editor, 'source/studio/ink.d')
     Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi')) -Windowed
 }
 

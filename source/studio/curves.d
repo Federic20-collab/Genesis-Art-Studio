@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: CC0-1.0
+module studio.curves;
+
+import core.math : sqrt;
+import studio.view : Point, Sheet;
+
+enum Profile { even, start, end, both }
+enum minWidth = 1;
+enum maxWidth = 96;
+enum maxCurves = 512;
+
+struct Style
+{
+    int width = 16;
+    Profile profile = Profile.both;
+
+    // u is the fraction of total distance along the curve from anchor A.
+    double radius(double u) const
+    {
+        const r = width * 0.5;
+        final switch (profile)
+        {
+            case Profile.even:  return r;
+            case Profile.start: return r * u * (2 - u);
+            case Profile.end:   return r * (1 - u*u);
+            case Profile.both:  return r * 4 * u * (1 - u);
+        }
+    }
+}
+
+Point plus(Point a, Point b) { return Point(a.x+b.x, a.y+b.y); }
+Point minus(Point a, Point b) { return Point(a.x-b.x, a.y-b.y); }
+Point times(Point a, double s) { return Point(a.x*s, a.y*s); }
+double dot(Point a, Point b) { return a.x*b.x + a.y*b.y; }
+double length(Point a) { return sqrt(dot(a,a)); }
+double clamp(double n, double lo, double hi) { return n < lo ? lo : (n > hi ? hi : n); }
+Point onPage(Point p) { return Point(clamp(p.x,0,Sheet.width), clamp(p.y,0,Sheet.height)); }
+bool inPage(Point p) { return p.x >= 0 && p.x <= Sheet.width && p.y >= 0 && p.y <= Sheet.height; }
+
+struct Stroke
+{
+    uint id; // 0 is reserved for an absent stroke in the change history.
+    Point a, h1, h2, b;
+    Style style;
+
+    void span(Point start, Point end)
+    {
+        a = start;
+        b = end;
+        const third = times(minus(b,a), 1.0/3);
+        h1 = plus(a,third);
+        h2 = minus(b,third);
+    }
+
+    Point at(double t) const
+    {
+        const u = 1 - t;
+        return plus(plus(times(a,u*u*u), times(h1,3*u*u*t)),
+                    plus(times(h2,3*u*t*t), times(b,t*t*t)));
+    }
+
+    // Bound the deviation of each linear span by max |B''| / (8 * n^2).
+    // Keep a minimum density for wide, tapered strokes and quantize for reuse.
+    int divisions(double zoom) const
+    {
+        const d0 = minus(minus(h2,h1), minus(h1,a));
+        const d1 = minus(minus(b,h2), minus(h2,h1));
+        const l0 = length(d0), l1 = length(d1);
+        const curvature = 6 * (l0 > l1 ? l0 : l1);
+        const widthChange = style.profile == Profile.even ? 0 : style.width * 4;
+        int n = 32;
+        while (n < Samples.capacity && (curvature + widthChange) * zoom > n*n * 1.2)
+            n *= 2;
+        return n;
+    }
+
+    // Skip distant objects before sampling. The cubic stays in its control hull.
+    bool nearby(Point p, double tolerance) const
+    {
+        const r = style.width * 0.5 + tolerance;
+        return !(p.x+r < a.x && p.x+r < b.x && p.x+r < h1.x && p.x+r < h2.x) &&
+               !(p.y+r < a.y && p.y+r < b.y && p.y+r < h1.y && p.y+r < h2.y) &&
+               !(p.x-r > a.x && p.x-r > b.x && p.x-r > h1.x && p.x-r > h2.x) &&
+               !(p.y-r > a.y && p.y-r > b.y && p.y-r > h1.y && p.y-r > h2.y);
+    }
+}
+
+// One reusable scratch buffer. Only cubic controls and style belong to the document.
+struct Samples
+{
+    enum capacity = 1024;
+    Point[capacity+1] points = void;
+    double[capacity+1] distance = void;
+    int count;
+
+    bool sample(ref const Stroke s, int n)
+    {
+        count = n;
+        points[0] = s.a;
+        distance[0] = 0;
+        foreach (i; 1 .. n+1)
+        {
+            points[i] = s.at(cast(double)i/n);
+            distance[i] = distance[i-1] + length(minus(points[i],points[i-1]));
+        }
+        return distance[n] > 1e-8;
+    }
+
+    // Use one-sided secants at stationary points and the centered tangent elsewhere.
+    Point normal(int i) const
+    {
+        const p = points[i ? i-1 : 0];
+        const q = points[i == count ? i : i+1];
+        auto d = minus(q,p);
+        if (dot(d,d) <= 1e-20) d = minus(q,points[i]);
+        const len = length(d);
+        return len <= 1e-10 ? Point(0,1) : Point(-d.y/len,d.x/len);
+    }
+
+    Point edge(int i, int side, Style style) const
+    {
+        return plus(points[i], times(normal(i), side * style.radius(distance[i]/distance[count])));
+    }
+
+    bool hit(ref const Stroke s, Point p, double tolerance, double zoom)
+    {
+        if (!s.nearby(p,tolerance) || !sample(s,s.divisions(zoom))) return false;
+        foreach (i; 0 .. count)
+        {
+            const v = minus(points[i+1],points[i]);
+            const w = minus(p,points[i]);
+            const len2 = dot(v,v);
+            const t = len2 > 0 ? clamp(dot(w,v)/len2,0,1) : 0;
+            const diff = minus(w,times(v,t));
+            const dist = distance[i] + t*(distance[i+1]-distance[i]);
+            const r = tolerance + s.style.radius(dist/distance[count]);
+            if (dot(diff,diff) <= r*r) return true;
+        }
+        return false;
+    }
+}

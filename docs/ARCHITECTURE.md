@@ -8,7 +8,7 @@ The first question is whether two people can refine the same stroke without losi
 | Part | Responsibility |
 | --- | --- |
 | Document | Store paths in drawing order with stable IDs, readable names, cubic anchors, handles, width values and solid colors. Use double precision in document units. |
-| Editor | Select objects by ID. Preview a drag, then record one undoable change when the pointer is released. Cancel restores the original values. |
+| Editor | Select the topmost matching stroke and retain its stable ID. Preview a drag, then record one undoable change when the pointer is released. Cancel restores the original values. |
 | View | Keep zoom, pan and screen scale outside the document. Convert pointer positions through the inverse view transform. |
 | Windows host | Own the window, message loop, pointer input and DPI changes. Pass document edits to the editor. |
 | Renderer | Convert paths to Direct2D geometry at draw time. Rebuild device resources from the document after a lost render target. |
@@ -20,7 +20,11 @@ The first question is whether two people can refine the same stroke without losi
 
 The [workspace](../source/studio/workspace.d) draws the toolbar, a clipped viewport and a status bar. It uses original minimal D bindings for Direct2D and DirectWrite. The renderer reuses a brush and text formats. It resizes the window target as needed and retries once with a fresh target and brush if Direct2D reports device loss. A failed default target creation triggers a software fallback.
 
-The document, editor and storage rows describe future work. Keep platform imports out of the editor and document. In Phase 002, convert the pointer through the existing inverse transform before changing a path. Keep the optional grid out of the saved artwork.
+The platform-independent [stroke model](../source/studio/curves.d) stores two endpoints, two controls, width, taper and a session ID for each cubic. The [editor](../source/studio/editor.d) converts the pointer through the view's inverse transform and picks from the top of the drawing order. Selection uses the current array index. Insertion and removal restore order and retain IDs on undo and redo. One drag produces one change record with the before and after values. A canceled gesture restores its original state.
+
+The [outline renderer](../source/studio/ink.d) derives an outline from arc-length samples. Width is evaluated along the stroke and offsets are applied along the local normal. The renderer closes non-tapered ends with rounded caps. It caches the Direct2D path in document units until the stroke or required sampling density changes. The view transform applies zoom and pan. The page clips ink, while handles can extend onto the surrounding workspace.
+
+Stroke color is currently fixed. Named multi-segment paths, fills, persistent documents and export remain future work. Keep controls, the grid and the view separate from saved geometry.
 
 ## First checks
 
