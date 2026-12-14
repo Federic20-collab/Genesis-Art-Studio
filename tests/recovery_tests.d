@@ -66,6 +66,7 @@ private int runTests()
     if (!DeleteFileW(staging.ptr)) return 11;
     a.sync(e,title.ptr,true);
     if (a.failed || unchanged(path.ptr,first)) return 12;
+    if (!e.toggleState(0,true) || !e.toggleState(0,false)) return 41;
     const saved = e.strokes[0];
     e.use(Tool.path);
     if (!e.begin(v,Point(80.5,120.25))) return 13;
@@ -108,6 +109,8 @@ private int runTests()
 
     // Undo to the saved revision drops the snapshot. Redo recreates one.
     e.selectId(821);
+    if (!e.toggleState(0,true) || !e.toggleState(0,false)) return 42;
+    e.markSaved();
     e.erase();
     a.sync(e,empty.ptr);
     if (!capture(a.current(),path) || !exists(path.ptr)) return 26;

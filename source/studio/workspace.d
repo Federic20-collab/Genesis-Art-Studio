@@ -12,6 +12,8 @@ import studio.editor;
 import studio.objects;
 import studio.ink : InkCache;
 
+enum Column { name, visibility, lock }
+
 enum Action
 {
     none, undo, redo, remove, grid, smaller, actual, larger, fit,
@@ -72,6 +74,14 @@ struct Workspace
     {
         if (!inList(p) || p.y < header+ObjectList.top || p.x >= windowWidth-14) return -1;
         return list.visible(cast(int)(p.y-header-ObjectList.top)/ObjectList.row);
+    }
+
+    Column stateColumn(Point p) const
+    {
+        if (rowAt(p) < 0) return Column.name;
+        if (p.x >= windowWidth-43) return Column.lock;
+        if (p.x >= windowWidth-71) return Column.visibility;
+        return Column.name;
     }
 
     Box thumb() const
@@ -166,10 +176,10 @@ struct Workspace
                 case Action.closeObjects: return Box(w-44,header+8,w-12,header+38);
                 case Action.search: return Box(left,header+46,w-(list.size ? 46 : 14),header+83);
                 case Action.clearQuery: return list.size ? Box(w-46,header+46,w-14,header+83) : Box(0,0,0,0);
-                case Action.frame: return Box(left,y,left+76,y+33);
-                case Action.duplicate: return Box(left+82,y,left+158,y+33);
-                case Action.raise: return Box(w-115,y,w-68,y+33);
-                case Action.lower: return Box(w-61,y,w-14,y+33);
+                case Action.frame: return Box(left,y,left+84,y+33);
+                case Action.duplicate: return Box(left+90,y,left+185,y+33);
+                case Action.raise: return Box(w-131,y,w-76,y+33);
+                case Action.lower: return Box(w-69,y,w-14,y+33);
                 default: return Box(0,0,0,0);
             }
         }
@@ -210,6 +220,14 @@ struct Workspace
 
     bool enabled(Action action) const
     {
+        if (editor.protectedSelection())
+        {
+            if (action == Action.rename || action == Action.remove || action == Action.width ||
+                (action >= Action.even && action <= Action.painted) ||
+                (action >= Action.clearPaint && action <= Action.closePath) || action >= Action.duplicate)
+                return false;
+            if (action == Action.frame && editor.strokes[editor.selected].hidden) return false;
+        }
         if (action == Action.live) return windowWidth >= 910;
         if (action == Action.recover)
             return hasDraft && windowWidth >= 980 && button(Action.undo).left >= 535 &&
@@ -494,7 +512,8 @@ struct Renderer
                               ui.editor.strokes[0 .. ui.editor.count]);
         target.popClip();
         if (ui.editor.plotting()) contourControls(ui,ui.editor.draft,true);
-        else if (ui.editor.selected >= 0 && ui.editor.tool != Tool.pan && !ui.dragging)
+        else if (ui.editor.selected >= 0 && !ui.editor.protectedSelection() &&
+                 ui.editor.tool != Tool.pan && !ui.dragging)
         {
             const s = &ui.editor.strokes[ui.editor.selected];
             if (s.closed()) contourControls(ui,s.loop,false);
@@ -687,6 +706,35 @@ struct Renderer
         target.popClip();
     }
 
+    private void objectState(float w, float y, ref const Stroke s, Column hover)
+    {
+        const eye = w-57;
+        const eyeColor = hover == Column.visibility ? accent : s.hidden ? 0x8e8f9b : muted;
+        if (hover == Column.visibility) panel(Box(eye-13,y-13,eye+13,y+13),5,0x45464f);
+        auto rim = Oval(XY(eye,y),8,5);
+        target.ellipse(&rim,ink(eyeColor),1.3f,null);
+        if (s.hidden) line(eye-7,y+7,eye+7,y-7,eyeColor,1.8f);
+        else
+        {
+            auto pupil = Oval(XY(eye,y),2.5f,2.5f);
+            target.fillEllipse(&pupil,ink(eyeColor));
+        }
+
+        const x = w-29;
+        const fg = s.locked || hover == Column.lock ? accent : 0x90929e;
+        if (hover == Column.lock) panel(Box(x-13,y-13,x+13,y+13),5,0x45464f);
+        const offset = s.locked ? 0.0f : 3.0f;
+        panel(Box(x-3.5f+offset,y-8,x+3.5f+offset,y+1),3.5f,fg,true);
+        const body = Box(x-6,y-2,x+6,y+7);
+        panel(body,2,s.locked ? fg : 0x303139);
+        if (!s.locked)
+        {
+            panel(body,2,fg,true);
+            line(x+6.5f,y-4,x+6.5f,y-1,hover == Column.lock ? 0x45464f : 0x303139,2);
+        }
+        else line(x,y+1,x,y+4,0x503630,1.5f);
+    }
+
     private void objectPanel(ref const Workspace ui)
     {
         const list = &ui.list;
@@ -764,9 +812,11 @@ struct Renderer
             Label id;
             id.data[id.count++] = '#';
             id.number(s.id);
-            const left = w-(id.count > 6 ? 107 : 71);
-            label(s.label(),caption,Box(x+50,t,left,t+ObjectList.row),active ? 0xffc19b : light);
-            label(id.text(),keyFont,Box(left,t,w-15,t+ObjectList.row),active ? accent : 0xa2a3ae);
+            const left = w-(id.count > 6 ? 163 : 124);
+            label(s.label(),caption,Box(x+50,t,left,t+ObjectList.row),
+                  s.hidden ? 0x9799a5 : active ? 0xffc19b : light);
+            label(id.text(),keyFont,Box(left,t,w-71,t+ObjectList.row),active ? accent : 0xa2a3ae);
+            objectState(w,cy,*s,hoveredRow == index ? ui.stateColumn(ui.pointer) : Column.name);
         }
         if (list.maximum()) panel(ui.thumb(),2.5f,ui.scrolling ? accent : 0x60616e);
         const edge = bottom-ObjectList.footer;
@@ -1106,12 +1156,20 @@ struct Renderer
             hit == Action.raise ? "Move forward   /   Ctrl + ]"w :
             hit == Action.lower ? "Move backward   /   Ctrl + ["w :
             ui.list.typing ? "Enter selects the first match. Escape clears."w :
+            ui.inside && ui.stateColumn(ui.pointer) == Column.visibility ?
+                "Show or hide in the canvas and exports   /   Ctrl + H"w :
+            ui.inside && ui.stateColumn(ui.pointer) == Column.lock ?
+                "Lock or unlock editing   /   Ctrl + Shift + L"w :
             ui.inside && ui.rowAt(ui.pointer) >= 0 ? "Select an object   /   F2 to rename"w :
             hit == Action.live ? (ui.linked ? "Stop live edits   /   Ctrl + L"w :
                 "Connect local assistants. Live edits save instantly."w) :
             hit == Action.file ? "New, open, save or export a drawing"w :
+            hit == Action.rename && ui.editor.protectedSelection() ? "Show and unlock this object to rename it"w :
             hit == Action.rename ? "Rename the selected object   /   F2"w :
             ui.report.length && hit == Action.none ? ui.report :
+            ui.editor.protectedSelection() && (hit == Action.none || !ui.enabled(hit)) ?
+                (ui.editor.strokes[ui.editor.selected].hidden ? "Hidden   /   Ctrl + H to show this object"w :
+                "Locked   /   Ctrl + Shift + L to unlock"w) :
             ui.editor.full ? "512 objects reached. Remove one to continue."w :
             ui.editor.plotting() ? (ui.editor.draft.count == maxNodes ? "16 anchors reached. Enter closes the path."w :
                 "Click or drag points. Enter closes. Escape cancels."w) :

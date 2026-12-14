@@ -62,6 +62,7 @@ private struct Studio
         else if (old != link.session.disk)
         {
             if (link.session.disk == Disk.waiting) ui.report = "File changed. Save a copy or reopen to resolve."w;
+            else if (link.session.disk == Disk.locked) ui.report = "File changed a locked part. Save a copy or reopen."w;
             else if (link.session.disk == Disk.invalid) ui.report = "Incomplete file. Keeping the last valid drawing."w;
             else if (link.session.disk == Disk.missing) ui.report = "Waiting for a readable drawing file"w;
             else if (old != Disk.refreshed) ui.report = null;
@@ -163,7 +164,7 @@ private struct Studio
 
     void beginRename()
     {
-        if (nameBox || ui.editor.selected < 0) return;
+        if (nameBox || ui.editor.selected < 0 || ui.editor.protectedSelection()) return;
         const s = &ui.editor.strokes[ui.editor.selected];
         const left = ui.windowWidth >= 980 ? 417 : 56;
         const width = ui.windowWidth >= 980 ? ui.button(Action.rename).right-left : ui.windowWidth-80;
@@ -253,11 +254,12 @@ private struct Studio
 
     void activate(Action action)
     {
+        if (!ui.enabled(action)) return;
         if (action == Action.file)
         {
             const b = ui.button(action);
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
-                             ui.editor.selected >= 0,link.active(),ui.list.opened,recovery.failed));
+                             ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,recovery.failed));
         }
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
@@ -283,7 +285,7 @@ private struct Studio
         ui.changes = link.session.updates;
         ui.paused = ui.linked && (ui.editor.dirty() || ui.editor.protectRedo() ||
             link.session.disk == Disk.waiting || link.session.disk == Disk.invalid ||
-            link.session.disk == Disk.missing);
+            link.session.disk == Disk.missing || link.session.disk == Disk.locked);
         ui.named = projects.named();
         recovery.sync(ui.editor,projects.path.ptr);
         ui.hasDraft = recovery.available;
@@ -308,7 +310,7 @@ private struct Studio
         const button = ui.hit(ui.pointer);
         const inView = ui.view.contains(ui.pointer);
         if (ui.dragging || (ui.isPan() && inView)) SetCursor(move);
-        else if (button == Action.width || ui.editor.part == Part.width) SetCursor(slider);
+        else if ((button == Action.width && ui.enabled(button)) || ui.editor.part == Part.width) SetCursor(slider);
         else if (ui.scrolling || ui.rowAt(ui.pointer) >= 0) SetCursor(hand);
         else if (button != Action.none) SetCursor(ui.enabled(button) ? hand : arrow);
         else if (inView && (ui.editor.busy() || ui.editor.grip(ui.view,ui.pointer) != Part.none))
@@ -364,8 +366,11 @@ private struct Studio
         }
         else if (message == WM_LBUTTONDOWN && ui.rowAt(p) >= 0)
         {
-            if (!ui.list.choose(ui.editor,ui.rowAt(p)))
-                ui.report = "Finish your path to select an object"w;
+            const index = ui.rowAt(p);
+            if (ui.editor.plotting()) ui.report = "Finish the current path before changing objects"w;
+            else if (ui.stateColumn(p) != Column.name)
+                ui.editor.toggleState(index,ui.stateColumn(p) == Column.lock);
+            else ui.list.choose(ui.editor,index);
             refresh();
             return;
         }
@@ -375,6 +380,7 @@ private struct Studio
         }
         else if (message == WM_LBUTTONDOWN && ui.hit(p) != Action.none)
         {
+            if (!ui.enabled(ui.hit(p))) return;
             ui.pressed = ui.hit(p);
             if (ui.pressed == Action.width)
             {
@@ -459,7 +465,18 @@ private struct Studio
                                           ui.editor.selected+(up ? 1 : -1));
                     refresh();
                     return true;
-                case 'L': command(Command.live); return true;
+                case 'H':
+                    ui.editor.toggleState(ui.editor.selected,false);
+                    refresh();
+                    return true;
+                case 'L':
+                    if (shift)
+                    {
+                        ui.editor.toggleState(ui.editor.selected,true);
+                        refresh();
+                    }
+                    else command(Command.live);
+                    return true;
                 case 'N': command(Command.blank); return true;
                 case 'O': command(Command.open); return true;
                 case 'S': command(shift ? Command.saveAs : Command.save); return true;
@@ -663,7 +680,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
                 wp == VK_BACK || wp == VK_RETURN || wp == 'L' || wp == VK_F3 ||
-                (wp == 'D' && GetKeyState(VK_CONTROL) < 0))) return 0;
+                ((wp == 'D' || wp == 'H') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
             break;
         case WM_CLOSE:

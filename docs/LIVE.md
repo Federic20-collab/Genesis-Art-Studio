@@ -67,10 +67,15 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV in ID INDEX X Y` / `REV out ID INDEX X Y` | Set a control. Open curves use out at 0 and in at 1. |
 | `REV stroke ID #RRGGBB on` / `REV fill ID #RRGGBB off` | Set a paint and visibility. Both commands accept on or off. |
 | `REV width ID N` / `REV taper ID PROFILE` | Set width from 1 to 96 px or an open curve's taper. |
+| `REV visible ID on` / `REV visible ID off` | Show or hide an unlocked object on the canvas and in exports. |
 | `REV order ID INDEX` | Move an existing object to its final zero-based index. Zero is the back and the last index is the front. The panel displays the front first. |
 | `REV rename ID "Name"` / `REV remove ID` | Rename or remove one object. |
 
-Example reply lines are `ok 42 ready objects 137 selected 0 updates 0`, `ok 43 saved` and `ok 43 unchanged`. Errors include `paused`, `stale`, `invalid`, `conflict` and `write-failed`, followed by the current revision. On a timeout, inspect the object again because a save might have completed. The revision is scoped to the current Live session.
+Example reply lines are `ok 42 ready objects 137 selected 0 updates 0`, `ok 43 saved` and `ok 43 unchanged`. Errors include `paused`, `stale`, `invalid`, `locked`, `conflict` and `write-failed`, followed by the current revision. On a timeout, inspect the object again because a save might have completed. The revision is scoped to the current Live session.
+
+A lock protects the object's record against Live mutations, including `put`, `order` and `visible`. Ask the artist to unlock a protected part in Studio before editing it. The pipe has no lock or unlock command. A hidden but unlocked object can be edited. A replacement keeps the current visibility. Use `visible` to change it explicitly.
+
+The pipe protocol stays at v1. The drawing returned by `get` or `at` can use [drawing version 2](PHASE-008.md) when the requested object is locked or hidden. An external file change that removes, changes or reorders locked records relative to each other leaves the in-memory artwork intact. The status reply then includes `locked`. The external program may already have changed the disk file. Resolve the difference by restoring the original file, saving a separate copy or explicitly reopening after review.
 
 ## File-only editors
 

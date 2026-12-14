@@ -102,6 +102,14 @@ private int invalidFiles()
                   head ~ "1 " ~ curve ~ "1e500 0 0 0 0 0 0 0 end",
                   head ~ "1 curve 0 \"Anon\" width 5 taper end stroke #000000 on fill #ffffff off cubic 0 0 0 0 0 0 0 0 end"])
         if (parse(s,doc)) return 21;
+    enum start = "GenesisArtStudio 2 canvas 1600 1000 objects 1 curve 7 \"Marked\" ";
+    enum tail = " width 3 taper both stroke #000000 on fill #ffffff on cubic 100 100 200 200 300 300 400 400 end";
+    foreach (s; [start ~ tail,start ~ "state visible broken" ~ tail,
+                  start ~ "state hidden locked locked" ~ tail,start ~ "state wrong editable" ~ tail,
+                  head ~ "1 curve 7 \"Marked\" state visible locked" ~ tail])
+        if (parse(s,doc)) return 40;
+    if (!parse(start ~ "state hidden editable" ~ tail,doc) ||
+        !doc.items[0].hidden || doc.items[0].locked) return 41;
     if (e.count != 3 || e.dirty()) return 22;
     if (!parse(head ~ "0 end",doc) || doc.count != 0) return 23;
     return 0;
@@ -121,8 +129,22 @@ private int files()
     if (!saveProject(project.ptr,items,&baseline) || !unchanged(project.ptr,baseline)) return 24;
     if (writeFile(project.ptr,"collision",false)) return 25;
     if (!loadProject(project.ptr,doc) || doc.count != 3 || doc.items[0] != items[0]) return 26;
+    // A hidden opaque rectangle covers the entire image. Any leakage
+    // into SVG or PNG is caught by the path and pixel checks.
+    doc.items[1].locked = true;
+    doc.items[3] = doc.items[1];
+    doc.items[3].id = 4;
+    doc.items[3].hidden = true;
+    doc.items[3].style.paint.fill = 0xff00ff;
+    doc.items[3].loop.box(Point(0,0),Point(Sheet.width,Sheet.height),false);
+    doc.count = 4;
+    if (!saveProject(project.ptr,doc.content()) || !loadProject(project.ptr,doc) ||
+        doc.count != 4 || doc.items[1].hidden || !doc.items[1].locked ||
+        !doc.items[3].hidden || !doc.items[3].locked || doc.items[3].style.paint.fill != 0xff00ff)
+        return 38;
     if (!writeSvg(svg.ptr,doc.content())) return 27;
     if (!writePng(png.ptr,doc.content())) return 28;
+    if (!saveProject(project.ptr,items) || !unchanged(project.ptr,baseline)) return 39;
     doc.items[0].a.x = -1;
     if (saveProject(project.ptr,doc.content()) || !unchanged(project.ptr,baseline)) return 29;
     if (!saveProject(project.ptr,null) || unchanged(project.ptr,baseline)) return 30;
@@ -149,16 +171,21 @@ private int capacity()
         *s = e.strokes[0];
         s.id = i ? i : uint.max-1;
         s.defaultName();
+        s.hidden = (i%2) == 1;
+        s.locked = (i%3) == 1;
         s.loop.nodes[0].outgoing.x = (i+0.125)/67.0;
     }
     doc.count = maxCurves;
     auto w = Writer(scratch[]);
     if (!serialize(w,doc.content()) || !parse(scratch[0..w.used],doc)) return 34;
     foreach (i; 0 .. maxCurves)
-        if (doc.items[i].loop.nodes[0].outgoing.x != (i+0.125)/67.0 ||
+        if (doc.items[i].hidden != ((i%2) == 1) || doc.items[i].locked != ((i%3) == 1) ||
+            doc.items[i].loop.nodes[0].outgoing.x != (i+0.125)/67.0 ||
             doc.items[i].loop.nodes[15] != e.strokes[0].loop.nodes[15]) return 35;
     e.load(doc.content());
     e.selected = maxCurves-1;
+    if (e.strokes[e.selected].hidden) e.toggleState(e.selected,false);
+    if (e.strokes[e.selected].locked) e.toggleState(e.selected,true);
     e.erase();
     e.use(Tool.curve);
     if (!drag(400,700,600,700) || e.strokes[maxCurves-1].id != maxCurves-1) return 36;

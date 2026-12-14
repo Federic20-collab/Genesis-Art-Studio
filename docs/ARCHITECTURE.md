@@ -56,6 +56,12 @@ On refresh the host compares the current unsaved revision, pending path and path
 
 A separate file created with exclusive access and delete-on-close marks a draft as active. Restoration checks the filename, folder, marker and bytes before installing an untitled, dirty editor. The original drawing path and live connection are detached. The user can save the recovered drawing wherever they choose. An interrupted writer may leave a staging file. The next edit on a recovered document uses a fresh slot. See [Phase 007](PHASE-007.md).
 
+## Object visibility and locks
+
+The native document keeps two independent per-object flags. Hidden parts disappear from the shared Direct2D display and PNG pass as well as the SVG writer. The hit test skips both hidden and locked parts. The list still selects them. Local state controls and history remain available. Direct editing, duplication and stacking of a protected selection are disabled. The Live protocol checks a target lock before applying a command.
+
+The [version 2 writer](PHASE-008.md) emits an explicit state line on each object in a drawing that needs one. A drawing with only visible, unlocked items keeps the original version 1 encoding. Comparison for file round trips and lock checks excludes transient box corners and unused contour slots.
+
 ## First checks
 
 1. **Blank canvas.** Launch and close cleanly. Resize the window, pan and zoom around the pointer. Verify document-to-screen-to-document round trips and check that navigation leaves document values unchanged.

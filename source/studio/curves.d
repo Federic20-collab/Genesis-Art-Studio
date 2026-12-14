@@ -81,7 +81,22 @@ struct Stroke
     Point a, h1, h2, b;
     Style style;
     Contour loop;
+    bool hidden, locked;
+
     bool closed() const { return loop.count != 0; }
+    bool editable() const { return !hidden && !locked; }
+
+    // Compare only the fields stored for this kind of drawing object.
+    // Box construction corners and unused path slots are transient.
+    bool equivalent(ref const Stroke other) const
+    {
+        if (id != other.id || name != other.name || style != other.style ||
+            hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
+            return false;
+        if (!closed()) return a == other.a && b == other.b && h1 == other.h1 && h2 == other.h2;
+        foreach (i; 0 .. loop.count) if (loop.nodes[i] != other.loop.nodes[i]) return false;
+        return true;
+    }
 
     void span(Point start, Point end)
     {

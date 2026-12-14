@@ -8,6 +8,7 @@ import studio.contour;
 import studio.platform.files;
 
 enum signature = "GenesisArtStudio 1";
+enum RecordForm { plain, states, either }
 enum string[4] profiles = ["even","start","end","both"];
 
 struct Document
@@ -124,14 +125,23 @@ struct Writer
 bool serialize(ref Writer w, const(Stroke)[] items)
 {
     if (items.length > maxCurves) return false;
-    w.add(signature ~ "\ncanvas 1600 1000\nobjects ");
+    bool states;
+    foreach (ref s; items) if (!s.editable()) { states = true; break; }
+    w.add(states ? "GenesisArtStudio 2" : signature);
+    w.add("\ncanvas 1600 1000\nobjects ");
     w.number(cast(uint)items.length);
     w.put('\n');
     foreach (ref s; items)
     {
         w.add(s.closed() ? "\nshape " : "\ncurve ");
         w.number(s.id);
-        w.add(" \""); w.name(s.label()); w.add("\"\n  width ");
+        w.add(" \""); w.name(s.label()); w.add("\"\n  ");
+        if (states)
+        {
+            w.add(s.hidden ? "state hidden " : "state visible ");
+            w.add(s.locked ? "locked\n  " : "editable\n  ");
+        }
+        w.add("width ");
         w.number(s.style.width); w.add(" taper "); w.add(profiles[s.style.profile]);
         const p = s.style.paint;
         w.add("\n  stroke "); w.color(p.stroke); w.add(p.outline ? " on" : " off");
@@ -279,14 +289,30 @@ struct Reader
         return take("off");
     }
 
-    bool item(ref Stroke s)
+    bool item(ref Stroke s, RecordForm form = RecordForm.plain)
     {
         size_t start = pos;
         const shape = take("shape");
         if (!shape) { pos = start; if (!take("curve")) return false; }
         s = Stroke.init;
         s.id = number(uint.max-1);
-        if (!s.id || !name(s.name) || !take("width")) return false;
+        if (!s.id || !name(s.name)) return false;
+        start = pos;
+        if (form != RecordForm.plain && take("state"))
+        {
+            start = pos;
+            s.hidden = take("hidden");
+            if (!s.hidden) { pos = start; if (!take("visible")) return false; }
+            start = pos;
+            s.locked = take("locked");
+            if (!s.locked) { pos = start; if (!take("editable")) return false; }
+        }
+        else
+        {
+            if (form == RecordForm.states) return false;
+            pos = start;
+        }
+        if (!take("width")) return false;
         s.style.width = number(maxWidth);
         if (s.style.width < minWidth || !take("taper")) return false;
         start = pos;
@@ -328,12 +354,16 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (!bytes.length || bytes.length > maxInput) return false;
     auto r = Reader(bytes);
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
-    if (!r.take("GenesisArtStudio") || !r.take("1") || !r.take("canvas") ||
-        !r.take("1600") || !r.take("1000") || !r.take("objects")) return false;
+    if (!r.take("GenesisArtStudio")) return false;
+    const start = r.pos;
+    const states = r.take("2");
+    if (!states) { r.pos = start; if (!r.take("1")) return false; }
+    if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))
+        return false;
     const count = r.number(maxCurves);
     foreach (i; 0 .. count)
     {
-        if (!r.item(doc.items[i])) return false;
+        if (!r.item(doc.items[i],states ? RecordForm.states : RecordForm.plain)) return false;
         foreach (j; 0 .. i) if (doc.items[j].id == doc.items[i].id) return false;
     }
     if (r.failed || !r.take("end")) return false;
@@ -358,17 +388,7 @@ private __gshared Document verification;
 bool matchesDocument(const(char)[] bytes, const(Stroke)[] items)
 {
     if (!parse(bytes,verification) || verification.count != items.length) return false;
-    foreach (i, ref s; items)
-    {
-        const copy = &verification.items[i];
-        if (s.id != copy.id || s.name != copy.name || s.style != copy.style ||
-            s.loop.count != copy.loop.count) return false;
-        if (s.closed())
-        {
-            foreach (j; 0 .. s.loop.count) if (s.loop.nodes[j] != copy.loop.nodes[j]) return false;
-        }
-        else if (s.a != copy.a || s.b != copy.b || s.h1 != copy.h1 || s.h2 != copy.h2) return false;
-    }
+    foreach (i, ref s; items) if (!s.equivalent(verification.items[i])) return false;
     return true;
 }
 

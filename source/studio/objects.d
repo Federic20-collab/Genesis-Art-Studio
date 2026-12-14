@@ -53,7 +53,7 @@ private bool matches(ref const Stroke s, const(wchar)[] query)
 
 struct ObjectList
 {
-    enum width = 294;
+    enum width = 336;
     enum top = 96;
     enum row = 34;
     enum footer = 54;
@@ -172,7 +172,7 @@ private struct Bounds
 // Include both controls in the frame, even when they extend beyond the page.
 bool frameSelection(ref const Editor e, ref View v)
 {
-    if (e.selected < 0 || v.width <= 0 || v.height <= 0) return false;
+    if (e.selected < 0 || e.strokes[e.selected].hidden || v.width <= 0 || v.height <= 0) return false;
     const s = &e.strokes[e.selected];
     Bounds b;
     if (s.closed())

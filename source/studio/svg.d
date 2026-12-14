@@ -49,6 +49,7 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
     w.add("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1600\" height=\"1000\" viewBox=\"0 0 1600 1000\" overflow=\"hidden\">\n");
     foreach (ref s; items)
     {
+        if (s.hidden) continue;
         if (!s.closed() && !samples.sample(s,s.divisions(1))) continue;
         const p = s.style.paint;
         w.add("  <path id=\"object-"); w.number(s.id);

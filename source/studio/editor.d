@@ -168,9 +168,25 @@ struct Editor
         pen = strokes[to].style;
     }
 
+    bool protectedSelection() const
+    {
+        return selected >= 0 && !strokes[selected].editable();
+    }
+
+    bool toggleState(int index, bool lock)
+    {
+        if (busy() || plotting() || index < 0 || index >= count) return false;
+        const before = strokes[index];
+        auto s = &strokes[index];
+        if (lock) s.locked = !s.locked;
+        else s.hidden = !s.hidden;
+        record(index,before,*s);
+        return true;
+    }
+
     bool arrange(int to)
     {
-        if (busy() || plotting() || selected < 0 || to < 0 || to >= count || to == selected)
+        if (busy() || plotting() || selected < 0 || protectedSelection() || to < 0 || to >= count || to == selected)
             return false;
         record(selected,strokes[selected],strokes[selected],to);
         reorder(selected,to);
@@ -179,7 +195,7 @@ struct Editor
 
     bool duplicate()
     {
-        if (busy() || plotting() || selected < 0) return false;
+        if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
         if (count == maxCurves) { full = true; return false; }
         prepareId();
         auto s = strokes[selected];
@@ -218,7 +234,7 @@ struct Editor
 
     bool rename(const(wchar)[] value)
     {
-        if (busy() || selected < 0 || !validName(value)) return false;
+        if (busy() || selected < 0 || protectedSelection() || !validName(value)) return false;
         auto s = &strokes[selected];
         const old = *s;
         s.name[] = 0;
@@ -246,7 +262,7 @@ struct Editor
 
     void paint(Channel ch, uint rgb, bool hide = false)
     {
-        if (busy() || (hide && !canHide(ch))) return;
+        if (busy() || protectedSelection() || (hide && !canHide(ch))) return;
         if (hide) pen.paint.hide(ch);
         else pen.paint.set(ch,rgb);
         if (selected < 0) return;
@@ -257,7 +273,7 @@ struct Editor
 
     void appearance(bool outline, bool solid)
     {
-        if (busy() || !shapeStyle() || (!outline && !solid)) return;
+        if (busy() || protectedSelection() || !shapeStyle() || (!outline && !solid)) return;
         pen.paint.outline = outline;
         pen.paint.solid = solid;
         if (selected < 0) return;
@@ -281,7 +297,7 @@ struct Editor
 
     bool canClose() const
     {
-        return plotting() ? draft.count >= 3 : (selected >= 0 && !closedSelection());
+        return plotting() ? draft.count >= 3 : (selected >= 0 && !protectedSelection() && !closedSelection());
     }
 
     void closePath()
@@ -453,15 +469,14 @@ struct Editor
     void erase()
     {
         if (plotting()) { popPoint(); return; }
-        if (busy() || selected < 0) return;
+        if (busy() || selected < 0 || protectedSelection()) return;
         record(selected,strokes[selected],Stroke.init);
         apply(selected,strokes[selected],Stroke.init);
     }
 
     void setProfile(Profile profile)
     {
-        if (busy()) return;
-        if (shapeStyle()) return;
+        if (busy() || protectedSelection() || shapeStyle()) return;
         pen.profile = profile;
         if (selected < 0) return;
         const old = strokes[selected];
@@ -471,7 +486,7 @@ struct Editor
 
     void beginWidth()
     {
-        if (busy()) return;
+        if (busy() || protectedSelection()) return;
         part = Part.width;
         oldPen = pen;
         if (selected >= 0) original = strokes[selected];
@@ -495,7 +510,7 @@ struct Editor
     // Test in screen units so that the grip remains usable at either zoom limit.
     Part grip(ref const View view, Point p, bool handlesFirst = false) const
     {
-        if (selected < 0 || tool == Tool.pan) return Part.none;
+        if (selected < 0 || tool == Tool.pan || protectedSelection()) return Part.none;
         int index;
         if (closedSelection()) return nodeGrip(view,p,handlesFirst,index);
         const s = &strokes[selected];
@@ -522,7 +537,7 @@ struct Editor
         const point = view.document(p);
         if (!inPage(point)) return -1;
         foreach_reverse (i; 0 .. count)
-            if (scratch.hit(strokes[i],point,5/view.scale(),view.zoom)) return i;
+            if (strokes[i].editable() && scratch.hit(strokes[i],point,5/view.scale(),view.zoom)) return i;
         return -1;
     }
 
@@ -533,7 +548,7 @@ struct Editor
         if (tool == Tool.path) return place(view,p);
         origin = view.document(p);
         prior = selected;
-        if (!forceNew)
+        if (!forceNew && !protectedSelection())
             part = closedSelection() ? nodeGrip(view,p,shift,nodeIndex) : grip(view,p,shift);
         if (part == Part.none)
         {

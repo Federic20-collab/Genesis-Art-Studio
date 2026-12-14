@@ -7,7 +7,7 @@ import studio.view;
 import studio.document;
 import studio.platform.files;
 
-enum Disk { current, refreshed, waiting, invalid, missing }
+enum Disk { current, refreshed, waiting, invalid, missing, locked }
 
 private bool equal(const(char)[] a, string b)
 {
@@ -24,14 +24,22 @@ private bool complete(ref Reader r)
 
 // Commands operate on a private candidate. Only valid, saved changes reach
 // the canvas. No client command takes a filename or invokes an external tool.
-private bool modify(ref Reader r, ref Document next, ref const Editor e)
+private bool modify(ref Reader r, ref Document next, ref const Editor e, out bool locked)
 {
     auto op = r.token();
     if (equal(op,"put"))
     {
         Stroke item;
-        if (!r.item(item) || !complete(r)) return false;
+        if (!r.item(item,RecordForm.either) || !complete(r)) return false;
         int target = e.find(item.id);
+        // Only the person in the app can remove a lock. A replacement
+        // changes content in place without accidentally revealing a part.
+        if (item.locked || (target >= 0 && e.strokes[target].locked))
+        {
+            locked = true;
+            return false;
+        }
+        if (target >= 0) item.hidden = e.strokes[target].hidden;
         if (target < 0)
         {
             if (next.count == maxCurves) return false;
@@ -44,7 +52,15 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e)
     const index = e.find(id);
     if (!id || index < 0) return false;
     auto s = &next.items[index];
-    if (equal(op,"remove"))
+    if (s.locked) { locked = true; return false; }
+    if (equal(op,"visible"))
+    {
+        const value = r.token();
+        if (equal(value,"on")) s.hidden = false;
+        else if (equal(value,"off")) s.hidden = true;
+        else return false;
+    }
+    else if (equal(op,"remove"))
     {
         foreach (j; index+1 .. next.count) next.items[j-1] = next.items[j];
         --next.count;
@@ -167,6 +183,30 @@ struct Session
             disk = Disk.invalid;
             return false;
         }
+        // A filesystem writer can already change the file outside the
+        // editor. Hold the in-memory drawing if it touched a locked object.
+        int lastLocked = -1;
+        foreach (i; 0 .. e.count)
+        {
+            const s = &e.strokes[i];
+            if (!s.locked) continue;
+            int k = lastLocked+1;
+            while (k < next.count && s.id != next.items[k].id) ++k;
+            if (k == next.count || !s.equivalent(next.items[k]))
+            {
+                bytes.free();
+                disk = Disk.locked;
+                return false;
+            }
+            lastLocked = k;
+        }
+        // Keep construction-only fields for unchanged objects so an
+        // unrelated disk edit still fits a single undo entry.
+        foreach (i; 0 .. next.count)
+        {
+            const k = e.find(next.items[i].id);
+            if (k >= 0 && e.strokes[k].equivalent(next.items[i])) next.items[i] = e.strokes[k];
+        }
         e.accept(next.content());
         baseline.free();
         baseline = bytes;
@@ -192,7 +232,7 @@ struct Session
         if (equal(word,"status") && complete(r))
         {
             answer(w,"ok");
-            w.add(disk == Disk.waiting ? " conflict" : disk == Disk.invalid ? " invalid" :
+            w.add(disk == Disk.locked ? " locked" : disk == Disk.waiting ? " conflict" : disk == Disk.invalid ? " invalid" :
                   disk == Disk.missing ? " unavailable" : blocked ? " paused" : " ready");
             w.add(" objects "); w.number(e.count);
             w.add(" selected "); w.number(e.selected >= 0 ? e.strokes[e.selected].id : 0);
@@ -217,7 +257,8 @@ struct Session
         if (expected != revision) { answer(w,"stale"); return false; }
         next.count = e.count;
         foreach (j; 0 .. e.count) next.items[j] = e.strokes[j];
-        if (!modify(r,next,e)) { answer(w,"invalid"); return false; }
+        bool locked;
+        if (!modify(r,next,e,locked)) { answer(w,locked ? "locked" : "invalid"); return false; }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
         bool changed = next.count != e.count;
         if (!changed) foreach (i; 0 .. e.count)

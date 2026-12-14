@@ -122,6 +122,7 @@ struct InkCache
         }
         foreach (i, ref s; strokes)
         {
+            if (s.hidden) continue;
             auto path = &paths[i];
             const n = s.closed() ? 0 : s.divisions(view.zoom);
             if (path.geometry is null || path.stroke != s || path.divisions != n)

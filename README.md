@@ -7,6 +7,10 @@ A local Windows drawing tool written in D. The goal is to create original anime 
 
 Studio keeps a local recovery copy of unsaved edits after each completed gesture, including individual Path anchors. The star in the title means the drawing itself still needs **Ctrl+S**. After an interruption use **File → Recover draft** or **Ctrl+Shift+R**. The restored drawing opens as an unsaved copy with Live off. See [Phase 007](docs/PHASE-007.md) for what is preserved and when Studio removes drafts.
 
+## Hiding and locking objects
+
+In **Objects**, click the eye to hide a part from the canvas and exports. Click the padlock to keep it visible and protect it from editing. Select a row to use **Ctrl+H** for visibility and **Ctrl+Shift+L** for locking. Both changes support Undo. The [format and lock guide](docs/PHASE-008.md) explains how Live and older builds handle these states.
+
 ## Finding and arranging objects
 
 Press **Ctrl+F**, type `iris dark` or `#55` in the Lagoon study and press **Enter**. Use **Shift+F** to zoom to the selected part. **F** brings the whole page back. **F3** toggles the object list.
@@ -37,7 +41,7 @@ Use **File** to start a new page, reopen a drawing, save an editable copy or exp
 | Export transparent PNG | Ctrl+E |
 | Export SVG | Ctrl+Shift+E |
 
-**Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit the white paper, grid and selection. Manual drawing edits still need Ctrl+S. Live commands save their own changes.
+**Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit hidden objects, the white paper, grid and selection. Manual drawing edits still need Ctrl+S. Live commands save their own changes.
 
 For personal drawings, choose a folder outside the source repository and its temporary `build` folder. See the [file format and collaboration guide](docs/PHASE-004.md) before adding work to this CC0 project.
 

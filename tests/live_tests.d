@@ -87,6 +87,33 @@ private int runTests()
     if (session.checkFile(project.ptr,baseline,e,false) || e.count != 1 || e.strokes[0].style.width != 84) return 25;
     if (saveProject(project.ptr,e.strokes[0..e.count],&baseline,true)) return 26;
     if (!loadProject(project.ptr,doc) || doc.count != 0) return 27;
+    // Commit a locked manual revision. Both local editing paths
+    // must keep its record intact until the person unlocks it.
+    if (!e.toggleState(0,true) || !saveProject(project.ptr,e.strokes[0..e.count],&baseline)) return 33;
+    e.markSaved();
+    session.advance();
+    session.disk = Disk.current;
+    if (!expect("get 10\n","ok 57 GenesisArtStudio 2") ||
+        !expect("57 remove 10\n","locked 57") || !expect("57 move 10 5 5\n","locked 57") ||
+        !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
+        !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
+        !unchanged(project.ptr,baseline)) return 34;
+    foreach (cmd; ["57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+        "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
+        "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
+        if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
+    if (!saveProject(project.ptr,null) || session.checkFile(project.ptr,baseline,e,false) ||
+        session.disk != Disk.locked || e.count != 1 || !expect("status\n","ok 57 locked")) return 35;
+    if (!writeFile(project.ptr,baseline.bytes) || session.checkFile(project.ptr,baseline,e,false) ||
+        session.disk != Disk.current || !expect("status\n","ok 57 ready")) return 36;
+    if (!e.toggleState(0,true) || !saveProject(project.ptr,e.strokes[0..e.count],&baseline)) return 37;
+    e.markSaved();
+    session.advance();
+    if (!expect("58 visible 10 maybe\n","invalid 58") || !expect("58 visible 10 off\n","ok 59 saved",true) ||
+        !e.strokes[0].hidden || !expect("59 visible 10 off\n","ok 59 unchanged") ||
+        !expect("59 put curve 10 \"Arc\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","ok 60 saved",true) ||
+        !e.strokes[0].hidden || !expect("60 visible 10 on\n","ok 61 saved",true) ||
+        e.strokes[0].hidden || !expect("get 10\n","ok 61 GenesisArtStudio 1")) return 38;
     return 0;
 }
 

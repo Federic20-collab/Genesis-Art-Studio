@@ -138,7 +138,7 @@ function Test-DocumentExports([string]$exe) {
             }
             if (!$softEdge) { throw 'Expected a partially transparent edge in the exported PNG.' }
         } finally { $img.Dispose() }
-        Write-Host 'PASS  Round trips, SVG XML and transparent PNG pixels'
+        Write-Host 'PASS  Drawing formats 1 and 2, hidden objects, SVG XML and transparent PNG pixels'
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png') {

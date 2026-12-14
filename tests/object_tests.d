@@ -5,6 +5,7 @@ import studio.objects;
 import studio.curves;
 import studio.editor;
 import studio.view;
+import studio.palette;
 import core.sys.windows.winbase : ExitProcess;
 
 private __gshared Editor e;
@@ -121,6 +122,38 @@ private int runTests()
     }
     e.load(null);
     if (frameSelection(e,v) || e.arrange(0) || e.duplicate()) return 29;
+    // The top shape overlaps the lower two curves. Its state controls
+    // both canvas hit testing and edits made after selecting a row.
+    e.load(items[0..3]);
+    v.resize(Sheet.width,Sheet.height,0,1);
+    v.actualSize();
+    e.strokes[2].loop.box(Point(20,40),Point(1598,1000),false);
+    const point = Point(212,103);
+    if (!e.selectId(3) || e.pick(v,point) != 2 || !e.toggleState(2,true) ||
+        e.pick(v,point) != 1 || !e.protectedSelection()) return 30;
+    const locked = e.strokes[2];
+    if (!locked.locked || locked.hidden || !frameSelection(e,v)) return 31;
+    v.actualSize();
+    if (e.grip(v,locked.loop.nodes[0].anchor) != Part.none) return 32;
+    e.erase();
+    e.paint(Channel.fill,0x990000);
+    e.stepWidth(12);
+    e.appearance(false,true);
+    if (e.count != 3 || e.rename("Bad"w) || e.arrange(0) || e.duplicate() ||
+        e.strokes[2] != locked || !e.toggleState(2,false) || frameSelection(e,v)) return 33;
+    e.undo();
+    if (e.strokes[2] != locked) return 34;
+    e.undo();
+    if (e.dirty() || !e.strokes[2].editable() || e.pick(v,point) != 2) return 35;
+    if (!e.toggleState(2,false) || !e.toggleState(1,true) || e.pick(v,point) != 0) return 36;
+    if (!e.selectId(2) || e.canClose() || e.grip(v,e.strokes[1].a) != Part.none) return 37;
+    const line = e.strokes[1];
+    e.closePath();
+    e.setProfile(Profile.end);
+    if (e.strokes[1] != line || !e.begin(v,point) || e.selected != 0) return 38;
+    if (e.toggleState(0,true)) return 39;
+    e.cancel();
+    if (e.toggleState(-1,true) || e.toggleState(3,false)) return 40;
     return 0;
 }
 

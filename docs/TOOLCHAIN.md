@@ -47,6 +47,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 007](PHASE-007.md) adds `recovery_tests`, using only KERNEL32.dll. It exercises local recovery using synthetic files inside its own build fixture. Successful runs leave that folder empty. The app keeps the same nine direct imports.
 
+[Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
+
 ## External components
 
 The installed DMD license file and the imported Win32 declaration headers identify the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). Microsoft tools, SDK components and Windows libraries remain external under their own terms. No compiler, SDK, third-party source package, runtime or DLL is included in the repository.
