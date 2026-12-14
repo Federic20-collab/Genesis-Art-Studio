@@ -72,7 +72,12 @@ private J describe(ref const Stroke s, bool summary)
     auto p = s.style.paint;
     item["width"] = s.style.width;
     item["taper"] = profiles[s.style.profile];
-    if (!s.closed) item["taperRange"] = J([s.taperFrom,s.taperTo]);
+    if (!s.closed)
+    {
+        item["taperRange"] = J([s.taperFrom,s.taperTo]);
+        item["pressure"] = J(s.pressure.levels[].dup);
+        item["pressureRange"] = J([s.pressure.start,s.pressure.end]);
+    }
     item["stroke"] = obj("color", rgb(p.stroke), "enabled", p.outline, "opacity", p.strokeOpacity);
     item["fill"] = obj("color", rgb(p.fill), "enabled", p.solid, "opacity", p.fillOpacity);
     item["gradient"] = J.init;
@@ -277,7 +282,14 @@ private string editCommand(string tool, J a)
                 a.field("mode",J("smooth")).str ~ " " ~ a["points"].array.length.to!string;
             foreach (p; a["points"].array) line ~= " " ~ coord(p);
             if (a.has("stabilizer")) line ~= " steady " ~ val("stabilizer");
+            if (a.has("pressure"))
+            {
+                check(a["pressure"].array.length == a["points"].array.length,
+                    "Supply exactly one pressure percentage per point.");
+                line ~= " pressure " ~ val("pressure");
+            }
             return line;
+        case "pressure": return tool ~ values("id levels");
         case "width": return tool ~ values("id width");
         case "order": return tool ~ values("id index");
         case "taper": return tool ~ values("id taper");

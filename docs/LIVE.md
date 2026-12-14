@@ -71,7 +71,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV put RECORD` | Append a new ID at the front of the picture or replace an existing ID in place. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |
 | `REV transform ID SX SY DEGREES [PX PY]` | Scale, then rotate clockwise around the curve bounds center or an optional pivot. Negative scale flips an axis. See [Phase 011](PHASE-011.md). |
 | `REV erase DIAMETER N IDS… M X1 Y1 … XM YM` | [Erase](PHASE-025.md) with a 1–96 px disk. List N distinct visible, unlocked open strokes with nonzero opacity, then M page points (1–128). A single point makes a tap. |
-| `REV pencil WIDTH TAPER COLOR OPACITY MODE N X1 Y1 … XN YN [steady LEVEL]` | Draw 2–128 ordered samples in one edit. Set width from 1 to 96, taper to `even`, `start`, `end` or `both`, color to `#RRGGBB`, opacity from 0 to 100 and mode to `smooth` or `fine`. The optional [stabilizer](PHASE-024.md) accepts `off` (default), `low` or `high`. See [Pencil](PHASE-022.md). |
+| `REV pressure ID P0 P1 P2 P3 P4 P5 P6 P7 P8` | Set [nine pressure levels](PHASE-026.md) on one visible, unlocked open curve. Each integer from 1 to 100 is a percentage of the stroke width before taper. Nine 100s reset the profile. |
+| `REV pencil WIDTH TAPER COLOR OPACITY MODE N X1 Y1 … XN YN [steady LEVEL] [pressure P1 … PN]` | Draw 2–128 ordered samples in one edit. Set width from 1 to 96, taper to `even`, `start`, `end` or `both`, color to `#RRGGBB`, opacity from 0 to 100 and mode to `smooth` or `fine`. The optional [stabilizer](PHASE-024.md) accepts `off` (default), `low` or `high`. Supply one optional pressure percentage per point, after the stabilizer if present. See [Pencil](PHASE-022.md). |
 | `REV mirror-copy N IDS… AXIS [POSITION]` | Reflect N unique visible, unlocked objects across `vertical` (X) or `horizontal` (Y). The optional whole-pixel guide defaults to the page center. See [Mirror Copy](PHASE-021.md). |
 | `REV transform-set N IDS… SX SY DEGREES DX DY [PX PY]` | Transform N unique object IDs about a common pivot, then translate. One revision covers the entire set. |
 | `REV coat N IDS… MODE` | Use `shared` for two or more consecutive visible, unlocked open curves with matching stroke RGB and opacity. Use `separate` for one or more visible, unlocked open curves. Supply distinct IDs in any order. See [One coat](PHASE-023.md). |
@@ -90,6 +91,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV visible ID on` / `REV visible ID off` | Show or hide an unlocked object on the canvas and in exports. |
 | `REV order ID INDEX` | Move an existing object to its final zero-based index. Zero is the back and the last index is the front. The panel displays the front first. |
 | `REV rename ID "Name"` / `REV remove ID` | Rename or remove one object. |
+
+The format 9 `pressure FROM TO P0 … P8` field follows `range` and precedes `width`. Preserve the field when replacing an object with `put`. The `pressure` command applies a new profile across the entire remaining piece. A Pencil command uses its own samples independently of the artist's controls.
 
 A saved erase returns `ok REV erased COUNT ID… saved` with all surviving target IDs in drawing order, including any new fragments. COUNT can be zero. A miss returns `ok REV unchanged`. The client can read a cut taper's original interval from `range FROM TO` between `coat` and `width` in format 8. Include that interval when replacing the record with `put` to retain the taper. Setting a new taper restores the full interval.
 

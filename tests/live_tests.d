@@ -430,6 +430,26 @@ private int runTests()
         e.strokes[beforeCut-1].clippedTaper()) return 118;
     if (!expect("104 erase 32 1 777 2 90 900 240 900\n","ok 105 erased 0 saved",true) ||
         e.find(777) >= 0 || e.count != beforeCut) return 119;
+    enum brush = "pencil 40 even #EC7744 100 smooth 3 100 500 300 500 500 500";
+    static foreach (bad; ["1 1","1 0 1","100 100 101","1 1 1 1","1 1 1 steady high"])
+        if (!expect("105 " ~ brush ~ " pressure " ~ bad ~ "\n","invalid 105") ||
+            !unchanged(project.ptr,baseline)) return 120;
+    if (!expect("105 " ~ brush ~ " steady high pressure 10 100 30\n","ok 106 pencil 1 ",true) ||
+        e.strokes[e.count-1].pressure.levels[4] != 100 || e.strokes[e.count-1].radius(0) != 2 ||
+        e.strokes[e.count-1].radius(1) != 6 || !loadProject(project.ptr,doc) ||
+        !doc.items[e.count-1].equivalent(e.strokes[e.count-1])) return 121;
+    if (!expect("106 " ~ sampleLine,"ok 107 saved",true)) return 122;
+    enum change = "pressure 777 5 10 25 50 100 50 25 10 5\n";
+    if (!expect("106 " ~ change,"stale 107") || !expect("107 " ~ change,"paused 107",false,true) ||
+        !expect("107 pressure 75 5 10 25 50 100 50 25 10 5\n","invalid 107") ||
+        !expect("107 pressure 777 5 10 25 50 100 50 25 10\n","invalid 107") ||
+        !expect("107 pressure 777 5 10 25 50 101 50 25 10 5\n","invalid 107") ||
+        !expect("107 " ~ change,"ok 108 saved",true) || !expect("108 " ~ change,"ok 108 unchanged") ||
+        !loadProject(project.ptr,doc) || doc.items[e.find(777)].pressure.levels[2] != 25) return 123;
+    e.undo();
+    if (!e.dirty() || !e.strokes[e.find(777)].pressure.flat()) return 124;
+    e.redo();
+    if (e.dirty() || e.strokes[e.find(777)].pressure.levels[0] != 5) return 125;
     return 0;
 }
 

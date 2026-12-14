@@ -106,19 +106,31 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
         if (r.failed || !inPage(points[i])) return false;
     }
     Stabilizer setting;
+    ubyte[128] force = 100;
     r.skip();
-    if (r.pos < r.text.length)
+    const optional = r.pos;
+    if (r.pos < r.text.length && r.take("steady"))
     {
-        if (!r.take("steady")) return false;
         const level = r.token();
         if (equal(level,"low")) setting = Stabilizer.low;
         else if (equal(level,"high")) setting = Stabilizer.high;
         else if (!equal(level,"off")) return false;
     }
+    else r.pos = optional;
+    r.skip();
+    if (r.pos < r.text.length)
+    {
+        if (!r.take("pressure")) return false;
+        foreach (i; 0 .. n)
+        {
+            force[i] = cast(ubyte)r.number(100);
+            if (!force[i] || r.failed) return false;
+        }
+    }
     if (!complete(r)) return false;
     PencilTrace trace;
-    trace.start(points[0],0,setting);
-    foreach (i; 1 .. n) trace.append(points[i]);
+    trace.start(points[0],0,setting,1,force[0]);
+    foreach (i; 1 .. n) trace.append(points[i],force[i]);
     uint nextId;
     added = trace.fit(next.items,next.count,pen,fine ? 0.65 : 2.25,seed,nextId);
     if (added <= 0) return false;
@@ -333,6 +345,14 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         if (equal(channel,"stroke")) s.style.paint.setOpacity(Channel.stroke,percent);
         else if (equal(channel,"fill") && s.closed()) s.style.paint.setOpacity(Channel.fill,percent);
         else return false;
+    }
+    else if (equal(op,"pressure"))
+    {
+        if (s.hidden || s.closed()) return false;
+        Pressure p;
+        foreach (ref level; p.levels) level = cast(ubyte)r.number(100);
+        if (r.failed || !p.valid(false)) return false;
+        s.pressure = p;
     }
     else if (equal(op,"width"))
     {

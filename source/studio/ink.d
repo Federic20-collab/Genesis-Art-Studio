@@ -46,6 +46,8 @@ void trace(Path)(ref Path sink, ref const Stroke s, ref const Samples samples)
         }
         return;
     }
+    // Stroke.radius combines taper and pressure at the same distance
+    // for both outline edges and the two rounded ends.
     const n = samples.count;
     sink.start(samples.edge(0,1,s));
     foreach (i; 1 .. n+1) sink.line(samples.edge(i,1,s));

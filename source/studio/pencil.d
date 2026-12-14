@@ -57,55 +57,74 @@ private void stabilize(const(Point)[] points, const(double)[] distance,
     }
 }
 
-// A live gesture owns only drawing coordinates. Preserve both ends when a
+// Keep pressure paired with its position. Preserve both ends when a
 // long drag fills the buffer, then sample the rest at the coarser spacing.
 struct PencilTrace
 {
     enum capacity = 1024;
     enum maxPieces = 128;
     private Point[capacity] samples = void;
+    private ubyte[capacity] force = void;
     private double spacing = 0;
     private double radius = 0;
     int count;
 
-    void start(Point first, double gap, Stabilizer setting = Stabilizer.off, double scale = 1)
+    void start(Point first, double gap, Stabilizer setting = Stabilizer.off, double scale = 1, ubyte level = 100)
     {
         samples[0] = first;
+        force[0] = level;
         count = 1;
         spacing = gap;
         // Manual distances are screen DIPs. Live uses document pixels.
         radius = setting == Stabilizer.off ? 0 : (setting == Stabilizer.low ? 10.0 : 24.0)/scale;
     }
 
-    bool append(Point p)
+    bool append(Point p, ubyte level = 100)
     {
-        if (!count || !inPage(p) || p == samples[count-1]) return false;
+        if (!count || !inPage(p) || !level || level > 100) return false;
+        if (p == samples[count-1])
+        {
+            if (level == force[count-1]) return false;
+            force[count-1] = level;
+            return true;
+        }
         if (count > 1 && length(minus(samples[count-1],samples[count-2])) < spacing)
         {
             if (p == samples[count-2]) --count;
             else samples[count-1] = p;
+            force[count-1] = level;
             return true;
         }
         if (count == capacity)
         {
-            foreach (i; 1 .. capacity/2) samples[i] = samples[2*i];
+            foreach (i; 1 .. capacity/2)
+            {
+                samples[i] = samples[2*i];
+                force[i] = force[2*i];
+            }
+            force[capacity/2] = force[capacity-1];
             samples[capacity/2] = samples[capacity-1];
             count = capacity/2+1;
             spacing *= 2;
         }
+        force[count] = level;
         samples[count++] = p;
         return true;
     }
 
     // Only the unused end of a private candidate is written. Return the
     // number of pieces, zero for a tap, or -1 if the whole line cannot fit.
-    int fit(Stroke[] drawing, int base, Style pen, double tolerance, uint seed, out uint nextId) const
+    int fit(Stroke[] drawing, int base, Style pen, double tolerance, uint seed, out uint nextId,
+            Pressure brush = Pressure.init) const
     {
         nextId = seed;
         if (count < 2) return 0;
         if (base < 0 || base > drawing.length || drawing.length > maxCurves ||
             !inPage(samples[0]) || !(tolerance > 0 && tolerance <= 100)) return -1;
         Fitter f;
+        if (!force[0] || force[0] > 100 || !brush.valid(false)) return -1;
+        f.force = force[0..count];
+        f.brush = brush;
         f.points = samples[0..count];
         f.output = drawing[base..$];
         f.limit = tolerance*tolerance;
@@ -172,6 +191,8 @@ private Point unit(Point p)
 private struct Fitter
 {
     const(Point)[] points;
+    const(ubyte)[] force;
+    Pressure brush;
     double[PencilTrace.capacity] distance = void;
     Stroke[] output;
     int used;
@@ -223,6 +244,27 @@ private struct Fitter
         s.h2 = onPage(plus(s.b,times(v,right)));
     }
 
+    // Sample force by distance along the fitted span, but use distance along
+    // the whole gesture for the artist's brush. At a join both pieces read
+    // the very same force and brush position, including after stabilization.
+    private void accept(int lo, int hi)
+    {
+        auto s = &output[used++];
+        const length = distance[hi]-distance[lo];
+        const total = distance[points.length-1];
+        int k = lo;
+        foreach (j; 0 .. Pressure.size)
+        {
+            const d = j == Pressure.size-1 ? distance[hi] : distance[lo]+length*j/(Pressure.size-1);
+            while (k+1 < hi && distance[k+1] <= d) ++k;
+            const step = distance[k+1]-distance[k];
+            const f = j == 0 ? force[lo] : j == Pressure.size-1 ? force[hi] : step > 0 ?
+                force[k]+(force[k+1]-force[k])*((d-distance[k])/step) : force[k];
+            const value = f*brush.at(d/total)/100;
+            s.pressure.levels[j] = cast(ubyte)clamp(value+0.5,1,100);
+        }
+    }
+
     bool fitSpan(int lo, int hi, int depth)
     {
         const span = distance[hi]-distance[lo];
@@ -231,7 +273,7 @@ private struct Fitter
         auto s = &output[used];
         *s = Stroke.init;
         s.span(points[lo],points[hi]);
-        if (hi == lo+1) { ++used; return true; }
+        if (hi == lo+1) { accept(lo,hi); return true; }
         controls(*s,lo,hi,span);
         double worst = 0;
         int split = lo+1;
@@ -252,7 +294,7 @@ private struct Fitter
         }
         if (worst <= limit && length(minus(s.a,s.b)) > 1e-8)
         {
-            ++used;
+            accept(lo,hi);
             return true;
         }
         // Bound stack use even for adversarial input with repeated turns.

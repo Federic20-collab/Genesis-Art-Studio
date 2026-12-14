@@ -170,6 +170,16 @@ private int invalidFiles()
         parse(v8 ~ "shape 1 \"S\" " ~ fields ~ "50 100 coat 0 range 0 0.5" ~ tapered ~ nodes,doc) ||
         parse(base ~ "coat 0 range 0 1" ~ tapered ~ path,doc) ||
         !parse(trimmed ~ "range 0 0.5" ~ tapered ~ path,doc)) return 68;
+    enum v9 = "GenesisArtStudio 9 canvas 1600 1000 objects 1 ";
+    enum weighted = v9 ~ "curve 7 \"Marked\" " ~ fields ~ "50 100 coat 0 range 0 1 ";
+    enum values = "pressure 0 1 5 10 30 80 100 80 30 10 5";
+    static foreach (s; ["","pressure 0 1 1 2 3 4 5 6 7 8","pressure 0 1 0 2 3 4 5 6 7 8 9",
+                       "pressure 0 1 1 2 3 4 101 6 7 8 9","pressure 0.8 0.2 1 2 3 4 5 6 7 8 9",
+                       "pressure 0 1.1 1 2 3 4 5 6 7 8 9","pressure 0 1 1 2 3 4 5 6 7 8 9 10"])
+        if (parse(weighted ~ s ~ tapered ~ path,doc)) return 71;
+    if (parse(v9 ~ "shape 1 \"S\" " ~ fields ~ "50 100 coat 0 range 0 1 " ~ values ~ tapered ~ nodes,doc) ||
+        parse(trimmed ~ "range 0 1 " ~ values ~ tapered ~ path,doc) ||
+        !parse(weighted ~ values ~ tapered ~ path,doc)) return 72;
     if (e.count != 3 || e.dirty()) return 22;
     if (!parse(head ~ "0 end",doc) || doc.count != 0) return 23;
     return 0;
@@ -344,6 +354,27 @@ private int sharedOpacity()
     return 0;
 }
 
+private int pressureInk()
+{
+    Stroke s;
+    s.id = 1;
+    s.defaultName();
+    s.span(Point(100,300),Point(500,300));
+    s.style.width = 64;
+    s.style.profile = Profile.even;
+    s.pressure.levels = [10,20,40,80,100,80,40,20,10];
+    auto w = Writer(scratch[]);
+    if (!serialize(w,(&s)[0..1]) || !parse(scratch[0..w.used],doc)) return 73;
+    PixelMap map;
+    scope(exit) map.clear();
+    Pixel p;
+    if (!map.prepare(&renderPixels,doc.content(),false) ||
+        !map.read(Point(300,324),p) || p.alpha != 255 ||
+        !map.read(Point(150,315),p) || p.alpha ||
+        !map.read(Point(450,303),p) || p.alpha != 255) return 74;
+    return 0;
+}
+
 private int erasedInk()
 {
     Stroke s;
@@ -424,5 +455,6 @@ extern(C) void documentTestEntry()
     if (!status) status = sharedOpacity();
     if (!status) status = capacity();
     if (!status) status = erasedInk();
+    if (!status) status = pressureInk();
     ExitProcess(status);
 }

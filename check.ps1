@@ -156,6 +156,8 @@ function Invoke-ProjectBuild {
     $preview = 'source/studio/preview.d'
     $documents = @($preview, 'source/studio/document.d', 'source/studio/svg.d', "$platform/files.d", "$platform/png.d")
     Invoke-Target 'pencil_tests' 'pencilTestEntry' (@('tests/pencil_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
+    $pen = "$platform/pen.d"
+    Invoke-Target 'pressure_tests' 'pressureTestEntry' (@('tests/pressure_tests.d', $pen, 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32','user32')
     Invoke-Target 'eraser_tests' 'eraserTestEntry' (@('tests/eraser_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
     Invoke-Target 'mirror_tests' 'mirrorTestEntry' (@('tests/mirror_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
@@ -183,7 +185,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'studio-mcp' '' $assistant $runtime -StandardD
     Invoke-Target 'mcp_tests' '' ($assistant + 'tests/mcp_tests.d') $runtime -StandardD
     Test-AssistantBridge
-    $sources = @('source/app.d', 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
+    $sources = @('source/app.d', $pen, 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
                  $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, $swatchFile, "$platform/link.d", $objects, $recovery) + $geometry + $documents
     Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
 }
@@ -343,7 +345,7 @@ function Test-DocumentExports([string]$exe) {
             if ($corner.A -ne 255 -or $corner.R -lt 254 -or [Math]::Abs($corner.G - 127) -gt 2 -or
                 $zoom.GetPixel(10,150).G -ne $corner.G) { throw 'Shared coat changed on white preview at 3x.' }
         } finally { $zoom.Dispose() }
-        Write-Host 'PASS  Drawing formats 1 to 8, groups, multi-stop gradients, shared opacity, SVG, PNG and preview pixels'
+        Write-Host 'PASS  Drawing formats 1 to 9, groups, multi-stop gradients, shared opacity, SVG, PNG and preview pixels'
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png',

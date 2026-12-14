@@ -15,7 +15,7 @@ import studio.pencil;
 import studio.eraser;
 
 enum Tool { curve, pencil, eraser, edit, pan, ellipse, box, path, transformBox }
-enum Part { none, draw, pencil, eraser, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas }
+enum Part { none, draw, pencil, eraser, pressure, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas }
 
 public import studio.history : moveTo;
 import studio.history : History;
@@ -60,6 +60,56 @@ struct Editor
         if (cuts.changed) cuts.build(originalScene,staged,nextId,eraseSeed);
     }
 
+    private Pressure brush, oldBrush;
+    private int lastIndex;
+
+    bool canPressure() const
+    {
+        return !multiple() && !plotting() && !protectedSelection() &&
+               (tool == Tool.pencil || (tool == Tool.edit && selected >= 0 && !closedSelection()));
+    }
+
+    Pressure profilePoints() const
+    {
+        return selected >= 0 ? strokes[selected].pressure.local() : brush;
+    }
+
+    bool beginPressure()
+    {
+        if (busy() || !canPressure()) return false;
+        oldBrush = brush;
+        if (selected >= 0) original = strokes[selected];
+        lastIndex = -1;
+        part = Part.pressure;
+        return true;
+    }
+
+    void adjustPressure(int index, int percent)
+    {
+        if (part != Part.pressure || index < 0 || index >= Pressure.size || percent < 1 || percent > 100) return;
+        auto p = profilePoints();
+        // Fill skipped columns during a quick drag across the graph.
+        if (lastIndex >= 0 && lastIndex != index)
+        {
+            const dir = index > lastIndex ? 1 : -1;
+            const initial = cast(int)p.levels[lastIndex];
+            for (int i = lastIndex+dir; i != index; i += dir)
+                p.levels[i] = cast(ubyte)(initial+(percent-initial)*(i-lastIndex)/(index-lastIndex));
+        }
+        p.levels[index] = cast(ubyte)percent;
+        lastIndex = index;
+        if (selected >= 0) strokes[selected].pressure = p;
+        else brush = p;
+    }
+
+    void resetPressure()
+    {
+        if (!beginPressure()) return;
+        if (selected >= 0) strokes[selected].pressure = Pressure.init;
+        else brush = Pressure.init;
+        finish();
+    }
+
     private PencilTrace pencil;
     private Stabilizer steady;
     Stabilizer stabilizer() const { return steady; }
@@ -72,6 +122,7 @@ struct Editor
         return true;
     }
 
+    private bool pendingSamples;
     private int pieces;
     private uint pencilSeed;
     private double tolerance;
@@ -84,15 +135,16 @@ struct Editor
         return staged[0..count+pieces];
     }
 
-    private bool beginPencil(ref const View view, Point p, bool fine)
+    private bool beginPencil(ref const View view, Point p, bool fine, ubyte level)
     {
         if (!inPage(p)) return false;
         if (count == maxCurves) { full = true; return false; }
         snapshot();
         pieces = 0;
+        pendingSamples = false;
         // Keep the feel consistent at different zoom levels and display DPIs.
         tolerance = clamp((fine ? 0.65 : 2.25)/view.scale(),0.001,100);
-        pencil.start(p,(fine ? 1.5 : 3.5)/view.scale(),steady,view.scale());
+        pencil.start(p,(fine ? 1.5 : 3.5)/view.scale(),steady,view.scale(),level);
         part = Part.pencil;
         return true;
     }
@@ -639,6 +691,7 @@ struct Editor
             const old = *s;
             s.coat = 0;
             s.resetTaper();
+            s.pressure = Pressure.init;
             s.loop.closeCurve(s.a,s.h1,s.h2,s.b);
             record(selected,old,*s);
         }
@@ -1192,7 +1245,7 @@ struct Editor
 
     // Desktop selection adds a drag rectangle on empty space. A control
     // or an active transform grip still wins over Shift selection.
-    bool press(ref const View view, Point p, bool shift, bool control)
+    bool press(ref const View view, Point p, bool shift, bool control, ubyte level = 100)
     {
         if (editingGradient() && !busy())
         {
@@ -1204,7 +1257,7 @@ struct Editor
             else stopChoice = hitStop(view,p);
             return true;
         }
-        if (busy() || plotting() || tool != Tool.edit) return begin(view,p,shift,control);
+        if (busy() || plotting() || tool != Tool.edit) return begin(view,p,shift,control,level);
         if (grip(view,p,shift) != Part.none) return begin(view,p,shift,control);
         const hit = pick(view,p);
         if (hit >= 0)
@@ -1219,7 +1272,7 @@ struct Editor
         return true;
     }
 
-    bool begin(ref const View view, Point p, bool shift = false, bool forceNew = false)
+    bool begin(ref const View view, Point p, bool shift = false, bool forceNew = false, ubyte level = 100)
     {
         if (busy() || tool == Tool.pan) return false;
         full = false;
@@ -1233,7 +1286,7 @@ struct Editor
             eraseTo(lastErase);
             return true;
         }
-        if (tool == Tool.pencil) return beginPencil(view,view.document(p),shift);
+        if (tool == Tool.pencil) return beginPencil(view,view.document(p),shift,level);
         origin = view.document(p);
         prior = selected;
         if (transforming())
@@ -1284,9 +1337,14 @@ struct Editor
         return true;
     }
 
-    void move(ref const View view, Point p, bool square = false, bool linked = false)
+    void queuePen(ref const View view, Point p, ubyte level)
     {
-        if (part == Part.none || part == Part.width || part == Part.opacity) return;
+        if (part == Part.pencil && pencil.append(onPage(view.document(p)),level)) pendingSamples = true;
+    }
+
+    void move(ref const View view, Point p, bool square = false, bool linked = false, ubyte level = 100)
+    {
+        if (part == Part.none || part == Part.width || part == Part.opacity || part == Part.pressure) return;
         const pos = view.document(p);
         if (part == Part.eraser)
         {
@@ -1295,8 +1353,9 @@ struct Editor
         }
         if (part == Part.pencil)
         {
-            if (pencil.append(onPage(pos)))
-                pieces = pencil.fit(staged,count,pen,tolerance,nextId,pencilSeed);
+            if (pencil.append(onPage(pos),level) || pendingSamples)
+                pieces = pencil.fit(staged,count,pen,tolerance,nextId,pencilSeed,brush);
+            pendingSamples = false;
             return;
         }
         if (part == Part.place) { draft.tangent(pos); return; }
@@ -1348,7 +1407,7 @@ struct Editor
         auto s = &strokes[selected];
         final switch (part)
         {
-            case Part.eraser: case Part.pencil: break; // Handled before selection drags.
+            case Part.pressure: case Part.eraser: case Part.pencil: break; // Handled before selection drags.
             case Part.draw: s.span(origin,onPage(pos)); break;
             case Part.first: s.h1 = plus(original.h1,d); break;
             case Part.second: s.h2 = plus(original.h2,d); break;
@@ -1380,6 +1439,7 @@ struct Editor
     {
         if (!busy()) return;
         if (part == Part.eraser || part == Part.pencil) { part = Part.none; return; }
+        if (part == Part.pressure) brush = oldBrush;
         if (part == Part.width && tool == Tool.eraser) diameter = oldDiameter;
         if (part == Part.marquee) { focusSelection(area.before); part = Part.none; return; }
         if (multiple())

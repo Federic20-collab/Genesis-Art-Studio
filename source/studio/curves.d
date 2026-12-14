@@ -227,6 +227,50 @@ struct Gradient
     }
 }
 
+// Nine percentages, equally spaced by arc length. Crops keep the source
+// interval so repeated erasing never re-fits the original pressure curve.
+struct Pressure
+{
+    enum size = 9;
+    ubyte[size] levels = 100;
+    double start = 0, end = 1;
+
+    bool flat() const
+    {
+        foreach (p; levels) if (p != 100) return false;
+        return true;
+    }
+
+    bool valid(bool closed) const
+    {
+        if (!(start >= 0 && start < end && end <= 1)) return false;
+        foreach (p; levels) if (!p || p > 100) return false;
+        if (flat()) return start == 0 && end == 1;
+        return !closed;
+    }
+
+    double position(double u) const
+    {
+        return u <= 0 ? start : u >= 1 ? end : start+(end-start)*u;
+    }
+
+    double at(double u) const
+    {
+        const x = position(u)*(size-1);
+        const i = cast(int)x;
+        if (i >= size-1) return levels[$-1];
+        return levels[i]+(levels[i+1]-levels[i])*(x-i);
+    }
+
+    Pressure local() const
+    {
+        if (start == 0 && end == 1) return this;
+        Pressure p;
+        foreach (i; 0 .. size) p.levels[i] = cast(ubyte)(at(cast(double)i/(size-1))+0.5);
+        return p;
+    }
+}
+
 struct Stroke
 {
     ObjectName name = 0;
@@ -276,6 +320,7 @@ struct Stroke
 
     // A surviving part of a tapered stroke keeps its original width profile.
     double taperFrom = 0, taperTo = 1;
+    Pressure pressure;
 
     bool clippedTaper() const { return taperFrom != 0 || taperTo != 1; }
     void resetTaper() { taperFrom = 0; taperTo = 1; }
@@ -291,7 +336,10 @@ struct Stroke
         return u == 0 ? taperFrom : u == 1 ? taperTo : taperFrom+(taperTo-taperFrom)*u;
     }
 
-    double radius(double u) const { return style.radius(taperAt(u)); }
+    double radius(double u) const
+    {
+        return style.radius(taperAt(u)) * (pressure.at(u)/100);
+    }
 
     bool closed() const { return loop.count != 0; }
     bool editable() const { return !hidden && !locked; }
@@ -307,7 +355,7 @@ struct Stroke
     // Box construction corners and unused path slots are transient.
     bool equivalent(ref const Stroke other) const
     {
-        if (taperFrom != other.taperFrom || taperTo != other.taperTo ||
+        if (pressure != other.pressure || taperFrom != other.taperFrom || taperTo != other.taperTo ||
             id != other.id || coat != other.coat || name != other.name || group != other.group || style != other.style ||
             gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;
@@ -341,7 +389,7 @@ struct Stroke
         const l0 = length(d0), l1 = length(d1);
         const curvature = 6 * (l0 > l1 ? l0 : l1);
         const widthChange = style.profile == Profile.even ? 0 : style.width * 4;
-        int n = 32;
+        int n = pressure.flat() ? 32 : 128;
         while (n < Samples.capacity && (curvature + widthChange) * zoom > n*n * 1.2)
             n *= 2;
         return n;

@@ -8,7 +8,7 @@ import studio.contour;
 import studio.platform.files;
 
 enum signature = "GenesisArtStudio 1";
-enum RecordForm { plain, states, groups, opacity, gradients, stops, coats, ranges, either }
+enum RecordForm { plain, states, groups, opacity, gradients, stops, coats, ranges, pressures, either }
 enum string[4] profiles = ["even","start","end","both"];
 
 struct Document
@@ -137,7 +137,7 @@ struct Writer
 bool serialize(ref Writer w, const(Stroke)[] items)
 {
     if (items.length > maxCurves) return false;
-    bool states, groups, opacity, gradients, stops, coats, ranges;
+    bool states, groups, opacity, gradients, stops, coats, ranges, pressures;
     foreach (ref s; items)
     {
         if (!s.editable()) states = true;
@@ -147,11 +147,12 @@ bool serialize(ref Writer w, const(Stroke)[] items)
         if (s.gradient.active()) states = groups = opacity = gradients = true;
         if (s.gradient.extended()) stops = true;
         if (s.coat > maxCurves || (s.closed() && s.coat)) return false;
-        if (!s.validTaper()) return false;
+        if (!s.validTaper() || !s.pressure.valid(s.closed())) return false;
+        if (!s.pressure.flat()) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
         if (s.clippedTaper()) states = groups = opacity = gradients = stops = coats = ranges = true;
         if (s.coat) states = groups = opacity = gradients = stops = coats = true;
     }
-    w.add(ranges ? "GenesisArtStudio 8" :
+    w.add(pressures ? "GenesisArtStudio 9" : ranges ? "GenesisArtStudio 8" :
           coats ? "GenesisArtStudio 7" : stops ? "GenesisArtStudio 6" :
           gradients ? "GenesisArtStudio 5" : opacity ? "GenesisArtStudio 4" :
           groups ? "GenesisArtStudio 3" : states ? "GenesisArtStudio 2" : signature);
@@ -191,6 +192,12 @@ bool serialize(ref Writer w, const(Stroke)[] items)
         if (ranges)
         {
             w.add("range "); w.decimal(s.taperFrom); w.put(' '); w.decimal(s.taperTo); w.add("\n  ");
+        }
+        if (pressures)
+        {
+            w.add("pressure "); w.decimal(s.pressure.start); w.put(' '); w.decimal(s.pressure.end);
+            foreach (level; s.pressure.levels) { w.put(' '); w.number(level); }
+            w.add("\n  ");
         }
         w.add("width ");
         w.number(s.style.width); w.add(" taper "); w.add(profiles[s.style.profile]);
@@ -483,7 +490,20 @@ struct Reader
         }
         else
         {
-            if (form == RecordForm.ranges) return false;
+            if (form >= RecordForm.ranges && form != RecordForm.either) return false;
+            pos = start;
+        }
+        start = pos;
+        if (form >= RecordForm.pressures && take("pressure"))
+        {
+            s.pressure.start = decimal();
+            s.pressure.end = decimal();
+            foreach (ref level; s.pressure.levels) level = cast(ubyte)number(100);
+            if (failed) return false;
+        }
+        else
+        {
+            if (form == RecordForm.pressures) return false;
             pos = start;
         }
         if (!take("width")) return false;
@@ -538,7 +558,7 @@ struct Reader
             s.a = point(); s.h1 = point(); s.h2 = point(); s.b = point();
             if (!inPage(s.a) || !inPage(s.b)) return false;
         }
-        return !failed && s.validTaper();
+        return !failed && s.validTaper() && s.pressure.valid(s.closed());
     }
 }
 
@@ -550,7 +570,7 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    if (n.length != 1 || n[0] < '1' || n[0] > '8') return false;
+    if (n.length != 1 || n[0] < '1' || n[0] > '9') return false;
     const form = cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))
         return false;

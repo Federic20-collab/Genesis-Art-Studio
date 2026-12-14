@@ -196,6 +196,14 @@ J[] catalog(bool readOnly)
             "points", arrayOf(point, 1, 128, "Ordered [x, y] samples on the 1600 by 1000 page.")),
         ["revision", "ids", "diameter", "points"], true, true);
 
+    auto pressure = integer(1, 100, "Percentage of the chosen width before taper.");
+    add("pressure", "Set variable stroke width",
+        "Replace the width profile of one visible, unlocked open curve. Supply nine percentages at " ~
+        "equal distances along this piece, from the first anchor to the last. Nine 100s reset it.",
+        obj("revision", revision, "id", id,
+            "levels", arrayOf(pressure, 9, 9, "Nine whole percentages, in drawing direction.")),
+        ["revision", "id", "levels"], true);
+
     add("pencil", "Draw one freehand stroke",
         "Fit editable cubic curves through a sequence of page points in one saved edit. Returns ids in " ~
         "stroke order. Multiple pieces share a group and one coat of ink. Defaults to width 16, both ends tapered, 100 percent " ~
@@ -203,7 +211,8 @@ J[] catalog(bool readOnly)
         "low or high reduces jitter before fitting and preserves endpoints. It defaults to off.",
         obj("revision", revision, "points", arrayOf(point, 2, 128, "Ordered [x, y] samples on the 1600 by 1000 page."),
             "color", rgb, "width", width, "taper", taper, "opacity", opacity, "mode", choices("smooth", "fine"),
-            "stabilizer", choices("off", "low", "high")),
+            "stabilizer", choices("off", "low", "high"),
+            "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);
 
     add("mirror_copy", "Make reflected copies across a guide",

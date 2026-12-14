@@ -158,6 +158,14 @@ The [renderer](../source/studio/ink.d) finds each consecutive run of visible ope
 
 A nonzero coat requires drawing format 7 or later. Every record adds `coat N` between opacity and width. A zero value means independent paint and is required on closed shapes. Active gradients still carry their complete list of stops. Readers of versions 1–6 give every object coat 0. Saving after the last coat has been cleared returns to the oldest format that preserves all other properties.
 
+## Pen pressure
+
+The [pen input module](../source/studio/platform/pen.d) reads [Windows pen packets](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-pointer_pen_info) in client coordinates. The host tracks one pen ID through contact, cancellation or release. For a coalesced update it walks the latest 128 [history packets](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getpointerpeninfohistory) in time order and fits the preview once. Contact pressure maps to 1–100 percent. A missing first reading uses full pressure. A missing later reading or lift retains the last pressure.
+
+[Pencil](../source/studio/pencil.d) keeps each percentage paired with its position during sampling and buffer compaction. After stabilization and fitting, each curve stores nine equally spaced width percentages. The fitter multiplies interpolated input pressure by the artist's profile at the distance along the entire gesture. Adjacent spans use the same force at their shared endpoint. Taper applies independently. The [eraser](../source/studio/eraser.d) restricts the source interval when cutting. Editing a cut curve samples its visible interval into a fresh nine-point profile.
+
+Format 9 adds `pressure FROM TO P0 P1 P2 P3 P4 P5 P6 P7 P8` after `range` in every record. It requires `0 <= FROM < TO <= 1` and nine integers in 1–100. Closed shapes use full pressure. All-100 profiles require the full interval. Versions 1–8 imply full pressure. The writer selects the oldest compatible format. See [Phase 026](PHASE-026.md).
+
 ## Vector eraser
 
 The [eraser](../source/studio/eraser.d) keeps one list of intervals into the original curves. Each pointer segment sweeps a disk between its endpoints. A control-hull test skips distant curves. For the others, contact is estimated along sampled chords at a fixed subdivision scale of 16, independent of the current view. Linear interpolation of the stroke radius on each chord turns the moving disk test into two circle tests and a strip test. A tap needs just one circle. Tight bends and grazing contacts are approximate.

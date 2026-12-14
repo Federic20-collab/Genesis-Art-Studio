@@ -6,6 +6,7 @@ import core.sys.windows.wingdi : CreateFontW, DeleteObject, SetBkColor, SetTextC
     SetDCBrushColor, GetStockObject, DC_BRUSH, DEFAULT_CHARSET, DEFAULT_QUALITY;
 import core.sys.windows.commdlg : ChooseColorW, CHOOSECOLORW, CC_FULLOPEN, CC_RGBINIT, CC_ANYCOLOR;
 import studio.palette;
+import studio.platform.pen;
 import studio.presets;
 import studio.platform.swatchfile : SwatchFile;
 import studio.curves : ObjectName, nameLimit;
@@ -129,6 +130,8 @@ private struct Studio
     Pixels pixels;
     uint dpi = 96;
     uint held;
+    uint activePen;
+    ubyte penLevel = 100;
     View beforeDrag;
     HCURSOR arrow, hand, move, cross, slider;
     bool tracking;
@@ -389,6 +392,7 @@ private struct Studio
         if (ui.dragging || (ui.isPan() && inView)) SetCursor(move);
         else if (((button == Action.width || button == Action.opacity || button == Action.stopStrip) && ui.enabled(button)) ||
                  ui.editor.part == Part.width || ui.editor.part == Part.opacity || ui.editor.part == Part.stopStrip) SetCursor(slider);
+        else if (button == Action.graph || ui.editor.part == Part.pressure) SetCursor(cross);
         else if (ui.scrolling || ui.rowAt(ui.pointer) >= 0) SetCursor(hand);
         else if (button != Action.none) SetCursor(ui.enabled(button) ? hand : arrow);
         else if (inView && (ui.picking() || ui.mirroring)) SetCursor(cross);
@@ -405,16 +409,82 @@ private struct Studio
         return Point(x / ui.view.pixelRatio, y / ui.view.pixelRatio);
     }
 
-    void pointerMove(Point p)
+    // The pen owns one implicitly captured pointer from down through up.
+    // Other pointer types continue through the Windows default handler.
+    bool penMessage(uint msg, uint id)
+    {
+        if (msg == penCaptureChanged)
+        {
+            if (!activePen || id != activePen) return false;
+            stopGesture(true);
+            return true;
+        }
+        PenPacket info;
+        if (!readPen(id,info))
+        {
+            if (!activePen || id != activePen) return false;
+            stopGesture(true);
+            return true;
+        }
+        if ((held && id != activePen) || (activePen && id != activePen)) return true;
+        if (info.cancelled() || msg == penLeave)
+        {
+            if (activePen == id && (info.cancelled() || !info.contact())) stopGesture(true);
+            ui.inside = false;
+            refresh();
+            return true;
+        }
+        Point p;
+        if (!info.local(window,ui.view.pixelRatio,p))
+        {
+            if (activePen == id) stopGesture(true);
+            return true;
+        }
+        if (msg == penDown && !held)
+        {
+            activePen = id;
+            penLevel = info.level();
+            down(WM_LBUTTONDOWN,p,penLevel);
+            if (!held) activePen = 0;
+        }
+        else if (msg == penUp && activePen == id)
+            up(WM_LBUTTONDOWN,p,penLevel);
+        else if (msg == penUpdate || msg == penEnter)
+        {
+            if (activePen == id)
+            {
+                if (ui.editor.part == Part.pencil && info.pointer.history > 1)
+                {
+                    PenPacket[128] history = void;
+                    const n = readHistory(id,history[]);
+                    foreach_reverse (i; 1 .. cast(int)n)
+                    {
+                        const sample = &history[i];
+                        Point past;
+                        if (sample.pointer.id != id || !sample.contact() || sample.cancelled() ||
+                            !sample.local(window,ui.view.pixelRatio,past)) continue;
+                        penLevel = sample.level(penLevel);
+                        ui.editor.queuePen(ui.view,past,penLevel);
+                    }
+                }
+                penLevel = info.level(penLevel);
+            }
+            pointerMove(p,penLevel);
+        }
+        return true;
+    }
+
+    void pointerMove(Point p, ubyte level = 100)
     {
         if (ui.scrolling) ui.scroll(p.y);
         else if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
         else if (ui.mirroring && held == WM_LBUTTONDOWN && ui.pressed == Action.none)
             ui.moveGuide(ui.view.document(p));
         else if (ui.editor.part == Part.stopStrip) ui.editor.moveStrip(ui.stripPosition(p.x));
+        else if (ui.editor.part == Part.pressure) ui.updatePressure(p);
         else if (ui.editor.part == Part.width) ui.updateWidth(p.x);
         else if (ui.editor.part == Part.opacity) ui.updateOpacity(p.x);
-        else if (ui.editor.busy()) ui.editor.move(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0);
+        else if (ui.editor.busy()) ui.editor.move(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0,level);
         ui.inside = true;
         ui.pointer = p;
         if (!tracking)
@@ -471,7 +541,7 @@ private struct Studio
         refresh();
     }
 
-    void down(uint message, Point p)
+    void down(uint message, Point p, ubyte level = 100)
     {
         if (held || !finishRename(false)) return;
         finishSearch();
@@ -493,7 +563,7 @@ private struct Studio
                 ui.moveGuide(ui.view.document(p));
                 refresh();
             }
-            else if (!ui.picking() && !ui.editor.press(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0))
+            else if (!ui.picking() && !ui.editor.press(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0,level))
             {
                 // A click on the first path node can complete an edit on button down.
                 refresh();
@@ -527,6 +597,12 @@ private struct Studio
                 if (!ui.beginStrip(p.x)) { ui.pressed = Action.none; ui.report = "Maximum 8 stops"w; }
                 refresh();
             }
+            else if (ui.pressed == Action.graph)
+            {
+                if (!ui.editor.beginPressure()) { ui.pressed = Action.none; return; }
+                ui.updatePressure(p);
+                refresh();
+            }
             else if (ui.pressed == Action.opacity)
             {
                 ui.editor.beginOpacity(ui.channel);
@@ -541,7 +617,7 @@ private struct Studio
         else return;
         if (ui.editor.part == Part.eraser) refresh();
         held = message;
-        SetCapture(window);
+        if (!activePen) SetCapture(window);
         setCursor();
     }
 
@@ -556,15 +632,16 @@ private struct Studio
         ui.dragging = false;
         ui.scrolling = false;
         ui.pressed = Action.none;
-        held = 0;
+        held = activePen = 0;
+        penLevel = 100;
         if (GetCapture() == window) ReleaseCapture();
         refresh();
     }
 
-    void up(uint downMessage, Point p)
+    void up(uint downMessage, Point p, ubyte level = 100)
     {
         if (held != downMessage) return;
-        pointerMove(p);
+        pointerMove(p,level);
         const action = ui.pressed;
         if (ui.picking() && !ui.dragging && action == Action.none && downMessage == WM_LBUTTONDOWN)
         {
@@ -578,7 +655,7 @@ private struct Studio
             else ui.report = "Pick a painted pixel or press Shift + I to include white"w;
         }
         stopGesture();
-        if (action != Action.none && action != Action.width && action != Action.opacity && action != Action.stopStrip && ui.hit(p) == action) activate(action);
+        if (action != Action.none && action != Action.width && action != Action.opacity && action != Action.stopStrip && action != Action.graph && ui.hit(p) == action) activate(action);
         setCursor();
     }
 
@@ -785,6 +862,13 @@ private struct Studio
         }
         if (code == VK_ESCAPE)
         {
+            if (!held && ui.pressureMode())
+            {
+                ui.pressureOpen = false;
+                ui.focus = Action.none;
+                refresh();
+                return true;
+            }
             if (!held && ui.libraryOpen)
             {
                 ui.toggleLibrary();
@@ -897,6 +981,11 @@ private struct Studio
             case 'K': activate(Action.custom); break;
             case VK_DELETE: case VK_BACK: ui.activate(Action.remove); break;
             case 'B': ui.activate(Action.curve); ui.focus = Action.none; break;
+            case 'W':
+                if (!ui.editor.canPressure()) return false;
+                ui.activate(Action.pressure);
+                ui.focus = Action.none;
+                break;
             case 'E': ui.activate(Action.eraser); ui.focus = Action.none; break;
             case 'N': ui.activate(Action.pencil); ui.focus = Action.none; break;
             case 'S':
@@ -997,8 +1086,11 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
                 return TRUE;
             }
             break;
+        case penEnter: case penLeave: case penDown: case penUpdate: case penUp: case penCaptureChanged:
+            if (host.penMessage(msg,cast(uint)(wp & 0xffff))) return 0;
+            break;
         case WM_MOUSEMOVE:
-            host.pointerMove(host.local(lp));
+            if (!host.activePen) host.pointerMove(host.local(lp));
             return 0;
         case WM_MOUSELEAVE:
             host.tracking = false;
@@ -1025,7 +1117,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             host.down(msg, host.local(lp));
             return 0;
         case WM_LBUTTONUP: case WM_MBUTTONUP:
-            host.up(msg == WM_LBUTTONUP ? WM_LBUTTONDOWN : WM_MBUTTONDOWN, host.local(lp));
+            if (!host.activePen) host.up(msg == WM_LBUTTONUP ? WM_LBUTTONDOWN : WM_MBUTTONDOWN, host.local(lp));
             return 0;
         case WM_CANCELMODE: case WM_CAPTURECHANGED: case WM_KILLFOCUS:
             if (msg == WM_KILLFOCUS) host.ui.space = false;
@@ -1042,7 +1134,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'T' || wp == 'S' || wp == VK_F3 || wp == VK_F4 ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || wp == VK_F3 || wp == VK_F4 ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;

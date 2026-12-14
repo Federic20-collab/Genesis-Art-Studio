@@ -24,7 +24,7 @@ enum Action
 {
     none, undo, redo, remove, grid, smaller, actual, larger, fit,
     curve, pencil, eraser, edit, pan, ellipse, box, path, width, even, start, end, both,
-    outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
+    outlineOnly, fillOnly, painted, pressure, graph, resetPressure, stroke, fill, clearPaint,
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
     library, eyedropper, custom, opacity, steady, closePath, file, rename, live, recover, preview,
@@ -51,6 +51,20 @@ struct Workspace
     ObjectList list;
     double windowWidth = 0;
     bool scrolling;
+    bool pressureOpen;
+
+    bool pressureMode() const { return pressureOpen && editor.canPressure(); }
+
+    int pressureIndex(double x) const
+    {
+        const b = button(Action.graph);
+        return cast(int)(clamp((x-b.left-7)/(b.right-b.left-14),0,1)*(Pressure.size-1)+0.5);
+    }
+
+    void updatePressure(Point p)
+    {
+        editor.adjustPressure(pressureIndex(p.x),cast(int)(1.5+99*clamp((100-p.y)/25,0,1)));
+    }
     double grab = 0;
     Channel channel;
     private uint channelObject;
@@ -307,10 +321,30 @@ struct Workspace
             const x = narrow() ? 306.0f : (compact() ? 387 : 553);
             return Box(x,70,x+(narrow() ? 72 : (compact() ? 90 : 116)),105);
         }
+        if (action >= Action.pressure && action <= Action.resetPressure)
+        {
+            if (!editor.canPressure()) return Box(0,0,0,0);
+            const left = narrow() ? 447.0f : compact() ? 550 : 745;
+            const right = narrow() ? 615.0f : compact() ? 768 : 1081;
+            const toggle = right-(narrow() ? 36 : compact() ? 56 : 84);
+            if (action == Action.pressure) return Box(toggle,70,right-2,105);
+            if (!pressureMode()) return Box(0,0,0,0);
+            const reset = toggle-(narrow() ? 31 : compact() ? 44 : 60);
+            if (action == Action.resetPressure) return Box(reset,70,toggle-3,105);
+            return Box(left,70,reset-4,105);
+        }
         if (action >= Action.even && action <= Action.painted)
         {
+            if (pressureMode()) return Box(0,0,0,0);
             const shapes = action >= Action.outlineOnly;
             if (editor.tool == Tool.eraser || editor.shapeStyle() != shapes) return Box(0,0,0,0);
+            if (editor.canPressure())
+            {
+                const left = narrow() ? 447.0f : compact() ? 550 : 745;
+                const step = (button(Action.pressure).left-left)/4;
+                const x = left+(cast(int)action-Action.even)*step;
+                return Box(x,70,x+step-2,105);
+            }
             const span = narrow() ? 168.0f : (compact() ? 218 : 288);
             const step = span / (shapes ? 3 : 4);
             const group = shapes ? Action.outlineOnly : Action.even;
@@ -470,6 +504,9 @@ struct Workspace
         if (action == Action.smaller) return view.zoom > View.minZoom;
         if (action == Action.larger) return view.zoom < View.maxZoom;
         if (action == Action.opacity) return editor.canAdjust(channel);
+        if (action == Action.pressure) return editor.canPressure();
+        if (action == Action.graph || action == Action.resetPressure) return pressureMode();
+        if (pressureMode() && action >= Action.even && action <= Action.both) return false;
         if (action == Action.steady) return editor.tool == Tool.pencil && !editor.busy();
         if (action == Action.closePath) return editor.tool != Tool.pencil &&
             (editor.closedSelection() ? editor.canGradient() : editor.canClose());
@@ -640,10 +677,14 @@ struct Workspace
                 break;
             case Action.curve: case Action.pencil: case Action.eraser: case Action.edit: case Action.pan:
             case Action.ellipse: case Action.box: case Action.path:
+                pressureOpen = false;
                 editor.use(cast(Tool)(cast(int)action-Action.curve));
                 if (action == Action.curve || action == Action.pencil) channel = Channel.stroke;
                 if (action >= Action.ellipse) channel = Channel.fill;
                 break;
+            case Action.pressure: pressureOpen = !pressureOpen; break;
+            case Action.resetPressure: editor.resetPressure(); break;
+            case Action.graph: break;
             case Action.steady: editor.cycleStabilizer(); break;
             case Action.opacity: focus = Action.opacity; break;
             case Action.width:   focus = Action.width; break;
@@ -1989,13 +2030,56 @@ struct Renderer
             label(ui.compact() ? "Open strokes only"w : "Eraser   /   Open strokes only"w,
                   buttonFont,Box(x,70,x+w,105),muted);
         }
+        else if (ui.editor.canPressure())
+        {
+            const b = ui.button(Action.pressure);
+            const active = ui.pressureMode();
+            const p = ui.editor.profilePoints();
+            const left = active ? ui.button(Action.graph).left : profile.left;
+            panel(Box(left-2,68,b.right+2,107),8,0x1e1f25);
+            const marked = active || !p.flat();
+            panel(b,6,marked ? 0x503630 : hover == Action.pressure ? 0x484953 : 0x383942);
+            if (ui.focus == Action.pressure) panel(b,6,accent,true);
+            if (ui.editor.part == Part.pressure)
+            {
+                Label value;
+                value.number(p.levels[ui.pressureIndex(ui.pointer.x)]);
+                value.data[value.count++] = '%';
+                label(value.text(),keyFont,b,accent);
+            }
+            else label(active ? (ui.narrow() ? "OK"w : "Done"w) :
+                       ui.narrow() ? "W"w : ui.compact() ? "Press."w : "Pressure"w,
+                       ui.compact() ? keyFont : buttonFont,b,marked ? accent : light);
+            if (active)
+            {
+                const reset = ui.button(Action.resetPressure);
+                panel(reset,6,hover == Action.resetPressure ? 0x484953 : 0x383942);
+                if (ui.focus == Action.resetPressure) panel(reset,6,accent,true);
+                label(ui.narrow() ? "100"w : "Reset"w,keyFont,reset,light);
+                const graph = ui.button(Action.graph);
+                const step = (graph.right-graph.left-14)/(Pressure.size-1);
+                float lastY = 0;
+                foreach (i; 0 .. Pressure.size)
+                {
+                    const x = graph.left+7+i*step;
+                    const y = 100.0f-(p.levels[i]-1)*25.0f/99;
+                    line(x,75,x,100,0x45464f);
+                    if (i) line(x-step,lastY,x,y,accent);
+                    lastY = y;
+                    auto dot = Oval(XY(x,y),3.1f,3.1f);
+                    const hot = (hover == Action.graph || ui.editor.part == Part.pressure) &&
+                                    ui.pressureIndex(ui.pointer.x) == i;
+                    target.fillEllipse(&dot,ink(hot ? 0xffffff : accent));
+                }
+            }
+        }
         else panel(Box(profile.left-2,68,last.right+2,107),8,0x1e1f25);
         const style = ui.editor.style();
         foreach (i; cast(int)Action.curve .. cast(int)Action.painted+1)
         {
             const action = cast(Action)i;
             if (ui.editor.editingGradient() || (ui.editor.multiple() && action >= Action.width)) break;
-            if (ui.editor.tool == Tool.eraser && action >= Action.even) break;
+            if ((ui.editor.tool == Tool.eraser || ui.pressureMode()) && action >= Action.even) break;
             if (action >= Action.even && (action >= Action.outlineOnly) != shapes) continue;
             const b = ui.button(action);
             const hot = hover == action && ui.enabled(action);
@@ -2025,7 +2109,7 @@ struct Renderer
                 const tone = on ? accent : (hot ? light : muted);
                 if (on || hot)
                     panel(b,6,on ? 0x503630 : 0x383942);
-                const icon = !ui.compact() && (tool || !shapes);
+                const icon = !ui.compact() && (tool || (!shapes && !ui.editor.canPressure()));
                 const x = b.left + (tool ? 12 : 17);
                 if (icon)
                 {
@@ -2110,13 +2194,13 @@ struct Renderer
                              action == Action.outlineOnly ? (ui.narrow() ? "Line"w : "Outline"w) :
                              action == Action.fillOnly ? "Fill"w : action == Action.even ? "Even"w :
                              action == Action.start ? "Start"w : action == Action.end ? "End"w : "Both"w;
-                label(text,ui.narrow() || tool ? keyFont : buttonFont,
+                label(text,ui.narrow() || tool || (ui.compact() && ui.editor.canPressure()) ? keyFont : buttonFont,
                       Box(b.left+(icon ? (tool ? 21 : 26) : 0),70,b.right,105),tone);
             }
             if (ui.focus == action) panel(b,6,accent,true);
         }
         if (!ui.compact()) rect(Box(495,75,496,100),0x474852);
-        if (ui.editor.tool != Tool.eraser && !ui.compact() && !ui.editor.multiple() && !ui.editor.editingGradient()) label(shapes ? "Paint"w : "Taper"w,caption,Box(745,70,793,105),muted);
+        if (!ui.editor.canPressure() && ui.editor.tool != Tool.eraser && !ui.compact() && !ui.editor.multiple() && !ui.editor.editingGradient()) label(shapes ? "Paint"w : "Taper"w,caption,Box(745,70,793,105),muted);
         if (ui.enabled(Action.objects))
         {
             const b = ui.button(Action.objects);
@@ -2205,6 +2289,10 @@ struct Renderer
                 "Connect local assistants. Live edits save instantly."w) :
             hit == Action.file ? "New, open, save or export a drawing"w :
             hit == Action.rename && ui.editor.multiple() ? "Select one object to rename it"w :
+            hit == Action.pressure ? "Pressure   /   W     Adjust width along the stroke"w :
+            hit == Action.resetPressure ? "Restore full pressure at every point"w :
+            hit == Action.graph || ui.editor.part == Part.pressure ?
+                "Drag across the dots   /   Up for thicker, down for thinner"w :
             ui.editor.eraseFailure().length ? ui.editor.eraseFailure() :
             ui.editor.part == Part.eraser ? "Release to erase   /   Esc to cancel"w :
             ui.editor.pencilRejected() ? "Line too complex. Try a shorter stroke."w :
@@ -2274,7 +2362,9 @@ struct Renderer
             ui.editor.part == Part.incoming || ui.editor.part == Part.outgoing ?
                 "Ctrl links handles. Ctrl + Shift mirrors them."w :
             ui.editor.tool == Tool.eraser ? "Drag to erase   /   [ ] for size   /   Ctrl + Z to undo"w :
-            ui.editor.tool == Tool.pencil ? "Draw freehand   /   S to steady   /   Shift for detail"w :
+            ui.pressureMode() ? (ui.editor.selected >= 0 ? "Adjust this curve   /   W to finish"w :
+                "Adjust the next Pencil stroke   /   W to finish"w) :
+            ui.editor.tool == Tool.pencil ? "Pencil   /   W pressure   /   S steady   /   Shift detail"w :
             ui.editor.refining() ? "Right-click an edge or anchor to refine the path"w :
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
             ui.editor.tool == Tool.edit ? "Click, Shift-click or drag a selection box"w :

@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 31);
+    assert(tools.length == 32);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -506,6 +506,25 @@ private void runTests()
     point(get(untouched)["taperRange"],0,1);
     assert(edit("erase",obj("ids",[untouched],"diameter",40,"points",[[80,900],[520,900]]))["ids"].array.length == 0);
     assert(call("sample",obj("x",300,"y",900))["alpha"].integer == 0);
+    auto pressureArgs = obj("points",[[100,800],[300,800],[500,800]],"width",50,"taper","even",
+        "color","#345CBB","pressure",[10,100,30],"stabilizer","low");
+    auto weighted = cast(int)edit("pencil",pressureArgs)["ids"][0].integer;
+    auto profile = get(weighted);
+    assert(profile["pressure"].array.length == 9 && profile["pressure"][0].integer == 10 &&
+           profile["pressure"][4].integer == 100 && profile["pressure"][8].integer == 30);
+    point(profile["pressureRange"],0,1);
+    assert(drawing.startsWith("GenesisArtStudio 9\n"));
+    auto kept = drawing();
+    pressureArgs["pressure"] = [5,10];
+    reject("pencil",pressureArgs);
+    auto levels = [100,90,70,30,10,30,70,90,100];
+    reject("pressure",obj("id",newShape,"levels",levels));
+    reject("pressure",obj("id",weighted,"levels",[1,2,3]));
+    reject("pressure",obj("id",weighted,"levels",[0,10,20,30,40,50,60,70,80]));
+    assert(drawing() == kept);
+    assert(call("sample",obj("x",300,"y",815))["alpha"].integer == 255);
+    edit("pressure",obj("id",weighted,"levels",levels));
+    assert(get(weighted)["pressure"] == J(levels) && call("sample",obj("x",300,"y",815))["alpha"].integer == 0);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

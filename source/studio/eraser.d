@@ -145,6 +145,12 @@ private struct Piece
         dest.h2 = blossom(s,a,b,b);
         dest.b = blossom(s,b,b,b);
         if (!inPage(dest.a) || !inPage(dest.b)) return false;
+        if (!s.pressure.flat())
+        {
+            dest.pressure.start = s.pressure.position(from);
+            dest.pressure.end = s.pressure.position(to);
+            if (!dest.pressure.valid(false)) return false;
+        }
         if (s.style.profile != Profile.even)
         {
             dest.taperFrom = s.taperAt(from);
