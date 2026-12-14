@@ -33,7 +33,9 @@ struct Editor
     private ulong current, saved, serial;
 
     bool dirty() const { return plotting() || current != saved; }
-    void markSaved() { saved = current; }
+    private bool pendingRedo;
+    bool protectRedo() const { return pendingRedo && canRedo(); }
+    void markSaved() { saved = current; pendingRedo = false; }
 
     void load(const(Stroke)[] items)
     {
@@ -41,6 +43,7 @@ struct Editor
         selected = -1;
         draft.count = cursor = used = 0;
         serial = current = saved = 0;
+        pendingRedo = false;
         nextId = 1;
         pen = Style.init;
         tool = count ? Tool.edit : Tool.curve;
@@ -65,6 +68,50 @@ struct Editor
             if (!taken) return;
             if (++nextId == uint.max) nextId = 1;
         }
+    }
+
+    int find(uint id) const
+    {
+        foreach (i; 0 .. count) if (strokes[i].id == id) return i;
+        return -1;
+    }
+
+    bool selectId(uint id)
+    {
+        selected = find(id);
+        if (selected < 0) return false;
+        pen = strokes[selected].style;
+        return true;
+    }
+
+    // Keep a single external edit undoable. Reordering or a multi-object
+    // replacement starts a fresh history, like opening a new revision.
+    void accept(const(Stroke)[] items)
+    {
+        const previous = selected >= 0 ? strokes[selected].id : 0;
+        const oldTool = tool;
+        const oldPen = pen;
+        int n = cast(int)items.length;
+        int i;
+        while (i < n && i < count && strokes[i] == items[i]) ++i;
+        if (i == n && i == count) return;
+        const add = n > count, remove = n < count;
+        bool one = n >= count-1 && n <= count+1;
+        if (one && !add && !remove && strokes[i].id != items[i].id) one = false;
+        for (int j = i+(add ? 0 : 1), k = i+(remove ? 0 : 1); one && j < count; ++j,++k)
+            if (strokes[j] != items[k]) one = false;
+        if (one)
+        {
+            const before = add ? Stroke.init : strokes[i];
+            const after = remove ? Stroke.init : items[i];
+            record(i,before,after);
+            apply(i,before,after);
+        }
+        else load(items);
+        tool = oldTool;
+        pen = oldPen;
+        selectId(previous);
+        markSaved();
     }
 
     bool rename(const(wchar)[] value)
@@ -256,6 +303,7 @@ struct Editor
         }
         history[cursor++] = Change(index,before,after,current,++serial);
         current = serial;
+        pendingRedo = false;
         used = cursor;
     }
 
@@ -286,6 +334,7 @@ struct Editor
         const c = &history[--cursor];
         apply(c.index,c.after,c.before);
         current = c.previous;
+        pendingRedo = true;
     }
 
     void redo()
@@ -294,6 +343,7 @@ struct Editor
         const c = &history[cursor++];
         apply(c.index,c.before,c.after);
         current = c.revision;
+        pendingRedo = canRedo();
     }
 
     void erase()

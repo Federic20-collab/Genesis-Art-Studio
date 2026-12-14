@@ -16,7 +16,9 @@
         "Owner's Phase 001 instructions",
         "Phase 002 implementation and verification",
         "Phase 003 tools and verification",
-        "Phase 004 implementation and local verification"
+        "Phase 004 implementation and local verification",
+        "Phase 005 native artwork and export verification",
+        "Phase 005 live editing workflow and verification"
       ]
     },
     {
@@ -37,7 +39,8 @@
       "spdx": "CC0-1.0",
       "source": "Consistent file bytes across checkouts",
       "inputs": [
-        "Project hash verification policy"
+        "Project hash verification policy",
+        "Phase 005 native artwork and export verification"
       ]
     },
     {
@@ -62,7 +65,9 @@
         "Phase 001 implementation and local test results",
         "Phase 002 implementation and verification",
         "Phase 003 tools and verification",
-        "Phase 004 implementation and local verification"
+        "Phase 004 implementation and local verification",
+        "Phase 005 native artwork and export verification",
+        "Phase 005 live editing workflow and verification"
       ]
     },
     {
@@ -77,7 +82,9 @@
         "Phase 001 implementation and local test results",
         "Phase 002 implementation and verification",
         "Phase 003 tools and verification",
-        "Phase 004 implementation and local verification"
+        "Phase 004 implementation and local verification",
+        "Phase 005 native artwork and export verification",
+        "Phase 005 live editing workflow and verification"
       ]
     },
     {
@@ -94,7 +101,9 @@
         "Phase 002 implementation and verification",
         "Phase 003 tools and verification",
         "Phase 004 implementation and local verification",
-        "Direct imports from document and GUI link reports"
+        "Direct imports from document and GUI link reports",
+        "Phase 005 native artwork and export verification",
+        "Phase 005 live editing workflow and verification"
       ]
     },
     {
@@ -138,7 +147,9 @@
         "Phase 002 implementation and verification",
         "Phase 003 tools and verification",
         "Phase 004 implementation and local verification",
-        "System.Drawing pixel verification and .NET XML parsing"
+        "System.Drawing pixel verification and .NET XML parsing",
+        "Phase 005 native artwork and export verification",
+        "Phase 005 live editing workflow and verification"
       ]
     },
     {
@@ -195,7 +206,8 @@
         "Phase 003 shape and color design",
         "source/studio/contour.d",
         "source/studio/palette.d",
-        "Phase 004 named objects and project file controls"
+        "Phase 004 named objects and project file controls",
+        "Phase 005 live editing workflow and verification"
       ]
     },
     {
@@ -221,7 +233,8 @@
         "source/studio/palette.d",
         "Microsoft ChooseColorW interface",
         "Phase 004 named objects and project file controls",
-        "source/studio/platform/dialogs.d"
+        "source/studio/platform/dialogs.d",
+        "Phase 005 live editing workflow and verification"
       ]
     },
     {
@@ -284,7 +297,8 @@
         "Phase 003 shape and color design",
         "source/studio/contour.d",
         "source/studio/palette.d",
-        "Phase 004 named objects and project file controls"
+        "Phase 004 named objects and project file controls",
+        "Phase 005 live editing workflow and verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -386,7 +400,8 @@
         "UTF-8 conversion via Windows API",
         "Original decimal formatting and parsing",
         "source/studio/platform/files.d",
-        "Windows x64 floating point environment"
+        "Windows x64 floating point environment",
+        "Recheck baseline before committing live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -410,7 +425,8 @@
       "source": "Windows file transfer and same-directory replacement",
       "inputs": [
         "Windows SDK file and memory declarations",
-        "Phase 004 file safety design"
+        "Phase 004 file safety design",
+        "Phase 005 live editing workflow and verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -423,7 +439,8 @@
         "Windows SDK wincodec.h interface order and identifiers",
         "Windows COM stream declarations",
         "source/studio/ink.d",
-        "source/studio/platform/direct2d.d"
+        "source/studio/platform/direct2d.d",
+        "Phase 005 side-by-side proof width"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -440,7 +457,8 @@
         "source/studio/platform/files.d",
         "source/studio/platform/png.d",
         "source/studio/editor.d",
-        "Windows SDK CommDlg.h common dialog flags"
+        "Windows SDK CommDlg.h common dialog flags",
+        "Phase 005 live editing workflow and verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -472,6 +490,189 @@
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
+    },
+    {
+      "path": "art/eye-001/Lagoon-A.genart",
+      "source": "Original anime eye, drawn from a blank page with explicit cubic coordinates, tapered lines and solid colors",
+      "inputs": [
+        "Owner's Phase 005 direction",
+        "Original geometry, color choices and object names",
+        "Genesis Art Studio drawing format v1"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "format": "genart"
+    },
+    {
+      "path": "art/eye-001/Lagoon-A.png",
+      "source": "Local transparent PNG export of Lagoon A",
+      "inputs": [
+        "art/eye-001/Lagoon-A.genart",
+        "tests/eye_tests.d",
+        "source/studio/ink.d",
+        "source/studio/platform/png.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "format": "png"
+    },
+    {
+      "path": "art/eye-001/Lagoon-A.svg",
+      "source": "Local vector SVG export of Lagoon A",
+      "inputs": [
+        "art/eye-001/Lagoon-A.genart",
+        "tests/eye_tests.d",
+        "source/studio/ink.d",
+        "source/studio/svg.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "format": "svg"
+    },
+    {
+      "path": "art/eye-001/Lagoon-B.genart",
+      "source": "Second pose of the same eye with a lifted outer lid",
+      "inputs": [
+        "art/eye-001/Lagoon-A.genart",
+        "Original local upper eyelid edit"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "format": "genart"
+    },
+    {
+      "path": "art/eye-001/Lagoon-B.png",
+      "source": "Local transparent PNG export of Lagoon B",
+      "inputs": [
+        "art/eye-001/Lagoon-B.genart",
+        "tests/eye_tests.d",
+        "source/studio/ink.d",
+        "source/studio/platform/png.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "format": "png"
+    },
+    {
+      "path": "art/eye-001/Lagoon-B.svg",
+      "source": "Local vector SVG export of Lagoon B",
+      "inputs": [
+        "art/eye-001/Lagoon-B.genart",
+        "tests/eye_tests.d",
+        "source/studio/ink.d",
+        "source/studio/svg.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "format": "svg"
+    },
+    {
+      "path": "tests/eye_tests.d",
+      "source": "Native drawing round trip, edit comparison and export checks",
+      "inputs": [
+        "art/eye-001/Lagoon-A.genart",
+        "art/eye-001/Lagoon-B.genart",
+        "source/studio/document.d",
+        "source/studio/editor.d",
+        "source/studio/platform/png.d",
+        "source/studio/svg.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-005.md",
+      "source": "Art study, guide to the editable objects and verification record",
+      "inputs": [
+        "Original Lagoon eye study",
+        "Local editing and export checks",
+        "tests/eye_tests.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/live.d",
+      "source": "Provider-neutral live drawing protocol and revision checks",
+      "inputs": [
+        "Owner's live editing request",
+        "source/studio/editor.d",
+        "source/studio/document.d",
+        "Native shape and paint records"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/platform/link.d",
+      "source": "Event-driven local pipe and project file notifications",
+      "inputs": [
+        "Windows SDK named pipes, access control, overlapped IO and directory change notifications",
+        "source/studio/live.d",
+        "source/studio/platform/files.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "live.ps1",
+      "source": "Local UTF-8 streaming client for a file-capable assistant",
+      "inputs": [
+        "Owner's live editing request",
+        "source/studio/live.d",
+        "Windows .NET named pipe APIs"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/live_tests.d",
+      "source": "Live request, object update and conflict tests",
+      "inputs": [
+        "Original synthetic drawing data",
+        "source/studio/live.d",
+        "source/studio/platform/link.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/LIVE.md",
+      "source": "AI and local tool integration guide and protocol reference",
+      "inputs": [
+        "Owner's live editing request",
+        "Local Windows test results",
+        "Windows API documentation"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "art/eye-001/Lagoon-pair.png",
+      "source": "Side-by-side proof on warm white, A at left and B at right",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "inputs": [
+        "art/eye-001/Lagoon-A.genart",
+        "art/eye-001/Lagoon-B.genart",
+        "tests/eye_tests.d",
+        "source/studio/platform/png.d"
+      ],
+      "format": "png"
     }
   ],
   "local_only": [
@@ -508,7 +709,14 @@
         "source/studio/platform/dialogs.d",
         "tests/document_tests.d",
         "Windows Imaging Component via COM",
-        "System.Drawing for independent PNG checks"
+        "System.Drawing for independent PNG checks",
+        "tests/eye_tests.d",
+        "art/eye-001/Lagoon-A.genart",
+        "art/eye-001/Lagoon-B.genart",
+        "source/studio/live.d",
+        "source/studio/platform/link.d",
+        "tests/live_tests.d",
+        "Windows SDK security descriptor conversion"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -532,7 +740,9 @@
             "source/studio/svg.d",
             "source/studio/platform/files.d",
             "source/studio/platform/png.d",
-            "source/studio/platform/dialogs.d"
+            "source/studio/platform/dialogs.d",
+            "source/studio/live.d",
+            "source/studio/platform/link.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -541,7 +751,8 @@
             "dwrite.dll",
             "dwmapi.dll",
             "comdlg32.dll",
-            "ole32.dll"
+            "ole32.dll",
+            "advapi32.dll"
           ],
           "original_work_spdx": "CC0-1.0"
         },
@@ -564,6 +775,26 @@
           ],
           "spdx": "CC0-1.0",
           "source": "Disposable project, SVG and PNG test data. No imported artwork."
+        },
+        {
+          "path": "build/phase005-*",
+          "creator": "Genesis Art Studio rendering and verification code",
+          "inputs": [
+            "tests/eye_tests.d",
+            "Original Lagoon eye study and in-progress controls"
+          ],
+          "spdx": "CC0-1.0",
+          "source": "Local work files for visual checks, save and reopen tests, comparisons and exports"
+        },
+        {
+          "path": "build/live-*",
+          "creator": "Genesis Art Studio live tests",
+          "inputs": [
+            "tests/live_tests.d",
+            "Original temporary geometry"
+          ],
+          "source": "Local protocol and persistence test files",
+          "spdx": "CC0-1.0"
         }
       ]
     },
@@ -577,6 +808,18 @@
         "Git metadata"
       ],
       "terms": "Repository internals are excluded from distribution."
+    },
+    {
+      "path": "../Genesis Art Studio Drawings/Lagoon-Live.genart",
+      "source": "Private editable copy for live testing and user edits",
+      "creator": "Codex under the direction of the project owner",
+      "created": "2026-12-14",
+      "inputs": [
+        "Original in-progress Lagoon drawing",
+        "Genesis Art Studio Live and native editor"
+      ],
+      "spdx": "CC0-1.0",
+      "terms": "Original study only. The user's working copy is outside the tracked repository."
     }
   ]
 }

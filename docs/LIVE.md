@@ -1,0 +1,80 @@
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+# Live editing with a local assistant
+
+Open a working copy in Genesis Art Studio. Click **Live** beside File, choose **File → Live edits**, or press **Ctrl+L**. Studio needs a saved drawing. It saves any pending edits when starting Live and asks for a filename for a new page.
+
+The green indicator means Live is enabled. The count shows accepted edits in this session when no object is selected. Press Ctrl+L again to disconnect. Opening another drawing, starting a new page or changing the file through Save as also disconnects.
+
+## How it feels
+
+- A client changes a single object. Studio checks the revision, validates the candidate, saves the whole editable drawing, updates the canvas and replies. Each changed command is one undo step. There is no separate Send or Save step in Studio.
+- An editor saves a complete `.genart` file. A Windows directory notification triggers a read of the open file. If it is valid, Studio applies it and keeps the view, tool and selected object by ID where possible. One changed object supports Undo. A larger replacement starts fresh history.
+- Studio uses events, with no scheduled poll or artificial playback. Each complete command or complete file save is visible as it arrives. Model generation time, an assistant that batches a whole response, disk writes, open modal dialogs and screen refresh can all affect what you see.
+- **Hold** indicates that an edit or a file problem needs attention. Dragging, renaming, plotting, unsaved edits and pending redo history pause assistant writes. Use Ctrl+S to keep a manual change and resume. To keep an Undo, also save it. A rejected request is never queued for application later.
+- If someone changed the drawing on disk during a local edit, use **Save as** to preserve your version, then open the other file to compare. Live does not automatically merge two drawings. An invalid or partial file leaves the last good drawing visible until a valid save arrives.
+
+Use a separate copy for live work. The sample originals under `art/eye-001` have recorded checksums. The live working copy used in the demonstration is in the sibling folder `Genesis Art Studio Drawings`.
+
+## Connecting another assistant
+
+Studio does not run a model or require a cloud account. A local assistant such as a tool-enabled Qwen session can use the PowerShell client or the pipe directly. A chat interface without access to files or tools cannot control the canvas. No API credentials are stored. No model-specific integration or third-party service was used in the tests.
+
+A short instruction for a trusted local assistant follows.
+
+> Work on the open Genesis Art Studio drawing with live.ps1. Read status first, inspect objects by ID and apply each authorized change as soon as it is ready. Carry the returned revision into the next edit. Stop on a conflict, pause or stale revision and check the new state. Do not send the drawing anywhere.
+
+### PowerShell client
+
+Run [live.ps1](../live.ps1) from the project directory. The first call below is read-only. The response includes a revision number immediately after `ok`.
+
+```powershell
+.\live.ps1 status
+.\live.ps1 'get 100'
+```
+
+This example moves the wing of a **copy of Lagoon A** to its position in B. It changes the saved file. Inspect the result of the read before changing a drawing.
+
+```powershell
+$object = .\live.ps1 'get 100'
+$object
+$revision = [uint32]($object.Split(' ')[1])
+.\live.ps1 -Revision $revision -Command 'anchor 100 3 1468 234'
+```
+
+A PowerShell pipeline can pass several commands on one connection. The client flushes one request at a time and advances the supplied revision after each successful save. Earlier accepted commands stay saved even if the next one fails.
+
+```powershell
+$state = .\live.ps1 status
+$revision = [uint32]($state.Split(' ')[1])
+'fill 66 #75E8FC on', 'move 77 -1 11' | .\live.ps1 -Revision $revision
+```
+
+If local scripts are disabled in Windows PowerShell, use a process-scoped invocation such as `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\live.ps1 status`.
+
+### Pipe protocol v1
+
+The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in duplex mode. Use UTF-8 without a BOM, newline-delimited requests up to 8192 bytes including LF and one reply line per request. Wait for the reply before sending another. Only one Live window and one connected client are supported at a time. Close the connection when done.
+
+| Request | Meaning |
+| --- | --- |
+| `status` | Read the revision, availability, object count, selected ID and accepted update count. ID 0 means no selection. |
+| `get ID` / `at INDEX` | Return one object as a single-line native drawing. INDEX is zero-based in back-to-front order. |
+| `REV put RECORD` | Append a new ID at the front of the picture or replace an existing ID in place. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |
+| `REV move ID DX DY` | Translate the whole object. All anchors must remain on the page. |
+| `REV anchor ID INDEX X Y` | Move an anchor to an absolute location and carry its handles with it. Indices start at zero. |
+| `REV in ID INDEX X Y` / `REV out ID INDEX X Y` | Set a control. Open curves use out at 0 and in at 1. |
+| `REV stroke ID #RRGGBB on` / `REV fill ID #RRGGBB off` | Set a paint and visibility. Both commands accept on or off. |
+| `REV width ID N` / `REV taper ID PROFILE` | Set width from 1 to 96 px or an open curve's taper. |
+| `REV rename ID "Name"` / `REV remove ID` | Rename or remove one object. |
+
+Example reply lines are `ok 42 ready objects 137 selected 0 updates 0`, `ok 43 saved` and `ok 43 unchanged`. Errors include `paused`, `stale`, `invalid`, `conflict` and `write-failed`, followed by the current revision. On a timeout, inspect the object again because a save might have completed. The revision is scoped to the current Live session.
+
+## File-only editors
+
+Read the latest file before editing. Preserve IDs and unrelated records. For each visible step, write a complete version to a sibling file, then replace the target in one move. Avoid Studio's reserved `.writing` suffix. Saving once after an entire batch shows only the final result. An external program writing files directly is responsible for preventing overwrites. The pipe checks the saved baseline again immediately before replacement.
+
+## Access and boundaries
+
+Enable Live only when working with local tools you trust. The pipe requests owner-only access and rejects remote clients. Any process running as the same Windows account with pipe access can read and modify the open drawing while Live is on. The protocol cannot name arbitrary file destinations or run shell commands. Turning off Live stops the pipe and the file watcher. It does not change ordinary filesystem permissions.
+
+The [Windows integration](../source/studio/platform/link.d) uses [named pipes](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createnamedpipew), [directory change notifications](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-findfirstchangenotificationw) and the [Windows message wait API](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-msgwaitformultipleobjectsex). See [protocol tests](../tests/live_tests.d) and the [study verification](PHASE-005.md).

@@ -31,6 +31,22 @@ function Get-ProjectChecksums {
         $digest = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($path -eq 'LICENSE') {
             if ($digest -ne $record.upstream_sha256) { throw 'The CC0 legal text changed.' }
+        } elseif ($path -match '^art/eye-001/Lagoon-(?:[AB]|pair)\.(genart|png|svg)$') {
+            # The native drawing and export formats have their own required headers.
+            $format = $Matches[1]
+            if ($record.format -cne $format -or $record.spdx -cne 'CC0-1.0') {
+                throw "Artwork format or license mismatch for $path"
+            }
+            if ($format -eq 'genart') {
+                if ((Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8) -cne 'GenesisArtStudio 1') {
+                    throw "Unknown document format in $path"
+                }
+            } elseif ($path -eq 'art/eye-001/Lagoon-pair.png') {
+                if ($record.inputs[0] -cne 'art/eye-001/Lagoon-A.genart' -or
+                    $record.inputs[1] -cne 'art/eye-001/Lagoon-B.genart') { throw 'Incorrect proof inputs.' }
+            } elseif ($record.inputs[0] -cne [IO.Path]::ChangeExtension($path, '.genart')) {
+                throw "Missing editable source in the record for $path"
+            }
         } elseif ($path -ne 'PROVENANCE.json') {
             $header = Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8
             if ($header -cnotmatch 'SPDX-License-Identifier: CC0-1\.0(?: -->)?$') {
@@ -75,9 +91,14 @@ function Invoke-ProjectBuild {
     $documents = @('source/studio/document.d', 'source/studio/svg.d', "$platform/files.d", "$platform/png.d")
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32')
+    $eyeTests = @('tests/eye_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
+    Invoke-Target 'eye_tests' 'eyeTestEntry' $eyeTests @('kernel32','d2d1','ole32')
+    $live = 'source/studio/live.d'
+    $liveTests = @('tests/live_tests.d', $live, 'source/studio/document.d', "$platform/files.d") + $testInputs
+    Invoke-Target 'live_tests' 'liveTestEntry' $liveTests @('kernel32')
     $sources = @('source/app.d', 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
-                 $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d") + $geometry + $documents
-    Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32')) -Windowed
+                 $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, "$platform/link.d") + $geometry + $documents
+    Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32')) -Windowed
 }
 
 function Test-DocumentExports([string]$exe) {
@@ -116,6 +137,35 @@ function Test-DocumentExports([string]$exe) {
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png') {
+            $file = Join-Path $fixture $name
+            if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
+        }
+        [IO.Directory]::Delete($fixture, $false)
+    }
+}
+
+function Test-StudioFiles([string]$exe, [string]$target) {
+    $fixture = Join-Path $out ('phase005-' + [guid]::NewGuid().ToString('N'))
+    [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
+    $files = if ($target -eq 'eye_tests') {
+        'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png'
+    } else { 'live-test.genart' }
+    Push-Location -LiteralPath $fixture
+    try {
+        & $exe
+        if ($LASTEXITCODE) { throw "$target failed with exit code $LASTEXITCODE. See tests/$target.d." }
+        if ($target -eq 'eye_tests') {
+            foreach ($file in $files) {
+                $saved = Join-Path $PSScriptRoot "art/eye-001/Lagoon-$file"
+                if ((Get-FileHash -LiteralPath $saved).Hash -cne (Get-FileHash -LiteralPath $file).Hash) {
+                    throw "Local rendering differs from the recorded Lagoon-$file. Review the output and toolchain."
+                }
+            }
+            Write-Host 'PASS  137 objects, one changed anchor and matching art exports'
+        }
+    } finally {
+        Pop-Location
+        foreach ($name in $files) {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }
@@ -198,6 +248,8 @@ function Invoke-Target {
         Write-Host "Built $app"
     } elseif ($name -eq 'document_tests') {
         Test-DocumentExports $exe
+    } elseif ($name -in 'eye_tests','live_tests') {
+        Test-StudioFiles $exe $name
     } else {
         & $exe
         if ($LASTEXITCODE) { throw "$name failed with exit code $LASTEXITCODE. See $($sources[0])." }

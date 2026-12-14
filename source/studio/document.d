@@ -372,14 +372,14 @@ private bool matches(const(char)[] bytes, const(Stroke)[] items)
     return true;
 }
 
-bool saveProject(const(wchar)* path, const(Stroke)[] items, Block* baseline = null)
+bool saveProject(const(wchar)* path, const(Stroke)[] items, Block* baseline = null, bool guarded = false)
 {
     Block output;
     if (!output.allocate(maxInput)) return false;
     auto w = Writer(output.bytes);
     // Require a lossless readback before replacing any existing drawing.
     if (!serialize(w,items) || !matches(output.bytes[0..w.used],items) ||
-        !writeFile(path,output.bytes[0..w.used]))
+        !writeFile(path,output.bytes[0..w.used],true,guarded ? baseline : null))
     {
         output.free();
         return false;

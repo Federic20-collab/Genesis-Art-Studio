@@ -18,7 +18,7 @@ enum Action
     outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
-    custom, closePath, file, rename
+    custom, closePath, file, rename, live
 }
 enum header = 114;
 enum footer = 94;
@@ -32,6 +32,8 @@ struct Workspace
     Point pointer;
     bool inside, grid, dragging, space, named;
     wstring report;
+    bool linked, paused;
+    uint changes;
     Action pressed, focus;
 
     void resize(uint width, uint height, uint dpi)
@@ -81,10 +83,12 @@ struct Workspace
             const x = w >= 800 ? 245 : (w >= 700 ? 139 : 56);
             return Box(x,14,x+70,48);
         }
+        if (action == Action.live)
+            return w >= 910 ? Box(327,14,405,48) : Box(0,0,0,0);
         if (action == Action.rename)
         {
             if (editor.selected < 0 || w < 980) return Box(0,0,0,0);
-            return Box(330,14,button(Action.undo).left-12,48);
+            return Box(417,14,button(Action.undo).left-12,48);
         }
         if (action >= Action.stroke)
         {
@@ -123,6 +127,7 @@ struct Workspace
 
     bool enabled(Action action) const
     {
+        if (action == Action.live) return view.width >= 910;
         if (action == Action.rename) return view.width >= 980 && editor.selected >= 0;
         if (action == Action.undo) return editor.canUndo();
         if (action == Action.redo) return editor.canRedo();
@@ -602,6 +607,18 @@ struct Renderer
         label("File"w,buttonFont,Box(file.left,file.top,file.right-14,file.bottom),light);
         line(file.right-21,29,file.right-17,33,muted,1.5f);
         line(file.right-17,33,file.right-13,29,muted,1.5f);
+        if (w >= 910)
+        {
+            const b = ui.button(Action.live);
+            const hot = over == Action.live || ui.focus == Action.live;
+            const on = ui.linked;
+            const tone = on ? (ui.paused ? 0xffc096 : 0x7adcc2) : muted;
+            panel(b,7,on ? (ui.paused ? 0x4c352d : 0x203d39) : (hot ? 0x484953 : 0x35363f));
+            if (hot) panel(b,7,tone,true);
+            auto ring = Oval(XY(b.left+15,31),4,4);
+            target.fillEllipse(&ring,ink(tone));
+            label(on && ui.paused ? "Hold"w : "Live"w,buttonFont,Box(b.left+13,b.top,b.right,b.bottom),tone);
+        }
         if (w >= 980)
         {
             if (ui.editor.selected >= 0)
@@ -614,7 +631,16 @@ struct Renderer
                 label(name,caption,Box(b.left+11,b.top,b.right-8,b.bottom),hot ? accent : light);
                 target.popClip();
             }
-            else label("1600 × 1000 px"w, caption, Box(337,0,470,62), muted);
+            else if (ui.linked)
+            {
+                Label count;
+                count.number(ui.changes);
+                label(count.text(),buttonFont,Box(410,0,457,62),0x7adcc2);
+                if (ui.button(Action.undo).left > 538)
+                    label(ui.changes == 1 ? "live edit"w : "live edits"w,caption,Box(459,0,540,62),muted);
+            }
+            else if (ui.button(Action.undo).left > 535)
+                label("1600 × 1000 px"w, caption, Box(421,0,535,62), muted);
         }
         const start = ui.button(Action.smaller);
         const finish = ui.button(Action.larger);
@@ -845,7 +871,9 @@ struct Renderer
         panel(Box(22,cy-8,33,cy+8),5,accent,true);
         line(27.5f,cy-5,27.5f,cy-1,accent);
         const hit = ui.inside ? ui.hit(ui.pointer) : Action.none;
-        const hint = hit == Action.file ? "New, open, save or export a drawing"w :
+        const hint = hit == Action.live ? (ui.linked ? "Stop live edits   /   Ctrl + L"w :
+                "Connect local assistants. Live edits save instantly."w) :
+            hit == Action.file ? "New, open, save or export a drawing"w :
             hit == Action.rename ? "Rename the selected object   /   F2"w :
             ui.report.length && hit == Action.none ? ui.report :
             ui.editor.full ? "512 objects reached. Remove one to continue."w :

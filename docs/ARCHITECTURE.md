@@ -38,10 +38,16 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
+## Local assistant connection
+
+The [link](../source/studio/platform/link.d) adds a folder notification handle and one overlapped pipe event to the Windows message loop. When Live is off, the host uses the ordinary message loop. With Live on, it waits for either an event or window input. The [session](../source/studio/live.d) validates one command against a revision number and prepares a separate candidate document. The file layer checks the baseline again after staging the new bytes. The host updates the editor and requests an immediate repaint before acknowledging a changed command. This path does not require polling or a worker thread.
+
+A directory notification triggers a comparison of the active file with the saved baseline. The editor keeps its current view and selection, applies a single change through normal history or starts fresh history for a complete replacement. The editor protects unfinished gestures, unsaved work and pending redo history. Manual saving advances the live revision and releases the hold. See [Live editing](LIVE.md).
+
 ## First checks
 
 1. **Blank canvas.** Launch and close cleanly. Resize the window, pan and zoom around the pointer. Verify document-to-screen-to-document round trips and check that navigation leaves document values unchanged.
 2. **One tapered curve.** Drag a control handle, undo the drag and verify that the original values return. Save, reopen and compare the path ID, name, geometry, width and color. Confirm that changing zoom leaves the exported shape unchanged.
-3. **One original eye, after approval.** Keep the eyelids, lashes, iris, pupil, highlights and shadows independently editable. Compare two revisions after lifting only the outer eyelid corner. Check that the other object records are unchanged.
+3. **One original eye.** Keep the eyelids, lashes, iris, pupil, highlights and shadows independently editable. Compare two revisions after lifting only the outer eyelid corner. Check that the other object records are unchanged. See [the verified study](PHASE-005.md).
 
 Start with a blank document. Keep image generators, imported artwork and character project files outside the prototype. Tablet pressure, symmetry, masks, character guides and Blender integration can wait until the art test.

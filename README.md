@@ -3,7 +3,17 @@
 
 A local Windows drawing tool written in D. The goal is to create original anime art from a blank canvas. Use the mouse or edit a readable local drawing file. Each object has a stable ID and a name so two people can work on the same curves in turn.
 
-## Phase 004 · Editable drawings and export
+## Phase 005 · Lagoon and live editing
+
+![Original Lagoon eye, relaxed and lifted](art/eye-001/Lagoon-pair.png)
+
+The [first eye study](docs/PHASE-005.md) has two editable versions. The wing on the right is 90 px higher. The other 136 objects match exactly. Open [A](art/eye-001/Lagoon-A.genart) or [B](art/eye-001/Lagoon-B.genart) through **File → Open** and use **Save as** to make a working copy outside this repository. Page Up and Page Down select overlapping objects in drawing order.
+
+Click **Live** beside File or press **Ctrl+L** to let a trusted local assistant work on that copy. Each accepted live command is saved and repainted automatically. Direct file saves also refresh the canvas. A local edit pauses assistant writes until you save or return to the saved revision. Live can be turned off at any time.
+
+See [Live editing](docs/LIVE.md) for the PowerShell client, Qwen and other assistant workflows, access limits and the command reference.
+
+## Editable drawings and export
 
 Open **`build/Genesis Art Studio.exe`** on Windows x64. If the build folder is missing, run the check command below to recreate it.
 
@@ -17,7 +27,7 @@ Use **File** to start a new page, reopen a drawing, save an editable copy or exp
 | Export transparent PNG | Ctrl+E |
 | Export SVG | Ctrl+Shift+E |
 
-**Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit the white paper, grid and selection. There is no autosave.
+**Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit the white paper, grid and selection. Manual drawing edits still need Ctrl+S. Live commands save their own changes.
 
 For personal drawings, choose a folder outside the source repository and its temporary `build` folder. See the [file format and collaboration guide](docs/PHASE-004.md) before adding work to this CC0 project.
 
@@ -40,7 +50,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape and document tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, document, artwork and live editing tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 
@@ -60,7 +70,7 @@ External tools, system libraries and third-party material keep their own terms. 
 
 ## Recording changes
 
-1. Before creating a project file, enter its path, creation date, creator, source, inputs and license in `PROVENANCE.json`. Mark original text with the CC0 identifier. Before adding binary artwork, extend the current text checks to read its license from the register.
+1. Before creating a project file, enter its path, creation date, creator, source, inputs and license in `PROVENANCE.json`. Mark original text with the CC0 identifier. For drawing and image formats, record the format and the editable inputs in the register. Keep the artwork checks in sync with any new paths.
 2. Keep editable originals and review the changes. Check the origin and terms of new inputs and preserve any applicable third-party notices.
 3. After reviewing intentional edits, append `-UpdateHashes` to the check command, inspect the diff and rerun the original command. Commit the reviewed files and checksums together.
 

@@ -64,7 +64,7 @@ private extern(Windows)
 
 private __gshared InkCache ink;
 
-private bool paint(IUnknown bitmap, const(Stroke)[] items)
+private bool paint(IUnknown bitmap, const(Stroke)[] items, uint width)
 {
     auto factory = createFactory();
     if (factory is null) return false;
@@ -82,15 +82,16 @@ private bool paint(IUnknown bitmap, const(Stroke)[] items)
     scope(exit) release(brush);
     scope(exit) ink.trim(0);
     View page;
-    page.resize(Sheet.width,Sheet.height,0,1);
+    page.resize(width,Sheet.height,0,1);
     page.actualSize();
+    page.center.x = width/2.0;
     target.begin();
     target.clear(&transparent);
     const ok = ink.draw(factory,target,brush,page,items);
     return target.end(null,null) >= 0 && ok;
 }
 
-private bool encode(Imaging factory, IUnknown bitmap, IStream stream)
+private bool encode(Imaging factory, IUnknown bitmap, IStream stream, uint width)
 {
     // PNG stores straight alpha. Convert only after ending Direct2D drawing.
     Converter pixels;
@@ -105,12 +106,12 @@ private bool encode(Imaging factory, IUnknown bitmap, IStream stream)
     if (encoder.frame(&frame,null) < 0) return false;
     scope(exit) release(frame);
     GUID format = bgra;
-    return frame.initialize(null) >= 0 && frame.size(Sheet.width,Sheet.height) >= 0 &&
+    return frame.initialize(null) >= 0 && frame.size(width,Sheet.height) >= 0 &&
            frame.resolution(96,96) >= 0 && frame.format(&format) >= 0 && format == bgra &&
            frame.source(pixels,null) >= 0 && frame.commit() >= 0 && encoder.commit() >= 0;
 }
 
-bool writePng(const(wchar)* path, const(Stroke)[] items)
+bool writePng(const(wchar)* path, const(Stroke)[] items, uint width = Sheet.width)
 {
     if (CoInitializeEx(null,2) < 0) return false;
     scope(exit) CoUninitialize();
@@ -119,13 +120,13 @@ bool writePng(const(wchar)* path, const(Stroke)[] items)
     if (CoCreateInstance(&cls,null,1,&iid,cast(void**)&factory) < 0) return false;
     scope(exit) release(factory);
     IUnknown bitmap;
-    if (factory.bitmap(Sheet.width,Sheet.height,&pbgra,2,&bitmap) < 0) return false;
+    if (factory.bitmap(width,Sheet.height,&pbgra,2,&bitmap) < 0) return false;
     scope(exit) release(bitmap);
-    if (!paint(bitmap,items)) return false;
+    if (!paint(bitmap,items,width)) return false;
     IStream stream;
     if (CreateStreamOnHGlobal(null,1,&stream) < 0) return false;
     scope(exit) release(stream);
-    if (!encode(factory,bitmap,stream)) return false;
+    if (!encode(factory,bitmap,stream,width)) return false;
     ULARGE_INTEGER end;
     HGLOBAL data;
     if (stream.Seek(LARGE_INTEGER.init,2,&end) < 0 || !end.QuadPart ||

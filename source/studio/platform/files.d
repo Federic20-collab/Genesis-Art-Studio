@@ -43,19 +43,24 @@ bool readProject(const(wchar)* path, ref Block input)
     return false;
 }
 
-bool unchanged(const(wchar)* path, ref const Block baseline)
+bool sameBytes(ref const Block check, ref const Block baseline)
 {
-    Block check;
-    if (!readProject(path,check)) return false;
-    scope(exit) check.free();
     if (check.bytes.length != baseline.bytes.length) return false;
     foreach (i,c; baseline.bytes) if (c != check.bytes[i]) return false;
     return true;
 }
 
+bool unchanged(const(wchar)* path, ref const Block baseline)
+{
+    Block check;
+    if (!readProject(path,check)) return false;
+    scope(exit) check.free();
+    return sameBytes(check,baseline);
+}
+
 // Only replace a destination after its sibling has been written and flushed.
 // CREATE_NEW prevents two writers from sharing or clearing a staging file.
-bool writeFile(const(wchar)* path, const(void)[] bytes, bool replace = true)
+bool writeFile(const(wchar)* path, const(void)[] bytes, bool replace = true, const(Block)* expected = null)
 {
     if (!bytes.length || bytes.length > uint.max) return false;
     FilePath temp = 0;
@@ -72,6 +77,7 @@ bool writeFile(const(wchar)* path, const(void)[] bytes, bool replace = true)
     bool ok = WriteFile(h,bytes.ptr,cast(uint)bytes.length,&wrote,null) &&
               wrote == bytes.length && FlushFileBuffers(h);
     if (!CloseHandle(h)) ok = false;
+    if (ok && expected && !unchanged(path,*expected)) ok = false;
     if (ok && MoveFileExW(temp.ptr,path,MOVEFILE_WRITE_THROUGH |
                            (replace ? MOVEFILE_REPLACE_EXISTING : 0))) return true;
     DeleteFileW(temp.ptr);

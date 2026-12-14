@@ -6,6 +6,9 @@ import core.sys.windows.commdlg : ChooseColorW, CHOOSECOLORW, CC_FULLOPEN, CC_RG
 import studio.palette;
 import studio.curves : ObjectName, nameLimit;
 import studio.platform.dialogs;
+import studio.platform.link;
+import studio.live : Disk;
+import core.sys.windows.winbase : INFINITE;
 import core.sys.windows.winuser;
 import core.sys.windows.winbase : ExitProcess, GetModuleHandleW;
 import studio.platform.direct2d : Pixels;
@@ -29,6 +32,68 @@ private struct Studio
 {
     HWND window, nameBox;
     Projects projects;
+    Link link;
+
+    bool occupied() { return held || nameBox !is null; }
+
+    void watch()
+    {
+        if (!link.active()) return;
+        const old = link.session.disk;
+        if (link.session.checkFile(projects.path.ptr,projects.baseline,ui.editor,occupied()))
+            ui.report = "Live update from the drawing file"w;
+        else if (old != link.session.disk)
+        {
+            if (link.session.disk == Disk.waiting) ui.report = "File changed. Save a copy or reopen to resolve."w;
+            else if (link.session.disk == Disk.invalid) ui.report = "Incomplete file. Keeping the last valid drawing."w;
+            else if (link.session.disk == Disk.missing) ui.report = "Waiting for a readable drawing file"w;
+            else if (old != Disk.refreshed) ui.report = null;
+        }
+    }
+
+    void toggleLive()
+    {
+        if (link.active())
+        {
+            link.stop();
+            ui.report = "Live edits off"w;
+            return;
+        }
+        if ((!projects.named() || ui.editor.dirty()) && !projects.save(window,ui.editor,false)) return;
+        if (!link.start(projects.path.ptr))
+        {
+            MessageBoxW(window,"Cannot start Live. Check the drawing folder and close any other active Live link."w.ptr,
+                        appName.ptr,MB_OK | MB_ICONWARNING);
+            return;
+        }
+        ui.report = "Live on. Assistant edits save automatically."w;
+        watch();
+    }
+
+    void liveEvent(bool file)
+    {
+        if (file)
+        {
+            if (link.rearm()) watch();
+            else ui.report = "Live stopped. Check the drawing folder."w;
+        }
+        else
+        {
+            const accepted = link.step(projects.path.ptr,projects.baseline,ui.editor,occupied());
+            if (accepted)
+            {
+                ui.report = "Live edit saved"w;
+                refresh();
+                UpdateWindow(window);
+                link.acknowledge();
+                return;
+            }
+            if (!link.active()) ui.report = "Live disconnected. Press Ctrl + L to reconnect."w;
+            else return;
+        }
+        refresh();
+        UpdateWindow(window);
+    }
     Renderer renderer;
     Workspace ui;
     Pixels pixels;
@@ -43,7 +108,7 @@ private struct Studio
     {
         if (nameBox || ui.editor.selected < 0) return;
         const s = &ui.editor.strokes[ui.editor.selected];
-        const left = ui.view.width >= 980 ? 330 : 56;
+        const left = ui.view.width >= 980 ? 417 : 56;
         const width = ui.view.width >= 980 ? ui.button(Action.rename).right-left : ui.view.width-80;
         nameBox = CreateWindowExW(WS_EX_CLIENTEDGE,"EDIT"w.ptr,s.name.ptr,
             WS_VISIBLE | WS_CHILD | ES_AUTOHSCROLL,
@@ -83,9 +148,22 @@ private struct Studio
     {
         ui.focus = Action.none;
         ui.space = false;
-        if (op == Command.rename) beginRename();
+        const generation = projects.pathGeneration;
+        scope(exit) if (link.active() && generation != projects.pathGeneration && op != Command.live)
+        {
+            link.stop();
+            refresh();
+        }
+        if (op == Command.live) toggleLive();
+        else if (op == Command.rename) beginRename();
         else if (projects.execute(window,ui.editor,op))
         {
+            if (op == Command.blank || op == Command.open || generation != projects.pathGeneration) link.stop();
+            if (op == Command.save && link.active())
+            {
+                link.session.advance();
+                link.session.disk = Disk.current;
+            }
             if (op == Command.blank || op == Command.open)
             {
                 ui.view.fit();
@@ -104,9 +182,10 @@ private struct Studio
         {
             const b = ui.button(action);
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
-                             ui.editor.selected >= 0));
+                             ui.editor.selected >= 0,link.active()));
         }
         else if (action == Action.rename) command(Command.rename);
+        else if (action == Action.live) command(Command.live);
         else if (action == Action.custom)
         {
             const rgb = ui.editor.style().paint.rgb(ui.channel);
@@ -121,6 +200,13 @@ private struct Studio
 
     void refresh()
     {
+        if (link.active() && link.session.disk == Disk.waiting && !occupied() &&
+            !ui.editor.dirty() && !ui.editor.protectRedo()) watch();
+        ui.linked = link.active();
+        ui.changes = link.session.updates;
+        ui.paused = ui.linked && (ui.editor.dirty() || ui.editor.protectRedo() ||
+            link.session.disk == Disk.waiting || link.session.disk == Disk.invalid ||
+            link.session.disk == Disk.missing);
         ui.named = projects.named();
         projects.updateTitle(window,ui.editor.dirty());
         InvalidateRect(window, null, FALSE);
@@ -252,6 +338,7 @@ private struct Studio
             const shift = GetKeyState(VK_SHIFT) < 0;
             switch (code)
             {
+                case 'L': command(Command.live); return true;
                 case 'N': command(Command.blank); return true;
                 case 'O': command(Command.open); return true;
                 case 'S': command(shift ? Command.saveAs : Command.save); return true;
@@ -288,6 +375,18 @@ private struct Studio
         enum step = 48;
         switch (code)
         {
+            case VK_PRIOR: case VK_NEXT:
+                if (ui.editor.count && !ui.editor.plotting())
+                {
+                    ui.editor.use(Tool.edit);
+                    const n = ui.editor.count;
+                    const i = ui.editor.selected;
+                    const k = code == VK_PRIOR ? (i+1)%n : (i <= 0 ? n-1 : i-1);
+                    ui.editor.selectId(ui.editor.strokes[k].id);
+                    ui.focus = Action.none;
+                    ui.report = "Page Up / Down to select another object"w;
+                }
+                break;
             case VK_TAB:
                 const backwards = GetKeyState(VK_SHIFT) < 0;
                 int next = cast(int)ui.focus;
@@ -412,7 +511,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_RETURN)) return 0;
+                wp == VK_BACK || wp == VK_RETURN || wp == 'L')) return 0;
             if (host.key(wp)) return 0;
             break;
         case WM_CLOSE:
@@ -485,7 +584,17 @@ private int run()
     MSG message;
     for (;;)
     {
-        const status = GetMessageW(&message, null, 0, 0);
+        int status;
+        if (host.link.active())
+        {
+            HANDLE[2] handles = [host.link.directory,host.link.event];
+            const wake = MsgWaitForMultipleObjectsEx(2,handles.ptr,INFINITE,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
+            if (wake < 2) host.liveEvent(wake == 0);
+            else if (wake != 2) { host.link.stop(); host.refresh(); }
+            if (!PeekMessageW(&message,null,0,0,PM_REMOVE)) continue;
+            status = message.message != WM_QUIT;
+        }
+        else status = GetMessageW(&message, null, 0, 0);
         if (status < 0) return 14;
         if (!status)
         {
@@ -520,6 +629,7 @@ private int run()
 extern(C) void studioEntry()
 {
     const code = run();
+    host.link.stop();
     host.projects.close();
     host.renderer.close();
     if (code) MessageBoxW(null, code == 30

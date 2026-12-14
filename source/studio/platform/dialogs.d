@@ -11,10 +11,10 @@ import studio.svg;
 import studio.platform.files;
 import studio.platform.png;
 
-enum Command { none, blank, open, save, saveAs, svg, png, rename }
+enum Command { none, blank, open, save, saveAs, svg, png, rename, live }
 private enum title = "Genesis Art Studio"w;
 
-Command fileMenu(HWND owner, int x, int y, bool selected)
+Command fileMenu(HWND owner, int x, int y, bool selected, bool live)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
@@ -27,6 +27,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected)
     AppendMenuW(menu,0,Command.png,"Export &PNG…\tCtrl+E"w.ptr);
     AppendMenuW(menu,0,Command.svg,"Export S&VG…\tCtrl+Shift+E"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
+    AppendMenuW(menu,live ? MF_CHECKED : 0,Command.live,"&Live edits\tCtrl+L"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.rename,"&Rename object…\tF2"w.ptr);
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
@@ -107,9 +108,10 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
 
 struct Projects
 {
-    private FilePath path = 0;
+    FilePath path = 0;
+    uint pathGeneration;
     private Document incoming;
-    private Block baseline;
+    Block baseline;
     private bool titleDirty, initialized;
 
     bool named() const { return path[0] != 0; }
@@ -149,16 +151,18 @@ struct Projects
                 title.ptr,MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return false;
             ask = true;
         }
-        if (ask || !named())
+        const existing = !ask && named();
+        if (!existing)
         {
             if (!choose(owner,Command.saveAs,target,path.ptr)) return false;
         }
         else target = path;
-        if (!saveProject(target.ptr,e.strokes[0..e.count],&baseline))
+        if (!saveProject(target.ptr,e.strokes[0..e.count],&baseline,existing))
         {
             error(owner,"Could not save this drawing. Check the folder and available space, or try Save as."w);
             return false;
         }
+        if (!existing) ++pathGeneration;
         path = target;
         initialized = false;
         e.markSaved();

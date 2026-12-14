@@ -1,0 +1,228 @@
+// SPDX-License-Identifier: CC0-1.0
+module studio.live;
+
+import studio.curves;
+import studio.editor;
+import studio.view;
+import studio.document;
+import studio.platform.files;
+
+enum Disk { current, refreshed, waiting, invalid, missing }
+
+private bool equal(const(char)[] a, string b)
+{
+    if (a.length != b.length) return false;
+    foreach (i,c; a) if (c != b[i]) return false;
+    return true;
+}
+
+private bool complete(ref Reader r)
+{
+    r.skip();
+    return !r.failed && r.pos == r.text.length;
+}
+
+// Commands operate on a private candidate. Only valid, saved changes reach
+// the canvas. No client command takes a filename or invokes an external tool.
+private bool modify(ref Reader r, ref Document next, ref const Editor e)
+{
+    auto op = r.token();
+    if (equal(op,"put"))
+    {
+        Stroke item;
+        if (!r.item(item) || !complete(r)) return false;
+        int target = e.find(item.id);
+        if (target < 0)
+        {
+            if (next.count == maxCurves) return false;
+            target = next.count++;
+        }
+        next.items[target] = item;
+        return true;
+    }
+    const id = r.number(uint.max-1);
+    const index = e.find(id);
+    if (!id || index < 0) return false;
+    auto s = &next.items[index];
+    if (equal(op,"remove"))
+    {
+        foreach (j; index+1 .. next.count) next.items[j-1] = next.items[j];
+        --next.count;
+    }
+    else if (equal(op,"rename"))
+    {
+        s.name[] = 0;
+        if (!r.name(s.name)) return false;
+    }
+    else if (equal(op,"width"))
+    {
+        s.style.width = r.number(maxWidth);
+        if (s.style.width < minWidth) return false;
+    }
+    else if (equal(op,"taper"))
+    {
+        const profile = r.token();
+        bool found;
+        foreach (j,p; profiles) if (equal(profile,p))
+        {
+            s.style.profile = cast(Profile)j;
+            found = true;
+        }
+        if (!found || s.closed()) return false;
+    }
+    else if (equal(op,"stroke") || equal(op,"fill"))
+    {
+        auto paint = &s.style.paint;
+        if (equal(op,"stroke"))
+        {
+            if (!r.paint(paint.stroke,paint.outline)) return false;
+        }
+        else if (!r.paint(paint.fill,paint.solid)) return false;
+        if (!paint.outline && (!paint.solid || !s.closed())) return false;
+    }
+    else if (equal(op,"move"))
+    {
+        auto d = r.point();
+        if (s.closed())
+        {
+            foreach (i; 0 .. s.loop.count)
+            {
+                auto p = &s.loop.nodes[i];
+                p.shift(d);
+                if (!inPage(p.anchor)) return false;
+            }
+        }
+        else
+        {
+            s.a=plus(s.a,d); s.b=plus(s.b,d); s.h1=plus(s.h1,d); s.h2=plus(s.h2,d);
+            if (!inPage(s.a) || !inPage(s.b)) return false;
+        }
+    }
+    else
+    {
+        const i = r.number(s.closed() ? s.loop.count-1 : 1);
+        const point = r.point();
+        if (r.failed) return false;
+        if (equal(op,"anchor"))
+        {
+            if (!inPage(point)) return false;
+            if (s.closed())
+            {
+                auto n = &s.loop.nodes[i];
+                n.shift(minus(point,n.anchor));
+                n.anchor = point;
+            }
+            else if (!i) { s.h1 = plus(s.h1,minus(point,s.a)); s.a = point; }
+            else { s.h2 = plus(s.h2,minus(point,s.b)); s.b = point; }
+        }
+        else if (equal(op,"in"))
+        {
+            if (s.closed()) s.loop.nodes[i].incoming = point;
+            else if (i == 1) s.h2 = point;
+            else return false;
+        }
+        else if (equal(op,"out"))
+        {
+            if (s.closed()) s.loop.nodes[i].outgoing = point;
+            else if (!i) s.h1 = point;
+            else return false;
+        }
+        else return false;
+    }
+    return complete(r);
+}
+
+struct Session
+{
+    uint revision;
+    uint updates;
+    Disk disk;
+    private Document next;
+
+    void advance()
+    {
+        if (!++revision) ++revision;
+    }
+
+    bool checkFile(const(wchar)* path, ref Block baseline, ref Editor e, bool held)
+    {
+        Block bytes;
+        if (!readProject(path,bytes)) { disk = Disk.missing; return false; }
+        if (sameBytes(bytes,baseline)) { bytes.free(); disk = Disk.current; return false; }
+        if (held || e.dirty() || e.busy() || e.protectRedo())
+        {
+            bytes.free();
+            disk = Disk.waiting;
+            return false;
+        }
+        if (!parse(bytes.bytes,next))
+        {
+            bytes.free();
+            disk = Disk.invalid;
+            return false;
+        }
+        e.accept(next.content());
+        baseline.free();
+        baseline = bytes;
+        advance();
+        ++updates;
+        disk = Disk.refreshed;
+        return true;
+    }
+
+    private void answer(ref Writer w, string result)
+    {
+        w.add(result);
+        w.put(' ');
+        w.number(revision);
+    }
+
+    bool request(const(char)[] msg, ref Writer w, const(wchar)* path, ref Block baseline,
+                 ref Editor e, bool held)
+    {
+        Reader r = Reader(msg);
+        const word = r.token();
+        const blocked = held || e.dirty() || e.busy() || e.protectRedo();
+        if (equal(word,"status") && complete(r))
+        {
+            answer(w,"ok");
+            w.add(disk == Disk.waiting ? " conflict" : disk == Disk.invalid ? " invalid" :
+                  disk == Disk.missing ? " unavailable" : blocked ? " paused" : " ready");
+            w.add(" objects "); w.number(e.count);
+            w.add(" selected "); w.number(e.selected >= 0 ? e.strokes[e.selected].id : 0);
+            w.add(" updates "); w.number(updates);
+            return false;
+        }
+        if (blocked) { answer(w,"paused"); return false; }
+        if (equal(word,"get") || equal(word,"at"))
+        {
+            const n = r.number(uint.max-1);
+            const index = equal(word,"get") ? e.find(n) : (n < e.count ? cast(int)n : -1);
+            if (index < 0 || !complete(r)) { answer(w,"invalid"); return false; }
+            answer(w,"ok"); w.put(' ');
+            auto start = w.used;
+            serialize(w,e.strokes[index..index+1]);
+            foreach (ref c; w.buffer[start..w.used]) if (c == '\n') c = ' ';
+            return false;
+        }
+        r.pos = 0;
+        const expected = r.number(uint.max);
+        if (r.failed) { answer(w,"invalid"); return false; }
+        if (expected != revision) { answer(w,"stale"); return false; }
+        next.count = e.count;
+        foreach (j; 0 .. e.count) next.items[j] = e.strokes[j];
+        if (!modify(r,next,e)) { answer(w,"invalid"); return false; }
+        if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
+        bool changed = next.count != e.count;
+        if (!changed) foreach (i; 0 .. e.count)
+            if (next.items[i] != e.strokes[i]) { changed = true; break; }
+        if (!changed) { answer(w,"ok"); w.add(" unchanged"); return false; }
+        if (!saveProject(path,next.content(),&baseline,true)) { answer(w,"write-failed"); return false; }
+        e.accept(next.content());
+        advance();
+        ++updates;
+        disk = Disk.current;
+        answer(w,"ok"); w.add(" saved");
+        return true;
+    }
+}
