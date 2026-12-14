@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
 # Run from any directory with Windows PowerShell 5.1 or PowerShell 7.
 [CmdletBinding()]
-param([switch]$UpdateHashes)
+param([switch]$UpdateHashes, [switch]$Candidate)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -84,10 +84,11 @@ function Invoke-ProjectBuild {
     Invoke-Target 'view_tests' 'viewTestEntry' @('tests/view_tests.d', $view, $startup) @('kernel32')
     $curves = 'source/studio/curves.d'
     $editor = 'source/studio/editor.d'
-    $geometry = @('source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d')
+    $geometry = @('source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d')
     $testInputs = @($curves, $editor, $view, $startup) + $geometry
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
+    Invoke-Target 'node_tests' 'nodeTestEntry' (@('tests/node_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'transform_tests' 'transformTestEntry' (@('tests/transform_tests.d') + $testInputs) @('kernel32')
     $objects = 'source/studio/objects.d'
     Invoke-Target 'object_tests' 'objectTestEntry' (@('tests/object_tests.d', $objects) + $testInputs) @('kernel32')
@@ -257,11 +258,13 @@ function Invoke-Target {
 
     if ($Windowed) {
         # Verify a fresh executable even when the last verified copy is running.
-        $app = Join-Path $out 'Genesis Art Studio.exe'
+        $leaf = if ($Candidate) { 'Genesis Art Studio Candidate.exe' } else { 'Genesis Art Studio.exe' }
+        $app = Join-Path $out $leaf
+        $log = if ($Candidate) { 'CANDIDATE.json' } else { 'BUILD.json' }
         $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
         if (!(Test-Path -LiteralPath $app) -or (Get-FileHash -LiteralPath $app).Hash -ne $hash) {
             try { Copy-Item -LiteralPath $exe -Destination $app -Force }
-            catch { throw "Cannot update the app. Close Genesis Art Studio and retry. $_" }
+            catch { throw "Cannot update the app. Close $leaf and retry. $_" }
         }
         Remove-Item -LiteralPath $exe
         if ((Get-FileHash -LiteralPath $app).Hash -ne $hash) { throw 'Application copy did not match.' }
@@ -281,7 +284,7 @@ function Invoke-Target {
             scope = $registry.scope
             checked_utc = [DateTime]::UtcNow.ToString('o')
             creator = $origin.creator
-            path = $origin.path
+            path = "build/$leaf"
             sha256 = $hash.ToLowerInvariant()
             inputs_sha256 = $sourceHashes
             compiler = $compiler
@@ -289,7 +292,7 @@ function Invoke-Target {
             windows_sdk = $sdk.Name
             direct_windows_imports = $dlls
         }
-        $record | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$out\BUILD.json" -Encoding UTF8
+        $record | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$out\$log" -Encoding UTF8
         Write-Host "Built $app"
     } elseif ($name -eq 'bridge_fixture') {
         Test-AssistantBridge

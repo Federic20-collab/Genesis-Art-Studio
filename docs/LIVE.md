@@ -69,7 +69,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV transform ID SX SY DEGREES [PX PY]` | Scale, then rotate clockwise around the curve bounds center or an optional pivot. Negative scale flips an axis. See [Phase 011](PHASE-011.md). |
 | `REV move ID DX DY` | Translate the whole object. All anchors must remain on the page. |
 | `REV anchor ID INDEX X Y` | Move an anchor to an absolute location and carry its handles with it. Indices start at zero. |
-| `REV in ID INDEX X Y` / `REV out ID INDEX X Y` | Set a control. Open curves use out at 0 and in at 1. |
+| `REV in ID INDEX X Y` / `REV out ID INDEX X Y` | Set a control. Open curves use out at 0 and in at 1. For a closed shape, append `link` to align its partner or `mirror` to match both direction and length. |
+| `REV node ID INDEX ACTION [T]` | Refine a closed shape. Use `split` with a parameter strictly between 0 and 1, or `straighten`, `smooth`, `corner` or `remove` without a parameter. [Phase 012](PHASE-012.md) explains indexing. |
 | `REV stroke ID #RRGGBB on` / `REV fill ID #RRGGBB off` | Set a paint and visibility. Both commands accept on or off. |
 | `REV width ID N` / `REV taper ID PROFILE` | Set width from 1 to 96 px or an open curve's taper. |
 | `REV visible ID on` / `REV visible ID off` | Show or hide an unlocked object on the canvas and in exports. |

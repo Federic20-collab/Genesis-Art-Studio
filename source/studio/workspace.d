@@ -676,6 +676,24 @@ struct Renderer
             rect(b,start ? accent : 0xffffff);
             target.rectangle(&b,ink(0xd95122),2,null);
         }
+        if (!draft && ui.inside && !ui.isPan() && !ui.dragging)
+        {
+            const hit = ui.editor.targetNode(ui.view,ui.pointer);
+            if (hit.index >= 0)
+            {
+                const p = ui.view.screen(path.at(hit.index,hit.t));
+                const x = cast(float)p.x, y = cast(float)p.y;
+                if (hit.vertex) rect(Box(x-3,y-3,x+3,y+3),0xd95122);
+                else
+                {
+                    auto mark = Oval(XY(x,y),5,5);
+                    target.fillEllipse(&mark,ink(0xd95122));
+                    target.ellipse(&mark,ink(light),1.6f,null);
+                    line(x-3,y,x+3,y,light,1.3f);
+                    line(x,y-3,x,y+3,light,1.3f);
+                }
+            }
+        }
     }
 
     private void paintTools(ref const Workspace ui)
@@ -1313,6 +1331,9 @@ struct Renderer
             hit >= Action.outlineOnly ? "Choose an outline, a solid fill or both"w :
             hit >= Action.even ? "Choose which ends taper to a point"w :
             ui.editor.shapeTool() && ui.editor.selected < 0 ? "Drag to draw. Hold Ctrl to draw over another shape."w :
+            ui.editor.part == Part.incoming || ui.editor.part == Part.outgoing ?
+                "Ctrl links handles. Ctrl + Shift mirrors them."w :
+            ui.editor.refining() ? "Right-click an edge or anchor to refine the path"w :
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
             ui.editor.tool == Tool.edit ? "Click an object to edit it or drag to move it"w :
             "Drag to draw a curve, then pull the round handles"w;

@@ -323,12 +323,32 @@ function change(key, title, description, fields, command, destructive = false) {
 }
 change('move', 'Move an object', 'Translate by dx and dy. All anchors must stay on the page.',
     { dx: delta, dy: delta }, a => ['move', a.id, a.dx, a.dy].join(' '));
-change('point', 'Adjust one control point',
-    'Move an anchor or handle to absolute x,y. Moving an anchor carries its handles. Open curves use out at node 0 and in at node 1.',
-    { node: integer(0, 15, 'Zero-based node index.'), kind, position: point }, a => {
-        if (a.kind === 'anchor') checkAnchor(a.position);
-        return [a.kind, a.id, a.node, ...a.position].join(' ');
-    });
+const nodeIndex = integer(0, 15, 'Zero-based anchor index in path order.');
+register('point', 'Adjust one control point',
+    'Move an anchor or handle to absolute x,y. Moving an anchor carries its handles. Open curves use out at node 0 and in at node 1. On closed shapes link aligns the opposite handle and mirror also matches length.',
+    object({ ...base, node: nodeIndex, kind, position: point, coupling: oneOf('link', 'mirror') },
+        ['revision', 'id', 'node', 'kind', 'position']),
+    (send, a) => {
+        if (a.kind === 'anchor') {
+            requireThat(!a.coupling, 'Coupling applies only to shape handles.');
+            checkAnchor(a.position);
+        }
+        const command = [a.kind, a.id, a.node, ...a.position];
+        if (a.coupling) command.push(a.coupling);
+        return edit(send, a, command.join(' '));
+    }, true);
+register('node', 'Refine a closed shape',
+    'Split the edge after node at cubic parameter t, straighten that edge, smooth the node, make a corner or remove the node. Split and remove renumber later nodes. Reinspect before the next change. Shapes hold 2 to 16 anchors.',
+    object({ ...base, node: nodeIndex, operation: oneOf('split', 'smooth', 'corner', 'straighten', 'remove'),
+        t: { type: 'number', minimum: 0, maximum: 1, description: 'Required only for split. Strictly between zero and one.' } },
+        ['revision', 'id', 'node', 'operation']),
+    (send, a) => {
+        const split = a.operation === 'split';
+        requireThat(split ? a.t > 0 && a.t < 1 : a.t === undefined, 'Only split needs t, with 0 < t < 1.');
+        const command = ['node', a.id, a.node, a.operation];
+        if (split) command.push(a.t);
+        return edit(send, a, command.join(' '));
+    }, true, true);
 change('paint', 'Change paint', 'Set RGB and enable or disable one paint channel. Keep a visible paint on the object.',
     { channel: oneOf('stroke', 'fill'), color: rgb, enabled: { type: 'boolean' } },
     a => [a.channel, a.id, a.color, a.enabled ? 'on' : 'off'].join(' '));

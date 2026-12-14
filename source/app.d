@@ -17,6 +17,8 @@ import core.sys.windows.winbase : ExitProcess, GetModuleHandleW;
 import studio.platform.direct2d : Pixels;
 import studio.view;
 import studio.editor;
+import studio.nodes;
+import studio.contour : maxNodes;
 import studio.workspace;
 import studio.objects;
 
@@ -51,7 +53,8 @@ private struct Studio
     Recovery recovery;
     Link link;
 
-    bool occupied() { return held || nameBox !is null; }
+    bool choosingNode;
+    bool occupied() { return held || choosingNode || nameBox !is null; }
 
     void watch()
     {
@@ -332,7 +335,7 @@ private struct Studio
         if (ui.scrolling) ui.scroll(p.y);
         else if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
         else if (ui.editor.part == Part.width) ui.updateWidth(p.x);
-        else if (ui.editor.busy()) ui.editor.move(ui.view,p,GetKeyState(VK_SHIFT) < 0);
+        else if (ui.editor.busy()) ui.editor.move(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0);
         ui.inside = true;
         ui.pointer = p;
         if (!tracking)
@@ -341,6 +344,34 @@ private struct Studio
             tracking = TrackMouseEvent(&request) != 0;
         }
         setCursor();
+        refresh();
+    }
+
+    void refineAt(Point p, bool insert)
+    {
+        if (occupied() || ui.isPan() || !ui.view.contains(p)) return;
+        finishSearch();
+        const target = ui.editor.targetNode(ui.view,p);
+        ui.report = null;
+        if (target.index < 0)
+        {
+            ui.report = ui.editor.refining() ? "Point to an anchor or edge of the selection"w :
+                "Choose Edit and select an unlocked shape"w;
+            refresh();
+            return;
+        }
+        const count = ui.editor.strokes[ui.editor.selected].loop.count;
+        auto op = NodeOp.split;
+        if (!insert)
+        {
+            choosingNode = true;
+            op = nodeMenu(window,cast(int)(p.x*ui.view.pixelRatio),cast(int)(p.y*ui.view.pixelRatio),
+                          target.vertex,count);
+            choosingNode = false;
+        }
+        if (op != NodeOp.none && !ui.editor.editNode(target,op))
+            ui.report = op == NodeOp.split && count == maxNodes ? "This shape already has 16 anchors"w :
+                "Cannot edit this point. Try another edge."w;
         refresh();
     }
 
@@ -469,6 +500,11 @@ private struct Studio
                 case 'F': case VK_HOME: break;
                 default: return true;
             }
+        }
+        if (!held && code == VK_INSERT && ui.inside)
+        {
+            refineAt(ui.pointer,true);
+            return true;
         }
         if (!held && code == VK_F3) { command(Command.objects); return true; }
         if (!held && code == VK_F2) { command(Command.rename); return true; }
@@ -701,6 +737,19 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             host.ui.inside = false;
             host.refresh();
             return 0;
+        case WM_CONTEXTMENU:
+            if (cast(HWND)wp != hwnd) break;
+            if (lp == -1)
+            {
+                if (host.ui.inside) host.refineAt(host.ui.pointer,false);
+            }
+            else
+            {
+                POINT pt = POINT(cast(short)lp,cast(short)(lp>>16));
+                if (ScreenToClient(hwnd,&pt))
+                    host.refineAt(Point(pt.x/host.ui.view.pixelRatio,pt.y/host.ui.view.pixelRatio),false);
+            }
+            return 0;
         case WM_MOUSEWHEEL:
             host.wheel(wp, lp);
             return 0;
@@ -725,7 +774,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_RETURN || wp == 'L' || wp == 'T' || wp == VK_F3 || wp == VK_F4 ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'L' || wp == 'T' || wp == VK_F3 || wp == VK_F4 ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'H') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;

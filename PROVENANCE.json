@@ -24,7 +24,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ]
     },
     {
@@ -79,7 +80,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ]
     },
     {
@@ -102,7 +104,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ]
     },
     {
@@ -127,7 +130,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ]
     },
     {
@@ -179,7 +183,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ]
     },
     {
@@ -242,7 +247,8 @@
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ]
     },
     {
@@ -274,7 +280,8 @@
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ]
     },
     {
@@ -344,7 +351,8 @@
         "Phase 007 local recovery for unsaved drawings",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -513,7 +521,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 007 local recovery for unsaved drawings",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -667,7 +676,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -708,7 +718,8 @@
         "Phase 006 searchable objects, framing, duplication and stacking order",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -726,7 +737,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 009 optional local assistant tools over MCP",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -840,7 +852,8 @@
         "assistant/tools.mjs",
         "assistant/pipe.mjs",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -853,7 +866,8 @@
         "Studio Live v1 edit commands",
         "Studio document versions 1 and 2",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -877,7 +891,8 @@
         "MCP server and local drawing tools",
         "tests/bridge_fixture.d",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 012 closed path refinement and exact cubic subdivision"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -959,6 +974,39 @@
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/nodes.d",
+      "source": "Original D geometry for editing individual closed path edges and anchors",
+      "inputs": [
+        "source/studio/contour.d",
+        "source/studio/curves.d",
+        "source/studio/view.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/node_tests.d",
+      "source": "Original numerical and interactive tests for closed paths",
+      "inputs": [
+        "source/studio/nodes.d",
+        "source/studio/editor.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-012.md",
+      "source": "Original guide to closed path refinement and exact cubic subdivision",
+      "inputs": [
+        "Phase 012 source and local checks"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
     }
   ],
   "local_only": [
@@ -1014,7 +1062,9 @@
         "tests/bridge_fixture.d",
         "source/studio/preview.d",
         "source/studio/transform.d",
-        "tests/transform_tests.d"
+        "tests/transform_tests.d",
+        "source/studio/nodes.d",
+        "tests/node_tests.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -1044,7 +1094,8 @@
             "source/studio/objects.d",
             "source/studio/platform/recovery.d",
             "source/studio/preview.d",
-            "source/studio/transform.d"
+            "source/studio/transform.d",
+            "source/studio/nodes.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -1064,6 +1115,25 @@
           "creator": "check.ps1",
           "inputs": [
             "Built application and source digests",
+            "Tool versions",
+            "Direct DLL list"
+          ],
+          "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/Genesis Art Studio Candidate.exe",
+          "creator": "check.ps1 using DMD and Microsoft LINK",
+          "inputs": [
+            "Same registered source inputs and direct Windows imports as build/Genesis Art Studio.exe"
+          ],
+          "spdx": "CC0-1.0",
+          "source": "Development output of check.ps1 -Candidate while the verified app is open"
+        },
+        {
+          "path": "build/CANDIDATE.json",
+          "creator": "check.ps1",
+          "inputs": [
+            "Built candidate and source digests",
             "Tool versions",
             "Direct DLL list"
           ],
@@ -1165,6 +1235,16 @@
             "art/eye-001/Lagoon-B.genart"
           ],
           "source": "Private local development builds and test fixtures for phase 011",
+          "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase012-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/node_tests.d",
+            "source/studio/nodes.d"
+          ],
+          "source": "Private local development builds and test fixtures for phase 012",
           "spdx": "CC0-1.0"
         }
       ]

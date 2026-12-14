@@ -108,7 +108,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -150,6 +150,28 @@ private int runTests()
         e.strokes[0].a != Point(120,120) || e.strokes[0].b != Point(0,0)) return 44;
     e.undo();
     if (e.strokes[0].a != Point(120,0) || !e.dirty()) return 45;
+    e.redo();
+    if (!expect("64 node 10 0 corner\n","invalid 64") ||
+        !expect("64 put shape 75 \"Loop\" width 4 taper even stroke #004f8f off fill #ffaa66 on nodes 2 node 100 100 110 90 140 140 node 300 300 200 200 210 210\n","ok 65 saved",true)) return 46;
+    foreach (cmd; ["65 node 75 0 split 0\n","65 node 75 1 split 1\n","65 node 75 1 split\n",
+            "65 node 75 0 split 0.5 extra\n","65 node 75 2 split 0.5\n","65 node 75 0 remove\n",
+            "65 node 75 1 smooth 0.4\n","65 node 75 0 other\n","65 anchor 75 0 25 25 mirror\n",
+            "65 in 75 1 25 25 bad\n","65 out 10 0 40 40 link\n","65 in 75 0 100 100 link\n"])
+        if (!expect(cmd,"invalid 65") || !unchanged(project.ptr,baseline)) return 47;
+    const initial = e.strokes[1];
+    if (!expect("65 node 75 1 split 0.5\n","ok 66 saved",true) || e.strokes[1].loop.count != 3 ||
+        e.strokes[1].loop.nodes[2].anchor != initial.loop.at(1,0.5) ||
+        !expect("66 node 75 2 remove\n","ok 67 saved",true) || e.strokes[1].loop.count != 2 ||
+        !expect("67 node 75 0 split 0.25\n","ok 68 saved",true) ||
+        !expect("68 node 75 1 corner\n","ok 69 saved",true) ||
+        !expect("69 node 75 0 smooth\n","ok 70 saved",true) ||
+        !expect("70 node 75 2 straighten\n","ok 71 saved",true)) return 48;
+    if (!expect("71 in 75 0 125 75 mirror\n","ok 72 saved",true) ||
+        e.strokes[1].loop.nodes[0].outgoing != Point(75,125) ||
+        !expect("72 out 75 0 80 80 link\n","ok 73 saved",true) ||
+        length(minus(e.strokes[1].loop.nodes[0].incoming,Point(125,125))) > 1e-8) return 49;
+    e.undo();
+    if (!e.dirty() || e.strokes[1].loop.nodes[0].outgoing != Point(75,125)) return 50;
     return 0;
 }
 

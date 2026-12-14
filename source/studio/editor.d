@@ -6,6 +6,7 @@ import studio.contour;
 import studio.palette;
 import studio.view;
 import studio.transform;
+import studio.nodes;
 
 enum Tool { curve, edit, pan, ellipse, box, path, transformBox }
 enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox }
@@ -415,7 +416,27 @@ struct Editor
         return result;
     }
 
-    private void moveShape(Point pos, Point d, bool square)
+    bool refining() const
+    {
+        return tool == Tool.edit && closedSelection() && !protectedSelection() && !busy() && !plotting();
+    }
+
+    NodeHit targetNode(ref const View view, Point p) const
+    {
+        if (!refining() || !view.contains(p)) return NodeHit.init;
+        return locate(strokes[selected].loop,view.document(p),9/view.scale());
+    }
+
+    bool editNode(NodeHit target, NodeOp op)
+    {
+        if (!refining() || target.index < 0) return false;
+        const old = strokes[selected];
+        if (!refine(strokes[selected].loop,op,target.index,target.vertex ? 0.5 : target.t)) return false;
+        record(selected,old,strokes[selected]);
+        return true;
+    }
+
+    private void moveShape(Point pos, Point d, bool square, bool linked)
     {
         auto s = &strokes[selected];
         if (part == Part.draw)
@@ -447,6 +468,8 @@ struct Editor
         if (part == Part.vertex) n.shift(minus(onPage(plus(n.anchor,d)),n.anchor));
         else if (part == Part.incoming) n.incoming = plus(n.incoming,d);
         else if (part == Part.outgoing) n.outgoing = plus(n.outgoing,d);
+        if (linked && (part == Part.incoming || part == Part.outgoing))
+            couple(*n,part == Part.outgoing,square);
     }
 
     bool canUndo() const { return plotting() || cursor > 0; }
@@ -607,7 +630,7 @@ struct Editor
                 part = Part.transformBox;
             }
         }
-        else if (!forceNew && !protectedSelection())
+        else if ((!forceNew || (tool == Tool.edit && closedSelection())) && !protectedSelection())
             part = closedSelection() ? nodeGrip(view,p,shift,nodeIndex) : grip(view,p,shift);
         if (part == Part.none)
         {
@@ -643,7 +666,7 @@ struct Editor
         return true;
     }
 
-    void move(ref const View view, Point p, bool square = false)
+    void move(ref const View view, Point p, bool square = false, bool linked = false)
     {
         if (part == Part.none || part == Part.width) return;
         const pos = view.document(p);
@@ -654,7 +677,7 @@ struct Editor
             return;
         }
         auto d = minus(pos,origin);
-        if (closedSelection()) { moveShape(pos,d,square); return; }
+        if (closedSelection()) { moveShape(pos,d,square,linked); return; }
         auto s = &strokes[selected];
         final switch (part)
         {

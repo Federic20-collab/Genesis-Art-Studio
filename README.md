@@ -19,6 +19,10 @@ Studio keeps a local recovery copy of unsaved edits after each completed gesture
 
 In **Objects**, click the eye to hide a part from the canvas and exports. Click the padlock to keep it visible and protect it from editing. Select a row to use **Ctrl+H** for visibility and **Ctrl+Shift+L** for locking. Both changes support Undo. The [format and lock guide](docs/PHASE-008.md) explains how Live and older builds handle these states.
 
+## Refining an outline
+
+Choose **Edit** (**V**) and select a closed shape. Right-click a curved edge to insert a point without changing the curve. Right-click a square to smooth it, make a corner or remove the anchor. **Ctrl** while dragging a round handle aligns its partner. Add **Shift** to mirror the length. See [Phase 012](docs/PHASE-012.md).
+
 ## Transforming a selection
 
 Select an object, press **T** and drag a square to resize or the circle to turn it. Hold **Shift** to keep proportions or snap to 15° steps. **Ctrl+arrow** moves by one drawing pixel, or ten with **Shift**. The Objects panel also has flip and quarter-turn buttons. [Phase 011](docs/PHASE-011.md) covers shortcuts and precise assistant transforms.

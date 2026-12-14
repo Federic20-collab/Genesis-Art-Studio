@@ -8,6 +8,8 @@ import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW;
 import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
 import studio.editor;
+import studio.nodes;
+import studio.contour : maxNodes;
 import studio.document;
 import studio.svg;
 import studio.platform.files;
@@ -41,6 +43,28 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
     return cast(Command)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
+}
+
+NodeOp nodeMenu(HWND owner, int x, int y, bool vertex, int count)
+{
+    auto menu = CreatePopupMenu();
+    if (!menu) return NodeOp.none;
+    scope(exit) DestroyMenu(menu);
+    AppendMenuW(menu,count >= maxNodes ? MF_GRAYED : 0,NodeOp.split,vertex ?
+        "Split following edge at &midpoint\tIns"w.ptr : "&Insert anchor here\tIns"w.ptr);
+    AppendMenuW(menu,0,NodeOp.straighten,vertex ?
+        "Straighten following &edge"w.ptr : "Straighten &edge"w.ptr);
+    if (vertex)
+    {
+        AppendMenuW(menu,MF_SEPARATOR,0,null);
+        AppendMenuW(menu,0,NodeOp.smooth,"&Smooth anchor"w.ptr);
+        AppendMenuW(menu,0,NodeOp.corner,"Make &corner"w.ptr);
+        AppendMenuW(menu,count <= 2 ? MF_GRAYED : 0,NodeOp.remove,"&Remove anchor"w.ptr);
+    }
+    POINT p = POINT(x,y);
+    ClientToScreen(owner,&p);
+    return cast(NodeOp)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
+                                     p.x,p.y,0,owner,null);
 }
 
 private void error(HWND owner, wstring message)

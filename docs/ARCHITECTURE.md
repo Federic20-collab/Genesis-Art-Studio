@@ -78,6 +78,10 @@ The [preview protocol](../source/studio/preview.d) accepts bounded document coor
 
 [Transform geometry](../source/studio/transform.d) solves the derivative of each cubic for a tight geometric box. Object framing also includes controls for editing. A gesture uses the initial geometry until release. Scale and rotation apply to every anchor and control, while width and taper remain independent. Studio validates the complete result before committing an edit. Mouse, keyboard and Live share the same geometry code. See [Phase 011](PHASE-011.md).
 
+## Local curve refinement
+
+[Node geometry](../source/studio/nodes.d) locates the nearest point using roots of the squared distance derivative. It gives anchors priority within the editor grip radius. Closed shapes use de Casteljau subdivision for new anchors, including the edge returning to the first point. Explicit coordinates describe the result of smooth, corner and linked-handle edits. There are no persistent constraints or new file fields. See [Phase 012](PHASE-012.md).
+
 ## First checks
 
 1. **Blank canvas.** Launch and close cleanly. Resize the window, pan and zoom around the pointer. Verify document-to-screen-to-document round trips and check that navigation leaves document values unchanged.

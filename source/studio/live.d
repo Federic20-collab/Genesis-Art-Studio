@@ -5,6 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.view;
 import studio.transform;
+import studio.nodes;
 import studio.document;
 import studio.preview;
 import studio.platform.files;
@@ -104,6 +105,21 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
         else if (!r.paint(paint.fill,paint.solid)) return false;
         if (!paint.outline && (!paint.solid || !s.closed())) return false;
     }
+    else if (equal(op,"node"))
+    {
+        if (!s.closed()) return false;
+        const i = r.number(s.loop.count-1);
+        auto action = r.token();
+        NodeOp choice;
+        if (equal(action,"split")) choice = NodeOp.split;
+        else if (equal(action,"smooth")) choice = NodeOp.smooth;
+        else if (equal(action,"corner")) choice = NodeOp.corner;
+        else if (equal(action,"straighten")) choice = NodeOp.straighten;
+        else if (equal(action,"remove")) choice = NodeOp.remove;
+        else return false;
+        const t = choice == NodeOp.split ? r.decimal() : 0.0;
+        if (r.failed || !refine(s.loop,choice,i,t)) return false;
+    }
     else if (equal(op,"transform"))
     {
         Mapping m;
@@ -164,6 +180,14 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
             else return false;
         }
         else return false;
+        r.skip();
+        if (r.pos < r.text.length)
+        {
+            if (!s.closed() || equal(op,"anchor")) return false;
+            const mode = r.token();
+            if (!equal(mode,"link") && !equal(mode,"mirror")) return false;
+            if (!couple(s.loop.nodes[i],equal(op,"out"),equal(mode,"mirror"))) return false;
+        }
     }
     return complete(r);
 }
