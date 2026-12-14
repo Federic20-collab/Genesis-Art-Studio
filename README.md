@@ -19,6 +19,10 @@ Studio keeps a local recovery copy of unsaved edits after each completed gesture
 
 In **Objects**, click the eye to hide a part from the canvas and exports. Click the padlock to keep it visible and protect it from editing. Select a row to use **Ctrl+H** for visibility and **Ctrl+Shift+L** for locking. Both changes support Undo. The [format and lock guide](docs/PHASE-008.md) explains how Live and older builds handle these states.
 
+## Undoing a Live edit
+
+**Ctrl+Z** reverses the most recent accepted change, including a complete file replacement or an assistant transform of several objects. **Ctrl+Y** restores it. Undo puts Live on hold so you can inspect the difference. Press **Ctrl+S** to keep your version. See [Phase 013](docs/PHASE-013.md) for session history limits.
+
 ## Refining an outline
 
 Choose **Edit** (**V**) and select a closed shape. Right-click a curved edge to insert a point without changing the curve. Right-click a square to smooth it, make a corner or remove the anchor. **Ctrl** while dragging a round handle aligns its partner. Add **Shift** to mirror the length. See [Phase 012](docs/PHASE-012.md).

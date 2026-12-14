@@ -25,11 +25,35 @@ private bool complete(ref Reader r)
     return !r.failed && r.pos == r.text.length;
 }
 
+private bool transformSet(ref Reader r, ref Document next, ref const Editor e, out bool locked)
+{
+    const n = r.number(e.count);
+    if (r.failed || !n) return false;
+    Members parts;
+    foreach (i; 0 .. n)
+    {
+        const id = r.number(uint.max-1);
+        const index = e.find(id);
+        if (!id || r.failed || !parts.add(index)) return false;
+        if (e.strokes[index].locked) { locked = true; return false; }
+    }
+    Mapping m;
+    m.sx = r.decimal();
+    m.sy = r.decimal();
+    m.angle(r.decimal());
+    m.offset = r.point();
+    r.skip();
+    const items = e.strokes[0..e.count];
+    m.pivot = r.pos == r.text.length ? parts.bounds(items).center() : r.point();
+    return complete(r) && parts.apply(items,next.items[0..next.count],m);
+}
+
 // Commands operate on a private candidate. Only valid, saved changes reach
 // the canvas. No client command takes a filename or invokes an external tool.
 private bool modify(ref Reader r, ref Document next, ref const Editor e, out bool locked)
 {
     auto op = r.token();
+    if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
     if (equal(op,"put"))
     {
         Stroke item;

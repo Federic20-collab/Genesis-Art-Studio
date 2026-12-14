@@ -20,9 +20,9 @@ Two people can refine the same stroke in turn using a versioned drawing file. Th
 
 The [workspace](../source/studio/workspace.d) draws the toolbar, a clipped viewport, a palette and a status bar. It uses original minimal D bindings for Direct2D and DirectWrite. The renderer reuses a brush and text formats. It resizes the window target as needed and retries once with a fresh target and brush if Direct2D reports device loss. A failed default target creation triggers a software fallback.
 
-The platform-independent [stroke model](../source/studio/curves.d) stores the session ID, style and geometry. Open curves use two endpoints and two controls. A nonempty [contour](../source/studio/contour.d) supplies the geometry for a closed shape. Each of its 2–16 anchors has an incoming and outgoing cubic control. Boxes and ovals start with four anchors. Closing an open curve preserves the original cubic and adds a straight return segment. The [editor](../source/studio/editor.d) converts the pointer through the view's inverse transform and picks from the top of the drawing order. Selection uses the current array index. Insertion and removal restore order and retain IDs on undo and redo. One drag produces one change record with the before and after values. A canceled gesture restores its original state.
+The platform-independent [stroke model](../source/studio/curves.d) stores the session ID, style and geometry. Open curves use two endpoints and two controls. A nonempty [contour](../source/studio/contour.d) supplies the geometry for a closed shape. Each of its 2–16 anchors has an incoming and outgoing cubic control. Boxes and ovals start with four anchors. Closing an open curve preserves the original cubic and adds a straight return segment. The [editor](../source/studio/editor.d) converts the pointer through the view's inverse transform and picks from the top of the drawing order. Selection uses the current array index. Insertion and removal restore order and retain IDs on undo and redo. One drag produces one reversible change. A canceled gesture restores its original state.
 
-The [palette](../source/studio/palette.d) stores two 24-bit RGB values and separate visibility flags. Hiding one color preserves its value. An open stroke always shows its outline. The host converts between RGB and Windows COLORREF only at the color dialog boundary. A path under construction lives in the editor until committed. Completed shapes and open strokes share the same 512 object slots, IDs, stacking order and 128-entry change history.
+The [palette](../source/studio/palette.d) stores two 24-bit RGB values and separate visibility flags. Hiding one color preserves its value. An open stroke always shows its outline. The host converts between RGB and Windows COLORREF only at the color dialog boundary. A path under construction lives in the editor until committed. Completed shapes and open strokes share the same 512 object slots, IDs, stacking order and a history of up to 128 edits.
 
 The [outline renderer](../source/studio/ink.d) derives an open stroke's outline from arc-length samples. Width is evaluated along the stroke and offsets are applied along the local normal. The renderer closes non-tapered ends with rounded caps. It caches the Direct2D path in document units until the stroke or required sampling density changes. The view transform applies zoom and pan. The page clips ink, while handles can extend onto the surrounding workspace.
 
@@ -42,11 +42,11 @@ See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 The [link](../source/studio/platform/link.d) adds a folder notification handle and one overlapped pipe event to the Windows message loop. When Live is off, the host uses the ordinary message loop. With Live on, it waits for either an event or window input. The [session](../source/studio/live.d) validates one command against a revision number and prepares a separate candidate document. The file layer checks the baseline again after staging the new bytes. The host updates the editor and requests an immediate repaint before acknowledging a changed command. This path does not require polling or a worker thread.
 
-A directory notification triggers a comparison of the active file with the saved baseline. The editor keeps its current view and selection, applies a single change through normal history or starts fresh history for a complete replacement. The editor protects unfinished gestures, unsaved work and pending redo history. Manual saving advances the live revision and releases the hold. See [Live editing](LIVE.md).
+A directory notification triggers a comparison of the active file with the saved baseline. The editor keeps its current view and selection, and accepts a complete replacement as a single undoable change. The editor protects unfinished gestures, unsaved work and pending redo history. Manual saving advances the live revision and releases the hold. See [Live editing](LIVE.md).
 
 ## Object list and order
 
-The object list indexes the editor's array from front to back. Search, scrolling and framing change only workspace state. Each row points to an array slot, rebuilt from the current drawing on refresh. The selected ID survives a Live reorder. A one-object move records the old and new positions in the undo history. More complex external revisions still reset that history. A duplicate becomes an ordinary insertion and gets its own ID.
+The object list indexes the editor's array from front to back. Search, scrolling and framing change only workspace state. Each row points to an array slot, rebuilt from the current drawing on refresh. The selected ID survives a Live reorder. A one-object move records the old and new positions in the undo history. Multi-object revisions exchange only the changed positions. A duplicate becomes an ordinary insertion and gets its own ID.
 
 The toolbar and bottom palette use the full client width. The view and its input region shrink by the width of the dock. A fitted canvas refits on this change. A custom view keeps its zoom and document center. The frame command includes the Bézier control hull and outline width, bounded by the usual zoom limits.
 
@@ -81,6 +81,12 @@ The [preview protocol](../source/studio/preview.d) accepts bounded document coor
 ## Local curve refinement
 
 [Node geometry](../source/studio/nodes.d) locates the nearest point using roots of the squared distance derivative. It gives anchors priority within the editor grip radius. Closed shapes use de Casteljau subdivision for new anchors, including the edge returning to the first point. Explicit coordinates describe the result of smooth, corner and linked-handle edits. There are no persistent constraints or new file fields. See [Phase 012](PHASE-012.md).
+
+## Compound edits
+
+[History](../source/studio/history.d) keeps reversible changes and numeric revision identifiers. Single updates exchange one object. Inserts and removals retain one object and its index. An order change retains both indices. A compound edit records the positions that differ, a count and the selected ID. Undo and Redo exchange only these positions. A ring of 2048 slots stores up to 128 complete steps. Creating a branch after Undo discards the previous redo branch and allocates a fresh revision.
+
+[Phase 013](PHASE-013.md) uses this model for whole document replacements from disk and sets of transformed objects. The geometry code checks every member before committing any of them.
 
 ## First checks
 

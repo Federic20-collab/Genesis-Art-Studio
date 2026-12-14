@@ -9,8 +9,8 @@ A **Draft saved** message during manual editing refers to a private [recovery co
 
 ## How it feels
 
-- A client changes a single object. Studio checks the revision, validates the candidate, saves the whole editable drawing, updates the canvas and replies. Each changed command is one undo step. There is no separate Send or Save step in Studio.
-- An editor saves a complete `.genart` file. A Windows directory notification triggers a read of the open file. If it is valid, Studio applies it and keeps the view, tool and selected object by ID where possible. One changed object or one stacking move supports Undo. A larger replacement starts fresh history.
+- A client changes an object or transforms several together. Studio checks the revision, validates the candidate, saves the whole editable drawing, updates the canvas and replies. Each changed command is one undo step. There is no separate Send or Save step in Studio.
+- An editor saves a complete `.genart` file. A Windows directory notification triggers a read of the open file. If it is valid, Studio applies it and keeps the view, tool and selected object by ID where possible. The complete replacement supports one Undo step, including changes to multiple objects and their order. [Phase 013](PHASE-013.md) explains history limits.
 - Studio uses events, with no scheduled poll or artificial playback. Each complete command or complete file save is visible as it arrives. Model generation time, an assistant that batches a whole response, disk writes, open modal dialogs and screen refresh can all affect what you see.
 - **Hold** indicates that an edit or a file problem needs attention. Dragging, renaming, plotting, unsaved edits and pending redo history pause assistant writes. Use Ctrl+S to keep a manual change and resume. To keep an Undo, also save it. A rejected request is never queued for application later.
 - If someone changed the drawing on disk during a local edit, use **Save as** to preserve your version, then open the other file to compare. Live does not automatically merge two drawings. An invalid or partial file leaves the last good drawing visible until a valid save arrives.
@@ -67,6 +67,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `preview-next REV OFFSET` | Read the next block on the same connection. See [Phase 010](PHASE-010.md) for limits and framing. |
 | `REV put RECORD` | Append a new ID at the front of the picture or replace an existing ID in place. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |
 | `REV transform ID SX SY DEGREES [PX PY]` | Scale, then rotate clockwise around the curve bounds center or an optional pivot. Negative scale flips an axis. See [Phase 011](PHASE-011.md). |
+| `REV transform-set N IDS… SX SY DEGREES DX DY [PX PY]` | Transform N unique object IDs about a common pivot, then translate. One revision covers the entire set. |
 | `REV move ID DX DY` | Translate the whole object. All anchors must remain on the page. |
 | `REV anchor ID INDEX X Y` | Move an anchor to an absolute location and carry its handles with it. Indices start at zero. |
 | `REV in ID INDEX X Y` / `REV out ID INDEX X Y` | Set a control. Open curves use out at 0 and in at 1. For a closed shape, append `link` to align its partner or `mirror` to match both direction and length. |

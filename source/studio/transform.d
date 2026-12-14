@@ -144,6 +144,66 @@ struct Mapping
     }
 }
 
+// The membership mask belongs to one fixed drawing order. Make a new
+// mask after changing the object order or accepting a different revision.
+struct Members
+{
+    private bool[maxCurves] flags;
+    int count;
+
+    bool has(int i) const { return i >= 0 && i < maxCurves && flags[i]; }
+
+    bool add(int i)
+    {
+        if (i < 0 || i >= maxCurves || flags[i]) return false;
+        flags[i] = true;
+        ++count;
+        return true;
+    }
+
+    bool remove(int i)
+    {
+        if (!has(i)) return false;
+        flags[i] = false;
+        --count;
+        return true;
+    }
+
+    Bounds bounds(const(Stroke)[] items, bool hull = false) const
+    {
+        Bounds result;
+        foreach (i, ref s; items)
+        {
+            if (!flags[i]) continue;
+            const b = boundsOf(s,hull);
+            result.includePoint(Point(b.left,b.top));
+            result.includePoint(Point(b.right,b.bottom));
+        }
+        return result;
+    }
+
+    // A validation pass permits in-place application and prevents a
+    // partially updated drawing when the last part would leave the page.
+    bool apply(const(Stroke)[] items, Stroke[] dest, Mapping m) const
+    {
+        if (!count || items.length > maxCurves || items.length != dest.length) return false;
+        int valid;
+        Stroke scratch;
+        foreach (i, ref s; items) if (flags[i])
+        {
+            if (!m.apply(s,scratch)) return false;
+            ++valid;
+        }
+        if (valid != count) return false;
+        foreach (i, ref s; items)
+        {
+            if (flags[i]) m.apply(s,dest[i]);
+            else dest[i] = s;
+        }
+        return true;
+    }
+}
+
 enum Grip { none, body, rotate, nw, n, ne, e, se, s, sw, w }
 
 private int horizontal(Grip g)

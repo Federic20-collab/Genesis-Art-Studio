@@ -225,6 +225,15 @@ try {
     await edit('point', { id: 2, node: 0, kind: 'in', position: [60, 75], coupling: 'mirror' });
     assert.deepEqual((await call('get', { id: 2 })).object.nodes[0].outgoing, [40, 25]);
     await call('point', { revision, id: 2, node: 0, kind: 'anchor', position: [10, 10], coupling: 'link' }, true);
+    await call('transform_set', { revision, ids: [1, 1], dx: 4 }, true);
+    await call('transform_set', { revision, ids: [], dx: 4 }, true);
+    await call('transform_set', { revision, ids: [1, 2], dx: -51 }, true);
+    const moved = await edit('transform_set', { ids: [2, 1], dx: 40, dy: 45 });
+    assert.deepEqual(moved.ids, [2, 1]);
+    assert.deepEqual((await call('get', { id: 2 })).object.nodes[0].anchor, [90, 95]);
+    assert.deepEqual((await call('get', { id: 1 })).object.nodes[0].anchor, [1115.75, 361]);
+    await edit('transform_set', { ids: [2, 1], pivot: [800, 500], degrees: 180 });
+    assert.deepEqual((await call('get', { id: 2 })).object.nodes[0].anchor, [1510, 905]);
     await edit('remove', { id: 2 });
     assert.equal((await call('status')).objects, 1);
     assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 1\n/u);

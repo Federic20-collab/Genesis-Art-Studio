@@ -317,6 +317,21 @@ register('transform', 'Scale, flip and rotate one object',
         return edit(send, a, ['transform', a.id, a.scaleX, a.scaleY, a.degrees, ...(a.pivot ?? [])].join(' '));
     }, true);
 
+register('transform_set', 'Transform a set of objects as one edit',
+    'Scale and rotate a list of unique object IDs about a common pivot, then translate by dx,dy. The default pivot is the center of their combined curve bounds. One save and one Undo. The full edit fails if any part is locked or would leave the page.',
+    object({ revision, ids: array(id, 1, 512, 'Unique IDs to transform together.'),
+        scaleX: factor, scaleY: factor, degrees: { type: 'number', minimum: -3600, maximum: 3600 },
+        dx: delta, dy: delta, pivot: point }, ['revision', 'ids']),
+    async (send, a) => {
+        requireThat(new Set(a.ids).size === a.ids.length, 'List each object ID only once.');
+        const sx = a.scaleX ?? 1, sy = a.scaleY ?? 1;
+        requireThat(Math.abs(sx) >= 0.001 && Math.abs(sy) >= 0.001, 'Scale magnitude must be at least 0.001.');
+        const command = ['transform-set', a.ids.length, ...a.ids, sx, sy, a.degrees ?? 0,
+            a.dx ?? 0, a.dy ?? 0, ...(a.pivot ?? [])].join(' ');
+        const result = await edit(send, a, command);
+        return { revision: result.revision, result: result.result, ids: a.ids };
+    }, true);
+
 function change(key, title, description, fields, command, destructive = false) {
     register(key, title, description, object({ ...base, ...fields }),
         (send, a) => edit(send, a, command(a)), true, destructive);

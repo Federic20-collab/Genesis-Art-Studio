@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: CC0-1.0
+module history_tests;
+
+import studio.editor;
+import studio.curves;
+import studio.transform;
+import studio.history : History;
+import studio.view;
+import core.sys.windows.winbase : ExitProcess;
+
+private __gshared Editor e;
+private __gshared Stroke[maxCurves] source, candidate;
+
+private Stroke item(int i, int generation)
+{
+    Stroke s;
+    s.id = i+1;
+    s.defaultName();
+    s.span(Point(i,50),Point(i+50,70));
+    s.style.paint.stroke = (generation*1397 + i) & 0xffffff;
+    return s;
+}
+
+private void fill(ref Stroke[maxCurves] list, int generation)
+{
+    foreach (i; 0 .. maxCurves) list[i] = item(i,generation);
+}
+
+private bool matches(int generation, int n = maxCurves)
+{
+    if (e.count != n) return false;
+    foreach (i; 0 .. n) if (e.strokes[i] != item(i,generation)) return false;
+    return true;
+}
+
+private int wholeDrawing()
+{
+    fill(source,0);
+    e.load(source[]);
+    e.selectId(12);
+    foreach (k; 1 .. 13)
+    {
+        fill(candidate,k);
+        e.accept(candidate[]);
+        if (!matches(k) || e.dirty() || !e.canUndo() || e.canRedo() || e.selected != 11) return 1;
+    }
+    const last = e.revision();
+    foreach (k; 1 .. History.capacity/maxCurves+1)
+    {
+        e.undo();
+        if (!matches(12-k) || !e.dirty() || !e.protectRedo() || e.selected != 11) return 2;
+    }
+    if (e.canUndo()) return 3;
+    while (e.canRedo()) e.redo();
+    if (e.dirty() || !matches(12) || last != e.revision() || e.protectRedo()) return 4;
+    e.undo();
+    fill(candidate,13);
+    if (!e.commitMany(candidate[]) || !matches(13) || e.canRedo() || !e.dirty() || e.revision() <= last) return 5;
+    e.undo();
+    if (!matches(11) || !e.protectRedo()) return 6;
+    e.markSaved();
+    if (e.protectRedo() || e.dirty()) return 7;
+    e.redo();
+    if (!matches(13) || !e.dirty()) return 8;
+    e.accept(null);
+    if (e.count || e.selected != -1 || e.dirty()) return 9;
+    e.undo();
+    if (!matches(13) || e.selected != 11) return 10;
+    e.redo();
+    e.accept(source[]);
+    if (!matches(0)) return 11;
+    e.undo();
+    if (e.count != 0) return 12;
+    e.undo();
+    if (!matches(13)) return 13;
+    return 0;
+}
+
+private int sparse()
+{
+    e.load(source[]);
+    e.selectId(3);
+    foreach (k; 1 .. 4098)
+    {
+        foreach (i; 0 .. maxCurves) candidate[i] = e.strokes[i];
+        foreach (i; [0,2,511]) candidate[i] = item(i,k);
+        e.accept(candidate[]);
+        if (!matchesSparse(k)) return 14;
+    }
+    foreach (k; 1 .. History.limit+1)
+    {
+        e.undo();
+        if (!matchesSparse(4097-k) || !e.dirty() || e.selected != 2) return 15;
+    }
+    if (e.canUndo()) return 16;
+    foreach (k; 1 .. History.limit+1)
+    {
+        e.redo();
+        if (!matchesSparse(4097-History.limit+k)) return 17;
+    }
+    if (e.dirty() || e.canRedo()) return 18;
+    return 0;
+}
+
+private bool matchesSparse(int generation)
+{
+    if (e.count != maxCurves) return false;
+    foreach (i; 0 .. maxCurves)
+        if (e.strokes[i] != item(i,i == 0 || i == 2 || i == 511 ? generation : 0)) return false;
+    return true;
+}
+
+private int mixed()
+{
+    e.load(source[0..9]);
+    e.selectId(3);
+    e.nudge(Point(3,10));
+    const moved = e.strokes[2];
+    e.markSaved();
+    fill(candidate,41);
+    moveTo(candidate[0..17],2,10);
+    e.accept(candidate[0..17]);
+    if (e.count != 17 || e.selected != 10 || e.dirty()) return 19;
+    e.undo();
+    if (e.count != 9 || e.strokes[2] != moved || e.selected != 2 || !e.dirty()) return 20;
+    e.undo();
+    if (!matches(0,9)) return 21;
+    e.redo();
+    e.redo();
+    if (!e.duplicate() || e.count != 18 || e.selected != 11) return 22;
+    const id = e.strokes[11].id;
+    if (id <= 17 || !e.arrange(0)) return 23;
+    e.erase();
+    if (e.count != 17) return 24;
+    e.undo();
+    if (e.strokes[0].id != id) return 25;
+    e.undo();
+    e.undo();
+    if (e.count != 17 || e.dirty()) return 26;
+    e.undo();
+    if (e.count != 9 || e.strokes[2] != moved) return 27;
+    foreach (i; 0 .. 4) e.redo();
+    if (e.count != 17 || e.find(id) != -1 || e.canRedo()) return 28;
+    foreach (i; 0 .. 17) if (e.strokes[i] != candidate[i]) return 29;
+    return 0;
+}
+
+private int partial()
+{
+    // Variable lengths and non-aligned wraps exercise the shared budget.
+    foreach (k; 0 .. 240)
+    {
+        const n = (k*73+19)%(maxCurves+1);
+        fill(candidate,k);
+        e.accept(candidate[0..n]);
+        if (!matches(k,n)) return 30;
+        if (!k) continue;
+        e.undo();
+        if (!matches(k-1,((k-1)*73+19)%(maxCurves+1))) return 31;
+        e.redo();
+        if (!matches(k,n)) return 32;
+    }
+    int k = 239;
+    while (e.canUndo())
+    {
+        e.undo();
+        --k;
+        if (!matches(k,(k*73+19)%(maxCurves+1))) return 33;
+    }
+    if (239-k < History.capacity/maxCurves) return 34;
+    while (e.canRedo())
+    {
+        e.redo();
+        ++k;
+        if (!matches(k,(k*73+19)%(maxCurves+1))) return 35;
+    }
+    if (k != 239 || e.dirty()) return 36;
+    return 0;
+}
+
+private int combined()
+{
+    Members group;
+    if (!group.add(0) || group.add(0) || group.add(-1) || group.add(maxCurves) || !group.add(5)) return 37;
+    source[0].span(Point(50,150),Point(250,150));
+    source[5].loop.box(Point(450,100),Point(550,200),true);
+    foreach (i; 0 .. 6) candidate[i] = source[i];
+    const b = group.bounds(source[0..6]);
+    if (b.center() != Point(300,150) || b.width() != 500 || b.height() != 100) return 38;
+    Mapping m;
+    m.pivot = b.center();
+    m.sx = -1;
+    m.offset = Point(10,30);
+    if (!group.apply(source[0..6],candidate[0..6],m) ||
+        candidate[0].a != Point(560,180) || candidate[5].loop.nodes[0].anchor != Point(110,130)) return 39;
+    foreach (i; 1 .. 5) if (source[i] != candidate[i]) return 40;
+    const first = candidate[0];
+    m.sx = 1;
+    m.offset = Point(-200,0);
+    if (group.apply(candidate[0..6],candidate[0..6],m) || candidate[0] != first) return 41;
+    m.offset = Point(1,1);
+    candidate[5].locked = true;
+    if (group.apply(candidate[0..6],candidate[0..6],m) || candidate[0] != first) return 42;
+    if (group.apply(candidate[0..5],candidate[0..5],m) || !group.remove(5) || group.remove(5)) return 43;
+    if (!group.apply(candidate[0..6],candidate[0..6],m) || candidate[0].a != Point(561,181)) return 44;
+    return 0;
+}
+
+extern(C) void historyTestEntry()
+{
+    auto code = wholeDrawing();
+    if (!code) code = sparse();
+    if (!code) code = mixed();
+    if (!code) code = partial();
+    if (!code) code = combined();
+    ExitProcess(code);
+}

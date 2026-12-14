@@ -11,29 +11,12 @@ import studio.nodes;
 enum Tool { curve, edit, pan, ellipse, box, path, transformBox }
 enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox }
 
-private struct Change
-{
-    int index;
-    Stroke before, after;
-    ulong previous, revision;
-    int destination = -1;
-}
-
-// Draw order increases from the back to the front of the picture.
-void moveTo(Stroke[] list, int from, int to)
-{
-    if (from == to) return;
-    auto item = list[from];
-    if (from < to)
-        for (int i = from; i < to; ++i) list[i] = list[i+1];
-    else
-        for (int i = from; i > to; --i) list[i] = list[i-1];
-    list[to] = item;
-}
+public import studio.history : moveTo;
+import studio.history : History;
 
 struct Editor
 {
-    enum historyLimit = 128;
+    enum historyLimit = History.limit;
     Stroke[maxCurves] strokes;
     int count;
     int selected = -1;
@@ -87,10 +70,11 @@ struct Editor
     }
 
     private uint nextId = 1;
-    private ulong current, saved, serial;
+    private ulong saved;
+    private History history;
 
-    bool dirty() const { return plotting() || current != saved; }
-    ulong revision() const { return current; }
+    bool dirty() const { return plotting() || history.current != saved; }
+    ulong revision() const { return history.current; }
 
     void recover(const(Stroke)[] items, ref const Contour unfinished, Style style)
     {
@@ -106,14 +90,15 @@ struct Editor
     }
     private bool pendingRedo;
     bool protectRedo() const { return pendingRedo && canRedo(); }
-    void markSaved() { saved = current; pendingRedo = false; }
+    void markSaved() { saved = history.current; pendingRedo = false; }
 
     void load(const(Stroke)[] items)
     {
         count = cast(int)items.length;
         selected = -1;
-        draft.count = cursor = used = 0;
-        serial = current = saved = 0;
+        draft.count = 0;
+        history.reset();
+        saved = 0;
         pendingRedo = false;
         nextId = 1;
         pen = Style.init;
@@ -155,8 +140,20 @@ struct Editor
         return true;
     }
 
-    // A single replacement, insertion, deletion or move is undoable.
-    // More complex external revisions start fresh history.
+    // Callers supply a validated, complete candidate. The same change
+    // history backs local commands and full-file Live replacements.
+    bool commitMany(const(Stroke)[] items)
+    {
+        if (busy() || plotting() || items.length > maxCurves) return false;
+        const id = selected < 0 ? 0 : strokes[selected].id;
+        if (!history.group(strokes[0..count],items,id)) return false;
+        pendingRedo = full = false;
+        count = cast(int)items.length;
+        foreach (i; 0 .. count) strokes[i] = items[i];
+        selectId(id);
+        return true;
+    }
+
     void accept(const(Stroke)[] items)
     {
         const previous = selected >= 0 ? strokes[selected].id : 0;
@@ -178,7 +175,7 @@ struct Editor
             record(i,before,after);
             apply(i,before,after);
         }
-        else if (count != n || !acceptReorder(items,i)) load(items);
+        else if (count != n || !acceptReorder(items,i)) commitMany(items);
         tool = oldTool;
         pen = oldPen;
         selectId(previous);
@@ -290,8 +287,6 @@ struct Editor
     private Stroke original;
     private Style oldPen;
     private int prior;
-    private Change[historyLimit] history;
-    private int cursor, used;
     private Samples scratch;
 
     bool plotting() const { return draft.count > 0; }
@@ -472,23 +467,14 @@ struct Editor
             couple(*n,part == Part.outgoing,square);
     }
 
-    bool canUndo() const { return plotting() || cursor > 0; }
-    bool canRedo() const { return !plotting() && cursor < used; }
+    bool canUndo() const { return plotting() || history.canUndo(); }
+    bool canRedo() const { return !plotting() && history.canRedo(); }
     bool busy() const { return part != Part.none; }
     Style style() const { return selected >= 0 ? strokes[selected].style : pen; }
 
     private void record(int index, Stroke before, Stroke after, int destination = -1)
     {
-        if (before == after && destination < 0) return;
-        if (cursor == historyLimit)
-        {
-            foreach (i; 1 .. historyLimit) history[i-1] = history[i];
-            --cursor;
-        }
-        history[cursor++] = Change(index,before,after,current,++serial,destination);
-        current = serial;
-        pendingRedo = false;
-        used = cursor;
+        if (history.single(index,before,after,destination)) pendingRedo = false;
     }
 
     private void apply(int index, Stroke from, Stroke to)
@@ -515,20 +501,19 @@ struct Editor
     {
         if (busy() || !canUndo()) return;
         if (plotting()) { popPoint(); return; }
-        const c = &history[--cursor];
-        if (c.destination >= 0) reorder(c.destination,c.index);
-        else apply(c.index,c.after,c.before);
-        current = c.previous;
-        pendingRedo = true;
+        travel(false);
     }
 
     void redo()
     {
-        if (busy() || !canRedo()) return;
-        const c = &history[cursor++];
-        if (c.destination >= 0) reorder(c.index,c.destination);
-        else apply(c.index,c.before,c.after);
-        current = c.revision;
+        if (!busy() && canRedo()) travel(true);
+    }
+
+    private void travel(bool forward)
+    {
+        if (!history.travel(strokes,count,selected,forward)) return;
+        if (selected >= 0) pen = strokes[selected].style;
+        full = false;
         pendingRedo = canRedo();
     }
 

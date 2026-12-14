@@ -108,7 +108,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -172,6 +172,39 @@ private int runTests()
         length(minus(e.strokes[1].loop.nodes[0].incoming,Point(125,125))) > 1e-8) return 49;
     e.undo();
     if (!e.dirty() || e.strokes[1].loop.nodes[0].outgoing != Point(75,125)) return 50;
+    e.redo();
+    e.selectId(75);
+    const line0 = e.strokes[0], shape0 = e.strokes[1];
+    foreach (cmd; ["73 transform-set 0 1 1 0 0 0\n","73 transform-set 2 10 10 1 1 0 0 0\n",
+            "73 transform-set 2 10 123 1 1 0 0 0\n","73 transform-set 1 10 1 1 0 0 0 15\n",
+            "73 transform-set 2 10 75 1 1 0 1350 0\n","73 transform-set 1 10 0 1 0 0 0\n",
+            "73 transform-set 1 75 1 1 3601 0 0\n","73 transform-set 2 10 75 1 1 0 0 0 15 15 extra\n"])
+        if (!expect(cmd,"invalid 73") || !unchanged(project.ptr,baseline) ||
+            e.strokes[0] != line0 || e.strokes[1] != shape0) return 51;
+    if (!expect("73 transform-set 2 75 10 1 1 0 0 0\n","ok 73 unchanged") ||
+        !expect("73 transform-set 2 75 10 -1 -1 0 3 2 300 300\n","ok 74 saved",true) ||
+        e.selected != 1 || e.strokes[0].a != Point(483,482) ||
+        e.strokes[1].loop.nodes[0].anchor != Point(503,502) || !unchanged(project.ptr,baseline)) return 52;
+    const line1 = e.strokes[0], shape1 = e.strokes[1];
+    e.undo();
+    if (e.strokes[0] != line0 || e.strokes[1] != shape0 || !e.dirty() ||
+        !expect("74 transform-set 2 10 75 1 1 0 3 3\n","paused 74")) return 53;
+    e.redo();
+    if (e.strokes[0] != line1 || e.strokes[1] != shape1 || e.dirty()) return 54;
+    doc.count = 3;
+    doc.items[0] = shape0;
+    doc.items[1] = line0;
+    doc.items[2] = line1;
+    doc.items[2].id = 160;
+    if (!saveProject(project.ptr,doc.content()) || !session.checkFile(project.ptr,baseline,e,false) ||
+        e.count != 3 || e.selected != 0 || e.dirty()) return 55;
+    e.undo();
+    if (e.count != 2 || e.selected != 1 || e.strokes[0] != line1 || e.strokes[1] != shape1) return 56;
+    e.undo();
+    if (e.strokes[0] != line0 || e.strokes[1] != shape0) return 57;
+    e.redo();
+    e.redo();
+    if (e.count != 3 || e.dirty() || e.selected != 0 || !unchanged(project.ptr,baseline)) return 58;
     return 0;
 }
 
