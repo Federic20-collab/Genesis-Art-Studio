@@ -2,10 +2,12 @@
 module studio.editor;
 
 import studio.curves;
+import studio.contour;
+import studio.palette;
 import studio.view;
 
-enum Tool { curve, edit, pan }
-enum Part { none, draw, start, end, first, second, body, width }
+enum Tool { curve, edit, pan, ellipse, box, path }
+enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place }
 
 private struct Change
 {
@@ -23,6 +25,8 @@ struct Editor
     Part part;
     Style pen;
     bool full;
+    Contour draft;
+    private int nodeIndex;
 
     private uint nextId = 1;
     private Point origin;
@@ -33,8 +37,162 @@ struct Editor
     private int cursor, used;
     private Samples scratch;
 
-    bool canUndo() const { return cursor > 0; }
-    bool canRedo() const { return cursor < used; }
+    bool plotting() const { return draft.count > 0; }
+    bool closedSelection() const { return selected >= 0 && strokes[selected].closed(); }
+    bool shapeTool() const { return tool == Tool.ellipse || tool == Tool.box || tool == Tool.path; }
+    bool shapeStyle() const { return selected >= 0 ? closedSelection() : shapeTool(); }
+    bool canHide(Channel ch) const
+    {
+        if (ch == Channel.stroke && !shapeStyle()) return false;
+        return style().paint.canHide(ch);
+    }
+
+    void paint(Channel ch, uint rgb, bool hide = false)
+    {
+        if (busy() || (hide && !canHide(ch))) return;
+        if (hide) pen.paint.hide(ch);
+        else pen.paint.set(ch,rgb);
+        if (selected < 0) return;
+        const old = strokes[selected];
+        strokes[selected].style.paint = pen.paint;
+        record(selected,old,strokes[selected]);
+    }
+
+    void appearance(bool outline, bool solid)
+    {
+        if (busy() || !shapeStyle() || (!outline && !solid)) return;
+        pen.paint.outline = outline;
+        pen.paint.solid = solid;
+        if (selected < 0) return;
+        const old = strokes[selected];
+        strokes[selected].style.paint = pen.paint;
+        record(selected,old,strokes[selected]);
+    }
+
+    void use(Tool next)
+    {
+        if (busy() || plotting()) return;
+        tool = next;
+        if (shapeTool() || tool == Tool.curve) selected = -1;
+        if (tool == Tool.curve) pen.paint.outline = true;
+    }
+
+    void popPoint()
+    {
+        if (!busy() && plotting()) --draft.count;
+    }
+
+    bool canClose() const
+    {
+        return plotting() ? draft.count >= 3 : (selected >= 0 && !closedSelection());
+    }
+
+    void closePath()
+    {
+        if (busy() || !canClose()) return;
+        if (plotting())
+        {
+            if (count == maxCurves) { full = true; return; }
+            draft.finishCorners();
+            selected = count++;
+            auto s = &strokes[selected];
+            *s = Stroke.init;
+            s.id = nextId++;
+            s.style = pen;
+            s.loop = draft;
+            draft.count = 0;
+            record(selected,Stroke.init,*s);
+            tool = Tool.edit;
+        }
+        else
+        {
+            auto s = &strokes[selected];
+            const old = *s;
+            s.loop.closeCurve(s.a,s.h1,s.h2,s.b);
+            record(selected,old,*s);
+        }
+    }
+
+    private bool place(ref const View view, Point p)
+    {
+        if (count == maxCurves) { full = true; return false; }
+        if (draft.count >= 3 && length(minus(view.screen(draft.nodes[0].anchor),p)) <= 10)
+        {
+            closePath();
+            return false;
+        }
+        const pos = view.document(p);
+        if (!inPage(pos) || (plotting() &&
+            length(minus(draft.nodes[draft.count-1].anchor,pos)) < 0.01)) return false;
+        if (!draft.add(pos)) return false;
+        selected = -1;
+        part = Part.place;
+        return true;
+    }
+
+    private Part nodeGrip(ref const View view, Point p, bool handlesFirst, out int index) const
+    {
+        const loop = &strokes[selected].loop;
+        Part result;
+        double best = 81;
+        foreach (i; 0 .. loop.count)
+        {
+            const n = &loop.nodes[i];
+            foreach (kind; [Part.vertex,Part.incoming,Part.outgoing])
+            {
+                const loc = kind == Part.vertex ? n.anchor :
+                             (kind == Part.incoming ? n.incoming : n.outgoing);
+                const delta = minus(view.screen(loc),p);
+                const d = dot(delta,delta);
+                if (d >= 81) continue;
+                if (handlesFirst && result > Part.vertex && kind == Part.vertex) continue;
+                if (d < best || (handlesFirst && result == Part.vertex && kind > Part.vertex))
+                {
+                    result = kind;
+                    index = i;
+                    best = d;
+                }
+            }
+        }
+        return result;
+    }
+
+    private void moveShape(Point pos, Point d, bool square)
+    {
+        auto s = &strokes[selected];
+        if (part == Part.draw)
+        {
+            auto corner = onPage(pos);
+            if (square)
+            {
+                const dx = corner.x-origin.x, dy = corner.y-origin.y;
+                const ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+                const side = ax < ay ? ax : ay;
+                corner = plus(origin,Point(dx < 0 ? -side : side,dy < 0 ? -side : side));
+            }
+            s.b = corner;
+            s.loop.box(origin,corner,tool == Tool.ellipse);
+            return;
+        }
+        if (part == Part.body)
+        {
+            d = original.loop.translation(d);
+            foreach (i; 0 .. original.loop.count)
+            {
+                s.loop.nodes[i] = original.loop.nodes[i];
+                s.loop.nodes[i].shift(d);
+            }
+            return;
+        }
+        auto n = &s.loop.nodes[nodeIndex];
+        *n = original.loop.nodes[nodeIndex];
+        if (part == Part.vertex) n.shift(minus(onPage(plus(n.anchor,d)),n.anchor));
+        else if (part == Part.incoming) n.incoming = plus(n.incoming,d);
+        else if (part == Part.outgoing) n.outgoing = plus(n.outgoing,d);
+    }
+
+    bool canUndo() const { return plotting() || cursor > 0; }
+    bool canRedo() const { return !plotting() && cursor < used; }
     bool busy() const { return part != Part.none; }
     Style style() const { return selected >= 0 ? strokes[selected].style : pen; }
 
@@ -73,6 +231,7 @@ struct Editor
     void undo()
     {
         if (busy() || !canUndo()) return;
+        if (plotting()) { popPoint(); return; }
         const c = &history[--cursor];
         apply(c.index,c.after,c.before);
     }
@@ -86,6 +245,7 @@ struct Editor
 
     void erase()
     {
+        if (plotting()) { popPoint(); return; }
         if (busy() || selected < 0) return;
         record(selected,strokes[selected],Stroke.init);
         apply(selected,strokes[selected],Stroke.init);
@@ -94,6 +254,7 @@ struct Editor
     void setProfile(Profile profile)
     {
         if (busy()) return;
+        if (shapeStyle()) return;
         pen.profile = profile;
         if (selected < 0) return;
         const old = strokes[selected];
@@ -128,6 +289,8 @@ struct Editor
     Part grip(ref const View view, Point p, bool handlesFirst = false) const
     {
         if (selected < 0 || tool == Tool.pan) return Part.none;
+        int index;
+        if (closedSelection()) return nodeGrip(view,p,handlesFirst,index);
         const s = &strokes[selected];
         double best = 9*9;
         Part hit;
@@ -156,20 +319,22 @@ struct Editor
         return -1;
     }
 
-    bool begin(ref const View view, Point p, bool shift = false)
+    bool begin(ref const View view, Point p, bool shift = false, bool forceNew = false)
     {
         if (busy() || tool == Tool.pan) return false;
         full = false;
+        if (tool == Tool.path) return place(view,p);
         origin = view.document(p);
         prior = selected;
-        part = grip(view,p,shift);
+        if (!forceNew)
+            part = closedSelection() ? nodeGrip(view,p,shift,nodeIndex) : grip(view,p,shift);
         if (part == Part.none)
         {
-            selected = pick(view,p);
+            selected = forceNew && tool != Tool.edit ? -1 : pick(view,p);
             if (selected >= 0) part = Part.body;
             else
             {
-                if (tool != Tool.curve || !inPage(origin)) return false;
+                if (tool == Tool.edit || !inPage(origin)) return false;
                 if (count == maxCurves)
                 {
                     full = true;
@@ -179,9 +344,13 @@ struct Editor
                 part = Part.draw;
                 original = Stroke.init;
                 auto s = &strokes[selected];
+                *s = Stroke.init;
                 s.id = nextId;
+                oldPen = pen;
                 s.style = pen;
                 s.span(origin,origin);
+                if (shapeTool()) s.loop.box(origin,origin,tool == Tool.ellipse);
+                else { pen.paint.outline = true; s.style.paint = pen.paint; }
                 return true;
             }
         }
@@ -190,11 +359,13 @@ struct Editor
         return true;
     }
 
-    void move(ref const View view, Point p)
+    void move(ref const View view, Point p, bool square = false)
     {
         if (part == Part.none || part == Part.width) return;
         const pos = view.document(p);
+        if (part == Part.place) { draft.tangent(pos); return; }
         auto d = minus(pos,origin);
+        if (closedSelection()) { moveShape(pos,d,square); return; }
         auto s = &strokes[selected];
         final switch (part)
         {
@@ -218,14 +389,16 @@ struct Editor
                 s.h1 = plus(original.h1,d);
                 s.h2 = plus(original.h2,d);
                 break;
-            case Part.width: case Part.none: break;
+            case Part.width: case Part.none: case Part.vertex:
+            case Part.incoming: case Part.outgoing: case Part.place: break;
         }
     }
 
     void cancel()
     {
         if (!busy()) return;
-        if (part == Part.width) pen = oldPen;
+        if (part == Part.place) { --draft.count; part = Part.none; return; }
+        if (part == Part.width || part == Part.draw) pen = oldPen;
         if (part == Part.draw)
         {
             --count;
@@ -238,10 +411,11 @@ struct Editor
     void finish()
     {
         if (!busy()) return;
+        if (part == Part.place) { part = Part.none; return; }
         if (part == Part.draw)
         {
             const s = &strokes[selected];
-            if (length(minus(s.a,s.b)) < 0.01)
+            if (length(minus(s.a,s.b)) < 0.01 || (s.closed() && (s.a.x == s.b.x || s.a.y == s.b.y)))
             {
                 cancel();
                 selected = -1;

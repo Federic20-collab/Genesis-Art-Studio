@@ -2,6 +2,8 @@
 module app;
 
 import core.sys.windows.windef;
+import core.sys.windows.commdlg : ChooseColorW, CHOOSECOLORW, CC_FULLOPEN, CC_RGBINIT, CC_ANYCOLOR;
+import studio.palette;
 import core.sys.windows.winuser;
 import core.sys.windows.winbase : ExitProcess, GetModuleHandleW;
 import studio.platform.direct2d : Pixels;
@@ -32,6 +34,21 @@ private struct Studio
     View beforeDrag;
     HCURSOR arrow, hand, move, cross, slider;
     bool tracking;
+    uint[16] customColors = 0xffffff;
+
+    void activate(Action action)
+    {
+        if (action == Action.custom)
+        {
+            const rgb = ui.editor.style().paint.rgb(ui.channel);
+            auto request = CHOOSECOLORW(CHOOSECOLORW.sizeof,window,null,swapRedBlue(rgb),
+                customColors.ptr,CC_FULLOPEN | CC_RGBINIT | CC_ANYCOLOR,0,null,null);
+            if (ChooseColorW(&request))
+                ui.editor.paint(ui.channel,swapRedBlue(request.rgbResult));
+        }
+        else ui.activate(action);
+        refresh();
+    }
 
     void refresh()
     {
@@ -56,7 +73,7 @@ private struct Studio
         else if (button != Action.none) SetCursor(ui.enabled(button) ? hand : arrow);
         else if (inView && (ui.editor.busy() || ui.editor.grip(ui.view,ui.pointer) != Part.none))
             SetCursor(move);
-        else SetCursor(inView && ui.editor.tool == Tool.curve ? cross : arrow);
+        else SetCursor(inView && (ui.editor.tool == Tool.curve || ui.editor.shapeTool()) ? cross : arrow);
     }
 
     Point local(LPARAM coordinates)
@@ -70,7 +87,7 @@ private struct Studio
     {
         if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
         else if (ui.editor.part == Part.width) ui.updateWidth(p.x);
-        else if (ui.editor.busy()) ui.editor.move(ui.view,p);
+        else if (ui.editor.busy()) ui.editor.move(ui.view,p,GetKeyState(VK_SHIFT) < 0);
         ui.inside = true;
         ui.pointer = p;
         if (!tracking)
@@ -95,7 +112,7 @@ private struct Studio
                 beforeDrag = ui.view;
                 ui.dragging = true;
             }
-            else if (!ui.editor.begin(ui.view,p,GetKeyState(VK_SHIFT) < 0))
+            else if (!ui.editor.begin(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0))
                 return;
         }
         else if (message == WM_LBUTTONDOWN && ui.hit(p) != Action.none)
@@ -131,7 +148,7 @@ private struct Studio
         pointerMove(p);
         const action = ui.pressed;
         stopGesture();
-        if (action != Action.none && action != Action.width && ui.hit(p) == action) ui.activate(action);
+        if (action != Action.none && action != Action.width && ui.hit(p) == action) activate(action);
         setCursor();
     }
 
@@ -158,7 +175,11 @@ private struct Studio
     {
         if (code == VK_ESCAPE)
         {
-            if (!held) ui.editor.selected = -1;
+            if (!held)
+            {
+                ui.editor.selected = -1;
+                ui.editor.draft.count = 0;
+            }
             ui.editor.full = false;
             stopGesture(true);
             ui.focus = Action.none;
@@ -182,16 +203,29 @@ private struct Studio
         {
             case VK_TAB:
                 const backwards = GetKeyState(VK_SHIFT) < 0;
-                int next = cast(int)ui.focus + (backwards ? -1 : 1);
-                if (next < 1) next = Action.max;
-                if (next > Action.max) next = 1;
+                int next = cast(int)ui.focus;
+                do
+                {
+                    next += backwards ? -1 : 1;
+                    if (next < 1) next = Action.max;
+                    if (next > Action.max) next = 1;
+                } while (!ui.enabled(cast(Action)next));
                 ui.focus = cast(Action)next;
                 break;
             case VK_SPACE:
                 if (ui.focus == Action.none) ui.space = true;
-                else ui.activate(ui.focus);
+                else activate(ui.focus);
                 break;
-            case VK_RETURN: ui.activate(ui.focus); break;
+            case VK_RETURN:
+                if (ui.editor.plotting()) activate(Action.closePath);
+                else activate(ui.focus);
+                break;
+            case 'O': ui.activate(Action.ellipse); ui.focus = Action.none; break;
+            case 'R': ui.activate(Action.box); ui.focus = Action.none; break;
+            case 'P': ui.activate(Action.path); ui.focus = Action.none; break;
+            case 'C': ui.activate(Action.closePath); break;
+            case 'X': ui.activate(ui.channel == Channel.stroke ? Action.fill : Action.stroke); break;
+            case 'K': activate(Action.custom); break;
             case VK_DELETE: case VK_BACK: ui.activate(Action.remove); break;
             case 'B': ui.activate(Action.curve); ui.focus = Action.none; break;
             case 'V': ui.activate(Action.edit); ui.focus = Action.none; break;
@@ -296,8 +330,8 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_CLOSE:
             if (host.held) host.stopGesture(true);
-            if (host.ui.editor.count &&
-                MessageBoxW(hwnd,"This prototype cannot save yet. Close and discard the curves?"w.ptr,
+            if ((host.ui.editor.count || host.ui.editor.plotting()) &&
+                MessageBoxW(hwnd,"This prototype cannot save yet. Close and discard this drawing?"w.ptr,
                     appName.ptr, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
                 return 0;
             break;

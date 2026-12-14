@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 module studio.curves;
 
+import studio.palette : Paint;
+import studio.contour : Contour;
 import core.math : sqrt;
 import studio.view : Point, Sheet;
 
@@ -13,6 +15,7 @@ struct Style
 {
     int width = 16;
     Profile profile = Profile.both;
+    Paint paint;
 
     // u is the fraction of total distance along the curve from anchor A.
     double radius(double u) const
@@ -42,6 +45,8 @@ struct Stroke
     uint id; // 0 is reserved for an absent stroke in the change history.
     Point a, h1, h2, b;
     Style style;
+    Contour loop;
+    bool closed() const { return loop.count != 0; }
 
     void span(Point start, Point end)
     {
@@ -124,6 +129,9 @@ struct Samples
 
     bool hit(ref const Stroke s, Point p, double tolerance, double zoom)
     {
+        if (s.closed())
+            return s.loop.hit(p,tolerance + (s.style.paint.outline ? s.style.width*0.5 : 0),
+                              s.style.paint.solid,zoom);
         if (!s.nearby(p,tolerance) || !sample(s,s.divisions(zoom))) return false;
         foreach (i; 0 .. count)
         {

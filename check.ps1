@@ -68,10 +68,13 @@ function Invoke-ProjectBuild {
     Invoke-Target 'view_tests' 'viewTestEntry' @('tests/view_tests.d', $view, $startup) @('kernel32')
     $curves = 'source/studio/curves.d'
     $editor = 'source/studio/editor.d'
-    Invoke-Target 'curve_tests' 'curveTestEntry' @('tests/curve_tests.d', $curves, $editor, $view, $startup) @('kernel32')
+    $geometry = @('source/studio/contour.d', 'source/studio/palette.d')
+    $testInputs = @($curves, $editor, $view, $startup) + $geometry
+    Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
+    Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
     $sources = @('source/app.d', 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
-                 $curves, $editor, 'source/studio/ink.d')
-    Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi')) -Windowed
+                 $curves, $editor, 'source/studio/ink.d') + $geometry
+    Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32')) -Windowed
 }
 
 function Invoke-Target {

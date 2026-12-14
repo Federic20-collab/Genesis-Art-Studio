@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: CC0-1.0
+module studio.contour;
+
+import studio.view : Point, Sheet;
+
+enum maxNodes = 16;
+
+struct Node
+{
+    Point anchor, incoming, outgoing;
+
+    void shift(Point d)
+    {
+        anchor.x += d.x; anchor.y += d.y;
+        incoming.x += d.x; incoming.y += d.y;
+        outgoing.x += d.x; outgoing.y += d.y;
+    }
+}
+
+private Point third(Point a, Point b)
+{
+    return Point((2*a.x+b.x)/3, (2*a.y+b.y)/3);
+}
+
+private double dist2(Point p, Point a, Point b)
+{
+    const x = b.x-a.x, y = b.y-a.y;
+    const den = x*x+y*y;
+    double t = den > 0 ? ((p.x-a.x)*x+(p.y-a.y)*y)/den : 0;
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    const dx = a.x+t*x-p.x, dy = a.y+t*y-p.y;
+    return dx*dx+dy*dy;
+}
+
+// Absolute coordinates keep the two handles independently addressable.
+struct Contour
+{
+    Node[maxNodes] nodes;
+    int count;
+
+    int next(int i) const { return i+1 == count ? 0 : i+1; }
+
+    bool add(Point p)
+    {
+        if (count >= maxNodes) return false;
+        nodes[count++] = Node(p,p,p);
+        return true;
+    }
+
+    void tangent(Point p)
+    {
+        auto n = &nodes[count-1];
+        n.outgoing = p;
+        n.incoming = Point(2*n.anchor.x-p.x,2*n.anchor.y-p.y);
+    }
+
+    // Give straight edges draggable controls without changing the polygon.
+    void finishCorners()
+    {
+        foreach (i; 0 .. count)
+        {
+            auto a = &nodes[i], b = &nodes[next(i)];
+            if (a.outgoing == a.anchor && b.incoming == b.anchor)
+            {
+                a.outgoing = third(a.anchor,b.anchor);
+                b.incoming = third(b.anchor,a.anchor);
+            }
+        }
+    }
+
+    void box(Point a, Point b, bool oval)
+    {
+        const x = (a.x+b.x)/2, y = (a.y+b.y)/2;
+        const rx = (b.x-a.x)/2, ry = (b.y-a.y)/2;
+        count = 0;
+        if (!oval)
+        {
+            add(a);
+            add(Point(b.x,a.y));
+            add(b);
+            add(Point(a.x,b.y));
+            finishCorners();
+            return;
+        }
+        // Four cubic quarters with axis-aligned tangents.
+        enum k = 0.5522847498307936;
+        count = 4;
+        nodes[0] = Node(Point(x,a.y), Point(x-k*rx,a.y), Point(x+k*rx,a.y));
+        nodes[1] = Node(Point(b.x,y), Point(b.x,y-k*ry), Point(b.x,y+k*ry));
+        nodes[2] = Node(Point(x,b.y), Point(x+k*rx,b.y), Point(x-k*rx,b.y));
+        nodes[3] = Node(Point(a.x,y), Point(a.x,y+k*ry), Point(a.x,y-k*ry));
+    }
+
+    void closeCurve(Point a, Point h1, Point h2, Point b)
+    {
+        count = 2;
+        nodes[0] = Node(a,third(a,b),h1);
+        nodes[1] = Node(b,h2,third(b,a));
+    }
+
+    Point at(int i, double t) const
+    {
+        const a = &nodes[i], b = &nodes[next(i)];
+        const u = 1-t;
+        const w0 = u*u*u, w1 = 3*u*u*t, w2 = 3*u*t*t, w3 = t*t*t;
+        return Point(w0*a.anchor.x+w1*a.outgoing.x+w2*b.incoming.x+w3*b.anchor.x,
+                     w0*a.anchor.y+w1*a.outgoing.y+w2*b.incoming.y+w3*b.anchor.y);
+    }
+
+    // Keep every anchor on the sheet when translating a selected object.
+    Point translation(Point d) const
+    {
+        foreach (i; 0 .. count)
+        {
+            const p = nodes[i].anchor;
+            if (p.x+d.x < 0) d.x = -p.x;
+            if (p.x+d.x > Sheet.width) d.x = Sheet.width-p.x;
+            if (p.y+d.y < 0) d.y = -p.y;
+            if (p.y+d.y > Sheet.height) d.y = Sheet.height-p.y;
+        }
+        return d;
+    }
+
+    bool hit(Point point, double radius, bool solid, double zoom) const
+    {
+        if (count < 2) return false;
+        double l = double.max, r = -double.max, top = double.max, bottom = -double.max;
+        foreach (i; 0 .. count)
+        {
+            const n = &nodes[i];
+            foreach (p; [n.anchor,n.incoming,n.outgoing])
+            {
+                if (p.x < l) l = p.x;
+                if (p.x > r) r = p.x;
+                if (p.y < top) top = p.y;
+                if (p.y > bottom) bottom = p.y;
+            }
+        }
+        if (point.x < l-radius || point.x > r+radius ||
+            point.y < top-radius || point.y > bottom+radius) return false;
+
+        // Adaptive sampling for picking only. Rendering uses exact cubic segments.
+        const span = (r-l)+(bottom-top);
+        int pieces = 8;
+        while (pieces < 1024 && pieces*pieces < span*zoom*6) pieces *= 2;
+        bool inside;
+        foreach (i; 0 .. count)
+        {
+            Point prev = nodes[i].anchor;
+            foreach (j; 1 .. pieces+1)
+            {
+                auto p = at(i,cast(double)j/pieces);
+                if (dist2(point,prev,p) <= radius*radius) return true;
+                if ((prev.y > point.y) != (p.y > point.y) &&
+                    point.x < prev.x+(point.y-prev.y)*(p.x-prev.x)/(p.y-prev.y))
+                    inside = !inside;
+                prev = p;
+            }
+        }
+        return solid && inside;
+    }
+}

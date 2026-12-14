@@ -110,7 +110,7 @@ extern(Windows) interface WindowTarget : IUnknown
     void fillRounded(const(Rounded)*, SolidBrush);
     void ellipse(const(Oval)*, SolidBrush, float, void*);
     void fillEllipse(const(Oval)*, SolidBrush);
-    void _drawGeometry();
+    void drawGeometry(PathGeometry, SolidBrush, float, void*);
     void fillGeometry(PathGeometry, SolidBrush, void*);
     void _fillMesh();
     void _mask();

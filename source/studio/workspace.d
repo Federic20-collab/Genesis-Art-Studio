@@ -6,21 +6,29 @@ import studio.platform.direct2d;
 import studio.platform.directwrite;
 import studio.view;
 import studio.curves;
+import studio.contour;
+import studio.palette;
 import studio.editor;
 import studio.ink : InkCache;
 
 enum Action
 {
     none, undo, redo, remove, grid, smaller, actual, larger, fit,
-    curve, edit, pan, width, even, start, end, both
+    curve, edit, pan, ellipse, box, path, width, even, start, end, both,
+    outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
+    color0, color1, color2, color3, color4, color5, color6, color7,
+    color8, color9, color10, color11, color12, color13, color14, color15,
+    custom, closePath
 }
 enum header = 114;
-enum footer = 38;
+enum footer = 94;
+enum paletteHeight = 56;
 
 struct Workspace
 {
     View view;
     Editor editor;
+    Channel channel;
     Point pointer;
     bool inside, grid, dragging, space;
     Action pressed, focus;
@@ -32,7 +40,7 @@ struct Workspace
     }
 
     bool isPan() const { return space || editor.tool == Tool.pan; }
-    bool compact() const { return view.width < 1020; }
+    bool compact() const { return view.width < 1100; }
     bool narrow() const { return view.width < 780; }
 
     Box button(Action action) const
@@ -45,23 +53,51 @@ struct Workspace
             const x = r - 338 - (4-cast(int)action)*step;
             return Box(x,14,x+step-4,48);
         }
-        if (action >= Action.curve && action <= Action.pan)
+        if (action >= Action.curve && action <= Action.path)
         {
-            const step = narrow() ? 57 : 82;
-            const x = (narrow() ? 10 : 20) + (cast(int)action-Action.curve)*step;
+            const step = narrow() ? 48 : (compact() ? 60 : 78);
+            const x = (compact() ? 10 : 20) + (cast(int)action-Action.curve)*step;
             return Box(x,70,x+step-2,105);
         }
         if (action == Action.width)
         {
-            const x = narrow() ? 199.0f : 351.0f;
-            return Box(x,70,x+(narrow() ? 100 : (compact() ? 108 : 152)),105);
+            const x = narrow() ? 306.0f : (compact() ? 387 : 553);
+            return Box(x,70,x+(narrow() ? 72 : (compact() ? 90 : 116)),105);
         }
-        if (action >= Action.even)
+        if (action >= Action.even && action <= Action.painted)
         {
-            const step = compact() ? 56 : 88;
-            const x = (narrow() ? 373.0f : (compact() ? 530 : 644)) +
-                      (cast(int)action - Action.even)*step;
+            const shapes = action >= Action.outlineOnly;
+            if (editor.shapeStyle() != shapes) return Box(0,0,0,0);
+            const span = narrow() ? 168.0f : (compact() ? 218 : 288);
+            const step = span / (shapes ? 3 : 4);
+            const group = shapes ? Action.outlineOnly : Action.even;
+            const x = (narrow() ? 447.0f : (compact() ? 550 : 793)) +
+                      (cast(int)action - group)*step;
             return Box(x,70,x+step-2,105);
+        }
+        if (action >= Action.stroke)
+        {
+            const y = cast(float)(view.top+view.height)+28;
+            const left = compact() ? 10.0f : 20.0f;
+            const chip = narrow() ? 70 : (compact() ? 86 : 149);
+            const close = narrow() ? 68 : 100;
+            const custom = narrow() ? 42 : 86;
+            const start = left + 2*chip + (compact() ? 5 : 20);
+            const available = w-start-left-close-custom-12;
+            const step = available / 17 < 36 ? available / 17 : 36.0f;
+            if (action == Action.stroke || action == Action.fill)
+            {
+                const x = left + (action == Action.fill ? chip : 0);
+                return Box(x,y-18,x+chip-4,y+18);
+            }
+            if (action <= Action.color15)
+            {
+                const x = start + (cast(int)action-Action.clearPaint)*step;
+                return Box(x,y-17,x+step,y+17);
+            }
+            if (action == Action.custom)
+                return Box(start+17*step+5,y-17,start+17*step+5+custom,y+17);
+            return Box(w-left-close,y-17,w-left,y+17);
         }
         switch (action)
         {
@@ -78,15 +114,20 @@ struct Workspace
     {
         if (action == Action.undo) return editor.canUndo();
         if (action == Action.redo) return editor.canRedo();
-        if (action == Action.remove) return editor.selected >= 0;
+        if (action == Action.remove) return editor.selected >= 0 || editor.plotting();
         if (action == Action.smaller) return view.zoom > View.minZoom;
         if (action == Action.larger) return view.zoom < View.maxZoom;
+        if (action == Action.closePath) return editor.canClose();
+        if (action == Action.clearPaint) return editor.canHide(channel);
+        if (action >= Action.curve && action <= Action.path) return !editor.plotting();
+        if (action >= Action.even && action <= Action.painted)
+            return editor.shapeStyle() == (action >= Action.outlineOnly);
         return true;
     }
 
     Action hit(Point p) const
     {
-        if (p.y >= header) return Action.none;
+        if (view.contains(p)) return Action.none;
         foreach (i; 1 .. cast(int)Action.max + 1)
         {
             const b = button(cast(Action)i);
@@ -107,24 +148,40 @@ struct Workspace
     {
         if (!enabled(action)) return;
         editor.full = false;
-        final switch (action)
+        if (action >= Action.color0 && action <= Action.color15)
+        {
+            editor.paint(channel,swatches[cast(int)action-Action.color0]);
+            return;
+        }
+        switch (action)
         {
             case Action.undo:    editor.undo(); break;
             case Action.redo:    editor.redo(); break;
             case Action.remove:  editor.erase(); break;
-            case Action.curve:   editor.tool = Tool.curve; break;
-            case Action.edit:    editor.tool = Tool.edit; break;
-            case Action.pan:     editor.tool = Tool.pan; break;
+            case Action.curve: case Action.edit: case Action.pan:
+            case Action.ellipse: case Action.box: case Action.path:
+                editor.use(cast(Tool)(cast(int)action-Action.curve));
+                if (action == Action.curve) channel = Channel.stroke;
+                if (action >= Action.ellipse) channel = Channel.fill;
+                break;
             case Action.width:   focus = Action.width; break;
             case Action.even: case Action.start: case Action.end: case Action.both:
                 editor.setProfile(cast(Profile)(cast(int)action - Action.even));
                 break;
+            case Action.outlineOnly: case Action.fillOnly: case Action.painted:
+                editor.appearance(action != Action.fillOnly, action != Action.outlineOnly);
+                if (action != Action.painted) channel = action == Action.fillOnly ? Channel.fill : Channel.stroke;
+                break;
+            case Action.stroke: channel = Channel.stroke; break;
+            case Action.fill: channel = Channel.fill; break;
+            case Action.clearPaint: editor.paint(channel,0,true); break;
+            case Action.closePath: editor.closePath(); break;
             case Action.grid:    grid = !grid; break;
             case Action.smaller: view.wheel(view.midpoint(), -120); break;
             case Action.larger:  view.wheel(view.midpoint(), 120); break;
             case Action.fit:     view.fit(); break;
             case Action.actual:  view.actualSize(); break;
-            case Action.none:    break;
+            default: break;
         }
     }
 }
@@ -245,6 +302,7 @@ struct Renderer
             target.clear(&background);
             const drawn = canvas(ui);
             toolbar(ui);
+            paintTools(ui);
             status(ui);
             const hr = target.end(null, null);
             if (hr >= 0) return drawn;
@@ -315,10 +373,139 @@ struct Renderer
         const ok = paths.draw(factory,target,ink(0x1b1b25),ui.view,
                               ui.editor.strokes[0 .. ui.editor.count]);
         target.popClip();
-        if (ui.editor.selected >= 0 && ui.editor.tool != Tool.pan && !ui.dragging)
-            controls(ui,ui.editor.strokes[ui.editor.selected]);
+        if (ui.editor.plotting()) contourControls(ui,ui.editor.draft,true);
+        else if (ui.editor.selected >= 0 && ui.editor.tool != Tool.pan && !ui.dragging)
+        {
+            const s = &ui.editor.strokes[ui.editor.selected];
+            if (s.closed()) contourControls(ui,s.loop,false);
+            else controls(ui,*s);
+        }
         target.popClip();
         return ok;
+    }
+
+    private void contourControls(ref const Workspace ui, ref const Contour path, bool draft)
+    {
+        if (draft)
+        {
+            foreach (i; 0 .. path.count-1)
+            {
+                auto p = ui.view.screen(path.nodes[i].anchor);
+                foreach (j; 1 .. 49)
+                {
+                    const q = ui.view.screen(path.at(i,j/48.0));
+                    line(cast(float)p.x,cast(float)p.y,cast(float)q.x,cast(float)q.y,0xd95122,2);
+                    p = q;
+                }
+            }
+            if (ui.inside && ui.view.contains(ui.pointer) && !ui.editor.busy())
+            {
+                const last = ui.view.screen(path.nodes[path.count-1].anchor);
+                line(cast(float)last.x,cast(float)last.y,cast(float)ui.pointer.x,
+                     cast(float)ui.pointer.y,0xe56436,1);
+            }
+        }
+        foreach (i; 0 .. path.count)
+        {
+            const n = &path.nodes[i];
+            const a = ui.view.screen(n.anchor);
+            const x = cast(float)a.x, y = cast(float)a.y;
+            foreach (c; [n.incoming,n.outgoing])
+            {
+                if (c == n.anchor) continue;
+                const p = ui.view.screen(c);
+                const u = cast(float)p.x, v = cast(float)p.y;
+                line(x,y,u,v,0xffffff,2.4f);
+                line(x,y,u,v,0xe56436,1.3f);
+                auto dot = Oval(XY(u,v),4,4);
+                target.fillEllipse(&dot,ink(light));
+                target.ellipse(&dot,ink(0xd95122),1.6f,null);
+            }
+        }
+        foreach (i; 0 .. path.count)
+        {
+            const a = ui.view.screen(path.nodes[i].anchor);
+            const x = cast(float)a.x, y = cast(float)a.y;
+            const start = draft && !i;
+            const r = start ? 6.5f : 5.0f;
+            auto b = Box(x-r,y-r,x+r,y+r);
+            rect(b,start ? accent : 0xffffff);
+            target.rectangle(&b,ink(0xd95122),2,null);
+        }
+    }
+
+    private void paintTools(ref const Workspace ui)
+    {
+        const top = cast(float)(ui.view.top + ui.view.height);
+        const width = cast(float)ui.view.width;
+        const cy = top + 28;
+        rect(Box(0,top,width,top+paletteHeight),0x2b2c33);
+        rect(Box(0,top,width,top+1),border);
+        const settings = ui.editor.style().paint;
+        const selected = settings.rgb(ui.channel);
+        const hover = ui.inside ? ui.hit(ui.pointer) : Action.none;
+        foreach (i; cast(int)Action.stroke .. cast(int)Action.closePath+1)
+        {
+            const action = cast(Action)i;
+            const b = ui.button(action);
+            const x = (b.left+b.right)/2;
+            const enabled = ui.enabled(action);
+            const hot = action == hover && enabled;
+            if (action == Action.stroke || action == Action.fill)
+            {
+                const which = action == Action.stroke ? Channel.stroke : Channel.fill;
+                const on = which == ui.channel;
+                const rgb = settings.rgb(which);
+                const size = ui.narrow() ? 13.0f : 19.0f;
+                const left = b.left+(ui.narrow() ? 5 : 10);
+                const chip = Box(left,cy-size/2,left+size,cy+size/2);
+                panel(b,6,hot ? 0x414149 : 0x1e1f25);
+                if (on) panel(b,6,accent,true);
+                panel(chip,3,settings.visible(which) ? rgb : 0xffffff);
+                panel(chip,3,0x676875,true);
+                if (!settings.visible(which))
+                    line(chip.left,chip.bottom,chip.right,chip.top,0xe94e63,2);
+                label(which == Channel.stroke ? "Stroke"w : "Fill"w,caption,
+                      Box(chip.right+(ui.narrow() ? 4 : 7),b.top,b.right,b.bottom),on ? light : muted);
+                if (!ui.compact())
+                {
+                    Label hex;
+                    hex.data[hex.count++] = '#';
+                    foreach_reverse (k; 0 .. 6)
+                        hex.data[hex.count++] = "0123456789ABCDEF"w[(rgb>>(4*k)) & 15];
+                    label(settings.visible(which) ? hex.text() : "None"w,keyFont,
+                          Box(b.right-68,b.top,b.right-3,b.bottom),muted);
+                }
+            }
+            else if (action <= Action.color15)
+            {
+                const erase = action == Action.clearPaint;
+                const rgb = erase ? 0xffffff : swatches[i-Action.color0];
+                const mark = erase ? !settings.visible(ui.channel) :
+                                   settings.visible(ui.channel) && rgb == selected;
+                const r = (b.right-b.left)*0.34f;
+                auto dot = Oval(XY(x,cy),r,r);
+                target.fillEllipse(&dot,ink(enabled ? rgb : 0x555660));
+                target.ellipse(&dot,ink(0xffffff,0.22f),1,null);
+                if (erase)
+                    line(x-r*0.71f,cy+r*0.71f,x+r*0.71f,cy-r*0.71f,enabled ? 0xe94e63 : 0x9799a3,2);
+                if (mark || hot || ui.focus == action)
+                {
+                    auto rim = Oval(XY(x,cy),r+2.5f,r+2.5f);
+                    target.ellipse(&rim,ink(mark ? accent : light),1.5f,null);
+                }
+                continue;
+            }
+            else
+            {
+                const close = action == Action.closePath;
+                const name = close ? (ui.narrow() ? "Close"w : "Close path"w) :
+                                     (ui.narrow() ? "…"w : "Custom…"w);
+                panel(b,6,hot ? 0x484952 : (close && enabled ? 0x503630 : 0x373840));
+                label(name,buttonFont,b,enabled ? (close ? accent : light) : 0x90929e);
+            }
+            if (ui.focus == action) panel(b,6,light,true);
+        }
     }
 
     private void controls(ref const Workspace ui, ref const Stroke s)
@@ -496,21 +683,23 @@ struct Renderer
     {
         rect(Box(0,62,cast(float)ui.view.width,header),0x2b2c33);
         rect(Box(0,header-1,cast(float)ui.view.width,header),border);
-        const profile = ui.button(Action.even);
-        const last = ui.button(Action.both);
+        const shapes = ui.editor.shapeStyle();
+        const profile = ui.button(shapes ? Action.outlineOnly : Action.even);
+        const last = ui.button(shapes ? Action.painted : Action.both);
         const tools = ui.button(Action.curve);
-        const pan = ui.button(Action.pan);
+        const pan = ui.button(Action.path);
         panel(Box(tools.left-2,68,pan.right+2,107),8,0x1e1f25);
         panel(Box(profile.left-2,68,last.right+2,107),8,0x1e1f25);
         const style = ui.editor.style();
-        foreach (i; cast(int)Action.curve .. cast(int)Action.max+1)
+        foreach (i; cast(int)Action.curve .. cast(int)Action.painted+1)
         {
             const action = cast(Action)i;
+            if (action >= Action.even && (action >= Action.outlineOnly) != shapes) continue;
             const b = ui.button(action);
-            const hot = hover == action;
+            const hot = hover == action && ui.enabled(action);
             if (action == Action.width)
             {
-                if (!ui.narrow()) label("Width"w,caption,Box(b.left-49,70,b.left,105),muted);
+                if (!ui.compact()) label("Width"w,caption,Box(b.left-49,70,b.left,105),muted);
                 const x = b.left+7 + (style.width-minWidth)*(b.right-b.left-14)/(maxWidth-minWidth);
                 panel(Box(b.left+6,86,b.right-6,89),1.5f,0x51525d);
                 rect(Box(b.left+6,86,x,89),accent);
@@ -527,12 +716,14 @@ struct Renderer
             else
             {
                 const tool = action < Action.width;
+                const appearance = !style.paint.outline ? Action.fillOnly :
+                                   (!style.paint.solid ? Action.outlineOnly : Action.painted);
                 const on = tool ? i-Action.curve == cast(int)(ui.space ? Tool.pan : ui.editor.tool)
-                                : i-Action.even == cast(int)style.profile;
+                                : (shapes ? action == appearance : i-Action.even == cast(int)style.profile);
                 const tone = on ? accent : (hot ? light : muted);
                 if (on || hot)
                     panel(b,6,on ? 0x503630 : 0x383942);
-                const icon = tool ? !ui.narrow() : !ui.compact();
+                const icon = !ui.compact() && (tool || !shapes);
                 const x = b.left + 17;
                 if (icon)
                 {
@@ -562,32 +753,54 @@ struct Renderer
                             line(x,87.5f+8*a,x+3*c,87.5f+5*a,tone);
                         }
                     }
+                    else if (action == Action.box)
+                    {
+                        auto shape = Box(x-7,81,x+7,94);
+                        target.rectangle(&shape,ink(tone),1.5f,null);
+                    }
+                    else if (action == Action.ellipse)
+                    {
+                        auto oval = Oval(XY(x,87.5f),8,6.5f);
+                        target.ellipse(&oval,ink(tone),1.5f,null);
+                    }
+                    else if (action == Action.path)
+                    {
+                        line(x-7,93,x,80,tone);
+                        line(x,80,x+7,93,tone);
+                        line(x-7,93,x+7,93,tone);
+                        rect(Box(x-9,91,x-5,95),tone);
+                        rect(Box(x-2,78,x+2,82),tone);
+                        rect(Box(x+5,91,x+9,95),tone);
+                    }
                     else
                     {
                         const example = Style(7,cast(Profile)(i-Action.even));
-                        foreach (column; 0 .. 23)
+                        foreach (column; 0 .. 17)
                         {
-                            const thickness = cast(float)example.radius((column+0.5)/23);
-                            rect(Box(x-9+column,87.5f-thickness,x-8+column,87.5f+thickness),tone);
+                            const thickness = cast(float)example.radius((column+0.5)/17);
+                            rect(Box(x-11+column,87.5f-thickness,x-10+column,87.5f+thickness),tone);
                         }
                     }
                 }
                 const text = action == Action.curve ? "Curve"w : action == Action.edit ? "Edit"w :
-                             action == Action.pan ? "Pan"w : action == Action.even ? "Even"w :
+                             action == Action.pan ? "Pan"w : action == Action.box ? "Box"w :
+                             action == Action.ellipse ? "Oval"w : action == Action.path ? "Path"w :
+                             action == Action.outlineOnly ? (ui.narrow() ? "Line"w : "Outline"w) :
+                             action == Action.fillOnly ? "Fill"w : action == Action.even ? "Even"w :
                              action == Action.start ? "Start"w : action == Action.end ? "End"w : "Both"w;
-                label(text,buttonFont,Box(b.left+(icon ? 25 : 0),70,b.right,105),tone);
+                label(text,ui.narrow() ? keyFont : buttonFont,Box(b.left+(icon ? (tool ? 28 : 26) : 0),70,b.right,105),tone);
             }
             if (ui.focus == action) panel(b,6,accent,true);
         }
-        if (!ui.narrow()) rect(Box(281,75,282,100),0x474852);
-        if (!ui.compact()) label("Taper"w,caption,Box(596,70,644,105),muted);
-        if (ui.view.width > 1140)
+        if (!ui.compact()) rect(Box(495,75,496,100),0x474852);
+        if (!ui.compact()) label(shapes ? "Paint"w : "Taper"w,caption,Box(745,70,793,105),muted);
+        if (ui.view.width > 1206)
         {
             const r = cast(float)ui.view.width-20;
             const active = ui.editor.selected >= 0;
             Label n;
             n.number(active ? ui.editor.strokes[ui.editor.selected].id : ui.editor.count);
-            label(active ? "Curve"w : "Curves"w,caption,Box(r-94,70,r-46,105),muted);
+            label(active ? (ui.editor.closedSelection() ? "Shape"w : "Curve"w) : "Items"w,caption,Box(r-94,70,r-46,105),muted);
             label(n.text(),buttonFont,Box(r-46,70,r,105),active ? accent : light);
         }
     }
@@ -595,39 +808,56 @@ struct Renderer
     private void status(ref const Workspace ui)
     {
         const w = cast(float)ui.view.width;
-        const t = cast(float)(ui.view.top + ui.view.height);
-        const cy = t + footer / 2;
-        rect(Box(0,t,w,t+footer), chrome);
+        const t = cast(float)(ui.view.top + ui.view.height)+paletteHeight;
+        enum strip = footer-paletteHeight;
+        const cy = t + strip / 2;
+        rect(Box(0,t,w,t+strip), chrome);
         rect(Box(0,t,w,t+1), border);
         panel(Box(22,cy-8,33,cy+8),5,accent,true);
         line(27.5f,cy-5,27.5f,cy-1,accent);
         const hit = ui.inside ? ui.hit(ui.pointer) : Action.none;
-        const hint = ui.editor.full ? "512 curves reached. Remove a curve to continue."w :
+        const hint = ui.editor.full ? "512 objects reached. Remove one to continue."w :
+            ui.editor.plotting() ? (ui.editor.draft.count == maxNodes ? "16 anchors reached. Enter closes the path."w :
+                "Click or drag points. Enter closes. Escape cancels."w) :
+            hit == Action.closePath ? "Join the selected curve ends with an editable edge"w :
+            hit == Action.clearPaint ? "Remove the active paint. Keep one visible color."w :
+            hit == Action.custom ? "Choose a custom RGB color"w :
+            hit == Action.fill ? "Fill color for closed shapes"w :
+            ui.channel == Channel.fill && ui.editor.selected >= 0 && !ui.editor.closedSelection() &&
+                (hit == Action.none || hit >= Action.color0) ?
+                "Fill appears when you close the curve   /   C"w :
+            hit == Action.stroke ? "Stroke color for lines and outlines"w :
+            hit >= Action.color0 ? "Apply the swatch to the active color"w :
             ui.dragging || ui.isPan() ? "Drag to pan   /   Scroll to zoom   /   0 to fit"w :
             hit == Action.curve ? "Curve   /   B     Drag from the first anchor to the last"w :
-            hit == Action.edit ? "Edit   /   V     Select a stroke or drag to move it"w :
+            hit == Action.edit ? "Edit   /   V     Select an object or drag to move it"w :
             hit == Action.width || ui.focus == Action.width ? "Drag or scroll over the slider to adjust stroke width"w :
-            hit == Action.remove ? "Delete the selected curve   /   Delete"w :
+            hit == Action.remove ? "Delete the selection   /   Delete"w :
             hit == Action.undo ? "Undo the last change   /   Ctrl + Z"w :
             hit == Action.redo ? "Redo the last change   /   Ctrl + Y"w :
+            hit == Action.path || ui.editor.tool == Tool.path ? "Path   /   P     Place points, then click the first to close"w :
+            hit == Action.box ? "Box   /   R     Hold Shift for a square"w :
+            hit == Action.ellipse ? "Oval   /   O     Hold Shift for a circle"w :
+            hit >= Action.outlineOnly ? "Choose an outline, a solid fill or both"w :
             hit >= Action.even ? "Choose which ends taper to a point"w :
+            ui.editor.shapeTool() && ui.editor.selected < 0 ? "Drag to draw. Hold Ctrl to draw over another shape."w :
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
-            ui.editor.tool == Tool.edit ? "Click a stroke to edit it or drag to move it"w :
+            ui.editor.tool == Tool.edit ? "Click an object to edit it or drag to move it"w :
             "Drag to draw a curve, then pull the round handles"w;
-        label(hint,caption,Box(43,t,416,t+footer),ui.editor.full ? accent : muted);
+        label(hint,caption,Box(43,t,416,t+strip),ui.editor.full ? accent : muted);
         if (w >= 890)
         {
             panel(Box(416,cy-10,464,cy+10),4,0x53545c,true);
             label("Space"w,keyFont,Box(416,cy-10,464,cy+10),light);
-            label("+ drag to pan"w,caption,Box(473,t,568,t+footer),muted);
+            label("+ drag to pan"w,caption,Box(473,t,568,t+strip),muted);
             key("0"w,586,cy);
-            label("Fit"w,caption,Box(615,t,658,t+footer),muted);
+            label("Fit"w,caption,Box(615,t,658,t+strip),muted);
         }
         if (w > 1100)
         {
             key("G"w,669,cy);
-            label("Grid"w,caption,Box(698,t,744,t+footer),muted);
-            label("Session only"w,caption,Box(w-300,t,w-205,t+footer),accent);
+            label("Grid"w,caption,Box(698,t,744,t+strip),muted);
+            label("Session only"w,caption,Box(w-300,t,w-205,t+strip),accent);
         }
 
         const p = ui.view.document(ui.pointer);
@@ -636,12 +866,12 @@ struct Renderer
         foreach (axis; 0 .. 2)
         {
             const x = w - 188 + axis*72;
-            label(axis ? "Y"w : "X"w, keyFont, Box(x,t,x+14,t+footer), 0x969aa8);
+            label(axis ? "Y"w : "X"w, keyFont, Box(x,t,x+14,t+strip), 0x969aa8);
             Label pos;
             if (active) pos.number(cast(uint)(axis ? p.y : p.x));
-            label(active ? pos.text() : "—"w, caption, Box(x+21,t,x+70,t+footer), light);
+            label(active ? pos.text() : "—"w, caption, Box(x+21,t,x+70,t+strip), light);
         }
-        label("px"w, caption, Box(w-37,t,w-12,t+footer), muted);
+        label("px"w, caption, Box(w-37,t,w-12,t+strip), muted);
     }
 
     private void key(const(wchar)[] s, float x, float y)

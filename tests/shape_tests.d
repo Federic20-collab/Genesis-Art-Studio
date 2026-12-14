@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: CC0-1.0
+module shape_tests;
+
+import studio.contour;
+import studio.curves;
+import studio.editor;
+import studio.palette;
+import studio.view;
+import core.sys.windows.winbase : ExitProcess;
+
+private __gshared View v;
+private __gshared Editor e;
+private __gshared Stroke baseline;
+
+private bool near(Point a, Point b) { return length(minus(a,b)) < 1e-7; }
+
+private bool drag(Point a, Point b, bool square = false, bool force = false)
+{
+    if (!e.begin(v,v.screen(a),false,force)) return false;
+    e.move(v,v.screen(b),square);
+    e.finish();
+    return true;
+}
+
+private int testPaint()
+{
+    if (swapRedBlue(0x1234ef) != 0xef3412) return 1;
+    foreach (rgb; swatches) if (swapRedBlue(swapRedBlue(rgb)) != rgb) return 2;
+    e.use(Tool.ellipse);
+    e.paint(Channel.fill,0x1144ee);
+    e.paint(Channel.stroke,0xabcdef);
+    if (!drag(Point(100,100),Point(600,400),true)) return 3;
+    if (!e.closedSelection() || e.count != 1) return 4;
+    const loop = &e.strokes[0].loop;
+    if (loop.count != 4 || !near(loop.nodes[1].anchor,Point(400,250))) return 5;
+    if (e.pick(v,v.screen(Point(250,250))) != 0 || e.pick(v,v.screen(Point(101,101))) != -1) return 6;
+    baseline = e.strokes[0];
+    e.paint(Channel.fill,0x00ff00);
+    if (e.style().paint.stroke != 0xabcdef || e.style().paint.fill != 0x00ff00) return 7;
+    e.undo();
+    if (e.strokes[0] != baseline) return 8;
+    e.redo();
+    if (e.pen.paint.fill != 0x00ff00) return 9;
+    e.undo();
+    e.paint(Channel.fill,0,true);
+    if (e.canHide(Channel.stroke) || e.pick(v,v.screen(Point(250,250))) != -1) return 10;
+    if (e.pick(v,v.screen(Point(250,100))) != 0) return 11;
+    e.paint(Channel.stroke,0,true);
+    if (!e.style().paint.outline) return 12;
+    e.undo();
+    if (e.strokes[0] != baseline) return 13;
+    e.appearance(false,true);
+    if (e.style().paint.outline || !e.style().paint.solid) return 14;
+    e.undo();
+    return 0;
+}
+
+private int testEdit()
+{
+    const before = baseline.loop.nodes[0];
+    if (!drag(before.anchor,Point(270,120))) return 20;
+    auto node = &e.strokes[0].loop.nodes[0];
+    if (!near(node.incoming,plus(before.incoming,Point(20,20))) ||
+        !near(node.outgoing,plus(before.outgoing,Point(20,20)))) return 21;
+    e.undo();
+    if (!drag(before.outgoing,Point(390,190)) || node.incoming != before.incoming ||
+        node.anchor != before.anchor || !near(node.outgoing,Point(390,190))) return 22;
+    e.undo();
+    if (!drag(Point(250,250),Point(260,300)) || !near(node.anchor,Point(260,150))) return 23;
+    e.undo();
+    if (e.strokes[0] != baseline) return 24;
+    e.use(Tool.box);
+    if (!drag(Point(350,350),Point(140,140),false,true)) return 25;
+    if (e.count != 2 || e.pick(v,v.screen(Point(240,240))) != 1) return 26;
+    e.appearance(true,false);
+    if (e.pick(v,v.screen(Point(240,240))) != 0 || e.strokes[0] != baseline) return 27;
+    e.undo();
+    if (e.pick(v,v.screen(Point(240,240))) != 1) return 28;
+    e.erase();
+    if (e.count != 1 || e.strokes[0] != baseline) return 29;
+    e.undo();
+    if (e.count != 2 || !e.strokes[1].closed()) return 30;
+    return 0;
+}
+
+private int testPath()
+{
+    e.use(Tool.path);
+    const a = Point(600,320), b = Point(830,250), c = Point(790,600);
+    if (!drag(a,a) || !drag(b,Point(880,270)) || e.canClose()) return 40;
+    const n = e.draft.nodes[1];
+    if (!near(n.incoming,Point(780,230)) || !near(n.outgoing,Point(880,270))) return 41;
+    if (!drag(c,c) || !e.canClose()) return 42;
+    e.undo();
+    if (e.draft.count != 2 || e.count != 2) return 43;
+    drag(c,c);
+    e.begin(v,v.screen(a));
+    if (e.plotting() || e.count != 3 || e.tool != Tool.edit) return 44;
+    if (e.pick(v,v.screen(Point(730,400))) != 2) return 45;
+    const id = e.strokes[2].id;
+    e.undo();
+    if (e.count != 2) return 46;
+    e.redo();
+    if (e.strokes[2].id != id || e.strokes[2].loop.count != 3) return 47;
+
+    e.use(Tool.curve);
+    drag(Point(600,800),Point(1300,800));
+    if (!e.canClose() || e.canHide(Channel.stroke)) return 48;
+    drag(e.strokes[3].h1,Point(870,620));
+    baseline = e.strokes[3];
+    e.closePath();
+    if (!e.closedSelection() || e.strokes[3].loop.count != 2 || e.strokes[3].id != baseline.id) return 49;
+    if (!near(e.strokes[3].loop.at(0,0.42),baseline.at(0.42))) return 50;
+    if (e.pick(v,v.screen(Point(980,770))) != 3) return 51;
+    e.undo();
+    if (e.strokes[3] != baseline) return 52;
+    e.redo();
+    baseline = e.strokes[3];
+    v.wheel(v.midpoint(),330);
+    v.pan(250,30);
+    if (e.pick(v,v.screen(Point(980,770))) != 3 || e.strokes[3] != baseline) return 53;
+    e.use(Tool.path);
+    foreach (i; 0 .. maxNodes)
+    {
+        const p = Point(200+i*50,200+(i%2)*100);
+        if (!drag(p,p)) return 54;
+    }
+    if (drag(Point(1400,800),Point(1400,800)) || e.draft.count != maxNodes) return 55;
+    e.closePath();
+    if (e.count != 5 || e.strokes[4].loop.count != maxNodes) return 56;
+    return 0;
+}
+
+private int testLimitsAndCancel()
+{
+    e.use(Tool.box);
+    const a = Point(100,300), b = Point(250,300);
+    if (!drag(a,b,false,true) || e.count != 5) return 60;
+    if (!drag(a,Point(250,500),true,true)) return 61;
+    baseline = e.strokes[5];
+    if (baseline.loop.nodes[2].anchor != Point(250,450)) return 62;
+    if (!e.begin(v,v.screen(a))) return 63;
+    e.move(v,v.screen(Point(-30,60)));
+    if (e.strokes[5].loop.nodes[0].anchor.x != 0) return 64;
+    e.cancel();
+    if (e.strokes[5] != baseline) return 65;
+    if (!drag(Point(175,375),Point(-100,375)) ||
+        !near(e.strokes[5].loop.nodes[0].anchor,Point(0,300))) return 66;
+    e.undo();
+    if (e.strokes[5] != baseline) return 67;
+    e.use(Tool.path);
+    if (!drag(a,a) || !e.begin(v,v.screen(b))) return 68;
+    e.cancel();
+    if (e.draft.count != 1 || e.canClose()) return 69;
+    e.popPoint();
+    if (e.plotting() || e.count != 6) return 70;
+
+    // A crossing polygon includes both lobes, but excludes the side wedges.
+    Contour loop;
+    loop.add(Point(0,0));
+    loop.add(Point(100,100));
+    loop.add(Point(0,100));
+    loop.add(Point(100,0));
+    loop.finishCorners();
+    if (!loop.hit(Point(50,20),0.01,true,1) || !loop.hit(Point(50,80),0.01,true,1) ||
+        loop.hit(Point(20,50),0.01,true,1) || loop.hit(Point(50,20),0.01,false,1)) return 71;
+    return 0;
+}
+
+extern(C) void shapeTestEntry()
+{
+    v.resize(1140,700,114,1.25);
+    int status = testPaint();
+    if (!status) status = testEdit();
+    if (!status) status = testPath();
+    if (!status) status = testLimitsAndCancel();
+    ExitProcess(status);
+}

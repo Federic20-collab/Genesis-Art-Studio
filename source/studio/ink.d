@@ -43,7 +43,7 @@ struct InkCache
     private bool rebuild(Factory factory, ref CachedPath path, ref const Stroke s, int n)
     {
         release(path.geometry);
-        if (!samples.sample(s,n)) return true;
+        if (!s.closed() && !samples.sample(s,n)) return true;
         PathGeometry shape;
         if (factory.createPath(&shape) < 0) return false;
         GeometrySink sink;
@@ -52,12 +52,27 @@ struct InkCache
             release(shape);
             return false;
         }
-        sink.fillMode(1); // Nonzero winding keeps overlapping lobes filled.
-        sink.beginFigure(xy(samples.edge(0,1,s.style)),0);
-        foreach (i; 1 .. n+1) sink.lineTo(xy(samples.edge(i,1,s.style)));
-        cap(sink,s.b,samples.normal(n),s.style.radius(1));
-        foreach_reverse (i; 0 .. n) sink.lineTo(xy(samples.edge(i,-1,s.style)));
-        cap(sink,s.a,times(samples.normal(0),-1),s.style.radius(0));
+        if (s.closed())
+        {
+            // Even-odd fill matches the crossing rule used for interior picks.
+            sink.fillMode(0);
+            sink.beginFigure(xy(s.loop.nodes[0].anchor),0);
+            foreach (i; 0 .. s.loop.count)
+            {
+                const a = &s.loop.nodes[i], b = &s.loop.nodes[s.loop.next(i)];
+                const cubic = Cubic(xy(a.outgoing),xy(b.incoming),xy(b.anchor));
+                sink.cubicTo(&cubic);
+            }
+        }
+        else
+        {
+            sink.fillMode(1); // Nonzero winding keeps overlapping lobes filled.
+            sink.beginFigure(xy(samples.edge(0,1,s.style)),0);
+            foreach (i; 1 .. n+1) sink.lineTo(xy(samples.edge(i,1,s.style)));
+            cap(sink,s.b,samples.normal(n),s.style.radius(1));
+            foreach_reverse (i; 0 .. n) sink.lineTo(xy(samples.edge(i,-1,s.style)));
+            cap(sink,s.a,times(samples.normal(0),-1),s.style.radius(0));
+        }
         sink.endFigure(1);
         const hr = sink.close();
         release(sink);
@@ -70,6 +85,12 @@ struct InkCache
         path.divisions = n;
         path.geometry = shape;
         return true;
+    }
+
+    private void setInk(SolidBrush brush, uint rgb)
+    {
+        const c = Color((rgb>>16)/255.0f, ((rgb>>8)&255)/255.0f, (rgb&255)/255.0f, 1);
+        brush.setColor(&c);
     }
 
     bool draw(Factory factory, WindowTarget target, SolidBrush brush,
@@ -89,10 +110,22 @@ struct InkCache
         foreach (i, ref s; strokes)
         {
             auto path = &paths[i];
-            const n = s.divisions(view.zoom);
+            const n = s.closed() ? 0 : s.divisions(view.zoom);
             if (path.geometry is null || path.stroke != s || path.divisions != n)
                 if (!rebuild(factory,*path,s,n)) return false;
-            if (path.geometry !is null) target.fillGeometry(path.geometry,brush,null);
+            if (path.geometry is null) continue;
+            const paint = s.style.paint;
+            if (s.closed() && paint.solid)
+            {
+                setInk(brush,paint.fill);
+                target.fillGeometry(path.geometry,brush,null);
+            }
+            if (paint.outline)
+            {
+                setInk(brush,paint.stroke);
+                if (s.closed()) target.drawGeometry(path.geometry,brush,s.style.width,null);
+                else target.fillGeometry(path.geometry,brush,null);
+            }
         }
         return true;
     }

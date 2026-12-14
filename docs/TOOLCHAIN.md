@@ -35,9 +35,9 @@ The installed D headers provide the Win32 declarations and IUnknown. No Direct2D
 
 The Phase 000 probe still runs. Phase 001 adds a navigation test executable using KERNEL32.dll and a GUI executable using KERNEL32.dll, USER32.dll, d2d1.dll, DWrite.dll and dwmapi.dll. The latter two support interface text and the optional dark window frame. The Windows host uses the native Segoe UI font. No font files are copied.
 
-Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. Target names are `windows_probe`, `view_tests`, `curve_tests` and `studio`. The app uses BetterC, explicit entry points and the x64 floating-point marker in `startup.d`. The build requests reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay local.
+Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. Target names are `windows_probe`, `view_tests`, `curve_tests`, `shape_tests` and `studio`. The app uses BetterC, explicit entry points and the x64 floating-point marker in `startup.d`. The build requests reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay local.
 
-The build script verifies imports before running the three test programs. The new curve tests use only KERNEL32.dll. The application adds no new DLLs in Phase 002. DMD supplies a square root intrinsic from core.math. The GUI is checked manually. See [Phase 001](PHASE-001.md) and [Phase 002](PHASE-002.md) for the observed results.
+The build script verifies each executable's imports before running it. The four checks include the Windows probe and three model tests. Both the curve and shape tests use only KERNEL32.dll. DMD supplies a square root intrinsic from core.math. The Phase 003 GUI also imports COMDLG32.dll for the Windows color picker, bringing the app to six direct DLL imports. The GUI is checked manually. See [Phase 001](PHASE-001.md), [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) for the observed results.
 
 ## External components
 

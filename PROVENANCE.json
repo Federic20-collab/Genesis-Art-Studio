@@ -14,7 +14,8 @@
         "Owner's Phase 000 instructions",
         "Project file plan",
         "Owner's Phase 001 instructions",
-        "Phase 002 implementation and verification"
+        "Phase 002 implementation and verification",
+        "Phase 003 tools and verification"
       ]
     },
     {
@@ -58,7 +59,8 @@
         "Owner's project goals",
         "Local verification workflow",
         "Phase 001 implementation and local test results",
-        "Phase 002 implementation and verification"
+        "Phase 002 implementation and verification",
+        "Phase 003 tools and verification"
       ]
     },
     {
@@ -71,7 +73,8 @@
         "Owner's collaborative drawing goals",
         "Local platform capabilities",
         "Phase 001 implementation and local test results",
-        "Phase 002 implementation and verification"
+        "Phase 002 implementation and verification",
+        "Phase 003 tools and verification"
       ]
     },
     {
@@ -85,7 +88,8 @@
         "Windows SDK headers",
         "Probe import report",
         "Phase 001 implementation and local test results",
-        "Phase 002 implementation and verification"
+        "Phase 002 implementation and verification",
+        "Phase 003 tools and verification"
       ]
     },
     {
@@ -99,7 +103,8 @@
         "Windows SDK d2d1.h interface ID",
         "DMD core.sys.windows declarations",
         "Windows SDK d2d1.h method order and ABI types",
-        "Windows SDK ID2D1PathGeometry and ID2D1GeometrySink method order"
+        "Windows SDK ID2D1PathGeometry and ID2D1GeometrySink method order",
+        "Windows SDK ID2D1RenderTarget DrawGeometry signature"
       ]
     },
     {
@@ -124,7 +129,8 @@
         "Project registry format",
         "DMD and Microsoft tool command lines",
         "Phase 001 build targets and approved system DLL lists",
-        "Phase 002 implementation and verification"
+        "Phase 002 implementation and verification",
+        "Phase 003 tools and verification"
       ]
     },
     {
@@ -177,7 +183,10 @@
         "Phase 002 curve tool design",
         "source/studio/curves.d",
         "source/studio/editor.d",
-        "source/studio/ink.d"
+        "source/studio/ink.d",
+        "Phase 003 shape and color design",
+        "source/studio/contour.d",
+        "source/studio/palette.d"
       ]
     },
     {
@@ -197,7 +206,11 @@
         "Phase 002 curve tool design",
         "source/studio/curves.d",
         "source/studio/editor.d",
-        "source/studio/ink.d"
+        "source/studio/ink.d",
+        "Phase 003 shape and color design",
+        "source/studio/contour.d",
+        "source/studio/palette.d",
+        "Microsoft ChooseColorW interface"
       ]
     },
     {
@@ -240,7 +253,10 @@
         "Phase 002 goals",
         "Cubic Bernstein polynomials and arc-length approximation",
         "source/studio/view.d",
-        "DMD core.math square root intrinsic"
+        "DMD core.math square root intrinsic",
+        "Phase 003 shape and color design",
+        "source/studio/contour.d",
+        "source/studio/palette.d"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -252,7 +268,10 @@
       "inputs": [
         "Phase 002 goals",
         "source/studio/curves.d",
-        "source/studio/view.d"
+        "source/studio/view.d",
+        "Phase 003 shape and color design",
+        "source/studio/contour.d",
+        "source/studio/palette.d"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -264,7 +283,10 @@
       "inputs": [
         "source/studio/curves.d",
         "source/studio/platform/direct2d.d",
-        "Windows Direct2D geometry sink API"
+        "Windows Direct2D geometry sink API",
+        "Phase 003 shape and color design",
+        "source/studio/contour.d",
+        "source/studio/palette.d"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -288,6 +310,54 @@
       "inputs": [
         "Owner's Phase 002 direction",
         "Local D tests and observed Windows behavior"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/contour.d",
+      "source": "Editable closed cubic paths, shape constructors and containment tests",
+      "inputs": [
+        "Phase 003 goals",
+        "source/studio/view.d",
+        "Cubic Bernstein polynomials and even-odd crossings"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/palette.d",
+      "source": "Original RGB palette, paint settings and native color conversion",
+      "inputs": [
+        "Phase 003 goals",
+        "Windows COLORREF byte order",
+        "Original RGB values"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/shape_tests.d",
+      "source": "Independent closed geometry, color and history tests",
+      "inputs": [
+        "source/studio/editor.d",
+        "source/studio/contour.d",
+        "source/studio/palette.d",
+        "Phase 003 behavior"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-003.md",
+      "source": "Shape and color guide and verification record",
+      "inputs": [
+        "Owner's Phase 003 direction",
+        "Local automated tests and Windows UI observations"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -317,7 +387,10 @@
         "source/studio/curves.d",
         "source/studio/editor.d",
         "source/studio/ink.d",
-        "tests/curve_tests.d"
+        "tests/curve_tests.d",
+        "source/studio/contour.d",
+        "source/studio/palette.d",
+        "tests/shape_tests.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -334,14 +407,17 @@
             "source/studio/platform/startup.d",
             "source/studio/curves.d",
             "source/studio/editor.d",
-            "source/studio/ink.d"
+            "source/studio/ink.d",
+            "source/studio/contour.d",
+            "source/studio/palette.d"
           ],
           "windows_imports": [
             "kernel32.dll",
             "user32.dll",
             "d2d1.dll",
             "dwrite.dll",
-            "dwmapi.dll"
+            "dwmapi.dll",
+            "comdlg32.dll"
           ],
           "original_work_spdx": "CC0-1.0"
         },
