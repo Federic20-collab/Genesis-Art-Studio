@@ -33,7 +33,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 017 Lagoon gradient example and export checks",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 018 Lagoon Prism example and export checks"
+        "Phase 018 Lagoon Prism example and export checks",
+        "Owner’s request to publish the CC0 project on GitHub"
       ]
     },
     {
@@ -97,7 +98,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 017 Lagoon gradient example and export checks",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 018 Lagoon Prism example and export checks"
+        "Phase 018 Lagoon Prism example and export checks",
+        "Owner’s request to publish the CC0 project on GitHub"
       ]
     },
     {
@@ -159,7 +161,8 @@
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
-        "Phase 018 multi-stop gradients with individual color and opacity"
+        "Phase 018 multi-stop gradients with individual color and opacity",
+        "Owner’s request to publish the CC0 project on GitHub"
       ]
     },
     {
@@ -1704,12 +1707,12 @@
       "path": ".git/",
       "creator": "Git",
       "created": "At repository initialization and subsequent Git operations",
-      "source": "Private local revision history",
+      "source": "Local Git database, configuration, working index and reflogs",
       "inputs": [
         "Tracked project files",
         "Git metadata"
       ],
-      "terms": "Repository internals are excluded from distribution."
+      "terms": "The tracked project history can be shared. Machine-specific settings and other local Git internals stay on the development machine."
     },
     {
       "path": "../Genesis Art Studio Drawings/Lagoon-Live.genart",

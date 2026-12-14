@@ -1,7 +1,19 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio
 
-A local Windows drawing tool written in D. The goal is to create original anime art from a blank canvas. Use the mouse or edit a readable local drawing file. Each object has a stable ID and a name so two people can work on the same curves in turn.
+Genesis Art Studio is a vector drawing app written in D for Windows x64. Draw tapered lines and layered shapes, refine Bézier curves, and paint with translucent gradients. Save an editable `.genart` file or export SVG and transparent PNG.
+
+[**CC0 1.0 Universal**](LICENSE) covers the original code, artwork, tests and documentation. See the [file register](PROVENANCE.json) for their origins.
+
+![Lagoon Prism, an eye drawn in Genesis Art Studio with a violet pupil and turquoise iris](art/eye-001/Lagoon-Prism.png)
+
+## Get started
+
+1. Install DMD, Visual Studio Build Tools with the x64 C++ tools, and the Windows SDK. See the [tested toolchain](docs/TOOLCHAIN.md). Node.js is optional for the assistant tools.
+2. Clone this repository, open PowerShell in the project folder and run the [build and checks](#build-and-check).
+3. Launch `build\Genesis Art Studio.exe`. Use **File → Open** to explore [Lagoon Prism](art/eye-001/Lagoon-Prism.genart). Choose **Save as** to make a working copy outside the repository.
+
+[Draw and edit](#draw-and-edit) · [Export](#editable-drawings-and-export) · [Live editing](#live-editing-with-an-assistant) · [CC0 dedication](#cc0-dedication)
 
 ## Live editing with an assistant
 
@@ -134,4 +146,4 @@ External tools, system libraries and third-party material keep their own terms. 
 
 The checksum list omits itself. Git preserves each version of the list. Checksums detect changes against a baseline. They cannot establish authorship or clear rights.
 
-Keep private correspondence outside this repository. The project is local. Publication requires a separate decision by the owner.
+Keep private correspondence, personal drawings and local recovery files outside this public repository.

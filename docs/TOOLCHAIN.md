@@ -14,7 +14,7 @@ Local inventory recorded on 14 December 2026. Target and test host are Windows 1
 | Windows SDK | 10.0.26100.0 | Windows x64 import libraries |
 | Node.js | 24.15.0 | Optional local MCP client bridge and tests using built-in modules |
 | PowerShell | 5.1.19041.6456 and 7.7.0 | Verification script tested with both hosts |
-| Git for Windows | 2.53.0.windows.2 | Private local history |
+| Git for Windows | 2.53.0.windows.2 | Version control |
 
 The active compiler is `C:\D\dmd2\windows\bin64\dmd.exe`. The same installation has a second set of tools under `windows\bin`. Neither LDC nor GDC was found on the active PATH. The SDK also contains DirectWrite and Windows Imaging Component headers and import libraries. The app uses DirectWrite for interface text. Phase 004 uses Windows Imaging Component for transparent PNG encoding.
 
