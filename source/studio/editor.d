@@ -7,9 +7,10 @@ import studio.palette;
 import studio.view;
 import studio.transform;
 import studio.nodes;
+import studio.selection;
 
 enum Tool { curve, edit, pan, ellipse, box, path, transformBox }
-enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox }
+enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee }
 
 public import studio.history : moveTo;
 import studio.history : History;
@@ -19,7 +20,120 @@ struct Editor
     enum historyLimit = History.limit;
     Stroke[maxCurves] strokes;
     int count;
-    int selected = -1;
+    private Selection chosen;
+    private Stroke[maxCurves] staged;
+    Marquee area;
+
+    @property int selected() const { return chosen.primary; }
+    @property void selected(int i) { chosen.single(i); }
+    ref const(Members) selectedMask() const { return chosen.parts; }
+    int selectionCount() const { return chosen.parts.count; }
+    bool multiple() const { return chosen.multiple(); }
+    bool selectedAt(int i) const { return chosen.parts.has(i); }
+    Bounds selectionBounds(bool hull = false) const { return chosen.bounds(strokes[0..count],hull); }
+    int selectionWidth() const { return chosen.width(strokes[0..count]); }
+
+    private void focusSelection(ref const Selection next)
+    {
+        chosen = next;
+        if (selected >= 0) pen = strokes[selected].style;
+    }
+
+    bool toggleMember(int i)
+    {
+        if (busy() || plotting() || i < 0 || i >= count || !strokes[i].editable()) return false;
+        if (protectedSelection()) selected = -1;
+        chosen.toggle(i);
+        if (selected >= 0) pen = strokes[selected].style;
+        tool = Tool.edit;
+        return true;
+    }
+
+    bool selectRows(const(int)[] rows, int primary = -1)
+    {
+        if (busy() || plotting()) return false;
+        Selection result;
+        foreach (i; rows) if (i >= 0 && i < count && strokes[i].editable()) result.add(i);
+        if (result.parts.has(primary)) result.primary = primary;
+        focusSelection(result);
+        tool = Tool.edit;
+        return true;
+    }
+
+    bool selectAll()
+    {
+        if (busy() || plotting()) return false;
+        Selection result;
+        foreach (i; 0 .. count) if (strokes[i].editable()) result.add(i);
+        focusSelection(result);
+        tool = Tool.edit;
+        return true;
+    }
+
+    private void snapshot()
+    {
+        foreach (i; 0 .. count) staged[i] = strokes[i];
+    }
+
+    private bool commitAs(const(Stroke)[] items, ref const Selection next)
+    {
+        if (!history.group(strokes[0..count],items,chosen,next)) return false;
+        pendingRedo = full = false;
+        count = cast(int)items.length;
+        foreach (i; 0 .. count) strokes[i] = items[i];
+        focusSelection(next);
+        return true;
+    }
+
+    bool stepPossible(int direction) const
+    {
+        return !protectedSelection() && chosen.canStep(direction,count);
+    }
+
+    bool stepOrder(int direction, bool all = false)
+    {
+        if (busy() || plotting() || (direction != 1 && direction != -1) || !stepPossible(direction))
+            return false;
+        if (!multiple()) return arrange(all ? (direction > 0 ? count-1 : 0) : selected+direction);
+        chosen.reorder(strokes[0..count],staged[0..count],direction,all);
+        return commitMany(staged[0..count]);
+    }
+
+    bool toggleSelectedState(bool lock)
+    {
+        if (!multiple()) return toggleState(selected,lock);
+        if (busy() || plotting()) return false;
+        snapshot();
+        foreach (i; 0 .. count) if (selectedAt(i))
+        {
+            if (lock) staged[i].locked = true;
+            else staged[i].hidden = true;
+        }
+        return commitMany(staged[0..count]);
+    }
+
+    private bool duplicateSet()
+    {
+        if (selectionCount() > maxCurves-count) { full = true; return false; }
+        Mapping m;
+        m.offset = chosen.translation(strokes[0..count],Point(16,16));
+        int pos = count;
+        while (pos && !selectedAt(pos-1)) --pos;
+        foreach (i; 0 .. pos) staged[i] = strokes[i];
+        Selection copies;
+        int n = pos;
+        foreach (i; 0 .. pos) if (selectedAt(i))
+        {
+            if (!m.apply(strokes[i],staged[n])) return false;
+            prepareId();
+            labelCopy(strokes[i],staged[n],nextId++);
+            copies.add(n++);
+        }
+        foreach (i; pos .. count) staged[n++] = strokes[i];
+        tool = Tool.edit;
+        return commitAs(staged[0..n],copies);
+    }
+
     Tool tool;
     Part part;
     Style pen;
@@ -37,15 +151,21 @@ struct Editor
 
     TransformFrame frame(ref const View view) const
     {
-        if (part == Part.transformBox) return makeFrame(view,original,dragBox.bounds,dragBox.mapping);
-        const s = &strokes[selected];
-        return makeFrame(view,*s,boundsOf(*s));
+        const width = selectionWidth();
+        if (part == Part.transformBox) return makeFrame(view,width,dragBox.bounds,dragBox.mapping);
+        return makeFrame(view,width,selectionBounds());
     }
 
     bool changeGeometry(Mapping m)
     {
         if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
         const before = strokes[selected];
+        if (multiple())
+        {
+            if (!chosen.parts.apply(strokes[0..count],staged[0..count],m)) return false;
+            commitAs(staged[0..count],chosen);
+            return true;
+        }
         if (!m.apply(before,strokes[selected])) return false;
         record(selected,before,strokes[selected]);
         return true;
@@ -55,7 +175,7 @@ struct Editor
     {
         if (selected < 0) return false;
         Mapping m;
-        m.pivot = boundsOf(strokes[selected]).center();
+        m.pivot = selectionBounds().center();
         m.sx = x;
         m.sy = y;
         m.angle(angle);
@@ -145,18 +265,13 @@ struct Editor
     bool commitMany(const(Stroke)[] items)
     {
         if (busy() || plotting() || items.length > maxCurves) return false;
-        const id = selected < 0 ? 0 : strokes[selected].id;
-        if (!history.group(strokes[0..count],items,id)) return false;
-        pendingRedo = full = false;
-        count = cast(int)items.length;
-        foreach (i; 0 .. count) strokes[i] = items[i];
-        selectId(id);
-        return true;
+        const next = chosen.remap(strokes[0..count],items);
+        return commitAs(items,next);
     }
 
     void accept(const(Stroke)[] items)
     {
-        const previous = selected >= 0 ? strokes[selected].id : 0;
+        const previous = chosen.remap(strokes[0..count],items);
         const oldTool = tool;
         const oldPen = pen;
         int n = cast(int)items.length;
@@ -178,7 +293,7 @@ struct Editor
         else if (count != n || !acceptReorder(items,i)) commitMany(items);
         tool = oldTool;
         pen = oldPen;
-        selectId(previous);
+        focusSelection(previous);
         markSaved();
     }
 
@@ -217,6 +332,8 @@ struct Editor
     bool toggleState(int index, bool lock)
     {
         if (busy() || plotting() || index < 0 || index >= count) return false;
+        if (multiple() && selectedAt(index)) chosen.toggle(index);
+        if (selected >= 0) pen = strokes[selected].style;
         const before = strokes[index];
         auto s = &strokes[index];
         if (lock) s.locked = !s.locked;
@@ -227,7 +344,7 @@ struct Editor
 
     bool arrange(int to)
     {
-        if (busy() || plotting() || selected < 0 || protectedSelection() || to < 0 || to >= count || to == selected)
+        if (multiple() || busy() || plotting() || selected < 0 || protectedSelection() || to < 0 || to >= count || to == selected)
             return false;
         record(selected,strokes[selected],strokes[selected],to);
         reorder(selected,to);
@@ -237,21 +354,11 @@ struct Editor
     bool duplicate()
     {
         if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
+        if (multiple()) return duplicateSet();
         if (count == maxCurves) { full = true; return false; }
         prepareId();
         auto s = strokes[selected];
-        s.id = nextId++;
-        const originalName = strokes[selected].label();
-        uint div = 1;
-        int digits = 1;
-        while (s.id/div >= 10) { div *= 10; ++digits; }
-        int limit = nameLimit-digits-2;
-        if (limit > originalName.length) limit = cast(int)originalName.length;
-        if (limit && originalName[limit-1] >= 0xd800 && originalName[limit-1] <= 0xdbff) --limit;
-        s.name[limit++] = ' ';
-        s.name[limit++] = '#';
-        for (; div; div /= 10) s.name[limit++] = cast(wchar)('0'+s.id/div%10);
-        s.name[limit..$] = 0;
+        labelCopy(strokes[selected],s,nextId++);
         auto d = Point(16,16);
         if (s.closed())
         {
@@ -275,7 +382,7 @@ struct Editor
 
     bool rename(const(wchar)[] value)
     {
-        if (busy() || selected < 0 || protectedSelection() || !validName(value)) return false;
+        if (multiple() || busy() || selected < 0 || protectedSelection() || !validName(value)) return false;
         auto s = &strokes[selected];
         const old = *s;
         s.name[] = 0;
@@ -295,13 +402,14 @@ struct Editor
     bool shapeStyle() const { return selected >= 0 ? closedSelection() : shapeTool(); }
     bool canHide(Channel ch) const
     {
+        if (multiple()) return false;
         if (ch == Channel.stroke && !shapeStyle()) return false;
         return style().paint.canHide(ch);
     }
 
     void paint(Channel ch, uint rgb, bool hide = false)
     {
-        if (busy() || protectedSelection() || (hide && !canHide(ch))) return;
+        if (multiple() || busy() || protectedSelection() || (hide && !canHide(ch))) return;
         if (hide) pen.paint.hide(ch);
         else pen.paint.set(ch,rgb);
         if (selected < 0) return;
@@ -312,7 +420,7 @@ struct Editor
 
     void appearance(bool outline, bool solid)
     {
-        if (busy() || protectedSelection() || !shapeStyle() || (!outline && !solid)) return;
+        if (multiple() || busy() || protectedSelection() || !shapeStyle() || (!outline && !solid)) return;
         pen.paint.outline = outline;
         pen.paint.solid = solid;
         if (selected < 0) return;
@@ -336,7 +444,7 @@ struct Editor
 
     bool canClose() const
     {
-        return plotting() ? draft.count >= 3 : (selected >= 0 && !protectedSelection() && !closedSelection());
+        return plotting() ? draft.count >= 3 : (!multiple() && selected >= 0 && !protectedSelection() && !closedSelection());
     }
 
     void closePath()
@@ -413,7 +521,7 @@ struct Editor
 
     bool refining() const
     {
-        return tool == Tool.edit && closedSelection() && !protectedSelection() && !busy() && !plotting();
+        return !multiple() && tool == Tool.edit && closedSelection() && !protectedSelection() && !busy() && !plotting();
     }
 
     NodeHit targetNode(ref const View view, Point p) const
@@ -511,7 +619,7 @@ struct Editor
 
     private void travel(bool forward)
     {
-        if (!history.travel(strokes,count,selected,forward)) return;
+        if (!history.travel(strokes,count,chosen,forward)) return;
         if (selected >= 0) pen = strokes[selected].style;
         full = false;
         pendingRedo = canRedo();
@@ -521,13 +629,20 @@ struct Editor
     {
         if (plotting()) { popPoint(); return; }
         if (busy() || selected < 0 || protectedSelection()) return;
+        if (multiple())
+        {
+            int n;
+            foreach (i; 0 .. count) if (!selectedAt(i)) staged[n++] = strokes[i];
+            commitMany(staged[0..n]);
+            return;
+        }
         record(selected,strokes[selected],Stroke.init);
         apply(selected,strokes[selected],Stroke.init);
     }
 
     void setProfile(Profile profile)
     {
-        if (busy() || protectedSelection() || shapeStyle()) return;
+        if (multiple() || busy() || protectedSelection() || shapeStyle()) return;
         pen.profile = profile;
         if (selected < 0) return;
         const old = strokes[selected];
@@ -537,7 +652,7 @@ struct Editor
 
     void beginWidth()
     {
-        if (busy() || protectedSelection()) return;
+        if (multiple() || busy() || protectedSelection()) return;
         part = Part.width;
         oldPen = pen;
         if (selected >= 0) original = strokes[selected];
@@ -561,7 +676,7 @@ struct Editor
     // Test in screen units so that the grip remains usable at either zoom limit.
     Part grip(ref const View view, Point p, bool handlesFirst = false) const
     {
-        if (selected < 0 || tool == Tool.pan || protectedSelection()) return Part.none;
+        if (selected < 0 || tool == Tool.pan || protectedSelection() || (multiple() && !transforming())) return Part.none;
         if (transforming())
         {
             const g = frame(view).hit(p);
@@ -598,6 +713,25 @@ struct Editor
         return -1;
     }
 
+    // Desktop selection adds a drag rectangle on empty space. A control
+    // or an active transform grip still wins over Shift selection.
+    bool press(ref const View view, Point p, bool shift, bool control)
+    {
+        if (busy() || plotting() || tool != Tool.edit) return begin(view,p,shift,control);
+        if (grip(view,p,shift) != Part.none) return begin(view,p,shift,control);
+        const hit = pick(view,p);
+        if (hit >= 0)
+        {
+            if (!shift) return begin(view,p,shift,control);
+            toggleMember(hit);
+            return false;
+        }
+        area = Marquee(view.document(p),view.document(p),chosen,shift && !protectedSelection());
+        if (!area.additive) selected = -1;
+        part = Part.marquee;
+        return true;
+    }
+
     bool begin(ref const View view, Point p, bool shift = false, bool forceNew = false)
     {
         if (busy() || tool == Tool.pan) return false;
@@ -611,15 +745,16 @@ struct Editor
             if (g == Grip.body) part = Part.body;
             else if (g != Grip.none)
             {
-                dragBox.begin(g,origin,strokes[selected]);
+                dragBox.begin(g,origin,selectionBounds());
                 part = Part.transformBox;
             }
         }
-        else if ((!forceNew || (tool == Tool.edit && closedSelection())) && !protectedSelection())
+        else if (!multiple() && (!forceNew || (tool == Tool.edit && closedSelection())) && !protectedSelection())
             part = closedSelection() ? nodeGrip(view,p,shift,nodeIndex) : grip(view,p,shift);
         if (part == Part.none)
         {
-            selected = forceNew && tool != Tool.edit && tool != Tool.transformBox ? -1 : pick(view,p);
+            const hit = forceNew && tool != Tool.edit && tool != Tool.transformBox ? -1 : pick(view,p);
+            if (hit < 0 || !selectedAt(hit)) selected = hit;
             if (selected >= 0) part = Part.body;
             else
             {
@@ -646,6 +781,7 @@ struct Editor
                 return true;
             }
         }
+        if (multiple() || part == Part.transformBox) snapshot();
         original = strokes[selected];
         pen = original.style;
         return true;
@@ -658,10 +794,24 @@ struct Editor
         if (part == Part.place) { draft.tangent(pos); return; }
         if (part == Part.transformBox)
         {
-            dragBox.update(original,strokes[selected],pos,square);
+            dragBox.update(staged[0..count],strokes[0..count],chosen.parts,pos,square);
+            return;
+        }
+        if (part == Part.marquee)
+        {
+            area.end = pos;
+            const result = area.inside(strokes[0..count]);
+            focusSelection(result);
             return;
         }
         auto d = minus(pos,origin);
+        if (multiple())
+        {
+            Mapping m;
+            m.offset = chosen.translation(staged[0..count],d);
+            chosen.parts.apply(staged[0..count],strokes[0..count],m);
+            return;
+        }
         if (closedSelection()) { moveShape(pos,d,square,linked); return; }
         auto s = &strokes[selected];
         final switch (part)
@@ -687,13 +837,20 @@ struct Editor
                 s.h2 = plus(original.h2,d);
                 break;
             case Part.width: case Part.none: case Part.vertex:
-            case Part.incoming: case Part.outgoing: case Part.place: case Part.transformBox: break;
+            case Part.incoming: case Part.outgoing: case Part.place: case Part.transformBox: case Part.marquee: break;
         }
     }
 
     void cancel()
     {
         if (!busy()) return;
+        if (part == Part.marquee) { focusSelection(area.before); part = Part.none; return; }
+        if (multiple())
+        {
+            foreach (i; 0 .. count) strokes[i] = staged[i];
+            part = Part.none;
+            return;
+        }
         if (part == Part.place) { --draft.count; part = Part.none; return; }
         if (part == Part.width || part == Part.draw) pen = oldPen;
         if (part == Part.draw)
@@ -708,7 +865,13 @@ struct Editor
     void finish()
     {
         if (!busy()) return;
-        if (part == Part.place) { part = Part.none; return; }
+        if (part == Part.place || part == Part.marquee) { part = Part.none; return; }
+        if (multiple())
+        {
+            if (history.group(staged[0..count],strokes[0..count],chosen,chosen)) pendingRedo = false;
+            part = Part.none;
+            return;
+        }
         if (part == Part.draw)
         {
             const s = &strokes[selected];

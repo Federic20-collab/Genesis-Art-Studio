@@ -167,7 +167,7 @@ private struct Studio
 
     void beginRename()
     {
-        if (nameBox || ui.editor.selected < 0 || ui.editor.protectedSelection()) return;
+        if (nameBox || ui.editor.multiple() || ui.editor.selected < 0 || ui.editor.protectedSelection()) return;
         const s = &ui.editor.strokes[ui.editor.selected];
         const left = ui.windowWidth >= 980 ? 417 : 56;
         const width = ui.windowWidth >= 980 ? ui.button(Action.rename).right-left : ui.windowWidth-80;
@@ -264,7 +264,7 @@ private struct Studio
         {
             const b = ui.button(action);
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
-                             ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,recovery.failed));
+                             ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,recovery.failed,ui.editor.multiple()));
         }
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
@@ -390,7 +390,7 @@ private struct Studio
                 beforeDrag = ui.view;
                 ui.dragging = true;
             }
-            else if (!ui.editor.begin(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0))
+            else if (!ui.editor.press(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0))
             {
                 // A click on the first path node can complete an edit on button down.
                 refresh();
@@ -403,7 +403,7 @@ private struct Studio
             if (ui.editor.plotting()) ui.report = "Finish the current path before changing objects"w;
             else if (ui.stateColumn(p) != Column.name)
                 ui.editor.toggleState(index,ui.stateColumn(p) == Column.lock);
-            else ui.list.choose(ui.editor,index);
+            else ui.list.choose(ui.editor,index,GetKeyState(VK_CONTROL) < 0,GetKeyState(VK_SHIFT) < 0);
             refresh();
             return;
         }
@@ -524,23 +524,27 @@ private struct Studio
                     if (!ui.editor.nudge(Point(x,y))) ui.report = "Select an unlocked part and stay on the page"w;
                     refresh();
                     return true;
+                case 'A':
+                    if (ui.list.opened) ui.list.selectMatches(ui.editor);
+                    else ui.editor.selectAll();
+                    ui.focus = Action.none;
+                    refresh();
+                    return true;
                 case 'F': command(Command.search); return true;
                 case 'D': ui.editor.duplicate(); refresh(); return true;
                 case 0xdb: case 0xdd:
                     const up = code == 0xdd;
-                    if (ui.editor.selected >= 0)
-                        ui.editor.arrange(shift ? (up ? ui.editor.count-1 : 0) :
-                                          ui.editor.selected+(up ? 1 : -1));
+                    ui.editor.stepOrder(up ? 1 : -1,shift);
                     refresh();
                     return true;
                 case 'H':
-                    ui.editor.toggleState(ui.editor.selected,false);
+                    ui.editor.toggleSelectedState(false);
                     refresh();
                     return true;
                 case 'L':
                     if (shift)
                     {
-                        ui.editor.toggleState(ui.editor.selected,true);
+                        ui.editor.toggleSelectedState(true);
                         refresh();
                     }
                     else command(Command.live);
@@ -875,7 +879,9 @@ private int run()
             const key = message.wParam;
             if (key == VK_RETURN || key == VK_ESCAPE || key == VK_TAB || key == VK_F3)
             {
-                host.finishSearch(key == VK_ESCAPE,key == VK_RETURN);
+                const all = key == VK_RETURN && GetKeyState(VK_CONTROL) < 0;
+                host.finishSearch(key == VK_ESCAPE,key == VK_RETURN && !all);
+                if (all) host.key('A');
                 if (key == VK_F3) host.key(key);
                 continue;
             }

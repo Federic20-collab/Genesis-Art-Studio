@@ -23,6 +23,7 @@ enum Action
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
     custom, closePath, file, rename, live, recover, preview,
+    setTransform, setFrame, setDuplicate, setHide, setLock, setClear,
     objects, closeObjects, search, clearQuery, frame, duplicate, raise, lower,
     transformBox, flipX, flipY, turn
 }
@@ -158,6 +159,17 @@ struct Workspace
             const x = (compact() ? 10 : 20) + (cast(int)action-Action.curve)*step;
             return Box(x,70,x+step-2,105);
         }
+        if (action >= Action.setTransform && action <= Action.setClear)
+        {
+            if (!editor.multiple()) return Box(0,0,0,0);
+            const top = cast(float)(view.top+view.height)+10;
+            const left = compact() ? 10.0f : 20.0f;
+            const available = (w-2*left+6)/6;
+            const step = available < 139 ? available : 139;
+            const x = left+(cast(int)action-Action.setTransform)*step;
+            return Box(x,top,x+step-6,top+36);
+        }
+        if (editor.multiple() && action >= Action.width && action <= Action.closePath) return Box(0,0,0,0);
         if (action == Action.width)
         {
             const x = narrow() ? 306.0f : (compact() ? 387 : 553);
@@ -253,6 +265,9 @@ struct Workspace
 
     bool enabled(Action action) const
     {
+        if (action >= Action.setTransform && action <= Action.setClear) return editor.multiple();
+        if (editor.multiple() && (action == Action.rename || action == Action.width ||
+            (action >= Action.even && action <= Action.closePath))) return false;
         if (editor.protectedSelection())
         {
             if (action == Action.rename || action == Action.remove || action == Action.width ||
@@ -272,8 +287,8 @@ struct Workspace
         if (action >= Action.frame)
         {
             if (editor.selected < 0 || editor.plotting()) return false;
-            if (action == Action.raise) return editor.selected+1 < editor.count;
-            if (action == Action.lower) return editor.selected > 0;
+            if (action == Action.raise) return editor.stepPossible(1);
+            if (action == Action.lower) return editor.stepPossible(-1);
         }
         if (action == Action.rename) return windowWidth >= 980 && editor.selected >= 0;
         if (action == Action.undo) return editor.canUndo();
@@ -337,6 +352,12 @@ struct Workspace
         }
         switch (action)
         {
+            case Action.setTransform: transformSelection(Action.transformBox); break;
+            case Action.setFrame: frameSelection(editor,view); break;
+            case Action.setDuplicate: editor.duplicate(); break;
+            case Action.setHide: editor.toggleSelectedState(false); break;
+            case Action.setLock: editor.toggleSelectedState(true); break;
+            case Action.setClear: editor.selected = -1; editor.use(Tool.edit); break;
             case Action.transformBox: case Action.flipX: case Action.flipY: case Action.turn:
                 transformSelection(action);
                 break;
@@ -346,8 +367,8 @@ struct Workspace
             case Action.clearQuery: list.reset(); break;
             case Action.frame: frameSelection(editor,view); break;
             case Action.duplicate: editor.duplicate(); break;
-            case Action.raise: editor.arrange(editor.selected+1); break;
-            case Action.lower: editor.arrange(editor.selected-1); break;
+            case Action.raise: editor.stepOrder(1); break;
+            case Action.lower: editor.stepOrder(-1); break;
             case Action.undo:    editor.undo(); break;
             case Action.redo:    editor.redo(); break;
             case Action.remove:  editor.erase(); break;
@@ -570,13 +591,32 @@ struct Renderer
         target.pushClip(&page,1);
         const ok = paths.draw(factory,target,ink(0x1b1b25),ui.view,
                               ui.editor.strokes[0 .. ui.editor.count]);
+        if (ok && !ui.preview && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
+            paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
         target.popClip();
-        if (!ui.preview && ui.editor.plotting()) contourControls(ui,ui.editor.draft,true);
+        if (!ui.preview && ui.editor.part == Part.marquee)
+        {
+            const area = ui.editor.area.box();
+            const p = ui.view.screen(Point(area.left,area.top)), q = ui.view.screen(Point(area.right,area.bottom));
+            const r = Box(cast(float)p.x,cast(float)p.y,cast(float)q.x,cast(float)q.y);
+            rect(r,0xe56436,0.13f);
+            target.rectangle(&r,ink(0xffffff),2.6f,null);
+            target.rectangle(&r,ink(0xd95122),1.2f,null);
+        }
+        else if (!ui.preview && ui.editor.plotting()) contourControls(ui,ui.editor.draft,true);
         else if (!ui.preview && ui.editor.selected >= 0 && !ui.editor.protectedSelection() &&
                  ui.editor.tool != Tool.pan && !ui.dragging)
         {
             const s = &ui.editor.strokes[ui.editor.selected];
             if (ui.editor.transforming()) transformControls(ui);
+            else if (ui.editor.multiple())
+            {
+                const f = ui.editor.frame(ui.view);
+                const p = f.handle(Grip.nw), q = f.handle(Grip.se);
+                const r = Box(cast(float)p.x,cast(float)p.y,cast(float)q.x,cast(float)q.y);
+                target.rectangle(&r,ink(0xffffff,0.85f),2.6f,null);
+                target.rectangle(&r,ink(0xd95122),1.2f,null);
+            }
             else if (s.closed()) contourControls(ui,s.loop,false);
             else controls(ui,*s);
         }
@@ -703,6 +743,26 @@ struct Renderer
         const cy = top + 28;
         rect(Box(0,top,width,top+paletteHeight),0x2b2c33);
         rect(Box(0,top,width,top+1),border);
+        if (ui.editor.multiple())
+        {
+            const hover = ui.inside ? ui.hit(ui.pointer) : Action.none;
+            foreach (i; cast(int)Action.setTransform .. cast(int)Action.setClear+1)
+            {
+                const action = cast(Action)i;
+                const b = ui.button(action);
+                const active = action == Action.setTransform && ui.editor.transforming();
+                const hot = action == hover;
+                panel(b,6,active ? 0x503630 : (hot ? 0x484953 : 0x363741));
+                if (ui.focus == action) panel(b,6,accent,true);
+                const text = action == Action.setTransform ? "Transform"w :
+                    action == Action.setFrame ? "Frame"w : action == Action.setDuplicate ? "Duplicate"w :
+                    action == Action.setHide ? "Hide"w : action == Action.setLock ? "Lock"w : "Deselect"w;
+                label(text,buttonFont,b,active || hot ? accent : light);
+            }
+            if (width >= 1100)
+                label("Shift-click to add or remove a part"w,caption,Box(881,top,width-10,top+paletteHeight),muted);
+            return;
+        }
         const settings = ui.editor.style().paint;
         const selected = settings.rgb(ui.channel);
         const hover = ui.inside ? ui.hit(ui.pointer) : Action.none;
@@ -910,7 +970,7 @@ struct Renderer
             if (index < 0) break;
             const t = cast(float)(header+ObjectList.top+i*ObjectList.row), cy = t+ObjectList.row/2;
             const s = &ui.editor.strokes[index];
-            const active = ui.editor.selected == index;
+            const active = ui.editor.selectedAt(index);
             if (active || hoveredRow == index)
                 panel(Box(x+9,t+1,w-15,t+ObjectList.row-1),6,active ? 0x503630 : 0x34353e);
             if (active) panel(Box(x+9,t+7,x+12,t+ObjectList.row-7),1.5f,accent);
@@ -1012,9 +1072,15 @@ struct Renderer
             if (ui.editor.selected >= 0)
             {
                 const b = ui.button(Action.rename);
-                const hot = over == Action.rename || ui.focus == Action.rename;
+                const hot = (over == Action.rename || ui.focus == Action.rename) && !ui.editor.multiple();
                 panel(b,6,hot ? 0x414149 : 0x1e1f26);
-                const name = ui.editor.strokes[ui.editor.selected].label();
+                Label count;
+                if (ui.editor.multiple())
+                {
+                    count.number(ui.editor.selectionCount());
+                    foreach (c; " selected"w) count.data[count.count++] = c;
+                }
+                const name = ui.editor.multiple() ? count.text() : ui.editor.strokes[ui.editor.selected].label();
                 target.pushClip(&b,1);
                 label(name,caption,Box(b.left+11,b.top,b.right-8,b.bottom),hot ? accent : light);
                 target.popClip();
@@ -1139,11 +1205,29 @@ struct Renderer
         const tools = ui.button(Action.curve);
         const pan = ui.button(Action.path);
         panel(Box(tools.left-2,68,pan.right+2,107),8,0x1e1f25);
-        panel(Box(profile.left-2,68,last.right+2,107),8,0x1e1f25);
+        if (ui.editor.multiple())
+        {
+            const start = pan.right+(ui.narrow() ? 12 : 20);
+            const b = ui.editor.selectionBounds();
+            Label count;
+            count.number(ui.editor.selectionCount());
+            foreach (c; " objects"w) count.data[count.count++] = c;
+            label(ui.windowWidth >= 980 ? "Selection"w : count.text(),buttonFont,Box(start,70,start+97,105),accent);
+            Label size;
+            size.number(cast(uint)(b.width()+0.5));
+            foreach (c; " × "w) size.data[size.count++] = c;
+            size.number(cast(uint)(b.height()+0.5));
+            foreach (c; " px"w) size.data[size.count++] = c;
+            panel(Box(start+107,73,start+263,102),5,0x1e1f25);
+            label(size.text(),buttonFont,Box(start+107,73,start+263,102),light);
+            if (!ui.compact()) label("T to transform   /   Shift + F to frame"w,caption,Box(start+278,70,start+555,105),muted);
+        }
+        else panel(Box(profile.left-2,68,last.right+2,107),8,0x1e1f25);
         const style = ui.editor.style();
         foreach (i; cast(int)Action.curve .. cast(int)Action.painted+1)
         {
             const action = cast(Action)i;
+            if (ui.editor.multiple() && action >= Action.width) break;
             if (action >= Action.even && (action >= Action.outlineOnly) != shapes) continue;
             const b = ui.button(action);
             const hot = hover == action && ui.enabled(action);
@@ -1243,7 +1327,7 @@ struct Renderer
             if (ui.focus == action) panel(b,6,accent,true);
         }
         if (!ui.compact()) rect(Box(495,75,496,100),0x474852);
-        if (!ui.compact()) label(shapes ? "Paint"w : "Taper"w,caption,Box(745,70,793,105),muted);
+        if (!ui.compact() && !ui.editor.multiple()) label(shapes ? "Paint"w : "Taper"w,caption,Box(745,70,793,105),muted);
         if (ui.enabled(Action.objects))
         {
             const b = ui.button(Action.objects);
@@ -1280,6 +1364,12 @@ struct Renderer
             hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
             hit == Action.search ? "Find by name or #ID   /   Ctrl + F"w :
             hit == Action.clearQuery ? "Show all objects"w :
+            hit == Action.setTransform ? "Transform selected objects together   /   T"w :
+            hit == Action.setFrame ? "Frame all selected parts   /   Shift + F"w :
+            hit == Action.setDuplicate ? "Duplicate the whole selection   /   Ctrl + D"w :
+            hit == Action.setHide ? "Hide the selection   /   Ctrl + H"w :
+            hit == Action.setLock ? "Lock the selection   /   Ctrl + Shift + L"w :
+            hit == Action.setClear ? "Clear the selection   /   Esc in Edit"w :
             hit == Action.transformBox ? "Transform   /   T     Drag a square or rotate with the circle"w :
             hit == Action.flipX ? "Flip horizontally   /   Shift + H"w :
             hit == Action.flipY ? "Flip vertically   /   Shift + V"w :
@@ -1288,15 +1378,17 @@ struct Renderer
             hit == Action.duplicate ? "Duplicate the selection   /   Ctrl + D"w :
             hit == Action.raise ? "Move forward   /   Ctrl + ]"w :
             hit == Action.lower ? "Move backward   /   Ctrl + ["w :
-            ui.list.typing ? "Enter selects the first match. Escape clears."w :
+            ui.list.typing ? "Enter selects first. Ctrl + Enter selects matches."w :
             ui.inside && ui.stateColumn(ui.pointer) == Column.visibility ?
                 "Show or hide in the canvas and exports   /   Ctrl + H"w :
             ui.inside && ui.stateColumn(ui.pointer) == Column.lock ?
                 "Lock or unlock editing   /   Ctrl + Shift + L"w :
-            ui.inside && ui.rowAt(ui.pointer) >= 0 ? "Select an object   /   F2 to rename"w :
+            ui.inside && ui.rowAt(ui.pointer) >= 0 ? "Ctrl toggles a row. Shift selects a range."w :
             hit == Action.live ? (ui.linked ? "Stop live edits   /   Ctrl + L"w :
                 "Connect local assistants. Live edits save instantly."w) :
             hit == Action.file ? "New, open, save or export a drawing"w :
+            hit == Action.rename && ui.editor.multiple() ? "Select one object to rename it"w :
+            ui.editor.part == Part.marquee ? "Drag around the parts to select. Esc cancels."w :
             hit == Action.rename && ui.editor.protectedSelection() ? "Show and unlock this object to rename it"w :
             hit == Action.rename ? "Rename the selected object   /   F2"w :
             ui.report.length && hit == Action.none ? ui.report :
@@ -1306,7 +1398,9 @@ struct Renderer
             ui.editor.transformRejected() ? "Limit reached. Keeping the last valid position."w :
             ui.editor.transforming() && hit == Action.none ?
                 "Shift locks proportions or snaps rotation. Esc exits."w :
-            ui.editor.full ? "512 objects reached. Remove one to continue."w :
+            ui.editor.full ? "Not enough space. Maximum 512 objects."w :
+            ui.editor.multiple() && hit == Action.none && !ui.isPan() ?
+                "Drag a selected part to move all. T transforms."w :
             ui.editor.plotting() ? (ui.editor.draft.count == maxNodes ? "16 anchors reached. Enter closes the path."w :
                 "Click or drag points. Enter closes. Escape cancels."w) :
             hit == Action.closePath ? "Join the selected curve ends with an editable edge"w :
@@ -1335,7 +1429,7 @@ struct Renderer
                 "Ctrl links handles. Ctrl + Shift mirrors them."w :
             ui.editor.refining() ? "Right-click an edge or anchor to refine the path"w :
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
-            ui.editor.tool == Tool.edit ? "Click an object to edit it or drag to move it"w :
+            ui.editor.tool == Tool.edit ? "Click, Shift-click or drag a selection box"w :
             "Drag to draw a curve, then pull the round handles"w;
         label(hint,caption,Box(43,t,416,t+strip),ui.editor.full || ui.backupFailed ? accent : muted);
         if (w >= 890)

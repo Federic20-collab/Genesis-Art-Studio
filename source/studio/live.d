@@ -304,6 +304,17 @@ struct Session
             return false;
         }
         if (blocked) { answer(w,"paused"); return false; }
+        if (equal(word,"selection") && complete(r))
+        {
+            answer(w,"ok");
+            w.add(" selection ");
+            w.number(e.selected >= 0 ? e.strokes[e.selected].id : 0);
+            w.put(' ');
+            w.number(e.selectionCount());
+            foreach (i; 0 .. e.count)
+                if (e.selectedAt(i)) { w.put(' '); w.number(e.strokes[i].id); }
+            return false;
+        }
         if (equal(word,"preview") || equal(word,"preview-next"))
         {
             preview.request(r,w,e.strokes[0..e.count],revision,equal(word,"preview-next"));

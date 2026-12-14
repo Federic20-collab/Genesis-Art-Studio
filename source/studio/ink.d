@@ -3,6 +3,7 @@ module studio.ink;
 
 import studio.curves;
 import studio.view;
+import studio.transform : Members;
 import studio.platform.direct2d;
 
 private XY xy(Point p) { return XY(cast(float)p.x, cast(float)p.y); }
@@ -69,6 +70,23 @@ struct InkCache
     void trim(int count)
     {
         while (used > count) release(paths[--used].geometry);
+    }
+
+    // Draw selection edges from the just-rendered geometry. This method
+    // is called only by the workspace, never by exports or Live previews.
+    void highlight(WindowTarget target, SolidBrush brush, ref const View view, ref const Members mask)
+    {
+        const origin = view.screen(Point());
+        const scale = cast(float)view.scale();
+        const transform = Matrix(scale,0,0,scale,cast(float)origin.x,cast(float)origin.y);
+        target.transform(&transform);
+        foreach (i; 0 .. used)
+        {
+            if (mask.has(i) && paths[i].geometry !is null)
+                target.drawGeometry(paths[i].geometry,brush,1.35f/scale,null);
+        }
+        const identity = Matrix.init;
+        target.transform(&identity);
     }
 
     private bool rebuild(Factory factory, ref CachedPath path, ref const Stroke s, int n)

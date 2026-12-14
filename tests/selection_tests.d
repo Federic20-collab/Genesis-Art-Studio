@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: CC0-1.0
+module selection_tests;
+
+import studio.editor;
+import studio.curves;
+import studio.transform;
+import studio.selection;
+import studio.objects;
+import studio.view;
+import studio.palette;
+import core.sys.windows.winbase : ExitProcess;
+
+private __gshared Editor e;
+private __gshared Stroke[maxCurves] initial, next;
+private __gshared View v;
+
+private void init(int n = 8)
+{
+    foreach (i; 0 .. n)
+    {
+        auto s = &initial[i];
+        *s = Stroke.init;
+        s.id = i+1;
+        const x = 70+(i%8)*180;
+        if (i%2) s.span(Point(x,110),Point(x+100,190));
+        else s.loop.box(Point(x,90),Point(x+100,210),true);
+        s.defaultName();
+    }
+    v.resize(1600,1000,0,1.0);
+    v.actualSize();
+    e.load(initial[0..n]);
+}
+
+private bool sameInitial(int n = 8)
+{
+    if (e.count != n || e.dirty()) return false;
+    foreach (i; 0 .. n) if (e.strokes[i] != initial[i]) return false;
+    return true;
+}
+
+private bool pair(int a, int b)
+{
+    return e.selectionCount() == 2 && e.selectedAt(a) && e.selectedAt(b);
+}
+
+private int choosing()
+{
+    init();
+    initial[4].locked = true;
+    initial[5].hidden = true;
+    e.load(initial[0..8]);
+    if (!e.selectAll() || e.selectionCount() != 6 || e.selectedAt(4) || e.selectedAt(5) || e.dirty()) return 1;
+    ObjectList list;
+    list.opened = true;
+    list.setQuery("Shape"w);
+    list.sync(e,600);
+    if (!list.selectMatches(e) || e.selectionCount() != 3 || !e.selectedAt(0) ||
+         !e.selectedAt(2) || !e.selectedAt(6) || e.selected != 6) return 2;
+    if (list.choose(e,4,true) || !list.choose(e,2,true) || !pair(0,6)) return 3;
+    if (!list.choose(e,2,false,true) || !pair(2,6) || e.selected != 2) return 4;
+    if (!list.choose(e,0) || e.multiple() || !e.selectedAt(0)) return 5;
+    if (e.press(v,Point(480,150),true,false) || !pair(0,2)) return 6;
+    if (e.press(v,Point(120,150),true,false) || e.multiple() || e.selected != 2) return 7;
+    if (!e.press(v,Point(35,40),false,false) || e.part != Part.marquee) return 8;
+    e.move(v,Point(380,255));
+    if (!pair(0,1) || e.dirty()) return 9;
+    e.cancel();
+    if (e.selected != 2 || e.multiple() || e.busy()) return 10;
+    if (!e.press(v,Point(380,255),true,false)) return 11;
+    e.move(v,Point(35,40));
+    e.finish();
+    if (e.selectionCount() != 3 || e.canUndo() || !sameInitial()) return 12;
+    if (!e.press(v,Point(1000,700),false,false)) return 13;
+    e.finish();
+    if (e.selected != -1 || e.multiple() || e.dirty()) return 14;
+    if (!e.selectId(5) || !e.protectedSelection() || !e.toggleMember(1) ||
+        e.selected != 1 || e.multiple()) return 15;
+    if (!e.press(v,Point(10,10),false,false)) return 16;
+    e.move(v,Point(1600,1000));
+    e.finish();
+    if (e.selectionCount() != 6 || !sameInitial()) return 17;
+    return 0;
+}
+
+private int moving()
+{
+    init();
+    e.toggleMember(0);
+    e.toggleMember(1);
+    const originalBox = e.selectionBounds();
+    if (originalBox.left != 70 || originalBox.right != 350 || originalBox.top != 90 || originalBox.bottom != 210) return 18;
+    if (!e.press(v,Point(120,150),false,false) || e.part != Part.body) return 19;
+    e.move(v,Point(-90,140));
+    if (e.strokes[0].loop.nodes[0].anchor != Point(50,80) ||
+        e.strokes[1].a != Point(180,100) || e.strokes[2] != initial[2]) return 20;
+    e.cancel();
+    if (!sameInitial() || !pair(0,1)) return 21;
+    if (!e.press(v,Point(120,150),false,false)) return 22;
+    e.move(v,Point(240,390));
+    e.finish();
+    if (!e.dirty() || e.strokes[1].b != Point(470,430)) return 23;
+    e.undo();
+    if (!sameInitial() || !pair(0,1) || e.canUndo()) return 24;
+    e.redo();
+    if (!pair(0,1) || e.strokes[1].b != Point(470,430)) return 25;
+    e.undo();
+    if (!e.nudge(Point(10,1)) || e.strokes[0].loop.nodes[0].anchor != Point(130,91) ||
+        e.strokes[1].a != Point(260,111)) return 26;
+    e.undo();
+    if (e.nudge(Point(1300,0)) || !sameInitial()) return 27;
+    if (!e.transformObject(-1,1,0) || e.strokes[1].a != Point(170,110) ||
+        e.strokes[0].loop.nodes[0].anchor != Point(300,90)) return 28;
+    e.undo();
+    e.use(Tool.transformBox);
+    const frame = e.frame(v), p = frame.handle(Grip.se);
+    if (!e.press(v,p,false,false)) return 29;
+    e.move(v,plus(p,Point(280,120)),true);
+    if (e.strokes[1].b != Point(630,290) || e.strokes[0].loop.nodes[0].anchor != Point(170,90)) return 30;
+    e.move(v,plus(p,Point(3000,4000)));
+    if (e.strokes[1].b != Point(630,290) || !e.transformRejected()) return 31;
+    e.finish();
+    e.undo();
+    if (!sameInitial() || !pair(0,1)) return 32;
+    if (!e.press(v,frame.handle(Grip.rotate),false,false)) return 33;
+    e.move(v,plus(frame.center,Point(160,0)),true);
+    if (e.strokes[1].b != Point(170,290) || e.strokes[0].loop.nodes[0].anchor != Point(270,60)) return 34;
+    e.cancel();
+    if (!sameInitial() || !pair(0,1)) return 35;
+    if (!frameSelection(e,v) || v.center != Point(210,150)) return 36;
+    return 0;
+}
+
+private int changes()
+{
+    init();
+    e.toggleMember(0);
+    e.toggleMember(3);
+    if (e.rename("Bad"w) || e.canClose() || e.refining()) return 37;
+    e.setProfile(Profile.end);
+    e.paint(Channel.stroke,0x6789ab);
+    e.stepWidth(5);
+    e.closePath();
+    if (!sameInitial()) return 38;
+    if (!e.duplicate() || e.count != 10 || !pair(4,5) ||
+        e.strokes[4].id != 9 || e.strokes[5].id != 10 || e.strokes[6].id != 5 ||
+        e.strokes[4].loop.nodes[0].anchor != Point(136,106) || e.strokes[5].a != Point(626,126)) return 39;
+    if (!validName(e.strokes[4].label()) || !validName(e.strokes[5].label())) return 40;
+    e.erase();
+    if (e.selected >= 0 || e.count != 8) return 41;
+    e.undo();
+    if (e.count != 10 || !pair(4,5)) return 42;
+    e.undo();
+    if (!sameInitial() || !pair(0,3)) return 43;
+    e.redo();
+    if (!pair(4,5)) return 44;
+    e.undo();
+    foreach (lock; [false,true])
+    {
+        if (!e.toggleSelectedState(lock) || e.selectionCount() != 0 ||
+            e.strokes[0].editable() || e.strokes[3].editable()) return 45;
+        e.undo();
+        if (!pair(0,3) || !sameInitial()) return 46;
+    }
+    if (!e.toggleState(3,true) || e.selectionCount() != 1 || e.selected != 0) return 47;
+    e.undo();
+    if (!sameInitial()) return 48;
+    e.selectAll();
+    foreach (i; 0 .. 8) next[i] = initial[7-i];
+    next[3].locked = true;
+    next[7].hidden = true;
+    e.accept(next[0..8]);
+    if (e.selectionCount() != 6 || e.selected != 0 || e.selectedAt(3) || e.selectedAt(7)) return 49;
+    e.undo();
+    if (e.selectionCount() != 8 || e.selected != 7) return 50;
+    e.redo();
+    if (e.selectionCount() != 6 || e.selected != 0) return 51;
+    init(maxCurves);
+    e.selectAll();
+    if (e.duplicate() || !e.full || !sameInitial(maxCurves)) return 52;
+    e.erase();
+    if (e.count || e.selected >= 0) return 53;
+    e.undo();
+    if (!sameInitial(maxCurves) || e.selectionCount() != maxCurves) return 54;
+    return 0;
+}
+
+private int ordering()
+{
+    foreach (bits; 1 .. 256) foreach (direction; [-1,1]) foreach (all; [false,true])
+    {
+        init();
+        int n;
+        foreach (i; 0 .. 8) if (bits & (1<<i)) { e.toggleMember(i); ++n; }
+        const possible = e.stepPossible(direction);
+        if (e.stepOrder(direction,all) != possible) return 55;
+        int previous = -1, previousOther = -1, found;
+        foreach (i; 0 .. 8)
+        {
+            const original = cast(int)e.strokes[i].id-1;
+            const selected = (bits & (1<<original)) != 0;
+            if (e.selectedAt(i) != selected) return 56;
+            if (selected)
+            {
+                if (original <= previous) return 57;
+                const end = direction > 0 ? 8-n+found : found;
+                const expected = all ? end : original == end ? original : original+direction;
+                if (i != expected) return 58;
+                previous = original;
+                ++found;
+            }
+            else
+            {
+                if (original <= previousOther) return 59;
+                previousOther = original;
+            }
+        }
+        if (n != found || possible != e.dirty()) return 60;
+        e.undo();
+        if (!sameInitial() || e.selectionCount() != n || e.canUndo()) return 61;
+        foreach (i; 0 .. 8)
+            if (e.selectedAt(i) != ((bits & (1<<i)) != 0)) return 62;
+    }
+    return 0;
+}
+
+extern(C) void selectionTestEntry()
+{
+    auto code = choosing();
+    if (!code) code = moving();
+    if (!code) code = changes();
+    if (!code) code = ordering();
+    ExitProcess(code);
+}

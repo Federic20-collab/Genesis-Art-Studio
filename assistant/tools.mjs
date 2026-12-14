@@ -273,6 +273,18 @@ register('status', 'Inspect the Live session',
     'Read the current revision, canvas dimensions, selection, object count and Live state. Start here.',
     object({}), send => status(send));
 
+register('selection', 'Inspect the current selection',
+    'Read the selected object IDs from back to front and the primary ID. Selection changes do not change the drawing revision. Inspect again if the intended set may have changed.',
+    object({}), async send => {
+        const { revision, body } = await request(send, 'selection');
+        requireThat(/^selection \d+ \d+(?: [1-9]\d*)*$/u.test(body));
+        const [primary, count, ...ids] = body.slice(10).split(' ').map(Number);
+        requireThat(ids.length === count && count <= 512 && new Set(ids).size === count &&
+            ids.every(n => Number.isInteger(n) && n <= 4294967294) &&
+            (count === 0 ? primary === 0 : ids.includes(primary)));
+        return { revision, primary: primary || null, ids };
+    });
+
 register('objects', 'Find drawing objects',
     'List object names, IDs, stacking indices, visibility and locks from front to back. Optional search by name or #ID.',
     object({ query: { type: 'string', maxLength: 80 }, offset: integer(0, 511, 'Matches to skip.'),

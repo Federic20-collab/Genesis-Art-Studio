@@ -205,6 +205,14 @@ private int runTests()
     e.redo();
     e.redo();
     if (e.count != 3 || e.dirty() || e.selected != 0 || !unchanged(project.ptr,baseline)) return 58;
+    if (!expect("selection\n","ok 75 selection 75 1 75") ||
+        !e.toggleMember(2) || !expect("selection\n","ok 75 selection 160 2 75 160") ||
+        !e.selectAll() || !expect("selection\n","ok 75 selection 160 3 75 10 160") ||
+        !expect("selection\n","paused 75",false,true) ||
+        !expect("75 transform-set 3 75 10 160 1 1 0 2 1\n","ok 76 saved",true) ||
+        !expect("selection\n","ok 76 selection 160 3 75 10 160")) return 59;
+    e.selected = -1;
+    if (!expect("selection\n","ok 76 selection 0 0") || e.dirty()) return 60;
     return 0;
 }
 

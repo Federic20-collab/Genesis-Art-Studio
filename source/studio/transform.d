@@ -254,7 +254,12 @@ struct TransformFrame
 
 TransformFrame makeFrame(ref const View view, ref const Stroke s, Bounds b, Mapping m = Mapping.init)
 {
-    const pad = 8.0+(s.style.paint.outline ? s.style.width*view.scale()/2 : 0);
+    return makeFrame(view,s.style.paint.outline ? s.style.width : 0,b,m);
+}
+
+TransformFrame makeFrame(ref const View view, int width, Bounds b, Mapping m = Mapping.init)
+{
+    const pad = 8.0+width*view.scale()/2;
     const x = b.width()*magnitude(m.sx)*view.scale()/2+pad;
     const y = b.height()*magnitude(m.sy)*view.scale()/2+pad;
     return TransformFrame(view.screen(m.map(b.center())),Point(m.cosine,m.sine),Point(-m.sine,m.cosine),
@@ -269,12 +274,12 @@ struct TransformDrag
     bool rejected;
     Point start;
 
-    void begin(Grip g, Point p, ref const Stroke s)
+    void begin(Grip g, Point p, Bounds box)
     {
         grip = g;
         start = p;
         rejected = false;
-        bounds = boundsOf(s);
+        bounds = box;
         mapping = Mapping.init;
         mapping.pivot = bounds.center();
         if (g != Grip.rotate)
@@ -327,7 +332,7 @@ struct TransformDrag
         }
     }
 
-    void update(ref const Stroke original, ref Stroke dest, Point p, bool shift)
+    void update(const(Stroke)[] original, Stroke[] dest, ref const Members members, Point p, bool shift)
     {
         Mapping next;
         next.pivot = mapping.pivot;
@@ -344,7 +349,7 @@ struct TransformDrag
                 if (next.sx <= 0 || next.sy <= 0) return;
             }
         }
-        if (!next.apply(original,dest)) return;
+        if (!members.apply(original,dest,next)) return;
         mapping = next;
         rejected = false;
     }

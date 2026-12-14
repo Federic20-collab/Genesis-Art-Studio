@@ -6,7 +6,7 @@ import { catalog, callTool } from './tools.mjs';
 
 const modern = '2026-07-28';
 const legacy = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
-const serverInfo = { name: 'genesis-art-studio', version: '0.13.0' };
+const serverInfo = { name: 'genesis-art-studio', version: '0.14.0' };
 const capabilities = { tools: {} };
 const namespace = 'io.modelcontextprotocol/';
 const cache = { ttlMs: 0, cacheScope: 'private' };

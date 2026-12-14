@@ -20,7 +20,7 @@ Two people can refine the same stroke in turn using a versioned drawing file. Th
 
 The [workspace](../source/studio/workspace.d) draws the toolbar, a clipped viewport, a palette and a status bar. It uses original minimal D bindings for Direct2D and DirectWrite. The renderer reuses a brush and text formats. It resizes the window target as needed and retries once with a fresh target and brush if Direct2D reports device loss. A failed default target creation triggers a software fallback.
 
-The platform-independent [stroke model](../source/studio/curves.d) stores the session ID, style and geometry. Open curves use two endpoints and two controls. A nonempty [contour](../source/studio/contour.d) supplies the geometry for a closed shape. Each of its 2–16 anchors has an incoming and outgoing cubic control. Boxes and ovals start with four anchors. Closing an open curve preserves the original cubic and adds a straight return segment. The [editor](../source/studio/editor.d) converts the pointer through the view's inverse transform and picks from the top of the drawing order. Selection uses the current array index. Insertion and removal restore order and retain IDs on undo and redo. One drag produces one reversible change. A canceled gesture restores its original state.
+The platform-independent [stroke model](../source/studio/curves.d) stores the session ID, style and geometry. Open curves use two endpoints and two controls. A nonempty [contour](../source/studio/contour.d) supplies the geometry for a closed shape. Each of its 2–16 anchors has an incoming and outgoing cubic control. Boxes and ovals start with four anchors. Closing an open curve preserves the original cubic and adds a straight return segment. The [editor](../source/studio/editor.d) converts the pointer through the view's inverse transform and picks from the top of the drawing order. A selection stores membership and its primary row in the current drawing order. Insertion and removal restore order and retain IDs on undo and redo. One drag produces one reversible change. A canceled gesture restores its original state.
 
 The [palette](../source/studio/palette.d) stores two 24-bit RGB values and separate visibility flags. Hiding one color preserves its value. An open stroke always shows its outline. The host converts between RGB and Windows COLORREF only at the color dialog boundary. A path under construction lives in the editor until committed. Completed shapes and open strokes share the same 512 object slots, IDs, stacking order and a history of up to 128 edits.
 
@@ -84,9 +84,13 @@ The [preview protocol](../source/studio/preview.d) accepts bounded document coor
 
 ## Compound edits
 
-[History](../source/studio/history.d) keeps reversible changes and numeric revision identifiers. Single updates exchange one object. Inserts and removals retain one object and its index. An order change retains both indices. A compound edit records the positions that differ, a count and the selected ID. Undo and Redo exchange only these positions. A ring of 2048 slots stores up to 128 complete steps. Creating a branch after Undo discards the previous redo branch and allocates a fresh revision.
+[History](../source/studio/history.d) keeps reversible changes and numeric revision identifiers. Single updates exchange one object. Inserts and removals retain one object and its index. An order change retains both indices. A compound edit records the positions that differ, a count and the old and new selections. Undo and Redo exchange only these positions. A ring of 2048 slots stores up to 128 complete steps. Creating a branch after Undo discards the previous redo branch and allocates a fresh revision.
 
 [Phase 013](PHASE-013.md) uses this model for whole document replacements from disk and sets of transformed objects. The geometry code checks every member before committing any of them.
+
+## Interactive selection
+
+[Selection](../source/studio/selection.d) tracks the primary index, membership, marquee and ordered set operations. A changed order or external replacement remaps selections by stable ID. A drag retains the original geometry for every selected member until release. Set operations use the same history and shared transforms as Live. The workspace traces the cached Direct2D paths of selected members in a separate pass. Clean view and exports omit selection overlays. See [Phase 014](PHASE-014.md).
 
 ## First checks
 

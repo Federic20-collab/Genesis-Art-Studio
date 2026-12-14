@@ -84,14 +84,15 @@ function Invoke-ProjectBuild {
     Invoke-Target 'view_tests' 'viewTestEntry' @('tests/view_tests.d', $view, $startup) @('kernel32')
     $curves = 'source/studio/curves.d'
     $editor = 'source/studio/editor.d'
-    $geometry = @('source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d')
+    $geometry = @('source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d')
     $testInputs = @($curves, $editor, $view, $startup) + $geometry
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
+    $objects = 'source/studio/objects.d'
+    Invoke-Target 'selection_tests' 'selectionTestEntry' (@('tests/selection_tests.d', $objects) + $testInputs) @('kernel32')
     Invoke-Target 'history_tests' 'historyTestEntry' (@('tests/history_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'node_tests' 'nodeTestEntry' (@('tests/node_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'transform_tests' 'transformTestEntry' (@('tests/transform_tests.d') + $testInputs) @('kernel32')
-    $objects = 'source/studio/objects.d'
     Invoke-Target 'object_tests' 'objectTestEntry' (@('tests/object_tests.d', $objects) + $testInputs) @('kernel32')
     $preview = 'source/studio/preview.d'
     $documents = @($preview, 'source/studio/document.d', 'source/studio/svg.d', "$platform/files.d", "$platform/png.d")

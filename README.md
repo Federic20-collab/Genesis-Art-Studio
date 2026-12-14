@@ -19,6 +19,10 @@ Studio keeps a local recovery copy of unsaved edits after each completed gesture
 
 In **Objects**, click the eye to hide a part from the canvas and exports. Click the padlock to keep it visible and protect it from editing. Select a row to use **Ctrl+H** for visibility and **Ctrl+Shift+L** for locking. Both changes support Undo. The [format and lock guide](docs/PHASE-008.md) explains how Live and older builds handle these states.
 
+## Selecting several parts
+
+Press **V** and Shift-click visible parts or drag from empty space around a set. In Objects, Ctrl-click individual rows or Shift-click a range. **Ctrl+F**, type `pupil` in Lagoon, then **Ctrl+Enter** to select all seven matches. Use **T** to transform them together. Assistants can inspect the selected IDs through Live. See [Phase 014](docs/PHASE-014.md).
+
 ## Undoing a Live edit
 
 **Ctrl+Z** reverses the most recent accepted change, including a complete file replacement or an assistant transform of several objects. **Ctrl+Y** restores it. Undo puts Live on hold so you can inspect the difference. Press **Ctrl+S** to keep your version. See [Phase 013](docs/PHASE-013.md) for session history limits.

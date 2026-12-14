@@ -47,7 +47,9 @@ const replies = runCLI(['--read-only'], lines).trim().split('\n').map(line => JS
 assert.equal(replies.length, 10);
 const byId = message => replies.find(r => r.id === message.id);
 assert.equal(byId(legacy).result.protocolVersion, '2025-11-25');
-assert.equal(byId(messages[2]).result.tools.length, 4);
+assert.deepEqual(byId(messages[2]).result.tools.map(t => t.name).sort(),
+    ['studio_get', 'studio_objects', 'studio_preview', 'studio_selection', 'studio_status']);
+assert.ok(byId(messages[2]).result.tools.every(t => t.annotations.readOnlyHint === true));
 assert.equal(byId(messages[3]).error.code, -32602);
 assert.equal(byId(messages[4]).result.supportedVersions[0], '2026-07-28');
 assert.equal(byId(messages[5]).result.cacheScope, 'private');
@@ -120,6 +122,7 @@ try {
     revision = initial.revision;
     assert.equal(revision, 100);
     assert.equal(initial.objects, 0);
+    assert.deepEqual(await call('selection'), { revision, primary: null, ids: [] });
     const before = sends;
     await call('move', { revision, id: 1, dx: 1, dy: 2, extra: 'invalid' }, true);
     await call('move', { revision, id: 1, dx: Infinity, dy: 2 }, true);

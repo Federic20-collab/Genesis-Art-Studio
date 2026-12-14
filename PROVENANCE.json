@@ -26,7 +26,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ]
     },
     {
@@ -83,7 +84,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ]
     },
     {
@@ -108,7 +110,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ]
     },
     {
@@ -135,7 +138,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ]
     },
     {
@@ -189,7 +193,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ]
     },
     {
@@ -253,7 +258,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
-        "Phase 012 closed path refinement and exact cubic subdivision"
+        "Phase 012 closed path refinement and exact cubic subdivision",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ]
     },
     {
@@ -286,7 +292,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
-        "Phase 012 closed path refinement and exact cubic subdivision"
+        "Phase 012 closed path refinement and exact cubic subdivision",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ]
     },
     {
@@ -358,7 +365,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -375,7 +383,8 @@
         "source/studio/contour.d",
         "source/studio/palette.d",
         "Shared Phase 004 Direct2D and SVG outline construction",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 014 interactive selection outlines over cached curves"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -528,7 +537,8 @@
         "Phase 007 local recovery for unsaved drawings",
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
-        "Phase 012 closed path refinement and exact cubic subdivision"
+        "Phase 012 closed path refinement and exact cubic subdivision",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -684,7 +694,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 inspecting the active selection through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -727,7 +738,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 inspecting the active selection through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -747,7 +759,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -776,7 +789,8 @@
         "source/studio/view.d",
         "source/studio/curves.d",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 011 scaling, rotation, reflection and precise movement"
+        "Phase 011 scaling, rotation, reflection and precise movement",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -863,7 +877,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 inspecting the active selection through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -878,7 +893,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 inspecting the active selection through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -904,7 +920,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 inspecting the active selection through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -961,7 +978,8 @@
       "inputs": [
         "Studio curve and contour models",
         "Cubic Bézier derivatives and affine geometry",
-        "Phase 013 multi-object history and atomic Live transforms"
+        "Phase 013 multi-object history and atomic Live transforms",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1025,7 +1043,8 @@
       "path": "source/studio/history.d",
       "source": "Original bounded change history for editing and undoing complete revisions",
       "inputs": [
-        "source/studio/curves.d"
+        "source/studio/curves.d",
+        "Phase 014 interactive multi-selection, marquee and set operations"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1048,6 +1067,39 @@
       "source": "Original guide to multi-object history and atomic Live transforms",
       "inputs": [
         "Phase 013 source and local checks"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/selection.d",
+      "source": "Original selection, ordering and duplication routines for the native editor",
+      "inputs": [
+        "source/studio/curves.d",
+        "source/studio/transform.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/selection_tests.d",
+      "source": "Original tests of multi-selection, filtering, ordering, transforms, Undo and Redo",
+      "inputs": [
+        "source/studio/selection.d",
+        "source/studio/editor.d",
+        "source/studio/objects.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-014.md",
+      "source": "Original guide to interactive multi-selection, marquee and set operations",
+      "inputs": [
+        "Phase 014 source and local checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1111,7 +1163,9 @@
         "source/studio/nodes.d",
         "tests/node_tests.d",
         "source/studio/history.d",
-        "tests/history_tests.d"
+        "tests/history_tests.d",
+        "source/studio/selection.d",
+        "tests/selection_tests.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -1143,7 +1197,8 @@
             "source/studio/preview.d",
             "source/studio/transform.d",
             "source/studio/nodes.d",
-            "source/studio/history.d"
+            "source/studio/history.d",
+            "source/studio/selection.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -1303,6 +1358,17 @@
             "source/studio/history.d"
           ],
           "source": "Private local development builds and test fixtures for phase 013",
+          "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase014-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/selection_tests.d",
+            "source/studio/selection.d",
+            "art/eye-001/Lagoon-B.genart"
+          ],
+          "source": "Private local development builds and test fixtures for phase 014",
           "spdx": "CC0-1.0"
         }
       ]

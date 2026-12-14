@@ -4,7 +4,6 @@ module studio.objects;
 import studio.curves;
 import studio.editor;
 import studio.view;
-import studio.transform : Bounds, boundsOf;
 
 // This list is a transient view of the drawing. Only the editor changes art.
 private wchar fold(wchar c)
@@ -139,9 +138,21 @@ struct ObjectList
         previousIndex = e.selected;
     }
 
-    bool choose(ref Editor e, int index)
+    bool selectMatches(ref Editor e)
+    {
+        return e.selectRows(indices[0..count],count ? indices[0] : -1);
+    }
+
+    bool choose(ref Editor e, int index, bool toggle = false, bool extend = false)
     {
         if (index < 0 || index >= e.count || e.busy() || e.plotting()) return false;
+        if (toggle) return e.toggleMember(index);
+        if (extend)
+        {
+            const a = position(e.selected), b = position(index);
+            if (a >= 0 && b >= 0)
+                return e.selectRows(indices[(a < b ? a : b) .. (a > b ? a : b)+1],index);
+        }
         e.use(Tool.edit);
         if (!e.selectId(e.strokes[index].id)) return false;
         reveal(position(index));
@@ -161,9 +172,9 @@ struct ObjectList
 bool frameSelection(ref const Editor e, ref View v)
 {
     if (e.selected < 0 || e.strokes[e.selected].hidden || v.width <= 0 || v.height <= 0) return false;
-    const s = &e.strokes[e.selected];
-    const b = boundsOf(*s,true);
-    const pad = s.style.paint.outline ? s.style.width : 1;
+    const b = e.selectionBounds(true);
+    const width = e.selectionWidth();
+    const pad = width > 0 ? width : 1;
     const horizontal = (v.width-84) / (b.right-b.left+pad);
     const vertical = (v.height-84) / (b.bottom-b.top+pad);
     v.center = Point((b.left+b.right)/2,(b.top+b.bottom)/2);

@@ -2,6 +2,7 @@
 module studio.history;
 
 import studio.curves;
+import studio.selection : Selection;
 
 // Draw order increases from the back to the front of the picture.
 void moveTo(Stroke[] list, int from, int to)
@@ -33,7 +34,7 @@ private struct Step
     Kind kind;
     int destination;
     int otherCount;
-    uint selectedId;
+    Selection oldSelection, newSelection;
 }
 
 struct History
@@ -96,7 +97,8 @@ struct History
 
     // A group stores only the slots that differ. A whole drawing
     // replacement always fits, even when both drawings are full.
-    bool group(const(Stroke)[] before, const(Stroke)[] after, uint selectedId)
+    bool group(const(Stroke)[] before, const(Stroke)[] after,
+               ref const Selection oldSelection, ref const Selection newSelection)
     {
         if (before.length > maxCurves || after.length > maxCurves) return false;
         const span = cast(int)(before.length > after.length ? before.length : after.length);
@@ -105,7 +107,8 @@ struct History
         foreach (i; 0 .. sharedCount) if (before[i] != after[i]) ++size;
         if (!size) return false;
         auto step = &begin(Kind.group,size);
-        step.selectedId = selectedId;
+        step.oldSelection = oldSelection;
+        step.newSelection = newSelection;
         step.otherCount = cast(int)before.length;
         auto offset = step.start;
         foreach (i; 0 .. span)
@@ -118,7 +121,7 @@ struct History
         return true;
     }
 
-    bool travel(ref Stroke[maxCurves] items, ref int count, ref int selected, bool forward)
+    bool travel(ref Stroke[maxCurves] items, ref int count, ref Selection selected, bool forward)
     {
         if (forward ? !canRedo() : !canUndo()) return false;
         auto step = &steps[forward ? cursor++ : --cursor];
@@ -130,7 +133,7 @@ struct History
                 const from = forward ? i : step.destination;
                 const to = forward ? step.destination : i;
                 moveTo(items[0..count],from,to);
-                selected = to;
+                selected.single(to);
                 break;
             case Kind.add:
             case Kind.remove:
@@ -139,20 +142,20 @@ struct History
                     for (int j = count; j > i; --j) items[j] = items[j-1];
                     ++count;
                     items[i] = first.other;
-                    selected = i;
+                    selected.single(i);
                 }
                 else
                 {
                     foreach (j; i+1 .. count) items[j-1] = items[j];
                     --count;
-                    selected = -1;
+                    selected.single(-1);
                 }
                 break;
             case Kind.update:
                 const temp = items[i];
                 items[i] = first.other;
                 first.other = temp;
-                selected = i;
+                selected.single(i);
                 break;
             case Kind.group:
                 foreach (k; 0 .. step.length)
@@ -166,10 +169,7 @@ struct History
                 const n = count;
                 count = step.otherCount;
                 step.otherCount = n;
-                selected = -1;
-                if (step.selectedId)
-                    foreach (j; 0 .. count)
-                        if (items[j].id == step.selectedId) { selected = j; break; }
+                selected = forward ? step.newSelection : step.oldSelection;
                 break;
         }
         current = forward ? step.revision : step.previous;

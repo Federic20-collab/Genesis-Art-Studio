@@ -61,7 +61,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 
 | Request | Meaning |
 | --- | --- |
-| `status` | Read the revision, availability, object count, selected ID and accepted update count. ID 0 means no selection. |
+| `status` | Read the revision, availability, object count, primary selected ID and accepted update count. ID 0 means no selection. |
+| `selection` | Read `ok REV selection PRIMARY COUNT IDS…` with all selected IDs in back-to-front order. The read-only MCP tool is `studio_selection`. Selection alone leaves the drawing revision unchanged. See [Phase 014](PHASE-014.md). |
 | `get ID` / `at INDEX` | Return one object as a single-line native drawing. INDEX is zero-based in back-to-front order. |
 | `preview X Y WIDTH HEIGHT SCALE BACKGROUND` | Read a PNG of a document region. SCALE is 50, 100, 200 or 400 percent. BACKGROUND is `white` or `transparent`. |
 | `preview-next REV OFFSET` | Read the next block on the same connection. See [Phase 010](PHASE-010.md) for limits and framing. |
