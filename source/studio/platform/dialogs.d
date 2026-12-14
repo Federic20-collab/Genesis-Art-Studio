@@ -4,23 +4,28 @@ module studio.platform.dialogs;
 import core.sys.windows.windef;
 import core.sys.windows.winuser;
 import core.sys.windows.commdlg;
+import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW;
+import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
 import studio.editor;
 import studio.document;
 import studio.svg;
 import studio.platform.files;
 import studio.platform.png;
+import studio.platform.recovery;
 
-enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search }
+enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry }
 private enum title = "Genesis Art Studio"w;
 
-Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects)
+Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
     scope(exit) DestroyMenu(menu);
     AppendMenuW(menu,0,Command.blank,"&New\tCtrl+N"w.ptr);
     AppendMenuW(menu,0,Command.open,"&Open…\tCtrl+O"w.ptr);
+    AppendMenuW(menu,0,Command.recover,"Recover &draft…\tCtrl+Shift+R"w.ptr);
+    if (failed) AppendMenuW(menu,0,Command.retry,"Retry recovery cop&y"w.ptr);
     AppendMenuW(menu,0,Command.save,"&Save\tCtrl+S"w.ptr);
     AppendMenuW(menu,0,Command.saveAs,"Save &as…\tCtrl+Shift+S"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
@@ -55,11 +60,23 @@ private size_t basename(const(wchar)* p)
     return i;
 }
 
-private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* current)
+private void documentsFolder(ref FilePath folder)
 {
-    const open = cmd == Command.open;
+    const n = GetEnvironmentVariableW("USERPROFILE"w.ptr,folder.ptr,folder.length);
+    enum documents = "\\Documents"w;
+    if (n < 3 || n+documents.length >= folder.length) { folder[0] = 0; return; }
+    folder[n..n+documents.length] = documents[];
+    const attr = GetFileAttributesW(folder.ptr);
+    if (attr == uint.max || !(attr & FILE_ATTRIBUTE_DIRECTORY)) folder[n] = 0;
+}
+
+private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* current,
+                    bool afterRecovery = false)
+{
+    const recovery = cmd == Command.recover;
+    const open = cmd == Command.open || recovery;
     const svg = cmd == Command.svg, png = cmd == Command.png;
-    const ext = svg ? "svg"w : (png ? "png"w : "genart"w);
+    const ext = recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
     if (!open && current[0])
     {
         const n = length(current);
@@ -82,14 +99,24 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     (cast(ubyte*)&dialog)[0..dialog.sizeof] = 0;
     dialog.lStructSize = dialog.sizeof;
     dialog.hwndOwner = owner;
-    dialog.lpstrFilter = svg ? "Scalable Vector Graphics (*.svg)\0*.svg\0"w.ptr :
+    FilePath initial = 0;
+    if (recovery) dialog.lpstrInitialDir = current;
+    else if (afterRecovery && !current[0])
+    {
+        // The common dialog remembers the last folder, including hidden
+        // recovery storage. Offer a normal destination for the new copy.
+        documentsFolder(initial);
+        if (initial[0]) dialog.lpstrInitialDir = initial.ptr;
+    }
+    dialog.lpstrFilter = recovery ? "Studio recovery copies (*.gasdraft)\0Draft-*.gasdraft\0"w.ptr :
+                         svg ? "Scalable Vector Graphics (*.svg)\0*.svg\0"w.ptr :
                          png ? "Transparent PNG (*.png)\0*.png\0"w.ptr :
                          "Genesis Art Studio (*.genart)\0*.genart\0"w.ptr;
     dialog.nFilterIndex = 1;
     dialog.lpstrFile = path.ptr;
     dialog.nMaxFile = path.length;
     dialog.lpstrDefExt = ext.ptr;
-    dialog.lpstrTitle = open ? "Open drawing"w.ptr : svg ? "Export SVG"w.ptr :
+    dialog.lpstrTitle = recovery ? "Recover draft as an unsaved copy"w.ptr : open ? "Open drawing"w.ptr : svg ? "Export SVG"w.ptr :
                          png ? "Export transparent PNG"w.ptr : "Save drawing"w.ptr;
     enum OFN_DONTADDTORECENT = 0x02000000; // Windows SDK CommDlg.h
     dialog.Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY |
@@ -103,7 +130,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     bool ok = n > ext.length+1 && path[n-ext.length-1] == '.';
     if (ok) foreach (i,c; ext)
         if ((path[n-ext.length+i] | 32) != c) ok = false;
-    if (!ok) error(owner,svg ? "Use a .svg filename."w : png ? "Use a .png filename."w :
+    if (!ok) error(owner,recovery ? "Choose a Studio recovery copy."w : svg ? "Use a .svg filename."w : png ? "Use a .png filename."w :
                    "Use a .genart filename for an editable drawing."w);
     return ok;
 }
@@ -113,6 +140,8 @@ struct Projects
     FilePath path = 0;
     uint pathGeneration;
     private Document incoming;
+    private Pending pending;
+    private bool afterRecovery;
     Block baseline;
     private bool titleDirty, initialized;
 
@@ -156,7 +185,7 @@ struct Projects
         const existing = !ask && named();
         if (!existing)
         {
-            if (!choose(owner,Command.saveAs,target,path.ptr)) return false;
+            if (!choose(owner,Command.saveAs,target,path.ptr,afterRecovery)) return false;
         }
         else target = path;
         if (!saveProject(target.ptr,e.strokes[0..e.count],&baseline,existing))
@@ -166,6 +195,7 @@ struct Projects
         }
         if (!existing) ++pathGeneration;
         path = target;
+        afterRecovery = false;
         initialized = false;
         e.markSaved();
         return true;
@@ -179,6 +209,39 @@ struct Projects
             "Save changes to this drawing?\n\nChoose No to discard changes, or Cancel to keep editing."w.ptr,
             title.ptr,MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON1);
         return answer == IDNO || (answer == IDYES && save(owner,e,false));
+    }
+
+    bool recover(HWND owner, ref Editor e, ref Recovery store)
+    {
+        if (!ready(owner,e)) return false;
+        store.available = store.find();
+        if (!store.available)
+        {
+            MessageBoxW(owner,"No interrupted drafts are available. Active drawings stay in their own windows."w.ptr,
+                        title.ptr,MB_OK | MB_ICONINFORMATION);
+            return false;
+        }
+        FilePath choice = 0;
+        afterRecovery = true;
+        if (!choose(owner,Command.recover,choice,store.directory())) return false;
+        if (!store.read(choice.ptr,pending))
+        {
+            error(owner,"Choose a complete draft in the recovery folder that is not open in another window."w);
+            return false;
+        }
+        scope(exit) pending.cancel();
+        if (!canLeave(owner,e)) return false;
+        if (!store.install(pending,e))
+        {
+            error(owner,"The draft changed or became unavailable. Your current drawing is still open."w);
+            return false;
+        }
+        baseline.free();
+        path[0] = 0;
+        afterRecovery = true;
+        initialized = false;
+        ++pathGeneration;
+        return true;
     }
 
     bool execute(HWND owner, ref Editor e, Command cmd)
@@ -198,7 +261,7 @@ struct Projects
         FilePath target = 0;
         if (cmd == Command.open)
         {
-            if (!choose(owner,cmd,target,path.ptr) || !canLeave(owner,e)) return false;
+            if (!choose(owner,cmd,target,path.ptr,afterRecovery) || !canLeave(owner,e)) return false;
             if (!loadProject(target.ptr,incoming,&baseline))
             {
                 error(owner,"Could not open this drawing. Check the file, format version and size. Your current canvas is unchanged."w);
@@ -210,7 +273,7 @@ struct Projects
             return true;
         }
         if (cmd != Command.png && cmd != Command.svg) return false;
-        if (!choose(owner,cmd,target,path.ptr)) return false;
+        if (!choose(owner,cmd,target,path.ptr,afterRecovery)) return false;
         const items = e.strokes[0..e.count];
         const ok = cmd == Command.png ? writePng(target.ptr,items) : writeSvg(target.ptr,items);
         if (!ok) error(owner,"Could not export. Check the output folder and available space."w);

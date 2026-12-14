@@ -98,8 +98,11 @@ function Invoke-ProjectBuild {
     $live = 'source/studio/live.d'
     $liveTests = @('tests/live_tests.d', $live, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'live_tests' 'liveTestEntry' $liveTests @('kernel32')
+    $recovery = "$platform/recovery.d"
+    $recoveryTests = @('tests/recovery_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs
+    Invoke-Target 'recovery_tests' 'recoveryTestEntry' $recoveryTests @('kernel32')
     $sources = @('source/app.d', 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
-                 $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, "$platform/link.d", $objects) + $geometry + $documents
+                 $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, "$platform/link.d", $objects, $recovery) + $geometry + $documents
     Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
 }
 
@@ -147,11 +150,12 @@ function Test-DocumentExports([string]$exe) {
 }
 
 function Test-StudioFiles([string]$exe, [string]$target) {
-    $fixture = Join-Path $out ('phase005-' + [guid]::NewGuid().ToString('N'))
+    $prefix = if ($target -eq 'recovery_tests') { 'phase007-' } else { 'phase005-' }
+    $fixture = Join-Path $out ($prefix + [guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
     $files = if ($target -eq 'eye_tests') {
         'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png'
-    } else { 'live-test.genart' }
+    } elseif ($target -eq 'live_tests') { 'live-test.genart' } else { @() }
     Push-Location -LiteralPath $fixture
     try {
         & $exe
@@ -250,7 +254,7 @@ function Invoke-Target {
         Write-Host "Built $app"
     } elseif ($name -eq 'document_tests') {
         Test-DocumentExports $exe
-    } elseif ($name -in 'eye_tests','live_tests') {
+    } elseif ($name -in 'eye_tests','live_tests','recovery_tests') {
         Test-StudioFiles $exe $name
     } else {
         & $exe

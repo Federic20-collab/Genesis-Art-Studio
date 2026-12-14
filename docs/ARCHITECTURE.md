@@ -50,6 +50,12 @@ The object list indexes the editor's array from front to back. Search, scrolling
 
 The toolbar and bottom palette use the full client width. The view and its input region shrink by the width of the dock. A fitted canvas refits on this change. A custom view keeps its zoom and document center. The frame command includes the Bézier control hull and outline width, bounded by the usual zoom limits.
 
+## Recovery
+
+On refresh the host compares the current unsaved revision, pending path and path style with the last attempt. Completed gestures trigger synchronous local snapshots. A draft contains a versioned recovery header, unfinished anchors with incoming and outgoing handles and an ordinary native document. Both parts must decode to the same values before publication. Clean revisions, in-progress drags and unchanged pointer events skip writes.
+
+A separate file created with exclusive access and delete-on-close marks a draft as active. Restoration checks the filename, folder, marker and bytes before installing an untitled, dirty editor. The original drawing path and live connection are detached. The user can save the recovered drawing wherever they choose. An interrupted writer may leave a staging file. The next edit on a recovered document uses a fresh slot. See [Phase 007](PHASE-007.md).
+
 ## First checks
 
 1. **Blank canvas.** Launch and close cleanly. Resize the window, pan and zoom around the pointer. Verify document-to-screen-to-document round trips and check that navigation leaves document values unchanged.

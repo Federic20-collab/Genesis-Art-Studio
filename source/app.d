@@ -9,6 +9,7 @@ import studio.palette;
 import studio.curves : ObjectName, nameLimit;
 import studio.platform.dialogs;
 import studio.platform.link;
+import studio.platform.recovery;
 import studio.live : Disk;
 import core.sys.windows.winbase : INFINITE;
 import core.sys.windows.winuser;
@@ -47,6 +48,7 @@ private struct Studio
         SendMessageW(field,EM_SETSEL,0,-1);
     }
     Projects projects;
+    Recovery recovery;
     Link link;
 
     bool occupied() { return held || nameBox !is null; }
@@ -207,7 +209,24 @@ private struct Studio
             link.stop();
             refresh();
         }
-        if (op == Command.objects) ui.showList(!ui.list.opened);
+        if (op == Command.recover)
+        {
+            if (projects.recover(window,ui.editor,recovery))
+            {
+                link.stop();
+                ui.list.reset();
+                ui.view.fit();
+                ui.channel = ui.editor.plotting() ? Channel.fill : Channel.stroke;
+                ui.report = ui.editor.plotting() ? "Draft recovered. Continue the path or press Escape."w :
+                    "Draft recovered. Save to choose a new file."w;
+            }
+        }
+        else if (op == Command.retry)
+        {
+            recovery.sync(ui.editor,projects.path.ptr,true);
+            if (!recovery.failed) ui.report = "Recovery copy updated"w;
+        }
+        else if (op == Command.objects) ui.showList(!ui.list.opened);
         else if (op == Command.search) beginSearch();
         else if (op == Command.live) toggleLive();
         else if (op == Command.rename) beginRename();
@@ -238,8 +257,9 @@ private struct Studio
         {
             const b = ui.button(action);
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
-                             ui.editor.selected >= 0,link.active(),ui.list.opened));
+                             ui.editor.selected >= 0,link.active(),ui.list.opened,recovery.failed));
         }
+        else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
         else if (action == Action.rename) command(Command.rename);
         else if (action == Action.live) command(Command.live);
@@ -265,6 +285,10 @@ private struct Studio
             link.session.disk == Disk.waiting || link.session.disk == Disk.invalid ||
             link.session.disk == Disk.missing);
         ui.named = projects.named();
+        recovery.sync(ui.editor,projects.path.ptr);
+        ui.hasDraft = recovery.available;
+        ui.backupFailed = recovery.failed;
+        ui.protectedDraft = recovery.current() !is null && !recovery.failed;
         ui.list.sync(ui.editor,ui.view.height);
         projects.updateTitle(window,ui.editor.dirty());
         InvalidateRect(window, null, FALSE);
@@ -332,7 +356,11 @@ private struct Studio
                 ui.dragging = true;
             }
             else if (!ui.editor.begin(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0))
+            {
+                // A click on the first path node can complete an edit on button down.
+                refresh();
                 return;
+            }
         }
         else if (message == WM_LBUTTONDOWN && ui.rowAt(p) >= 0)
         {
@@ -418,6 +446,10 @@ private struct Studio
             const shift = GetKeyState(VK_SHIFT) < 0;
             switch (code)
             {
+                case 'R':
+                    if (!shift) return false;
+                    command(Command.recover);
+                    return true;
                 case 'F': command(Command.search); return true;
                 case 'D': ui.editor.duplicate(); refresh(); return true;
                 case 0xdb: case 0xdd:
@@ -543,6 +575,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
     {
         case WM_CREATE:
             host.window = hwnd;
+            host.recovery.initialize();
             host.dpi = GetDpiForWindow(hwnd);
             host.layout();
             return 0;
@@ -637,6 +670,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             host.finishSearch();
             if (host.held) host.stopGesture(true);
             if (!host.finishRename(false) || !host.projects.canLeave(hwnd,host.ui.editor)) return 0;
+            host.recovery.close(true);
             break;
         case WM_DESTROY:
             PostQuitMessage(0);
@@ -771,6 +805,7 @@ extern(C) void studioEntry()
     const code = run();
     host.link.stop();
     host.projects.close();
+    host.recovery.close(false);
     host.renderer.close();
     if (host.fieldFont) DeleteObject(host.fieldFont);
     if (code) MessageBoxW(null, code == 30

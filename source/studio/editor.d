@@ -46,6 +46,20 @@ struct Editor
     private ulong current, saved, serial;
 
     bool dirty() const { return plotting() || current != saved; }
+    ulong revision() const { return current; }
+
+    void recover(const(Stroke)[] items, ref const Contour unfinished, Style style)
+    {
+        load(items);
+        // Recovered work has no on-disk project baseline, even after Undo.
+        saved = ulong.max;
+        draft = unfinished;
+        if (plotting())
+        {
+            pen = style;
+            tool = Tool.path;
+        }
+    }
     private bool pendingRedo;
     bool protectRedo() const { return pendingRedo && canRedo(); }
     void markSaved() { saved = current; pendingRedo = false; }

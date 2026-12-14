@@ -355,7 +355,7 @@ bool loadProject(const(wchar)* path, ref Document doc, Block* baseline = null)
 
 private __gshared Document verification;
 
-private bool matches(const(char)[] bytes, const(Stroke)[] items)
+bool matchesDocument(const(char)[] bytes, const(Stroke)[] items)
 {
     if (!parse(bytes,verification) || verification.count != items.length) return false;
     foreach (i, ref s; items)
@@ -378,7 +378,7 @@ bool saveProject(const(wchar)* path, const(Stroke)[] items, Block* baseline = nu
     if (!output.allocate(maxInput)) return false;
     auto w = Writer(output.bytes);
     // Require a lossless readback before replacing any existing drawing.
-    if (!serialize(w,items) || !matches(output.bytes[0..w.used],items) ||
+    if (!serialize(w,items) || !matchesDocument(output.bytes[0..w.used],items) ||
         !writeFile(path,output.bytes[0..w.used],true,guarded ? baseline : null))
     {
         output.free();

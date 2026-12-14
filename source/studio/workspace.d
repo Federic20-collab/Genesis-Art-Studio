@@ -19,7 +19,7 @@ enum Action
     outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
-    custom, closePath, file, rename, live,
+    custom, closePath, file, rename, live, recover,
     objects, closeObjects, search, clearQuery, frame, duplicate, raise, lower
 }
 enum header = 114;
@@ -38,7 +38,7 @@ struct Workspace
     Point pointer;
     bool inside, grid, dragging, space, named;
     wstring report;
-    bool linked, paused;
+    bool linked, paused, hasDraft, backupFailed, protectedDraft;
     uint changes;
     Action pressed, focus;
 
@@ -147,6 +147,8 @@ struct Workspace
         }
         if (action == Action.live)
             return w >= 910 ? Box(327,14,405,48) : Box(0,0,0,0);
+        if (action == Action.recover)
+            return enabled(action) ? Box(417,14,button(Action.undo).left-12,48) : Box(0,0,0,0);
         if (action == Action.rename)
         {
             if (editor.selected < 0 || w < 980) return Box(0,0,0,0);
@@ -209,6 +211,9 @@ struct Workspace
     bool enabled(Action action) const
     {
         if (action == Action.live) return windowWidth >= 910;
+        if (action == Action.recover)
+            return hasDraft && windowWidth >= 980 && button(Action.undo).left >= 535 &&
+                   !named && !editor.dirty() && !editor.count;
         if (action == Action.objects) return windowWidth >= 1230;
         if (action >= Action.closeObjects && !list.opened) return false;
         if (action == Action.clearQuery) return list.size > 0;
@@ -836,6 +841,13 @@ struct Renderer
                 label(name,caption,Box(b.left+11,b.top,b.right-8,b.bottom),hot ? accent : light);
                 target.popClip();
             }
+            else if (ui.enabled(Action.recover))
+            {
+                const b = ui.button(Action.recover);
+                panel(b,7,over == Action.recover ? 0x664035 : 0x503630);
+                if (ui.focus == Action.recover) panel(b,7,accent,true);
+                label("Recover draft"w,buttonFont,b,accent);
+            }
             else if (ui.linked)
             {
                 Label count;
@@ -1082,6 +1094,10 @@ struct Renderer
         line(27.5f,cy-5,27.5f,cy-1,accent);
         const hit = ui.inside ? ui.hit(ui.pointer) : Action.none;
         const hint =
+            ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
+            hit == Action.recover ? "Recover a draft   /   Ctrl + Shift + R"w :
+            ui.hasDraft && !ui.named && !ui.editor.dirty() && !ui.editor.count && hit == Action.none ?
+                "Drafts available   /   File → Recover draft"w :
             hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
             hit == Action.search ? "Find by name or #ID   /   Ctrl + F"w :
             hit == Action.clearQuery ? "Show all objects"w :
@@ -1124,7 +1140,7 @@ struct Renderer
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
             ui.editor.tool == Tool.edit ? "Click an object to edit it or drag to move it"w :
             "Drag to draw a curve, then pull the round handles"w;
-        label(hint,caption,Box(43,t,416,t+strip),ui.editor.full ? accent : muted);
+        label(hint,caption,Box(43,t,416,t+strip),ui.editor.full || ui.backupFailed ? accent : muted);
         if (w >= 890)
         {
             panel(Box(416,cy-10,464,cy+10),4,0x53545c,true);
@@ -1137,7 +1153,8 @@ struct Renderer
         {
             key("G"w,669,cy);
             label("Grid"w,caption,Box(698,t,744,t+strip),muted);
-            label(ui.editor.dirty() ? "Unsaved"w : (ui.named ? "Saved"w : "Untitled"w),
+            label(ui.backupFailed ? "No backup"w : ui.editor.dirty() ?
+                  (ui.protectedDraft ? "Draft saved"w : "Unsaved"w) : (ui.named ? "Saved"w : "Untitled"w),
                   caption,Box(w-300,t,w-205,t+strip),ui.editor.dirty() ? accent : muted);
         }
 

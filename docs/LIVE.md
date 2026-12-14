@@ -5,6 +5,8 @@ Open a working copy in Genesis Art Studio. Click **Live** beside File, choose **
 
 The green indicator means Live is enabled. The count shows accepted edits in this session when no object is selected. Press Ctrl+L again to disconnect. Opening another drawing, starting a new page or changing the file through Save as also disconnects.
 
+A **Draft saved** message during manual editing refers to a private [recovery copy](PHASE-007.md). Live stays on hold until the drawing itself is saved or the edit is resolved. Recovering a draft disconnects Live and leaves the original project alone. Choose where to save the recovered copy before reconnecting.
+
 ## How it feels
 
 - A client changes a single object. Studio checks the revision, validates the candidate, saves the whole editable drawing, updates the canvas and replies. Each changed command is one undo step. There is no separate Send or Save step in Studio.

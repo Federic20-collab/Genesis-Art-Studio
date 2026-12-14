@@ -3,6 +3,10 @@
 
 A local Windows drawing tool written in D. The goal is to create original anime art from a blank canvas. Use the mouse or edit a readable local drawing file. Each object has a stable ID and a name so two people can work on the same curves in turn.
 
+## Recovering unfinished work
+
+Studio keeps a local recovery copy of unsaved edits after each completed gesture, including individual Path anchors. The star in the title means the drawing itself still needs **Ctrl+S**. After an interruption use **File → Recover draft** or **Ctrl+Shift+R**. The restored drawing opens as an unsaved copy with Live off. See [Phase 007](docs/PHASE-007.md) for what is preserved and when Studio removes drafts.
+
 ## Finding and arranging objects
 
 Press **Ctrl+F**, type `iris dark` or `#55` in the Lagoon study and press **Enter**. Use **Shift+F** to zoom to the selected part. **F** brings the whole page back. **F3** toggles the object list.
@@ -56,7 +60,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, document, artwork and live editing tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 

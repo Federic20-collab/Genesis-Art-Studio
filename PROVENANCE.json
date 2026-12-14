@@ -19,7 +19,8 @@
         "Phase 004 implementation and local verification",
         "Phase 005 native artwork and export verification",
         "Phase 005 live editing workflow and verification",
-        "Phase 006 searchable objects, framing, duplication and stacking order"
+        "Phase 006 searchable objects, framing, duplication and stacking order",
+        "Phase 007 local recovery for unsaved drawings"
       ]
     },
     {
@@ -69,7 +70,8 @@
         "Phase 004 implementation and local verification",
         "Phase 005 native artwork and export verification",
         "Phase 005 live editing workflow and verification",
-        "Phase 006 searchable objects, framing, duplication and stacking order"
+        "Phase 006 searchable objects, framing, duplication and stacking order",
+        "Phase 007 local recovery for unsaved drawings"
       ]
     },
     {
@@ -87,7 +89,8 @@
         "Phase 004 implementation and local verification",
         "Phase 005 native artwork and export verification",
         "Phase 005 live editing workflow and verification",
-        "Phase 006 searchable objects, framing, duplication and stacking order"
+        "Phase 006 searchable objects, framing, duplication and stacking order",
+        "Phase 007 local recovery for unsaved drawings"
       ]
     },
     {
@@ -107,7 +110,8 @@
         "Direct imports from document and GUI link reports",
         "Phase 005 native artwork and export verification",
         "Phase 005 live editing workflow and verification",
-        "Phase 006 searchable objects, framing, duplication and stacking order"
+        "Phase 006 searchable objects, framing, duplication and stacking order",
+        "Phase 007 local recovery for unsaved drawings"
       ]
     },
     {
@@ -154,7 +158,8 @@
         "System.Drawing pixel verification and .NET XML parsing",
         "Phase 005 native artwork and export verification",
         "Phase 005 live editing workflow and verification",
-        "Phase 006 searchable objects, framing, duplication and stacking order"
+        "Phase 006 searchable objects, framing, duplication and stacking order",
+        "Phase 007 local recovery for unsaved drawings"
       ]
     },
     {
@@ -213,7 +218,8 @@
         "source/studio/palette.d",
         "Phase 004 named objects and project file controls",
         "Phase 005 live editing workflow and verification",
-        "Phase 006 searchable objects, framing, duplication and stacking order"
+        "Phase 006 searchable objects, framing, duplication and stacking order",
+        "Phase 007 local recovery for unsaved drawings"
       ]
     },
     {
@@ -241,7 +247,8 @@
         "Phase 004 named objects and project file controls",
         "source/studio/platform/dialogs.d",
         "Phase 005 live editing workflow and verification",
-        "Phase 006 searchable objects, framing, duplication and stacking order"
+        "Phase 006 searchable objects, framing, duplication and stacking order",
+        "Phase 007 local recovery for unsaved drawings"
       ]
     },
     {
@@ -306,7 +313,8 @@
         "source/studio/palette.d",
         "Phase 004 named objects and project file controls",
         "Phase 005 live editing workflow and verification",
-        "Phase 006 searchable objects, framing, duplication and stacking order"
+        "Phase 006 searchable objects, framing, duplication and stacking order",
+        "Phase 007 local recovery for unsaved drawings"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -409,7 +417,8 @@
         "Original decimal formatting and parsing",
         "source/studio/platform/files.d",
         "Windows x64 floating point environment",
-        "Recheck baseline before committing live edits"
+        "Recheck baseline before committing live edits",
+        "Phase 007 local recovery for unsaved drawings"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -467,7 +476,8 @@
         "source/studio/editor.d",
         "Windows SDK CommDlg.h common dialog flags",
         "Phase 005 live editing workflow and verification",
-        "Phase 006 searchable objects, framing, duplication and stacking order"
+        "Phase 006 searchable objects, framing, duplication and stacking order",
+        "Phase 007 local recovery for unsaved drawings"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -666,7 +676,8 @@
         "Owner's live editing request",
         "Local Windows test results",
         "Windows API documentation",
-        "Phase 006 searchable objects, framing, duplication and stacking order"
+        "Phase 006 searchable objects, framing, duplication and stacking order",
+        "Phase 007 local recovery for unsaved drawings"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -723,6 +734,39 @@
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/platform/recovery.d",
+      "source": "Original local recovery store and draft format",
+      "inputs": [
+        "Studio document reader and writer",
+        "Editor state",
+        "Windows local file services"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/recovery_tests.d",
+      "source": "Original recovery tests",
+      "inputs": [
+        "Recovery store",
+        "Generated test geometry and isolated local files"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-007.md",
+      "source": "Original guide to recovering interrupted work",
+      "inputs": [
+        "Recovery source and local checks"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
     }
   ],
   "local_only": [
@@ -768,7 +812,9 @@
         "tests/live_tests.d",
         "Windows SDK security descriptor conversion",
         "source/studio/objects.d",
-        "tests/object_tests.d"
+        "tests/object_tests.d",
+        "source/studio/platform/recovery.d",
+        "tests/recovery_tests.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -795,7 +841,8 @@
             "source/studio/platform/dialogs.d",
             "source/studio/live.d",
             "source/studio/platform/link.d",
-            "source/studio/objects.d"
+            "source/studio/objects.d",
+            "source/studio/platform/recovery.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -859,6 +906,18 @@
           ],
           "source": "Private local development builds and test fixtures for phase 006",
           "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase007-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/recovery_tests.d",
+            "source/studio/platform/recovery.d",
+            "source/app.d",
+            "Synthetic incomplete path and tagged recovery fixture"
+          ],
+          "source": "Private local development builds and test fixtures for phase 007",
+          "spdx": "CC0-1.0"
         }
       ]
     },
@@ -884,6 +943,18 @@
       ],
       "spdx": "CC0-1.0",
       "terms": "Original study only. The user's working copy is outside the tracked repository."
+    },
+    {
+      "path": "%LOCALAPPDATA%/Genesis Art Studio/Recovery/",
+      "source": "Optional local recovery state for unsaved work. Only original project test content is covered by the project dedication.",
+      "creator": "Genesis Art Studio",
+      "created": "2026-12-14",
+      "inputs": [
+        "The current locally edited document and pending path",
+        "source/studio/platform/recovery.d"
+      ],
+      "spdx": "CC0-1.0",
+      "terms": "User drawings and private recovery files stay outside this repository. No change of rights for user content."
     }
   ]
 }

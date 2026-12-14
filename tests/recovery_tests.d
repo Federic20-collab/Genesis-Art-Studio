@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: CC0-1.0
+module recovery_tests;
+
+import studio.platform.files;
+import studio.platform.recovery;
+import studio.document;
+import studio.curves;
+import studio.editor;
+import studio.view;
+import core.sys.windows.winbase : ExitProcess, GetCurrentDirectoryW, GetFileAttributesW, DeleteFileW;
+
+private __gshared Editor e;
+private __gshared Recovery a, b;
+private __gshared Pending draft;
+private __gshared Stroke sample;
+private __gshared FilePath root = 0, path = 0, staging = 0;
+private enum title = "C:\\Private\\Curve Test.genart"w;
+private enum empty = ""w;
+
+private bool capture(const(wchar)* src, ref FilePath target, wstring extra = ""w)
+{
+    if (!src) return false;
+    size_t i;
+    for (; src[i]; ++i)
+    {
+        if (i+extra.length+1 >= pathLimit) return false;
+        target[i] = src[i];
+    }
+    foreach (c; extra) target[i++] = c;
+    target[i] = 0;
+    return true;
+}
+
+private bool exists(const(wchar)* p) { return p && GetFileAttributesW(p) != uint.max; }
+
+private int runTests()
+{
+    const n = GetCurrentDirectoryW(root.length,root.ptr);
+    if (!n || n >= root.length || !a.atFolder(root.ptr) || !b.atFolder(root.ptr) || a.find()) return 1;
+    sample.id = 821;
+    sample.defaultName();
+    sample.span(Point(731.1,22.75),Point(1004,99.9));
+    e.load((&sample)[0..1]);
+    a.sync(e,title.ptr);
+    if (a.current() || a.failed) return 2;
+    e.selectId(sample.id);
+    if (!e.rename("Turn 1"w)) return 3;
+    a.sync(e,title.ptr);
+    if (a.failed || !capture(a.current(),path) || !exists(path.ptr) || a.find() ||
+        b.find() || b.read(path.ptr,draft)) return 4;
+    Block first;
+    if (!readProject(path.ptr,first)) return 5;
+    scope(exit) first.free();
+    View v;
+    v.resize(Sheet.width,Sheet.height,0,1);
+    v.actualSize();
+    if (!e.begin(v,e.strokes[0].a)) return 6;
+    e.move(v,Point(650,40));
+    a.sync(e,title.ptr);
+    if (!unchanged(path.ptr,first)) return 7;
+    e.cancel();
+    if (!e.rename("Turn 2"w)) return 8;
+    if (!capture(a.current(),staging,".writing"w) || !writeFile(staging.ptr,"busy",false)) return 9;
+    a.sync(e,title.ptr);
+    if (!a.failed || !unchanged(path.ptr,first)) return 10;
+    if (!DeleteFileW(staging.ptr)) return 11;
+    a.sync(e,title.ptr,true);
+    if (a.failed || unchanged(path.ptr,first)) return 12;
+    const saved = e.strokes[0];
+    e.use(Tool.path);
+    if (!e.begin(v,Point(80.5,120.25))) return 13;
+    e.move(v,Point(61,98));
+    e.finish();
+    a.sync(e,title.ptr);
+    if (!e.begin(v,Point(302.375,101))) return 14;
+    e.finish();
+    e.stepWidth(5);
+    a.sync(e,title.ptr);
+    if (a.failed || e.draft.count != 2 || !e.plotting()) return 15;
+    const old = e.draft;
+    const pen = e.pen;
+    // Simulate process loss by releasing handles with no normal dismissal.
+    a.close(false);
+    if (!b.find() || !b.read(path.ptr,draft) || a.find()) return 16;
+    draft.cancel();
+    if (!b.find() || !b.read(path.ptr,draft)) return 17;
+    e.load(null);
+    if (!b.install(draft,e) || !e.dirty() || e.count != 1 || saved != e.strokes[0] ||
+        e.tool != Tool.path || e.draft != old || e.pen != pen) return 18;
+    draft.cancel();
+    if (a.read(path.ptr,draft) || !exists(path.ptr)) return 19;
+    if (!e.begin(v,Point(190,600))) return 20;
+    e.finish();
+    b.sync(e,empty.ptr);
+    if (b.failed || exists(path.ptr) || !exists(b.current())) return 21;
+    if (!capture(b.current(),path)) return 22;
+    e.closePath();
+    b.sync(e,empty.ptr);
+    if (b.failed || e.count != 2 || !e.dirty()) return 23;
+    const shape = e.strokes[1];
+    b.close(false);
+    e.load(null);
+    if (!a.read(path.ptr,draft) || !a.install(draft,e) || !e.dirty() || e.plotting() ||
+        e.count != 2 || e.strokes[1] != shape || e.strokes[0] != saved) return 24;
+    e.markSaved();
+    a.sync(e,empty.ptr);
+    if (exists(path.ptr) || a.find() || b.find()) return 25;
+
+    // Undo to the saved revision drops the snapshot. Redo recreates one.
+    e.selectId(821);
+    e.erase();
+    a.sync(e,empty.ptr);
+    if (!capture(a.current(),path) || !exists(path.ptr)) return 26;
+    e.undo();
+    a.sync(e,empty.ptr);
+    if (exists(path.ptr) || a.current()) return 27;
+    e.redo();
+    a.sync(e,empty.ptr);
+    if (!capture(a.current(),path) || !exists(path.ptr)) return 28;
+    a.close(false);
+    if (!b.read(path.ptr,draft)) return 29;
+    if (!writeFile(path.ptr,"GenesisArtStudioRecovery 1\npending 17")) return 30;
+    if (b.install(draft,e) || e.count != 1 || e.strokes[0] != shape) return 31;
+    draft.cancel();
+    if (!exists(path.ptr) || a.read(path.ptr,draft) || !DeleteFileW(path.ptr)) return 32;
+
+    // Never consume an unexpected replacement, even on a normal close.
+    a.sync(e,empty.ptr);
+    if (!capture(a.current(),path) || !writeFile(path.ptr,"replaced")) return 33;
+    e.selectId(shape.id);
+    e.erase();
+    a.sync(e,empty.ptr);
+    if (!a.failed) return 34;
+    a.close(true);
+    if (!exists(path.ptr) || !DeleteFileW(path.ptr) || b.find()) return 35;
+    if (b.read("Other.gasdraft"w.ptr,draft)) return 36;
+    e.load(null);
+    e.use(Tool.path);
+    if (!e.begin(v,Point(11,21))) return 37;
+    e.finish();
+    a.sync(e,empty.ptr);
+    if (!capture(a.current(),path)) return 38;
+    a.close(false);
+    if (!b.read(path.ptr,draft) || !b.install(draft,e) || e.draft.count != 1 || e.count) return 39;
+    b.close(true);
+    if (b.find() || exists(path.ptr)) return 40;
+    return 0;
+}
+
+extern(C) void recoveryTestEntry()
+{
+    const code = runTests();
+    draft.cancel();
+    a.close(false);
+    b.close(false);
+    ExitProcess(code);
+}
