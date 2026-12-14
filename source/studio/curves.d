@@ -274,6 +274,25 @@ struct Stroke
     Contour loop;
     bool hidden, locked;
 
+    // A surviving part of a tapered stroke keeps its original width profile.
+    double taperFrom = 0, taperTo = 1;
+
+    bool clippedTaper() const { return taperFrom != 0 || taperTo != 1; }
+    void resetTaper() { taperFrom = 0; taperTo = 1; }
+
+    bool validTaper() const
+    {
+        return taperFrom >= 0 && taperFrom < taperTo && taperTo <= 1 &&
+               (!clippedTaper() || (!closed() && style.profile != Profile.even));
+    }
+
+    double taperAt(double u) const
+    {
+        return u == 0 ? taperFrom : u == 1 ? taperTo : taperFrom+(taperTo-taperFrom)*u;
+    }
+
+    double radius(double u) const { return style.radius(taperAt(u)); }
+
     bool closed() const { return loop.count != 0; }
     bool editable() const { return !hidden && !locked; }
 
@@ -288,7 +307,8 @@ struct Stroke
     // Box construction corners and unused path slots are transient.
     bool equivalent(ref const Stroke other) const
     {
-        if (id != other.id || coat != other.coat || name != other.name || group != other.group || style != other.style ||
+        if (taperFrom != other.taperFrom || taperTo != other.taperTo ||
+            id != other.id || coat != other.coat || name != other.name || group != other.group || style != other.style ||
             gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;
         if (!closed()) return a == other.a && b == other.b && h1 == other.h1 && h2 == other.h2;
@@ -370,6 +390,11 @@ struct Samples
         return len <= 1e-10 ? Point(0,1) : Point(-d.y/len,d.x/len);
     }
 
+    Point edge(int i, int side, ref const Stroke s) const
+    {
+        return plus(points[i], times(normal(i), side * s.radius(distance[i]/distance[count])));
+    }
+
     Point edge(int i, int side, Style style) const
     {
         return plus(points[i], times(normal(i), side * style.radius(distance[i]/distance[count])));
@@ -392,7 +417,7 @@ struct Samples
             const t = len2 > 0 ? clamp(dot(w,v)/len2,0,1) : 0;
             const diff = minus(w,times(v,t));
             const dist = distance[i] + t*(distance[i+1]-distance[i]);
-            const r = tolerance + s.style.radius(dist/distance[count]);
+            const r = tolerance + s.radius(dist/distance[count]);
             if (dot(diff,diff) <= r*r) return true;
         }
         return false;

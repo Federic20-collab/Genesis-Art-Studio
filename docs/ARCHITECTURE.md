@@ -156,7 +156,15 @@ The window shrinks near endpoints. The first and newest points stay fixed, and e
 
 The [renderer](../source/studio/ink.d) finds each consecutive run of visible open curves with the same positive coat, stroke RGB and stroke opacity. For translucent runs of two or more curves, it draws the original outlines at full strength on a Direct2D layer, then composites that layer once at the requested opacity. The layer belongs to the target, clips to the control hull plus cap allowance and is reused until the cache is cleared. The [SVG writer](../source/studio/svg.d) uses the same run boundaries and emits a group with one opacity attribute around individually named paths.
 
-A nonzero coat selects drawing format 7. Every record adds `coat N` between opacity and width. A zero value means independent paint and is required on closed shapes. Active gradients still carry their complete list of stops. Readers of versions 1–6 give every object coat 0. Saving after the last coat has been cleared returns to the oldest format that preserves all other properties.
+A nonzero coat requires drawing format 7 or later. Every record adds `coat N` between opacity and width. A zero value means independent paint and is required on closed shapes. Active gradients still carry their complete list of stops. Readers of versions 1–6 give every object coat 0. Saving after the last coat has been cleared returns to the oldest format that preserves all other properties.
+
+## Vector eraser
+
+The [eraser](../source/studio/eraser.d) keeps one list of intervals into the original curves. Each pointer segment sweeps a disk between its endpoints. A control-hull test skips distant curves. For the others, contact is estimated along sampled chords at a fixed subdivision scale of 16, independent of the current view. Linear interpolation of the stroke radius on each chord turns the moving disk test into two circle tests and a strip test. A tap needs just one circle. Tight bends and grazing contacts are approximate.
+
+The retained intervals track both cubic parameters and normalized arc length. De Casteljau subdivision extracts each surviving cubic from the original controls. The arc lengths map to the original width profile. The canvas, hit testing, exported paths and raster previews all use the same restricted profile. Each redraw uses staged objects, leaving the drawing and ID counter untouched until release. A failed cut discards the entire gesture. Live runs the same geometry against an explicit set of source rows, saves the candidate and installs it as one history entry.
+
+Format 8 adds `range FROM TO` after `coat` in every record. It requires `0 <= FROM < TO <= 1`. Closed shapes and even strokes require `0 1`. Versions 1–7 imply that full interval. A drawing needs version 8 only while it contains at least one cropped taper. See [Phase 025](PHASE-025.md).
 
 ## Mirror Copy
 

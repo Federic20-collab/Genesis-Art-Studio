@@ -394,7 +394,7 @@ private struct Studio
         else if (inView && (ui.picking() || ui.mirroring)) SetCursor(cross);
         else if (inView && (ui.editor.busy() || ui.editor.grip(ui.view,ui.pointer) != Part.none))
             SetCursor(move);
-        else SetCursor(inView && (ui.editor.tool == Tool.curve || ui.editor.tool == Tool.pencil ||
+        else SetCursor(inView && (ui.editor.tool == Tool.curve || ui.editor.tool == Tool.pencil || ui.editor.tool == Tool.eraser ||
                                   ui.editor.shapeTool()) ? cross : arrow);
     }
 
@@ -539,6 +539,7 @@ private struct Studio
             }
         }
         else return;
+        if (ui.editor.part == Part.eraser) refresh();
         held = message;
         SetCapture(window);
         setCursor();
@@ -547,6 +548,7 @@ private struct Studio
     void stopGesture(bool revert = false)
     {
         if (ui.dragging && revert) ui.view = beforeDrag;
+        if (!revert && ui.editor.eraseFailure().length) ui.report = ui.editor.eraseFailure();
         if (!revert && ui.editor.pencilRejected())
             ui.report = "Stroke too complex for the space left. Try a shorter line."w;
         if (revert) ui.editor.cancel();
@@ -895,6 +897,7 @@ private struct Studio
             case 'K': activate(Action.custom); break;
             case VK_DELETE: case VK_BACK: ui.activate(Action.remove); break;
             case 'B': ui.activate(Action.curve); ui.focus = Action.none; break;
+            case 'E': ui.activate(Action.eraser); ui.focus = Action.none; break;
             case 'N': ui.activate(Action.pencil); ui.focus = Action.none; break;
             case 'S':
                 if (ui.editor.tool != Tool.pencil) return false;

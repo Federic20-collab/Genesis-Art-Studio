@@ -35,6 +35,10 @@ In **Objects**, click the eye to hide a part from the canvas and exports. Click 
 
 Choose **Pencil** (`N`) and drag. Hold **Shift** when you start to capture finer detail. Click **Steady** or press **S** to [reduce hand jitter](docs/PHASE-024.md) with Low or High stabilization. Each stroke is one Undo step. Switch to **Edit** (`V`) to refine the resulting curves, or use **Objects → Groups** to move a multi-part stroke together. See the [Pencil guide](docs/PHASE-022.md) for controls and Live drawing.
 
+### Erase part of a line
+
+Choose **Erase** (`E`) and drag through a Pencil or Curve stroke. Adjust the diameter with **Size** or `[` and `]`. Press **Esc** during the drag to cancel, or **Ctrl+Z** afterward to undo the whole cut. The [vector eraser](docs/PHASE-025.md) leaves editable pieces and skips closed shapes, hidden objects and locked strokes. Cut tapers require Studio Phase 025 or later to reopen.
+
 ### Keep translucent lines even
 
 New Pencil strokes apply opacity once, including at corners and crossings. For an older stroke, select its group and click **One coat** or press **Ctrl+J**. Use **Ctrl+Shift+J** for separate paint. [Phase 023](docs/PHASE-023.md) explains how to combine matching curves and when a drawing needs file format 7.
@@ -136,7 +140,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 30 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 31 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 

@@ -47,11 +47,11 @@ void trace(Path)(ref Path sink, ref const Stroke s, ref const Samples samples)
         return;
     }
     const n = samples.count;
-    sink.start(samples.edge(0,1,s.style));
-    foreach (i; 1 .. n+1) sink.line(samples.edge(i,1,s.style));
-    cap(sink,s.b,samples.normal(n),s.style.radius(1));
-    foreach_reverse (i; 0 .. n) sink.line(samples.edge(i,-1,s.style));
-    cap(sink,s.a,times(samples.normal(0),-1),s.style.radius(0));
+    sink.start(samples.edge(0,1,s));
+    foreach (i; 1 .. n+1) sink.line(samples.edge(i,1,s));
+    cap(sink,s.b,samples.normal(n),s.radius(1));
+    foreach_reverse (i; 0 .. n) sink.line(samples.edge(i,-1,s));
+    cap(sink,s.a,times(samples.normal(0),-1),s.radius(0));
 }
 
 // Never regroup across an intervening object or override an artist's

@@ -134,7 +134,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ]
     },
     {
@@ -172,7 +173,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ]
     },
     {
@@ -215,7 +217,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ]
     },
     {
@@ -291,7 +294,8 @@
         ".github/workflows/windows-release.yml",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ]
     },
     {
@@ -366,7 +370,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ]
     },
     {
@@ -410,7 +415,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ]
     },
     {
@@ -465,7 +471,8 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -500,7 +507,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -522,7 +530,8 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -620,7 +629,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 reusable color palettes and gradient presets",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -714,7 +724,8 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -869,7 +880,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -925,7 +937,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -957,7 +970,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1093,7 +1107,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1109,7 +1124,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1138,7 +1154,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1177,7 +1194,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1207,7 +1225,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes"
+        "Phase 024 optional distance-based Pencil stabilization for mouse and Live strokes",
+        "Phase 025 vector eraser with editable cubic fragments and retained taper"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1813,6 +1832,47 @@
         "tests/pencil_tests.d",
         "tests/mcp_tests.d"
       ]
+    },
+    {
+      "path": "source/studio/eraser.d",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Vector eraser geometry, swept circle intersections and editable fragments",
+      "inputs": [
+        "source/studio/curves.d",
+        "source/studio/view.d",
+        "source/studio/selection.d",
+        "source/studio/transform.d",
+        "Cubic Bezier subdivision and point to segment distance"
+      ]
+    },
+    {
+      "path": "tests/eraser_tests.d",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Synthetic eraser gestures, preserved widths, history and document checks",
+      "inputs": [
+        "source/studio/eraser.d",
+        "source/studio/editor.d",
+        "source/studio/document.d"
+      ]
+    },
+    {
+      "path": "docs/PHASE-025.md",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Eraser controls, Live protocol, limits and format notes",
+      "inputs": [
+        "source/studio/eraser.d",
+        "source/studio/workspace.d",
+        "source/studio/live.d",
+        "tests/eraser_tests.d",
+        "tests/document_tests.d",
+        "tests/mcp_tests.d"
+      ]
     }
   ],
   "local_only": [
@@ -1885,7 +1945,9 @@
         "source/studio/mirror.d",
         "tests/mirror_tests.d",
         "source/studio/pencil.d",
-        "tests/pencil_tests.d"
+        "tests/pencil_tests.d",
+        "source/studio/eraser.d",
+        "tests/eraser_tests.d"
       ],
       "terms": "0BSD applies to original source code, tests, scripts and the build workflow. CC0-1.0 applies to original artwork, documentation and project data. Prior CC0 grants remain in effect. Third-party components retain their own terms.",
       "outputs": [
@@ -1923,7 +1985,8 @@
             "source/studio/presets.d",
             "source/studio/platform/swatchfile.d",
             "source/studio/mirror.d",
-            "source/studio/pencil.d"
+            "source/studio/pencil.d",
+            "source/studio/eraser.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -2218,6 +2281,18 @@
             "tests/mcp_tests.d"
           ],
           "source": "Pencil stabilization build checks and local synthetic stroke comparisons",
+          "spdx": "0BSD AND CC0-1.0"
+        },
+        {
+          "path": "build/phase025-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/eraser_tests.d",
+            "tests/document_tests.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d"
+          ],
+          "source": "Temporary vector eraser builds and isolated synthetic drawings",
           "spdx": "0BSD AND CC0-1.0"
         }
       ]

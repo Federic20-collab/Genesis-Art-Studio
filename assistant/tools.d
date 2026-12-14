@@ -72,6 +72,7 @@ private J describe(ref const Stroke s, bool summary)
     auto p = s.style.paint;
     item["width"] = s.style.width;
     item["taper"] = profiles[s.style.profile];
+    if (!s.closed) item["taperRange"] = J([s.taperFrom,s.taperTo]);
     item["stroke"] = obj("color", rgb(p.stroke), "enabled", p.outline, "opacity", p.strokeOpacity);
     item["fill"] = obj("color", rgb(p.fill), "enabled", p.solid, "opacity", p.fillOpacity);
     item["gradient"] = J.init;
@@ -312,6 +313,7 @@ private string editCommand(string tool, J a)
                   "Only split needs t, with 0 < t < 1.");
             return "node" ~ values("id node operation") ~ (split ? values("t") : "");
         case "group":
+        case "erase":
         case "coat":
         case "mirror_copy":
         case "transform_set":
@@ -327,6 +329,12 @@ private string editCommand(string tool, J a)
                     used[n] = true;
                 }
                 auto ids = used.length.to!string ~ " " ~ val("ids");
+                if (tool == "erase")
+                {
+                    auto path = "erase " ~ val("diameter") ~ " " ~ ids ~ " " ~ a["points"].array.length.to!string;
+                    foreach (p; a["points"].array) path ~= " " ~ coord(p);
+                    return path;
+                }
                 if (tool == "coat") return "coat " ~ ids ~ values("mode");
                 if (tool == "group")
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
@@ -510,11 +518,11 @@ J callTool(Send send, J tool, J args)
     else command = editCommand(name, args);
 
     auto saved = client.request(revision.to!string ~ " " ~ command);
-    if (name == "pencil")
+    if (name == "pencil" || (name == "erase" && saved.body != "unchanged"))
     {
-        check(take(saved.body) == "pencil");
+        check(take(saved.body) == (name == "erase" ? "erased" : "pencil"));
         const n = number(saved.body);
-        check(n && n <= 128);
+        check(name == "erase" ? n <= 512 : n && n <= 128);
         uint[] ids;
         foreach (i; 0 .. n)
         {

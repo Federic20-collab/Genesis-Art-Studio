@@ -408,6 +408,28 @@ private int runTests()
     if (e.dirty() || e.count != doc.count ||
         !expect("99 " ~ jitter ~ " steady low\n","ok 100 pencil ",true) ||
         !expect("100 " ~ jitter ~ " steady off\n","ok 101 pencil 8 ",true)) return 112;
+    enum sampleLine = "put curve 777 \"Trim\" width 16 taper both stroke #123456 on fill #ffffff off " ~
+                      "cubic 100 900 200 900 300 900 400 900\n";
+    if (!expect("101 " ~ sampleLine,"ok 102 saved",true)) return 113;
+    enum cut = "erase 20 1 777 2 250 800 250 950\n";
+    if (!expect("101 " ~ cut,"stale 102") || !expect("102 " ~ cut,"paused 102",false,true)) return 114;
+    static foreach (bad; ["0 1 777 1 250 900","97 1 777 1 250 900","10 2 777 777 1 250 900",
+                     "10 1 75 1 250 900","10 1 777 0","10 1 777 129","10 1 777 1 -1 40",
+                     "10 1 777 1 250 1001","10 1 777 2 250 900","10 1 777 1 250 900 extra"])
+        if (!expect("102 erase " ~ bad ~ "\n","invalid 102") || !unchanged(project.ptr,baseline)) return 115;
+    const beforeCut = e.count;
+    if (!expect("102 erase 20 1 777 1 1500 990\n","ok 102 unchanged") ||
+        !expect("102 " ~ cut,"ok 103 erased 2 777 ",true) || !loadProject(project.ptr,doc) ||
+        e.count != beforeCut+1 || doc.count != e.count || e.dirty() ||
+        !doc.items[beforeCut-1].clippedTaper() || !doc.items[beforeCut].clippedTaper() ||
+        doc.items[beforeCut-1].b.x >= 240 || doc.items[beforeCut].a.x <= 260) return 116;
+    e.undo();
+    if (e.count != beforeCut || !e.dirty() || e.strokes[beforeCut-1].clippedTaper()) return 117;
+    e.redo();
+    if (e.dirty() || !expect("103 taper 777 even\n","ok 104 saved",true) ||
+        e.strokes[beforeCut-1].clippedTaper()) return 118;
+    if (!expect("104 erase 32 1 777 2 90 900 240 900\n","ok 105 erased 0 saved",true) ||
+        e.find(777) >= 0 || e.count != beforeCut) return 119;
     return 0;
 }
 

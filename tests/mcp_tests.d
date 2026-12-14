@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 30);
+    assert(tools.length == 31);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -490,6 +490,22 @@ private void runTests()
         point(get(cast(int)filtered[0].integer)["nodes"][0]["anchor"],10,100);
         point(get(cast(int)filtered[$-1].integer)["nodes"][1]["anchor"],42,100);
     }
+    auto target = cast(int)edit("pencil",obj("points",[[100,900],[500,900]],"color","#1030AF"))["ids"][0].integer;
+    auto untouched = cast(int)edit("pencil",obj("points",[[100,900],[500,900]],"color","#FFFFFF"))["ids"][0].integer;
+    auto beforeErase = drawing();
+    reject("erase",obj("ids",[target,target],"diameter",20,"points",[[300,900]]));
+    reject("erase",obj("ids",[target,newShape],"diameter",20,"points",[[300,900]]));
+    reject("erase",obj("ids",[target],"diameter",97,"points",[[300,900]]));
+    reject("erase",obj("ids",[target],"diameter",20,"points",[[300,1001]]));
+    assert(call("erase",obj("revision",revision,"ids",[target],"diameter",20,
+        "points",[[300,30]]))["result"].str == "unchanged" && drawing() == beforeErase);
+    auto fragments = edit("erase",obj("ids",[target],"diameter",20,"points",[[300,800],[300,980]]))["ids"].array;
+    assert(fragments.length == 2 && fragments[0].integer == target && drawing.startsWith("GenesisArtStudio 8\n"));
+    auto otherFragment = cast(int)fragments[1].integer;
+    assert(get(target)["taperRange"][1].get!double < 0.5 && get(otherFragment)["taperRange"][0].get!double > 0.5);
+    point(get(untouched)["taperRange"],0,1);
+    assert(edit("erase",obj("ids",[untouched],"diameter",40,"points",[[80,900],[520,900]]))["ids"].array.length == 0);
+    assert(call("sample",obj("x",300,"y",900))["alpha"].integer == 0);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

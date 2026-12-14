@@ -12,9 +12,10 @@ import studio.selection;
 import studio.groups;
 import studio.mirror;
 import studio.pencil;
+import studio.eraser;
 
-enum Tool { curve, pencil, edit, pan, ellipse, box, path, transformBox }
-enum Part { none, draw, pencil, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas }
+enum Tool { curve, pencil, eraser, edit, pan, ellipse, box, path, transformBox }
+enum Part { none, draw, pencil, eraser, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas }
 
 public import studio.history : moveTo;
 import studio.history : History;
@@ -26,6 +27,39 @@ struct Editor
     int count;
     private Selection chosen;
     private Stroke[maxCurves] staged;
+    private Eraser cuts;
+    private Point lastErase;
+    private uint eraseSeed;
+    private int diameter = 32, oldDiameter;
+
+    int shownWidth() const { return tool == Tool.eraser ? diameter : style().width; }
+
+    wstring eraseFailure() const
+    {
+        if (part != Part.eraser) return null;
+        final switch (cuts.error)
+        {
+            case EraseError.none: return null;
+            case EraseError.capacity: return "Too many pieces for 512 objects. Erase cancelled."w;
+            case EraseError.boundary: return "Cut would leave an invalid endpoint. Erase cancelled."w;
+        }
+    }
+
+    const(Stroke)[] scene() const
+    {
+        if (part == Part.eraser && cuts.changed && cuts.error == EraseError.none)
+            return staged[0..cuts.count()];
+        return pencilPreview();
+    }
+
+    private void eraseTo(Point p)
+    {
+        const originalScene = strokes[0..count];
+        cuts.sweep(originalScene,lastErase,p,diameter);
+        lastErase = p;
+        if (cuts.changed) cuts.build(originalScene,staged,nextId,eraseSeed);
+    }
+
     private PencilTrace pencil;
     private Stabilizer steady;
     Stabilizer stabilizer() const { return steady; }
@@ -566,7 +600,7 @@ struct Editor
         if (busy() || plotting()) return;
         gradientId = 0;
         tool = next;
-        if (shapeTool() || tool == Tool.curve || tool == Tool.pencil) selected = -1;
+        if (shapeTool() || tool == Tool.curve || tool == Tool.pencil || tool == Tool.eraser) selected = -1;
         if (tool == Tool.curve || tool == Tool.pencil) pen.paint.outline = true;
     }
 
@@ -604,6 +638,7 @@ struct Editor
             auto s = &strokes[selected];
             const old = *s;
             s.coat = 0;
+            s.resetTaper();
             s.loop.closeCurve(s.a,s.h1,s.h2,s.b);
             record(selected,old,*s);
         }
@@ -757,6 +792,7 @@ struct Editor
     private void travel(bool forward)
     {
         if (!history.travel(strokes,count,chosen,forward)) return;
+        if (tool == Tool.eraser && selected >= 0) tool = Tool.edit;
         if (selected >= 0) pen = strokes[selected].style;
         full = false;
         pendingRedo = canRedo();
@@ -784,6 +820,7 @@ struct Editor
         if (selected < 0) return;
         const old = strokes[selected];
         strokes[selected].style.profile = profile;
+        strokes[selected].resetTaper();
         record(selected,old,strokes[selected]);
     }
 
@@ -1090,6 +1127,7 @@ struct Editor
     {
         if (multiple() || busy() || protectedSelection()) return;
         part = Part.width;
+        oldDiameter = diameter;
         oldPen = pen;
         if (selected >= 0) original = strokes[selected];
     }
@@ -1097,7 +1135,9 @@ struct Editor
     void previewWidth(int width)
     {
         if (part != Part.width) return;
-        pen.width = width < minWidth ? minWidth : (width > maxWidth ? maxWidth : width);
+        const size = width < minWidth ? minWidth : (width > maxWidth ? maxWidth : width);
+        if (tool == Tool.eraser) { diameter = size; return; }
+        pen.width = size;
         if (selected >= 0) strokes[selected].style.width = pen.width;
     }
 
@@ -1105,7 +1145,7 @@ struct Editor
     {
         if (busy()) return;
         beginWidth();
-        previewWidth(style().width + delta);
+        previewWidth(shownWidth() + delta);
         finish();
     }
 
@@ -1184,6 +1224,15 @@ struct Editor
         if (busy() || tool == Tool.pan) return false;
         full = false;
         if (tool == Tool.path) return place(view,p);
+        if (tool == Tool.eraser)
+        {
+            lastErase = view.document(p);
+            if (!inPage(lastErase)) return false;
+            cuts.start(count);
+            part = Part.eraser;
+            eraseTo(lastErase);
+            return true;
+        }
         if (tool == Tool.pencil) return beginPencil(view,view.document(p),shift);
         origin = view.document(p);
         prior = selected;
@@ -1239,6 +1288,11 @@ struct Editor
     {
         if (part == Part.none || part == Part.width || part == Part.opacity) return;
         const pos = view.document(p);
+        if (part == Part.eraser)
+        {
+            if (pos != lastErase) eraseTo(pos);
+            return;
+        }
         if (part == Part.pencil)
         {
             if (pencil.append(onPage(pos)))
@@ -1294,7 +1348,7 @@ struct Editor
         auto s = &strokes[selected];
         final switch (part)
         {
-            case Part.pencil: break; // Handled before selection drags.
+            case Part.eraser: case Part.pencil: break; // Handled before selection drags.
             case Part.draw: s.span(origin,onPage(pos)); break;
             case Part.first: s.h1 = plus(original.h1,d); break;
             case Part.second: s.h2 = plus(original.h2,d); break;
@@ -1325,7 +1379,8 @@ struct Editor
     void cancel()
     {
         if (!busy()) return;
-        if (part == Part.pencil) { part = Part.none; return; }
+        if (part == Part.eraser || part == Part.pencil) { part = Part.none; return; }
+        if (part == Part.width && tool == Tool.eraser) diameter = oldDiameter;
         if (part == Part.marquee) { focusSelection(area.before); part = Part.none; return; }
         if (multiple())
         {
@@ -1349,6 +1404,14 @@ struct Editor
     void finish()
     {
         if (!busy()) return;
+        if (part == Part.eraser)
+        {
+            part = Part.none;
+            Selection empty;
+            if (cuts.changed && cuts.error == EraseError.none &&
+                commitAs(staged[0..cuts.count()],empty)) nextId = eraseSeed;
+            return;
+        }
         if (part == Part.pencil)
         {
             part = Part.none;

@@ -7,6 +7,7 @@ import studio.view;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
+import studio.eraser;
 import studio.selection : Selection, assignCoat;
 import studio.palette : Channel;
 import studio.presets;
@@ -125,14 +126,54 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
     return true;
 }
 
+private struct EraseResult
+{
+    bool applied;
+    Members survivors;
+}
+
+private bool eraseStroke(ref Reader r, ref Document next, ref const Editor e,
+                         ref EraseResult result, ref bool locked)
+{
+    const diameter = r.number(maxWidth);
+    Members parts;
+    if (diameter < minWidth || !readSet(r,e,parts,locked)) return false;
+    const items = e.strokes[0..e.count];
+    foreach (i; 0 .. e.count) if (parts.has(i) && !erasable(items[i])) return false;
+    const n = r.number(128);
+    if (!n || r.failed) return false;
+    Point[128] points = void;
+    foreach (i; 0 .. n)
+    {
+        points[i] = r.point();
+        if (r.failed || !inPage(points[i])) return false;
+    }
+    if (!complete(r)) return false;
+    Eraser cuts;
+    cuts.start(e.count);
+    foreach (i; 0 .. n)
+        cuts.sweep(items,points[i ? i-1 : 0],points[i],diameter,&parts);
+    uint seed;
+    if (!cuts.build(items,next.items,e.copySeed(),seed)) return false;
+    next.count = cuts.count();
+    result.applied = true;
+    foreach (i; 0 .. next.count)
+    {
+        const original = e.find(next.items[i].id);
+        if (original < 0 || parts.has(original)) result.survivors.add(i);
+    }
+    return true;
+}
+
 // Commands operate on a private candidate. Only valid, saved changes reach
 // the canvas. No client command takes a filename or invokes an external tool.
 private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Session session,
-                    out string error, out Members mirrored, out int penciled)
+                    out string error, out Members mirrored, out int penciled, out EraseResult erased)
 {
     bool locked;
     scope(exit) if (locked) error = "locked";
     auto op = r.token();
+    if (equal(op,"erase")) return eraseStroke(r,next,e,erased,locked);
     if (equal(op,"pencil")) return drawPencil(r,next,e.copySeed(),penciled);
     if (equal(op,"mirror-copy"))
     {
@@ -305,6 +346,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         foreach (j,p; profiles) if (equal(profile,p))
         {
             s.style.profile = cast(Profile)j;
+            s.resetTaper();
             found = true;
         }
         if (!found || s.closed()) return false;
@@ -560,18 +602,27 @@ struct Session
         string error;
         Members mirrored;
         int penciled;
-        if (!modify(r,next,e,this,error,mirrored,penciled)) { answer(w,error.length ? error : "invalid"); return false; }
+        EraseResult erased;
+        if (!modify(r,next,e,this,error,mirrored,penciled,erased)) { answer(w,error.length ? error : "invalid"); return false; }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
         bool changed = next.count != e.count;
         if (!changed) foreach (i; 0 .. e.count)
             if (next.items[i] != e.strokes[i]) { changed = true; break; }
         if (!changed) { answer(w,"ok"); w.add(" unchanged"); return false; }
         if (!saveProject(path,next.content(),&baseline,true)) { answer(w,"write-failed"); return false; }
-        e.accept(next.content(),mirrored.count != 0 || penciled != 0);
+        e.accept(next.content(),mirrored.count != 0 || penciled != 0 || erased.applied);
         advance();
         ++updates;
         disk = Disk.current;
         answer(w,"ok");
+        if (erased.applied)
+        {
+            w.add(" erased "); w.number(erased.survivors.count);
+            foreach (i; 0 .. next.count) if (erased.survivors.has(i))
+            {
+                w.put(' '); w.number(next.items[i].id);
+            }
+        }
         if (penciled)
         {
             w.add(" pencil "); w.number(penciled);

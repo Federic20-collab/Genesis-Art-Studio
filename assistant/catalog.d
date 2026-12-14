@@ -187,6 +187,15 @@ J[] catalog(bool readOnly)
             "mode", choices("shared", "separate")),
         ["revision", "ids", "mode"], true);
 
+    add("erase", "Erase parts of open strokes",
+        "Cut visible, unlocked open strokes under a round brush. Only the listed IDs are affected. " ~
+        "Supply one point for a tap or an ordered path for a sweep. A complete hit can remove a stroke. " ~
+        "Returns surviving target IDs in drawing order after a saved edit, including new fragments.",
+        obj("revision", revision, "ids", arrayOf(id, 1, 512, "Distinct painted curve IDs."),
+            "diameter", integer(1, 96, "Eraser diameter in document pixels."),
+            "points", arrayOf(point, 1, 128, "Ordered [x, y] samples on the 1600 by 1000 page.")),
+        ["revision", "ids", "diameter", "points"], true, true);
+
     add("pencil", "Draw one freehand stroke",
         "Fit editable cubic curves through a sequence of page points in one saved edit. Returns ids in " ~
         "stroke order. Multiple pieces share a group and one coat of ink. Defaults to width 16, both ends tapered, 100 percent " ~

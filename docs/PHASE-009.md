@@ -36,6 +36,7 @@ The available tools have typed fields. Coordinates are absolute document pixels 
 | `studio_paint`, `studio_width`, `studio_taper` | Set a paint channel, stroke width or taper. |
 | `studio_rename`, `studio_visible`, `studio_order` | Name a part, control its visibility or arrange the stack. |
 | `studio_sample`, `studio_pick` | [Read a pixel or apply its color](PHASE-020.md) to a stroke, fill or gradient stop. |
+| `studio_erase` | [Cut open strokes](PHASE-025.md) in one saved edit. Supply `revision`, target `ids`, a `diameter` from 1 to 96 and 1–128 page `points`. A saved response lists surviving target IDs. Inspect each curve's `taperRange` with `studio_get`. |
 | `studio_pencil` | [Draw a freehand stroke](PHASE-022.md) from page coordinates in one edit. The response includes the IDs of all new curves. Optional [stabilization](PHASE-024.md) accepts `off`, `low` or `high`. |
 | `studio_coat` | [Apply opacity once](PHASE-023.md) to adjacent curves with matching paint or restore separate coats. Inspect the coat number with `studio_get` or `studio_objects`. |
 | `studio_mirror_copy` | [Reflect a selection](PHASE-021.md) and get its new IDs in one saved edit. |

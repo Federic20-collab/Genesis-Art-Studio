@@ -139,7 +139,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'view_tests' 'viewTestEntry' @('tests/view_tests.d', $view, $startup) @('kernel32')
     $curves = 'source/studio/curves.d'
     $editor = 'source/studio/editor.d'
-    $geometry = @('source/studio/presets.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d', 'source/studio/groups.d', 'source/studio/mirror.d', 'source/studio/pencil.d')
+    $geometry = @('source/studio/presets.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d', 'source/studio/groups.d', 'source/studio/mirror.d', 'source/studio/pencil.d', 'source/studio/eraser.d')
     $testInputs = @($curves, $editor, $view, $startup) + $geometry
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
@@ -156,6 +156,7 @@ function Invoke-ProjectBuild {
     $preview = 'source/studio/preview.d'
     $documents = @($preview, 'source/studio/document.d', 'source/studio/svg.d', "$platform/files.d", "$platform/png.d")
     Invoke-Target 'pencil_tests' 'pencilTestEntry' (@('tests/pencil_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
+    Invoke-Target 'eraser_tests' 'eraserTestEntry' (@('tests/eraser_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
     Invoke-Target 'mirror_tests' 'mirrorTestEntry' (@('tests/mirror_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32')
@@ -342,7 +343,7 @@ function Test-DocumentExports([string]$exe) {
             if ($corner.A -ne 255 -or $corner.R -lt 254 -or [Math]::Abs($corner.G - 127) -gt 2 -or
                 $zoom.GetPixel(10,150).G -ne $corner.G) { throw 'Shared coat changed on white preview at 3x.' }
         } finally { $zoom.Dispose() }
-        Write-Host 'PASS  Drawing formats 1 to 7, groups, multi-stop gradients, shared opacity, SVG, PNG and preview pixels'
+        Write-Host 'PASS  Drawing formats 1 to 8, groups, multi-stop gradients, shared opacity, SVG, PNG and preview pixels'
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png',

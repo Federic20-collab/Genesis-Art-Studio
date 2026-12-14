@@ -3,7 +3,7 @@ module document_tests;
 
 import studio.curves;
 import studio.view;
-import studio.preview : RasterFrame;
+import studio.preview : RasterFrame, PixelMap, Pixel;
 import studio.editor;
 import studio.document;
 import studio.svg;
@@ -161,6 +161,15 @@ private int invalidFiles()
               "gradient linear #123456 0 0 100 0" ~ nodes,doc) ||
         !parse(base ~ "coat 512" ~ style ~ "gradient solid " ~ path,doc) ||
         doc.items[0].coat != maxCurves) return 62;
+    enum v8 = "GenesisArtStudio 8 canvas 1600 1000 objects 1 ";
+    enum trimmed = v8 ~ "curve 7 \"Marked\" " ~ fields ~ "50 100 coat 0 ";
+    enum tapered = " width 10 taper both stroke #112233 on fill #ffffff off gradient solid ";
+    static foreach (s; ["","range 0","range 0 0","range -1 1","range 0 1.5","range 0.6 0.5","range nan 1"])
+        if (parse(trimmed ~ s ~ tapered ~ path,doc)) return 67;
+    if (parse(trimmed ~ "range 0 0.5" ~ style ~ "gradient solid " ~ path,doc) ||
+        parse(v8 ~ "shape 1 \"S\" " ~ fields ~ "50 100 coat 0 range 0 0.5" ~ tapered ~ nodes,doc) ||
+        parse(base ~ "coat 0 range 0 1" ~ tapered ~ path,doc) ||
+        !parse(trimmed ~ "range 0 0.5" ~ tapered ~ path,doc)) return 68;
     if (e.count != 3 || e.dirty()) return 22;
     if (!parse(head ~ "0 end",doc) || doc.count != 0) return 23;
     return 0;
@@ -335,6 +344,30 @@ private int sharedOpacity()
     return 0;
 }
 
+private int erasedInk()
+{
+    Stroke s;
+    s.id = 1;
+    s.defaultName();
+    s.span(Point(100,300),Point(500,300));
+    s.style.width = 32;
+    e.load((&s)[0..1]);
+    e.use(Tool.eraser);
+    e.begin(v,v.screen(Point(300,300)));
+    e.finish();
+    auto w = Writer(scratch[]);
+    if (e.count != 2 || !serialize(w,e.strokes[0..2]) || !parse(scratch[0..w.used],doc)) return 69;
+    PixelMap map;
+    scope(exit) map.clear();
+    Pixel p;
+    if (!map.prepare(&renderPixels,doc.content(),false) ||
+        !map.read(Point(300,300),p) || p.alpha ||
+        !map.read(Point(260,312),p) || p.alpha != 255 ||
+        !map.read(Point(340,312),p) || p.alpha != 255 ||
+        !map.read(Point(104,310),p) || p.alpha) return 70;
+    return 0;
+}
+
 private int capacity()
 {
     e.load(null);
@@ -390,5 +423,6 @@ extern(C) void documentTestEntry()
     if (!status) status = files();
     if (!status) status = sharedOpacity();
     if (!status) status = capacity();
+    if (!status) status = erasedInk();
     ExitProcess(status);
 }
