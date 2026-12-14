@@ -41,7 +41,7 @@ function Get-ProjectChecksums {
     }
 }
 
-function Invoke-WindowsProbe {
+function Invoke-ProjectBuild {
     $dmd = (Get-Command dmd.exe -CommandType Application | Select-Object -First 1).Source
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
     $vsRoot = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -54,19 +54,34 @@ function Invoke-WindowsProbe {
         Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
     if (!$sdk) { throw 'No x64 Windows SDK with Direct2D found.' }
     $libs = "$($sdk.FullName)\um\x64"
-    Write-Host "$((& $dmd --version)[0]), MSVC $vc, Windows SDK $($sdk.Name)"
+    $compiler = (& $dmd --version)[0]
+    Write-Host "$compiler, MSVC $vc, Windows SDK $($sdk.Name)"
 
     $out = Join-Path $PSScriptRoot 'build'
     [void][IO.Directory]::CreateDirectory($out)
-    $sources = @('tests/windows_probe.d', 'source/studio/platform/direct2d.d')
-    $flags = @('-m64', '-betterC', '-w', '-c', '-Isource', '-deps=build/imports.txt', '-of=build/windows_probe.obj')
+    $platform = 'source/studio/platform'
+    $view = 'source/studio/view.d'
+    $startup = "$platform/startup.d"
+    $d2d = "$platform/direct2d.d"
+    $native = @('kernel32','user32','d2d1')
+    Invoke-Target 'windows_probe' 'probeEntry' @('tests/windows_probe.d', $d2d) $native
+    Invoke-Target 'view_tests' 'viewTestEntry' @('tests/view_tests.d', $view, $startup) @('kernel32')
+    $sources = @('source/app.d', 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d")
+    Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi')) -Windowed
+}
+
+function Invoke-Target {
+    param([string]$name, [string]$entry, [string[]]$sources, [string[]]$libraries, [switch]$Windowed)
+
+    $flags = @('-m64', '-betterC', '-O', '-w', '-checkaction=halt', '-c', '-Isource',
+               "-deps=build/$name.imports.txt", "-of=build/$name.obj")
     & $dmd @flags @sources
-    if ($LASTEXITCODE) { throw 'D compilation failed.' }
+    if ($LASTEXITCODE) { throw "D compilation failed for $name." }
 
     # Check resolved imports, including transitive ones, before linking.
     $headers = [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $dmd) '..\..\src\druntime\import\'))
     $allowed = @($sources | ForEach-Object { [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $_)) })
-    $imports = Get-Content -LiteralPath "$out\imports.txt" -Encoding UTF8
+    $imports = Get-Content -LiteralPath "$out\$name.imports.txt" -Encoding UTF8
     if (!$imports) { throw 'Empty DMD import report.' }
     foreach ($line in $imports) {
         if ($line -notmatch ' : [^:]+ : \S+ \((.+?\.di?)\)') { throw "Unknown DMD dependency format in $line" }
@@ -78,22 +93,61 @@ function Invoke-WindowsProbe {
         }
     }
 
-    $exe = "$out\windows_probe.exe"
-    & "$bin\link.exe" /NOLOGO /MACHINE:X64 /NODEFAULTLIB /SUBSYSTEM:CONSOLE /ENTRY:probeEntry `
-        "/OUT:$exe" "$out\windows_probe.obj" "$libs\kernel32.lib" "$libs\user32.lib" "$libs\d2d1.lib"
-    if ($LASTEXITCODE) { throw 'Link failed.' }
+    $exe = "$out\$name.exe"
+    $subsystem = if ($Windowed) { 'WINDOWS' } else { 'CONSOLE' }
+    $linkOptions = @('/NOLOGO','/MACHINE:X64','/NODEFAULTLIB','/Brepro',
+                     "/SUBSYSTEM:$subsystem", "/ENTRY:$entry", "/OUT:$exe", "$out\$name.obj")
+    $linkOptions += @($libraries | ForEach-Object { "$libs\$_.lib" })
+    & "$bin\link.exe" @linkOptions
+    if ($LASTEXITCODE) { throw "Link failed for $name." }
     $report = & "$bin\dumpbin.exe" /NOLOGO /DEPENDENTS $exe
-    if ($LASTEXITCODE) { throw 'Cannot inspect DLL dependencies.' }
-    $report | Set-Content -LiteralPath "$out\dependencies.txt" -Encoding UTF8
+    if ($LASTEXITCODE) { throw "Cannot inspect DLL dependencies for $name." }
+    $report | Set-Content -LiteralPath "$out\$name.dependencies.txt" -Encoding UTF8
     $dlls = @(foreach ($line in $report) { if ($line -match '^\s*(.+\.dll)\s*$') { $Matches[1] } })
-    if (Compare-Object @('KERNEL32.dll', 'USER32.dll', 'd2d1.dll') $dlls) {
-        throw "Unexpected DLL list. Review $out\dependencies.txt"
+    $expected = @($libraries | ForEach-Object { "$_.dll" })
+    if (Compare-Object $expected $dlls) { throw "Unexpected DLLs in $name. Check $out\$name.dependencies.txt" }
+
+    if ($Windowed) {
+        # Verify a fresh executable even when the last verified copy is running.
+        $app = Join-Path $out 'Genesis Art Studio.exe'
+        $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+        if (!(Test-Path -LiteralPath $app) -or (Get-FileHash -LiteralPath $app).Hash -ne $hash) {
+            try { Copy-Item -LiteralPath $exe -Destination $app -Force }
+            catch { throw "Cannot update the app. Close Genesis Art Studio and retry. $_" }
+        }
+        Remove-Item -LiteralPath $exe
+        if ((Get-FileHash -LiteralPath $app).Hash -ne $hash) { throw 'Application copy did not match.' }
+        $registry = Get-Content -LiteralPath 'PROVENANCE.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+        $origin = $registry.local_only[0].outputs[0]
+        if ($origin.target -ne $name -or $origin.original_work_spdx -ne 'CC0-1.0' -or
+            (Compare-Object @($origin.inputs) $sources) -or
+            (Compare-Object @($origin.windows_imports) $dlls)) {
+            throw 'The studio build inputs or imports differ from the origin register.'
+        }
+        $sourceHashes = [ordered]@{}
+        foreach ($file in $sources + @('PROVENANCE.json', 'check.ps1', 'LICENSE')) {
+            $sourceHashes[$file] = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
+        }
+        $record = [ordered]@{
+            spdx = 'CC0-1.0'
+            scope = $registry.scope
+            checked_utc = [DateTime]::UtcNow.ToString('o')
+            creator = $origin.creator
+            path = $origin.path
+            sha256 = $hash.ToLowerInvariant()
+            inputs_sha256 = $sourceHashes
+            compiler = $compiler
+            msvc = $vc
+            windows_sdk = $sdk.Name
+            direct_windows_imports = $dlls
+        }
+        $record | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$out\BUILD.json" -Encoding UTF8
+        Write-Host "Built $app"
+    } else {
+        & $exe
+        if ($LASTEXITCODE) { throw "$name failed with exit code $LASTEXITCODE. See $($sources[0])." }
     }
-    & $exe
-    if ($LASTEXITCODE -eq 10) { throw 'No desktop window available.' }
-    if ($LASTEXITCODE -eq 20) { throw 'Direct2D factory creation failed.' }
-    if ($LASTEXITCODE) { throw "Windows probe failed with exit code $LASTEXITCODE" }
-    Write-Host "PASS  Windows x64 and Direct2D. Direct imports are $($dlls -join ', ')."
+    Write-Host "PASS  $name  ($($dlls -join ', '))"
 }
 
 Push-Location -LiteralPath $PSScriptRoot
@@ -104,7 +158,7 @@ try {
         $changes = Compare-Object $saved $checksums -CaseSensitive
         if ($changes) { throw "Checksum mismatch. Review these entries before updating. $($changes.InputObject -join ' | ')" }
     }
-    Invoke-WindowsProbe
+    Invoke-ProjectBuild
     if ($UpdateHashes) {
         [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'SHA256SUMS'), ($checksums -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
         Write-Host 'Updated SHA256SUMS. Review the diff before committing.'

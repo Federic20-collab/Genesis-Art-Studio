@@ -14,7 +14,13 @@ The first question is whether two people can refine the same stroke without losi
 | Renderer | Convert paths to Direct2D geometry at draw time. Rebuild device resources from the document after a lost render target. |
 | Storage and export | Plan for a versioned, readable local document. Keep the editable centerline intact when computing a tapered outline for SVG and transparent PNG. |
 
-Only the Direct2D factory binding and Windows test exist at Phase 000. The rest of the table describes the proposed design. The editor and document should have no Win32 or Direct2D imports. A single UI thread can own the first window and the Direct2D factory.
+## Current implementation
+
+[The Windows host](../source/app.d) owns one top-level window and one UI thread. It captures mouse drags and forwards input in client coordinates. The [view](../source/studio/view.d) is independent of Windows. It stores the document coordinate at the center of the viewport, a physical pixel zoom factor, and the monitor scale. The current sheet is immutable.
+
+The [workspace](../source/studio/workspace.d) draws the toolbar, a clipped viewport and a status bar. It uses original minimal D bindings for Direct2D and DirectWrite. The renderer reuses a brush and text formats. It resizes the window target as needed and retries once with a fresh target and brush if Direct2D reports device loss. A failed default target creation triggers a software fallback.
+
+The document, editor and storage rows describe future work. Keep platform imports out of the editor and document. In Phase 002, convert the pointer through the existing inverse transform before changing a path. Keep the optional grid out of the saved artwork.
 
 ## First checks
 

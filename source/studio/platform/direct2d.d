@@ -3,23 +3,135 @@ module studio.platform.direct2d;
 
 import core.sys.windows.basetyps : GUID;
 import core.sys.windows.unknwn : IUnknown;
+import core.sys.windows.windef : HWND;
 
-// ID2D1Factory from the Windows SDK. Only the inherited Release method is used here.
 private immutable GUID factoryId = GUID(0x06152247, 0x6f50, 0x465a,
     [0x92, 0x45, 0x11, 0x8b, 0xfd, 0x3b, 0x60, 0x07]);
 
 private extern(Windows) int D2D1CreateFactory(uint kind, const(GUID)* id,
     const(void)* options, void** result) nothrow @nogc;
 
-/// Check the factory lifetime without creating a window or drawing anything.
+struct XY { float x, y; }
+struct Pixels { uint w, h; }
+struct Box { float left, top, right, bottom; }
+struct Rounded { Box rect; float rx, ry; }
+struct Oval { XY center; float rx, ry; }
+struct Color { float r, g, b, a; }
+struct TargetOptions
+{
+    uint kind, format, alpha;
+    float dpiX = 96, dpiY = 96;
+    uint usage, minLevel;
+}
+struct WindowOptions { HWND hwnd; Pixels size; uint present; }
+static assert(TargetOptions.sizeof == 28 && WindowOptions.sizeof == 24);
+enum recreateTarget = cast(int)0x8899000c;
+
+// Underscored entries reserve unused COM slots in Windows SDK order.
+// They are placeholders only and cannot be called as API declarations.
+extern(Windows) interface Factory : IUnknown
+{
+    void _metrics();
+    void _desktopDpi();
+    void _rectangle();
+    void _rounded();
+    void _ellipse();
+    void _group();
+    void _transformed();
+    void _path();
+    void _stroke();
+    void _state();
+    void _wicTarget();
+    int createWindowTarget(const(TargetOptions)*, const(WindowOptions)*, WindowTarget*);
+}
+
+extern(Windows) interface SolidBrush : IUnknown
+{
+    void _factory();
+    void _setOpacity();
+    void _setTransform();
+    void _getOpacity();
+    void _getTransform();
+    void setColor(const(Color)*);
+}
+
+extern(Windows) interface WindowTarget : IUnknown
+{
+    void _factory();
+    void _bitmap();
+    void _wicBitmap();
+    void _sharedBitmap();
+    void _bitmapBrush();
+    int createSolidBrush(const(Color)*, const(void)*, SolidBrush*);
+    void _gradientStops();
+    void _linear();
+    void _radial();
+    void _compatible();
+    void _layer();
+    void _mesh();
+    void line(XY, XY, SolidBrush, float, void*);
+    void rectangle(const(Box)*, SolidBrush, float, void*);
+    void fill(const(Box)*, SolidBrush);
+    void rounded(const(Rounded)*, SolidBrush, float, void*);
+    void fillRounded(const(Rounded)*, SolidBrush);
+    void ellipse(const(Oval)*, SolidBrush, float, void*);
+    void fillEllipse(const(Oval)*, SolidBrush);
+    void _drawGeometry();
+    void _fillGeometry();
+    void _fillMesh();
+    void _mask();
+    void _drawBitmap();
+    void drawText(const(wchar)*, uint, IUnknown, const(Box)*, SolidBrush, uint, uint);
+    void _layout();
+    void _glyphs();
+    void _setTransform();
+    void _getTransform();
+    void antialias(uint);
+    void _getAA();
+    void _setTextAA();
+    void _getTextAA();
+    void _setTextParams();
+    void _getTextParams();
+    void _setTags();
+    void _getTags();
+    void _pushLayer();
+    void _popLayer();
+    void _flush();
+    void _saveState();
+    void _restoreState();
+    void pushClip(const(Box)*, uint);
+    void popClip();
+    void clear(const(Color)*);
+    void begin();
+    int end(ulong*, ulong*);
+    void _pixelFormat();
+    void setDpi(float, float);
+    void _getDpi();
+    void _size();
+    void _pixels();
+    void _maxSize();
+    void _supported();
+    void _windowState();
+    int resize(const(Pixels)*);
+}
+
+Factory createFactory()
+{
+    void* raw;
+    if (D2D1CreateFactory(0, &factoryId, null, &raw) < 0) return null;
+    return cast(Factory) raw;
+}
+
 bool factoryAvailable()
 {
-    enum singleThreaded = 0;
-    void* factory;
-    const hr = D2D1CreateFactory(singleThreaded, &factoryId, null, &factory);
-    if (hr < 0 || factory is null)
-        return false;
-
-    (cast(IUnknown) factory).Release();
+    auto factory = createFactory();
+    if (factory is null) return false;
+    factory.Release();
     return true;
+}
+
+void release(T)(ref T resource)
+{
+    if (resource !is null) resource.Release();
+    resource = null;
 }

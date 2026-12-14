@@ -3,9 +3,15 @@
 
 A local Windows drawing tool written in D. The goal is to create original anime art from a blank canvas. An artist can move points with a mouse or pen. A collaborator can edit the same named paths in a readable file. Both edits should survive saving, reopening and exporting.
 
-## Phase 000
+## Phase 001 · Canvas navigation
 
-The project has a working x64 build and a nonvisual test for Win32 and Direct2D. Drawing starts in Phase 001. The first target is a blank, zoomable canvas.
+Open **`build/Genesis Art Studio.exe`** on Windows x64. If the build folder is missing, run the check command below to recreate it.
+
+The workspace opens with a blank 1600 × 1000 px page. Scroll over the page to zoom around the pointer. Drag with the left or middle mouse button to pan. Press **0** to fit the page, **1** for actual size or **G** for a grid. The lower right corner shows document coordinates.
+
+This phase supports navigation. The next milestone is a single editable Bézier stroke. Drawing, saving and export are still planned.
+
+## Build and check
 
 Run this command from the project folder. It works with the built-in Windows PowerShell. The execution policy applies only to this one process.
 
@@ -15,8 +21,11 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The check runs offline. It verifies the file register, CC0 markers and hashes, builds a small program, checks its imports and runs it. The program opens no window. The disposable files in `build/` stay out of version control.
+The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe and navigation tests, then builds the app and checks its dependencies. Launch the app separately. Close any running copy before rebuilding changed application code.
 
+The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
+
+- [Canvas guide and verification record](docs/PHASE-001.md) covers the controls and test results.
 - [Toolchain and test results](docs/TOOLCHAIN.md) lists the required local tools and explains the checks.
 - [Architecture](docs/ARCHITECTURE.md) describes the drawing model and first milestones.
 - [File register](PROVENANCE.json) records each file's creator, date, origin, inputs and license.

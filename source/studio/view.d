@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: CC0-1.0
+module studio.view;
+
+// All public screen coordinates are client DIPs. At 100% a document pixel
+// occupies one physical pixel, even on a scaled display.
+struct Point
+{
+    double x = 0, y = 0;
+}
+
+struct Sheet
+{
+    enum width = 1600;
+    enum height = 1000;
+    enum middle = Point(width / 2, height / 2);
+}
+
+struct View
+{
+    enum minZoom = 0.05;
+    enum maxZoom = 32.0;
+    enum margin = 36.0;
+
+    double width = 0, height = 0, top = 0;
+    double pixelRatio = 1;
+    double zoom = 1;
+    Point center = Sheet.middle;
+    bool fitted = true;
+
+    double scale() const { return zoom / pixelRatio; }
+    Point midpoint() const { return Point(width / 2, top + height / 2); }
+
+    Point screen(Point p) const
+    {
+        const m = midpoint();
+        return Point(m.x + (p.x - center.x) * scale(),
+                     m.y + (p.y - center.y) * scale());
+    }
+
+    Point document(Point p) const
+    {
+        const m = midpoint();
+        return Point(center.x + (p.x - m.x) / scale(),
+                     center.y + (p.y - m.y) / scale());
+    }
+
+    bool contains(Point p) const
+    {
+        return p.x >= 0 && p.x < width && p.y >= top && p.y < top + height;
+    }
+
+    void resize(double w, double h, double y, double ratio)
+    {
+        if (w <= 0 || h <= 0 || ratio <= 0) return;
+        width = w;
+        height = h;
+        top = y;
+        pixelRatio = ratio;
+        if (fitted) fit();
+    }
+
+    private static double bounded(double value)
+    {
+        return value < minZoom ? minZoom : (value > maxZoom ? maxZoom : value);
+    }
+
+    void fit()
+    {
+        const zx = (width - 2 * margin) / Sheet.width;
+        const zy = (height - 2 * margin) / Sheet.height;
+        zoom = bounded((zx < zy ? zx : zy) * pixelRatio);
+        center = Sheet.middle;
+        fitted = true;
+    }
+
+    void actualSize()
+    {
+        center = Sheet.middle;
+        zoom = 1;
+        fitted = false;
+    }
+
+    void pan(double dx, double dy)
+    {
+        if (dx == 0 && dy == 0) return;
+        center.x -= dx / scale();
+        center.y -= dy / scale();
+        fitted = false;
+    }
+
+    void zoomAt(Point cursor, double requested)
+    {
+        const next = bounded(requested);
+        if (next == zoom) return;
+        const old = document(cursor);
+        zoom = next;
+        const moved = document(cursor);
+        center.x += old.x - moved.x;
+        center.y += old.y - moved.y;
+        fitted = false;
+    }
+
+    // One notch is 120 units. Exponentiation by squaring accepts partial
+    // wheel deltas without rounding them to whole notches.
+    void wheel(Point cursor, int delta)
+    {
+        double base = 1.0015205010979846; // 1.2 ^^ (1 / 120)
+        double factor = 1;
+        for (auto n = delta < 0 ? -cast(long)delta : delta; n > 0; n >>= 1)
+        {
+            if (n & 1) factor *= base;
+            base *= base;
+        }
+        zoomAt(cursor, delta < 0 ? zoom / factor : zoom * factor);
+    }
+
+    double gridSpacing() const
+    {
+        double step = 100;
+        while (step * scale() < 24) step *= 2;
+        while (step * scale() > 72) step /= 2;
+        return step;
+    }
+}
