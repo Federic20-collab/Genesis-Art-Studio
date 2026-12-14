@@ -1,0 +1,42 @@
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+# Windows development environment
+
+Local inventory recorded on 14 December 2026. Target and test host are Windows 10 Home x64, build 19045.
+
+| Component | Observed version | Phase 000 use |
+| --- | --- | --- |
+| DMD | 2.112.0 | Compile D source for x64 |
+| DUB | 1.41.0 | Available, no packages required |
+| rdmd | 20260106 | Available |
+| LLD | 9.0.0 | Bundled with DMD, unused |
+| Visual Studio 2022 Build Tools | 17.14.37301.10 | Locate x64 tools with vswhere |
+| MSVC | 14.44.35207 | Link and inspect the executable |
+| Windows SDK | 10.0.26100.0 | Windows x64 import libraries |
+| PowerShell | 5.1.19041.6456 and 7.7.0 | Verification script tested with both hosts |
+| Git for Windows | 2.53.0.windows.2 | Private local history |
+
+The active compiler is `C:\D\dmd2\windows\bin64\dmd.exe`. The same installation has a second set of tools under `windows\bin`. Neither LDC nor GDC was found on the active PATH. The SDK also contains DirectWrite and Windows Imaging Component headers and import libraries. Those APIs remain untested.
+
+## Build and verification
+
+Run [check.ps1](../check.ps1) with 64-bit PowerShell. DMD must be on PATH. The script locates Visual Studio Build Tools and the Windows SDK on the machine. A Visual Studio command prompt and a network connection are unnecessary.
+
+The probe uses DMD's [BetterC mode](https://dlang.org/spec/betterc.html) and an explicit x64 entry point. The linker disables default libraries and uses only three SDK import libraries. This keeps the test small and makes the direct dependencies easy to inspect. The full editor's runtime choice remains open.
+
+The installed D headers provide the Win32 declarations and IUnknown. No Direct2D factory binding was found there. The small [D binding](../source/studio/platform/direct2d.d) uses the factory interface identifier from the local SDK and the documented [D2D1CreateFactory API](https://learn.microsoft.com/en-us/windows/win32/api/d2d1/nf-d2d1-d2d1createfactory).
+
+| Test | Passing result |
+| --- | --- |
+| DMD dependency report | Imported files resolve inside the compiler's runtime headers or the listed probe sources |
+| Executable direct imports | KERNEL32.dll, USER32.dll and d2d1.dll |
+| Win32 | GetDesktopWindow returns a valid handle |
+| Direct2D | Create a single-threaded factory and release it |
+| Process | Exit code 0. Codes 10 and 20 identify desktop and factory failures respectively. |
+
+The initial local run passed all five checks. Inspect `build/imports.txt` and `build/dependencies.txt` for current results. The probe does not test rendering, hardware acceleration, input handling, performance or file export.
+
+## External components
+
+The installed DMD license file and the imported Win32 declaration headers identify the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). Microsoft tools, SDK components and Windows libraries remain external under their own terms. No compiler, SDK, third-party source package, runtime or DLL is included in the repository.
+
+Before distributing any future binary, review its linked libraries, bundled files, origins and required notices. The current checks cover the D import paths and the probe's direct DLL list. They do not audit transitive system DLLs, dynamically loaded code or future release packages.

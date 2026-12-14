@@ -1,0 +1,156 @@
+{
+  "project": "Genesis Art Studio",
+  "schema": 1,
+  "spdx": "CC0-1.0",
+  "scope": "CC0-1.0 covers all original contributions, including software, to the extent of the contributors' rights. Third-party tools and system components retain their own terms.",
+  "files": [
+    {
+      "path": "PROVENANCE.json",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "File origin and license register",
+      "inputs": [
+        "Owner's Phase 000 instructions",
+        "Project file plan"
+      ]
+    },
+    {
+      "path": "LICENSE",
+      "created": "2026-12-14",
+      "creator": "Creative Commons",
+      "spdx": "CC0-1.0",
+      "source": "Unmodified CC0 1.0 Universal legal code",
+      "inputs": [
+        "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt"
+      ],
+      "upstream_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+      "path": ".gitattributes",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Consistent file bytes across checkouts",
+      "inputs": [
+        "Project hash verification policy"
+      ]
+    },
+    {
+      "path": ".gitignore",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Local build output exclusions",
+      "inputs": [
+        "Project build layout"
+      ]
+    },
+    {
+      "path": "README.md",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Project purpose, dedication and setup",
+      "inputs": [
+        "Owner's project goals",
+        "Local verification workflow"
+      ]
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Prototype design and acceptance criteria",
+      "inputs": [
+        "Owner's collaborative drawing goals",
+        "Local platform capabilities"
+      ]
+    },
+    {
+      "path": "docs/TOOLCHAIN.md",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Development inventory and dependency notes",
+      "inputs": [
+        "Installed tool versions and license files",
+        "Windows SDK headers",
+        "Probe import report"
+      ]
+    },
+    {
+      "path": "source/studio/platform/direct2d.d",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Original D binding for the Direct2D factory",
+      "inputs": [
+        "Microsoft Direct2D API specification",
+        "Windows SDK d2d1.h interface ID",
+        "DMD core.sys.windows declarations"
+      ]
+    },
+    {
+      "path": "tests/windows_probe.d",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Nonvisual Windows x64 smoke test",
+      "inputs": [
+        "Win32 API specifications",
+        "DMD core.sys.windows declarations",
+        "source/studio/platform/direct2d.d"
+      ]
+    },
+    {
+      "path": "check.ps1",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Local verification and build script",
+      "inputs": [
+        "Project registry format",
+        "DMD and Microsoft tool command lines"
+      ]
+    },
+    {
+      "path": "SHA256SUMS",
+      "created": "2026-12-14",
+      "creator": "Genesis Art Studio verification script",
+      "spdx": "CC0-1.0",
+      "source": "SHA-256 baseline",
+      "inputs": [
+        "check.ps1",
+        "Registered files excluding this checksum list"
+      ]
+    }
+  ],
+  "local_only": [
+    {
+      "path": "build/",
+      "creator": "Local DMD, Microsoft tools and check.ps1",
+      "created": "At build time",
+      "source": "Disposable test objects, executable and dependency reports",
+      "inputs": [
+        "tests/windows_probe.d",
+        "source/studio/platform/direct2d.d",
+        "DMD headers",
+        "Windows SDK import libraries"
+      ],
+      "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms."
+    },
+    {
+      "path": ".git/",
+      "creator": "Git",
+      "created": "At repository initialization and subsequent Git operations",
+      "source": "Private local revision history",
+      "inputs": [
+        "Tracked project files",
+        "Git metadata"
+      ],
+      "terms": "Repository internals are excluded from distribution."
+    }
+  ]
+}
