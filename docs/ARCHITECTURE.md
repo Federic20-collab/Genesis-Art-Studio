@@ -138,6 +138,12 @@ The [eyedropper](PHASE-020.md) uses the [PNG renderer](../source/studio/platform
 
 Studio clears the map on dismissal, completion or a Live change. A Live session keeps its own map for one revision and background. A changed revision, a different background or disconnect discards it. Sampling and painting in one request uses the pre-edit image. The editor and Live share the RGB assignment code, with their usual Undo and save paths.
 
+## Freehand Pencil
+
+The [Pencil fitter](../source/studio/pencil.d) samples in page coordinates. Pointer spacing and fitting tolerance scale with the inverse view scale. The fitter uses cumulative distance along the samples to estimate the cubic parameter. It solves for the two handle lengths along the endpoint tangents, splitting at a corner or the largest sampled deviation if needed. The recursion switches to midpoint subdivision after ten levels to bound stack depth.
+
+During a manual drag, the renderer reads the existing staging buffer. Canceling leaves document history, IDs and the saved revision alone. On release the editor commits all the new curves together. The [Live command](LIVE.md) uses the same fitter on a private candidate and acknowledges the edit after saving. Each piece is an ordinary open cubic, so the existing group, transform, recovery and export code handles the result. See [Phase 022](PHASE-022.md).
+
 ## Mirror Copy
 
 [Reflection](../source/studio/mirror.d) uses a negative scale on one axis about the guide. It builds a candidate in drawing order, reusing the editor's staging buffer for the preview. Rendering that candidate leaves the current document, ID counter and history intact. While the guide is open, the host holds Live updates and limits input to placement, navigation and confirmation. Confirming rebuilds the candidate and commits a single history entry. Canceling simply returns the renderer to the document.

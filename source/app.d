@@ -394,7 +394,8 @@ private struct Studio
         else if (inView && (ui.picking() || ui.mirroring)) SetCursor(cross);
         else if (inView && (ui.editor.busy() || ui.editor.grip(ui.view,ui.pointer) != Part.none))
             SetCursor(move);
-        else SetCursor(inView && (ui.editor.tool == Tool.curve || ui.editor.shapeTool()) ? cross : arrow);
+        else SetCursor(inView && (ui.editor.tool == Tool.curve || ui.editor.tool == Tool.pencil ||
+                                  ui.editor.shapeTool()) ? cross : arrow);
     }
 
     Point local(LPARAM coordinates)
@@ -546,6 +547,8 @@ private struct Studio
     void stopGesture(bool revert = false)
     {
         if (ui.dragging && revert) ui.view = beforeDrag;
+        if (!revert && ui.editor.pencilRejected())
+            ui.report = "Stroke too complex for the space left. Try a shorter line."w;
         if (revert) ui.editor.cancel();
         else ui.editor.finish();
         ui.dragging = false;
@@ -885,6 +888,7 @@ private struct Studio
             case 'K': activate(Action.custom); break;
             case VK_DELETE: case VK_BACK: ui.activate(Action.remove); break;
             case 'B': ui.activate(Action.curve); ui.focus = Action.none; break;
+            case 'N': ui.activate(Action.pencil); ui.focus = Action.none; break;
             case 'V': ui.activate(Action.edit); ui.focus = Action.none; break;
             case 'H': ui.activate(Action.pan); ui.focus = Action.none; break;
             case 0xdb: case 0xdd:

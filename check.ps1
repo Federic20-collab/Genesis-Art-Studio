@@ -139,7 +139,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'view_tests' 'viewTestEntry' @('tests/view_tests.d', $view, $startup) @('kernel32')
     $curves = 'source/studio/curves.d'
     $editor = 'source/studio/editor.d'
-    $geometry = @('source/studio/presets.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d', 'source/studio/groups.d', 'source/studio/mirror.d')
+    $geometry = @('source/studio/presets.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d', 'source/studio/groups.d', 'source/studio/mirror.d', 'source/studio/pencil.d')
     $testInputs = @($curves, $editor, $view, $startup) + $geometry
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
@@ -155,6 +155,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'object_tests' 'objectTestEntry' (@('tests/object_tests.d', $objects) + $testInputs) @('kernel32')
     $preview = 'source/studio/preview.d'
     $documents = @($preview, 'source/studio/document.d', 'source/studio/svg.d', "$platform/files.d", "$platform/png.d")
+    Invoke-Target 'pencil_tests' 'pencilTestEntry' (@('tests/pencil_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
     Invoke-Target 'mirror_tests' 'mirrorTestEntry' (@('tests/mirror_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32')

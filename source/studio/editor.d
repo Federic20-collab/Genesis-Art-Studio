@@ -11,9 +11,10 @@ import studio.nodes;
 import studio.selection;
 import studio.groups;
 import studio.mirror;
+import studio.pencil;
 
-enum Tool { curve, edit, pan, ellipse, box, path, transformBox }
-enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas }
+enum Tool { curve, pencil, edit, pan, ellipse, box, path, transformBox }
+enum Part { none, draw, pencil, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas }
 
 public import studio.history : moveTo;
 import studio.history : History;
@@ -25,6 +26,31 @@ struct Editor
     int count;
     private Selection chosen;
     private Stroke[maxCurves] staged;
+    private PencilTrace pencil;
+    private int pieces;
+    private uint pencilSeed;
+    private double tolerance;
+
+    bool pencilRejected() const { return part == Part.pencil && pieces < 0; }
+
+    const(Stroke)[] pencilPreview() const
+    {
+        if (part != Part.pencil || pieces <= 0) return strokes[0..count];
+        return staged[0..count+pieces];
+    }
+
+    private bool beginPencil(ref const View view, Point p, bool fine)
+    {
+        if (!inPage(p)) return false;
+        if (count == maxCurves) { full = true; return false; }
+        snapshot();
+        pieces = 0;
+        // Keep the feel consistent at different zoom levels and display DPIs.
+        tolerance = clamp((fine ? 0.65 : 2.25)/view.scale(),0.001,100);
+        pencil.start(p,(fine ? 1.5 : 3.5)/view.scale());
+        part = Part.pencil;
+        return true;
+    }
     Marquee area;
 
     @property int selected() const { return chosen.primary; }
@@ -516,8 +542,8 @@ struct Editor
         if (busy() || plotting()) return;
         gradientId = 0;
         tool = next;
-        if (shapeTool() || tool == Tool.curve) selected = -1;
-        if (tool == Tool.curve) pen.paint.outline = true;
+        if (shapeTool() || tool == Tool.curve || tool == Tool.pencil) selected = -1;
+        if (tool == Tool.curve || tool == Tool.pencil) pen.paint.outline = true;
     }
 
     void popPoint()
@@ -1133,6 +1159,7 @@ struct Editor
         if (busy() || tool == Tool.pan) return false;
         full = false;
         if (tool == Tool.path) return place(view,p);
+        if (tool == Tool.pencil) return beginPencil(view,view.document(p),shift);
         origin = view.document(p);
         prior = selected;
         if (transforming())
@@ -1187,6 +1214,12 @@ struct Editor
     {
         if (part == Part.none || part == Part.width || part == Part.opacity) return;
         const pos = view.document(p);
+        if (part == Part.pencil)
+        {
+            if (pencil.append(onPage(pos)))
+                pieces = pencil.fit(staged,count,pen,tolerance,nextId,pencilSeed);
+            return;
+        }
         if (part == Part.place) { draft.tangent(pos); return; }
         if (part == Part.transformBox)
         {
@@ -1236,6 +1269,7 @@ struct Editor
         auto s = &strokes[selected];
         final switch (part)
         {
+            case Part.pencil: break; // Handled before selection drags.
             case Part.draw: s.span(origin,onPage(pos)); break;
             case Part.first: s.h1 = plus(original.h1,d); break;
             case Part.second: s.h2 = plus(original.h2,d); break;
@@ -1266,6 +1300,7 @@ struct Editor
     void cancel()
     {
         if (!busy()) return;
+        if (part == Part.pencil) { part = Part.none; return; }
         if (part == Part.marquee) { focusSelection(area.before); part = Part.none; return; }
         if (multiple())
         {
@@ -1289,6 +1324,13 @@ struct Editor
     void finish()
     {
         if (!busy()) return;
+        if (part == Part.pencil)
+        {
+            part = Part.none;
+            Selection empty;
+            if (pieces > 0 && commitAs(staged[0..count+pieces],empty)) nextId = pencilSeed;
+            return;
+        }
         if (part == Part.place || part == Part.marquee) { part = Part.none; return; }
         if (multiple())
         {

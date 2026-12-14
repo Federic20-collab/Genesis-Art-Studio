@@ -179,6 +179,14 @@ J[] catalog(bool readOnly)
         "description", "Group name or the empty string to ungroup.")),
         ["revision", "ids", "group"], true);
 
+    add("pencil", "Draw one freehand stroke",
+        "Fit editable cubic curves through a sequence of page points in one saved edit. Returns ids in " ~
+        "stroke order. Multiple pieces share a group. Defaults to width 16, both ends tapered, 100 percent " ~
+        "opacity and smooth fitting. Fine mode follows small changes more closely.",
+        obj("revision", revision, "points", arrayOf(point, 2, 128, "Ordered [x, y] samples on the 1600 by 1000 page."),
+            "color", rgb, "width", width, "taper", taper, "opacity", opacity, "mode", choices("smooth", "fine")),
+        ["revision", "points", "color"], true);
+
     add("mirror_copy", "Make reflected copies across a guide",
         "Reflect visible, unlocked objects in one saved edit. Use vertical for left/right or horizontal " ~
         "for top/bottom. The guide defaults to the page center. Copies have new IDs and independent groups. " ~

@@ -6,6 +6,7 @@ import studio.editor;
 import studio.view;
 import studio.transform;
 import studio.mirror;
+import studio.pencil;
 import studio.selection : Selection;
 import studio.palette : Channel;
 import studio.presets;
@@ -82,14 +83,46 @@ private struct SampleRequest
     }
 }
 
+private bool drawPencil(ref Reader r, ref Document next, uint seed, out int added)
+{
+    Style pen;
+    pen.width = r.number(maxWidth);
+    const taper = r.token();
+    bool known;
+    foreach (i, label; profiles)
+        if (equal(taper,label)) { pen.profile = cast(Profile)i; known = true; break; }
+    if (!known || pen.width < minWidth || !r.rgb(pen.paint.stroke)) return false;
+    pen.paint.strokeOpacity = r.number(100);
+    const mode = r.token();
+    const fine = equal(mode,"fine");
+    if (!fine && !equal(mode,"smooth")) return false;
+    const n = r.number(128);
+    if (r.failed || n < 2) return false;
+    PencilTrace trace;
+    foreach (i; 0 .. n)
+    {
+        const p = r.point();
+        if (r.failed || !inPage(p)) return false;
+        if (!i) trace.start(p,0);
+        else trace.append(p);
+    }
+    if (!complete(r)) return false;
+    uint nextId;
+    added = trace.fit(next.items,next.count,pen,fine ? 0.65 : 2.25,seed,nextId);
+    if (added <= 0) return false;
+    next.count += added;
+    return true;
+}
+
 // Commands operate on a private candidate. Only valid, saved changes reach
 // the canvas. No client command takes a filename or invokes an external tool.
 private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Session session,
-                    out string error, out Members mirrored)
+                    out string error, out Members mirrored, out int penciled)
 {
     bool locked;
     scope(exit) if (locked) error = "locked";
     auto op = r.token();
+    if (equal(op,"pencil")) return drawPencil(r,next,e.copySeed(),penciled);
     if (equal(op,"mirror-copy"))
     {
         if (!readSet(r,e,mirrored,locked)) return false;
@@ -505,18 +538,27 @@ struct Session
         foreach (j; 0 .. e.count) next.items[j] = e.strokes[j];
         string error;
         Members mirrored;
-        if (!modify(r,next,e,this,error,mirrored)) { answer(w,error.length ? error : "invalid"); return false; }
+        int penciled;
+        if (!modify(r,next,e,this,error,mirrored,penciled)) { answer(w,error.length ? error : "invalid"); return false; }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
         bool changed = next.count != e.count;
         if (!changed) foreach (i; 0 .. e.count)
             if (next.items[i] != e.strokes[i]) { changed = true; break; }
         if (!changed) { answer(w,"ok"); w.add(" unchanged"); return false; }
         if (!saveProject(path,next.content(),&baseline,true)) { answer(w,"write-failed"); return false; }
-        e.accept(next.content(),mirrored.count != 0);
+        e.accept(next.content(),mirrored.count != 0 || penciled != 0);
         advance();
         ++updates;
         disk = Disk.current;
         answer(w,"ok");
+        if (penciled)
+        {
+            w.add(" pencil "); w.number(penciled);
+            foreach (i; next.count-penciled .. next.count)
+            {
+                w.put(' '); w.number(next.items[i].id);
+            }
+        }
         if (mirrored.count)
         {
             // The original rows through the last source keep their indices.

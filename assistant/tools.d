@@ -270,6 +270,12 @@ private string editCommand(string tool, J a)
     switch (tool)
     {
         case "move": return tool ~ values("id dx dy");
+        case "pencil":
+            string line = "pencil " ~ token(a.field("width",J(16))) ~ " " ~ a.field("taper",J("both")).str ~
+                " " ~ val("color") ~ " " ~ token(a.field("opacity",J(100))) ~ " " ~
+                a.field("mode",J("smooth")).str ~ " " ~ a["points"].array.length.to!string;
+            foreach (p; a["points"].array) line ~= " " ~ coord(p);
+            return line;
         case "width": return tool ~ values("id width");
         case "order": return tool ~ values("id index");
         case "taper": return tool ~ values("id taper");
@@ -501,6 +507,21 @@ J callTool(Send send, J tool, J args)
     else command = editCommand(name, args);
 
     auto saved = client.request(revision.to!string ~ " " ~ command);
+    if (name == "pencil")
+    {
+        check(take(saved.body) == "pencil");
+        const n = number(saved.body);
+        check(n && n <= 128);
+        uint[] ids;
+        foreach (i; 0 .. n)
+        {
+            const id = number(saved.body);
+            check(id && id < uint.max && !ids.canFind(id));
+            ids ~= id;
+        }
+        check(saved.body == "saved");
+        return obj("revision", saved.revision, "result", "saved", "ids", ids);
+    }
     if (name == "mirror_copy")
     {
         check(take(saved.body) == "copies");

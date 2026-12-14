@@ -353,6 +353,24 @@ private int runTests()
     if (e.count != 5 || e.selectionCount() != 5 || e.selected != 4) return 95;
     e.redo();
     if (e.count != 6 || e.selectionCount() != 5 || e.selectedAt(2) || e.dirty()) return 96;
+    enum pencil = "pencil 9 both #ABCDEF 70 fine 4 20 20 180 20 180 200 240 200\n";
+    if (!expect("94 " ~ pencil,"stale 95") || !expect("95 " ~ pencil,"paused 95",false,true)) return 97;
+    static foreach (bad; ["0 even #010203 100 fine 2 0 0 1 1","97 even #010203 100 fine 2 0 0 1 1",
+                   "8 none #010203 100 fine 2 0 0 1 1","8 even #010203 101 fine 2 0 0 1 1",
+                   "8 even #010203 100 fast 2 0 0 1 1","8 even #010203 100 fine 2 0 0 0 0",
+                   "8 even #010203 100 fine 2 2 2 1601 1","8 even #010203 100 fine 2 2 2 10",
+                   "8 even #010203 100 fine 2 2 2 4 4 5","8 even #010203 100 fine 129 1 2"])
+        if (!expect("95 pencil " ~ bad ~ "\n","invalid 95") || e.count != 6 ||
+            !unchanged(project.ptr,baseline)) return 98;
+    if (!expect("95 " ~ pencil,"ok 96 pencil 3 ",true) || e.count != 9 || e.dirty() ||
+        e.selectionCount() != 5 || e.strokes[6].style.paint.stroke != 0xabcdef ||
+        e.strokes[7].style.paint.strokeOpacity != 70 || e.strokes[8].style.profile != Profile.end ||
+        !loadProject(project.ptr,doc) || doc.count != 9 || !doc.items[8].equivalent(e.strokes[8])) return 99;
+    e.undo();
+    if (e.count != 6 || e.selectionCount() != 5 || !e.dirty()) return 100;
+    e.redo();
+    if (e.count != 9 || e.dirty() || !expect("96 pencil 5 even #010203 100 smooth 2 0 0 80 80\n",
+                                            "ok 97 pencil 1 ",true)) return 101;
     return 0;
 }
 

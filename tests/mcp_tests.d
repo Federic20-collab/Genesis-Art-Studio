@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 28);
+    assert(tools.length == 29);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -431,6 +431,29 @@ private void runTests()
     assert(get(newShape)["gradient"]["stops"] == get(2)["gradient"]["stops"]);
     auto otherSide = edit("mirror_copy", obj("ids",[2],"axis","horizontal","position",300));
     point(get(cast(int)otherSide["copies"][0]["id"].integer)["nodes"][0]["anchor"],60,570);
+    auto beforePencil = drawing();
+    reject("pencil", obj("points",[[1,2]],"color","#1030AF"));
+    reject("pencil", obj("points",[[1,2],[4,1001]],"color","#1030AF"));
+    reject("pencil", obj("points",[[1,2],[1,2]],"color","#1030AF"));
+    reject("pencil", obj("points",[[1,2],[4,5]],"color","#FF","taper","start"));
+    reject("pencil", obj("points",[[1,2],[4,5]],"color","#1030AF","width",0));
+    reject("pencil", obj("points",[[1,2],[4,5]],"color","#1030AF","revision",1));
+    assert(drawing() == beforePencil);
+    auto line = edit("pencil", obj("points",[[20,30],[160,90]],"color","#1030AF"));
+    assert(line["ids"].array.length == 1);
+    auto firstPencil = get(cast(int)line["ids"][0].integer);
+    assert(firstPencil["stroke"]["color"].str == "#1030AF" && firstPencil["width"].integer == 16 &&
+           firstPencil["taper"].str == "both" && firstPencil["group"].type == Kind.null_);
+    auto rightAngle = edit("pencil", obj("points",[[10,20],[80,20],[80,60]],"color","#112233",
+        "mode","fine","opacity",55,"width",7,"taper","end"));
+    assert(rightAngle["ids"].array.length == 2);
+    auto pieceA = get(cast(int)rightAngle["ids"][0].integer);
+    auto pieceB = get(cast(int)rightAngle["ids"][1].integer);
+    assert(pieceA["group"].str.length && pieceA["group"] == pieceB["group"] &&
+           pieceA["taper"].str == "even" && pieceB["taper"].str == "end" &&
+           pieceB["stroke"]["opacity"].integer == 55 && pieceA["width"].integer == 7);
+    point(pieceA["nodes"][1]["anchor"],80,20);
+    point(pieceB["nodes"][0]["anchor"],80,20);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

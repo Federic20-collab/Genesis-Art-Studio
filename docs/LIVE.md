@@ -70,6 +70,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `preview-next REV OFFSET` | Read the next block on the same connection. See [Phase 010](PHASE-010.md) for limits and framing. |
 | `REV put RECORD` | Append a new ID at the front of the picture or replace an existing ID in place. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |
 | `REV transform ID SX SY DEGREES [PX PY]` | Scale, then rotate clockwise around the curve bounds center or an optional pivot. Negative scale flips an axis. See [Phase 011](PHASE-011.md). |
+| `REV pencil WIDTH TAPER COLOR OPACITY MODE N X1 Y1 … XN YN` | Draw 2–128 ordered samples in one edit. Set width from 1 to 96, taper to `even`, `start`, `end` or `both`, color to `#RRGGBB`, opacity from 0 to 100 and mode to `smooth` or `fine`. See [Pencil](PHASE-022.md). |
 | `REV mirror-copy N IDS… AXIS [POSITION]` | Reflect N unique visible, unlocked objects across `vertical` (X) or `horizontal` (Y). The optional whole-pixel guide defaults to the page center. See [Mirror Copy](PHASE-021.md). |
 | `REV transform-set N IDS… SX SY DEGREES DX DY [PX PY]` | Transform N unique object IDs about a common pivot, then translate. One revision covers the entire set. |
 | `REV group N IDS… "NAME"` | Assign a shared group name to N distinct IDs. Use a single unquoted `-` for the name to clear membership. [Phase 015](PHASE-015.md) covers the group format. |
@@ -87,6 +88,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV visible ID on` / `REV visible ID off` | Show or hide an unlocked object on the canvas and in exports. |
 | `REV order ID INDEX` | Move an existing object to its final zero-based index. Zero is the back and the last index is the front. The panel displays the front first. |
 | `REV rename ID "Name"` / `REV remove ID` | Rename or remove one object. |
+
+A successful Pencil request returns `ok REV pencil COUNT ID… saved` with the new curve IDs in path order. For example, `REV pencil 9 both #1675AE 100 fine 3 10 20 80 20 80 60` draws a right angle. Replace `REV` with the current revision. A single Undo removes the entire stroke.
 
 A successful mirror request returns `ok REV copies N SOURCE_ID COPY_ID … saved`. Each source ID is followed by its copy ID in back-to-front drawing order, independent of the order in the request. The client can use the returned revision immediately.
 

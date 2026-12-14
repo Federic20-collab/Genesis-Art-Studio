@@ -21,7 +21,7 @@ enum Column { name, visibility, lock }
 enum Action
 {
     none, undo, redo, remove, grid, smaller, actual, larger, fit,
-    curve, edit, pan, ellipse, box, path, width, even, start, end, both,
+    curve, pencil, edit, pan, ellipse, box, path, width, even, start, end, both,
     outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
@@ -237,7 +237,7 @@ struct Workspace
         }
         if (action >= Action.curve && action <= Action.path)
         {
-            const step = narrow() ? 48 : (compact() ? 60 : 78);
+            const step = narrow() ? 41 : (compact() ? 52 : 67);
             const x = (compact() ? 10 : 20) + (cast(int)action-Action.curve)*step;
             return Box(x,70,x+step-2,105);
         }
@@ -630,10 +630,10 @@ struct Workspace
                 if (editor.editingGradient()) editor.deleteStop();
                 else editor.erase();
                 break;
-            case Action.curve: case Action.edit: case Action.pan:
+            case Action.curve: case Action.pencil: case Action.edit: case Action.pan:
             case Action.ellipse: case Action.box: case Action.path:
                 editor.use(cast(Tool)(cast(int)action-Action.curve));
-                if (action == Action.curve) channel = Channel.stroke;
+                if (action == Action.curve || action == Action.pencil) channel = Channel.stroke;
                 if (action >= Action.ellipse) channel = Channel.fill;
                 break;
             case Action.opacity: focus = Action.opacity; break;
@@ -882,8 +882,7 @@ struct Renderer
         rect(page, 0xffffff);
         if (ui.grid && !ui.preview && !ui.picking()) drawGrid(ui.view, page, clip);
         target.pushClip(&page,1);
-        const scene = ui.mirroring && ui.fitsMirror ? ui.editor.mirrorPreview() :
-                      ui.editor.strokes[0 .. ui.editor.count];
+        const scene = ui.mirroring && ui.fitsMirror ? ui.editor.mirrorPreview() : ui.editor.pencilPreview();
         const ok = paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
         if (ok && !ui.mirroring && !ui.preview && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
             paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
@@ -892,6 +891,17 @@ struct Renderer
         else if (ui.picking())
         {
             if (ui.inside && view.contains(ui.pointer) && !ui.isPan() && !ui.dragging) loupe(ui);
+        }
+        else if (!ui.preview && ui.editor.tool == Tool.pencil && ui.inside && view.contains(ui.pointer) &&
+                 !ui.dragging && !ui.isPan() && !ui.editor.busy() && inPage(view.document(ui.pointer)))
+        {
+            const r = cast(float)(ui.editor.pen.width*view.scale()/2);
+            if (r >= 4)
+            {
+                const cursor = Oval(XY(cast(float)ui.pointer.x,cast(float)ui.pointer.y),r,r);
+                target.ellipse(&cursor,ink(0xffffff,0.9f),2.6f,null);
+                target.ellipse(&cursor,ink(ui.editor.pen.paint.stroke),1.2f,null);
+            }
         }
         else if (!ui.preview && ui.editor.part == Part.marquee)
         {
@@ -1988,6 +1998,16 @@ struct Renderer
                         rect(Box(x-3,79,x+1,83),tone);
                         rect(Box(x+5,87,x+9,91),tone);
                     }
+                    else if (action == Action.pencil)
+                    {
+                        line(x-8,95,x-7,90,tone);
+                        line(x-7,90,x+2,81,tone);
+                        line(x+2,81,x+6,85,tone);
+                        line(x+6,85,x-3,94,tone);
+                        line(x-3,94,x-8,95,tone);
+                        line(x-7,90,x-3,94,tone);
+                        line(x,83,x+4,87,tone);
+                    }
                     else if (action == Action.edit)
                     {
                         line(x-5,80,x-3,94,tone);
@@ -2035,13 +2055,15 @@ struct Renderer
                         }
                     }
                 }
-                const text = action == Action.curve ? "Curve"w : action == Action.edit ? "Edit"w :
+                const text = action == Action.curve ? "Curve"w : action == Action.pencil ? "Pencil"w :
+                             action == Action.edit ? "Edit"w :
                              action == Action.pan ? "Pan"w : action == Action.box ? "Box"w :
                              action == Action.ellipse ? "Oval"w : action == Action.path ? "Path"w :
                              action == Action.outlineOnly ? (ui.narrow() ? "Line"w : "Outline"w) :
                              action == Action.fillOnly ? "Fill"w : action == Action.even ? "Even"w :
                              action == Action.start ? "Start"w : action == Action.end ? "End"w : "Both"w;
-                label(text,ui.narrow() ? keyFont : buttonFont,Box(b.left+(icon ? (tool ? 28 : 26) : 0),70,b.right,105),tone);
+                label(text,ui.narrow() || (tool && icon) ? keyFont : buttonFont,
+                      Box(b.left+(icon ? 26 : 0),70,b.right,105),tone);
             }
             if (ui.focus == action) panel(b,6,accent,true);
         }
@@ -2131,6 +2153,8 @@ struct Renderer
                 "Connect local assistants. Live edits save instantly."w) :
             hit == Action.file ? "New, open, save or export a drawing"w :
             hit == Action.rename && ui.editor.multiple() ? "Select one object to rename it"w :
+            ui.editor.pencilRejected() ? "Line too complex. Try a shorter stroke."w :
+            ui.editor.part == Part.pencil ? "Release to finish the stroke   /   Esc to cancel"w :
             ui.editor.part == Part.marquee ? "Drag around the parts to select. Esc cancels."w :
             hit == Action.rename && ui.editor.protectedSelection() ? "Show and unlock this object to rename it"w :
             hit == Action.rename ? "Rename the selected object   /   F2"w :
@@ -2174,6 +2198,7 @@ struct Renderer
             hit == Action.stroke ? "Stroke color for lines and outlines"w :
             hit >= Action.color0 ? "Apply the swatch to the active color"w :
             ui.dragging || ui.isPan() ? "Drag to pan   /   Scroll to zoom   /   0 to fit"w :
+            hit == Action.pencil ? "Pencil   /   N     Draw a freehand line"w :
             hit == Action.curve ? "Curve   /   B     Drag from the first anchor to the last"w :
             hit == Action.edit ? "Edit   /   V     Select an object or drag to move it"w :
             hit == Action.width || ui.focus == Action.width ? "Drag or scroll over the slider to adjust stroke width"w :
@@ -2188,6 +2213,7 @@ struct Renderer
             ui.editor.shapeTool() && ui.editor.selected < 0 ? "Drag to draw. Hold Ctrl to draw over another shape."w :
             ui.editor.part == Part.incoming || ui.editor.part == Part.outgoing ?
                 "Ctrl links handles. Ctrl + Shift mirrors them."w :
+            ui.editor.tool == Tool.pencil ? "Draw freehand   /   Shift for detail   /   V to edit"w :
             ui.editor.refining() ? "Right-click an edge or anchor to refine the path"w :
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
             ui.editor.tool == Tool.edit ? "Click, Shift-click or drag a selection box"w :
