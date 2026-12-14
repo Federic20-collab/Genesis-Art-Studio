@@ -179,6 +179,15 @@ J[] catalog(bool readOnly)
         "description", "Group name or the empty string to ungroup.")),
         ["revision", "ids", "group"], true);
 
+    add("mirror_copy", "Make reflected copies across a guide",
+        "Reflect visible, unlocked objects in one saved edit. Use vertical for left/right or horizontal " ~
+        "for top/bottom. The guide defaults to the page center. Copies have new IDs and independent groups. " ~
+        "Returns source and copy IDs in drawing order. The whole selection must fit on the page.",
+        obj("revision", revision, "ids", arrayOf(id, 1, 256, "Unique IDs to copy together."),
+            "axis", choices("vertical", "horizontal"),
+            "position", integer(0, 1600, "Guide coordinate in pixels. X up to 1600 or Y up to 1000.")),
+        ["revision", "ids", "axis"], true);
+
     add("transform_set", "Transform a set of objects as one edit",
         "Scale and rotate a list of unique object IDs about a common pivot, then translate by dx,dy. The " ~
         "default pivot is the center of their combined curve bounds. One save and one Undo. The full " ~

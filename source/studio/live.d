@@ -5,6 +5,8 @@ import studio.curves;
 import studio.editor;
 import studio.view;
 import studio.transform;
+import studio.mirror;
+import studio.selection : Selection;
 import studio.palette : Channel;
 import studio.presets;
 import studio.platform.swatchfile : writePalette;
@@ -82,11 +84,28 @@ private struct SampleRequest
 
 // Commands operate on a private candidate. Only valid, saved changes reach
 // the canvas. No client command takes a filename or invokes an external tool.
-private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Session session, out string error)
+private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Session session,
+                    out string error, out Members mirrored)
 {
     bool locked;
     scope(exit) if (locked) error = "locked";
     auto op = r.token();
+    if (equal(op,"mirror-copy"))
+    {
+        if (!readSet(r,e,mirrored,locked)) return false;
+        const direction = r.token();
+        MirrorAxis axis;
+        axis.center(equal(direction,"horizontal"));
+        if (!axis.horizontal && !equal(direction,"vertical")) return false;
+        r.skip();
+        if (r.pos < r.text.length) axis.position = r.number(axis.extent());
+        Selection copies;
+        uint seed;
+        if (!complete(r) || !reflectCopies(e.strokes[0..e.count],next.items,mirrored,axis,
+                                           e.copySeed(),copies,seed)) return false;
+        next.count += mirrored.count;
+        return true;
+    }
     if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
     if (equal(op,"group"))
     {
@@ -485,18 +504,33 @@ struct Session
         next.count = e.count;
         foreach (j; 0 .. e.count) next.items[j] = e.strokes[j];
         string error;
-        if (!modify(r,next,e,this,error)) { answer(w,error.length ? error : "invalid"); return false; }
+        Members mirrored;
+        if (!modify(r,next,e,this,error,mirrored)) { answer(w,error.length ? error : "invalid"); return false; }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
         bool changed = next.count != e.count;
         if (!changed) foreach (i; 0 .. e.count)
             if (next.items[i] != e.strokes[i]) { changed = true; break; }
         if (!changed) { answer(w,"ok"); w.add(" unchanged"); return false; }
         if (!saveProject(path,next.content(),&baseline,true)) { answer(w,"write-failed"); return false; }
-        e.accept(next.content());
+        e.accept(next.content(),mirrored.count != 0);
         advance();
         ++updates;
         disk = Disk.current;
-        answer(w,"ok"); w.add(" saved");
+        answer(w,"ok");
+        if (mirrored.count)
+        {
+            // The original rows through the last source keep their indices.
+            int pos = next.count-mirrored.count;
+            while (pos && !mirrored.has(pos-1)) --pos;
+            int k = pos;
+            w.add(" copies "); w.number(mirrored.count);
+            foreach (i; 0 .. pos) if (mirrored.has(i))
+            {
+                w.put(' '); w.number(next.items[i].id);
+                w.put(' '); w.number(next.items[k++].id);
+            }
+        }
+        w.add(" saved");
         return true;
     }
 }

@@ -159,15 +159,20 @@ struct Marquee
 void labelCopy(ref const Stroke original, ref Stroke s, uint id)
 {
     s.id = id;
-    const originalName = original.label();
+    labelWithId(original.label(),s.name,id);
+}
+
+void labelWithId(const(wchar)[] originalName, ref ObjectName dest, uint id)
+{
     uint div = 1;
     int digits = 1;
-    while (s.id/div >= 10) { div *= 10; ++digits; }
+    while (id/div >= 10) { div *= 10; ++digits; }
     int limit = nameLimit-digits-2;
     if (limit > originalName.length) limit = cast(int)originalName.length;
     if (limit && originalName[limit-1] >= 0xd800 && originalName[limit-1] <= 0xdbff) --limit;
-    s.name[limit++] = ' ';
-    s.name[limit++] = '#';
-    for (; div; div /= 10) s.name[limit++] = cast(wchar)('0'+s.id/div%10);
-    s.name[limit..$] = 0;
+    foreach (i; 0 .. limit) dest[i] = originalName[i];
+    dest[limit++] = ' ';
+    dest[limit++] = '#';
+    for (; div; div /= 10) dest[limit++] = cast(wchar)('0'+id/div%10);
+    dest[limit..$] = 0;
 }

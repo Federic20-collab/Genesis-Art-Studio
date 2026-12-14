@@ -305,6 +305,7 @@ private string editCommand(string tool, J a)
                   "Only split needs t, with 0 < t < 1.");
             return "node" ~ values("id node operation") ~ (split ? values("t") : "");
         case "group":
+        case "mirror_copy":
         case "transform_set":
         case "transform":
             string target = "transform " ~ id;
@@ -320,6 +321,12 @@ private string editCommand(string tool, J a)
                 auto ids = used.length.to!string ~ " " ~ val("ids");
                 if (tool == "group")
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
+                if (tool == "mirror_copy")
+                {
+                    if (val("axis") == "horizontal" && a.has("position"))
+                        check(a["position"].get!long <= 1000, "A horizontal guide uses Y from 0 to 1000.");
+                    return "mirror-copy " ~ ids ~ values("axis") ~ (a.has("position") ? values("position") : "");
+                }
                 target = "transform-set " ~ ids;
             }
             auto sx = a.field("scaleX", J(1)), sy = a.field("scaleY", J(1));
@@ -494,6 +501,22 @@ J callTool(Send send, J tool, J args)
     else command = editCommand(name, args);
 
     auto saved = client.request(revision.to!string ~ " " ~ command);
+    if (name == "mirror_copy")
+    {
+        check(take(saved.body) == "copies");
+        const count = number(saved.body);
+        check(count == args["ids"].array.length);
+        J[] copies;
+        foreach (i; 0 .. count)
+        {
+            const source = number(saved.body);
+            const id = number(saved.body);
+            check(source && id && source != id);
+            copies ~= obj("source", source, "id", id);
+        }
+        check(saved.body == "saved");
+        return obj("revision", saved.revision, "result", "saved", "copies", copies);
+    }
     check(saved.body == "saved" || saved.body == "unchanged");
     auto result = obj("revision", saved.revision, "result", saved.body);
     if (args.has("ids")) result["ids"] = args["ids"];

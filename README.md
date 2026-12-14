@@ -31,6 +31,10 @@ Studio keeps a local recovery copy of unsaved edits after each completed gesture
 
 In **Objects**, click the eye to hide a part from the canvas and exports. Click the padlock to keep it visible and protect it from editing. Select a row to use **Ctrl+H** for visibility and **Ctrl+Shift+L** for locking. Both changes support Undo. The [format and lock guide](docs/PHASE-008.md) explains how Live and older builds handle these states.
 
+## Mirror a selection
+
+Draw on the left half of the page and press **M** with one or more objects selected. Drag the guide to preview a reflection. Press **Enter** to make independent copies or **Esc** to cancel. **Shift+M** reflects from top to bottom. [Mirror Copy](docs/PHASE-021.md) also works through Live.
+
 ## Reusing colors and gradients
 
 Press **L** or click **Library**. Select a filled shape, choose **Lagoon → Prism** and press **J** to edit the stops. On **Personal**, Shift-click a color or gradient slot to store the current color or gradient for other drawings. See [Phase 019](docs/PHASE-019.md) for all 18 built-in gradients, personal storage and Live controls.
@@ -124,7 +128,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 27 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 28 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 

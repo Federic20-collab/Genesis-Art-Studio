@@ -13,6 +13,7 @@ import studio.presets;
 import studio.editor;
 import studio.objects;
 import studio.transform;
+import studio.mirror;
 import studio.ink : InkCache;
 
 enum Column { name, visibility, lock }
@@ -25,12 +26,13 @@ enum Action
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
     library, eyedropper, custom, opacity, closePath, file, rename, live, recover, preview,
-    setTransform, setFrame, setDuplicate, setHide, setLock, setClear,
+    verticalAxis, horizontalAxis, centerAxis, cancelMirror, applyMirror,
+    setTransform, setFrame, setDuplicate, setMirror, setHide, setLock, setClear,
     studioTab, lagoonTab, emberTab, personalTab, dismissLibrary,
     ramp0, ramp1, ramp2, ramp3, ramp4, ramp5,
     stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
     objects, closeObjects, objectTab, groupTab, search, clearQuery, groupName, ungroup, byPrefix,
-    frame, duplicate, raise, lower,
+    frame, duplicate, mirror, raise, lower,
     transformBox, flipX, flipY, turn
 }
 enum header = 114;
@@ -60,6 +62,49 @@ struct Workspace
     bool libraryOpen, paletteUnavailable;
     wstring paletteNotice;
     PixelMap dropper;
+    MirrorAxis guide;
+    bool mirroring, fitsMirror;
+
+    void startMirror(bool horizontal)
+    {
+        if (preview || editor.busy() || editor.plotting() || editor.selected < 0 ||
+            editor.protectedSelection())
+        {
+            report = "Select visible, unlocked objects to mirror"w;
+            return;
+        }
+        if (editor.count+editor.selectionCount() > maxCurves)
+        {
+            report = "Too many copies for this page (512 object limit)"w;
+            return;
+        }
+        focus = Action.none;
+        dropper.clear();
+        guide.center(horizontal);
+        mirroring = true;
+        fitsMirror = editor.mirrorCopy(guide,true);
+    }
+
+    void moveGuide(Point p)
+    {
+        const previous = guide.position;
+        guide.place(p);
+        if (guide.position != previous) fitsMirror = editor.mirrorCopy(guide,true);
+    }
+
+    void nudgeGuide(int amount)
+    {
+        const value = guide.position+amount;
+        moveGuide(Point(value,value));
+    }
+
+    void finishMirror(bool apply)
+    {
+        if (apply && (!fitsMirror || !editor.mirrorCopy(guide))) return;
+        focus = Action.none;
+        mirroring = fitsMirror = false;
+        report = apply ? "Mirrored copies selected   /   Ctrl + Z to undo"w : null;
+    }
 
     bool picking() const { return dropper.ready(); }
 
@@ -134,7 +179,7 @@ struct Workspace
 
     int rowAt(Point p) const
     {
-        if (!inList(p) || p.y < header+ObjectList.top || p.x >= windowWidth-14) return -1;
+        if (mirroring || !inList(p) || p.y < header+ObjectList.top || p.x >= windowWidth-14) return -1;
         return list.visible(cast(int)(p.y-header-ObjectList.top)/ObjectList.row);
     }
 
@@ -176,7 +221,7 @@ struct Workspace
         return true;
     }
 
-    bool isPan() const { return preview || space || (!picking() && editor.tool == Tool.pan); }
+    bool isPan() const { return preview || space || (!mirroring && !picking() && editor.tool == Tool.pan); }
     bool compact() const { return windowWidth < 1100; }
     bool narrow() const { return windowWidth < 780; }
 
@@ -196,13 +241,24 @@ struct Workspace
             const x = (compact() ? 10 : 20) + (cast(int)action-Action.curve)*step;
             return Box(x,70,x+step-2,105);
         }
+        if (action >= Action.verticalAxis && action <= Action.applyMirror)
+        {
+            if (!mirroring) return Box(0,0,0,0);
+            const top = paintTop()+10;
+            const margin = compact() ? 10.0f : 20.0f;
+            const step = narrow() ? 82.0f : 106.0f;
+            const x = action <= Action.centerAxis ?
+                margin+(narrow() ? 94 : 155)+(cast(int)action-Action.verticalAxis)*step :
+                w-margin-(Action.applyMirror-action+1)*step+6;
+            return Box(x,top,x+step-6,top+36);
+        }
         if (action >= Action.setTransform && action <= Action.setClear)
         {
             if (!editor.multiple()) return Box(0,0,0,0);
             const top = paintTop()+10;
             const left = compact() ? 10.0f : 20.0f;
-            const available = (w-2*left+6)/6;
-            const step = available < 139 ? available : 139;
+            const available = (w-2*left+6)/7;
+            const step = available < 118 ? available : 118;
             const x = left+(cast(int)action-Action.setTransform)*step;
             return Box(x,top,x+step-6,top+36);
         }
@@ -297,10 +353,11 @@ struct Workspace
                 case Action.byPrefix: return Box(left+202,y,w-14,y+33);
                 case Action.search: return Box(left,header+46,w-(list.size ? 46 : 14),header+83);
                 case Action.clearQuery: return list.size ? Box(w-46,header+46,w-14,header+83) : Box(0,0,0,0);
-                case Action.frame: return Box(left,y,left+84,y+33);
-                case Action.duplicate: return Box(left+90,y,left+185,y+33);
-                case Action.raise: return Box(w-131,y,w-76,y+33);
-                case Action.lower: return Box(w-69,y,w-14,y+33);
+                case Action.frame: return Box(left,y,left+62,y+33);
+                case Action.duplicate: return Box(left+68,y,left+148,y+33);
+                case Action.mirror: return Box(left+154,y,left+222,y+33);
+                case Action.raise: return Box(left+228,y,left+265,y+33);
+                case Action.lower: return Box(left+271,y,w-14,y+33);
                 case Action.transformBox: return Box(left,y+40,left+99,y+73);
                 case Action.flipX: return Box(left+105,y+40,left+169,y+73);
                 case Action.flipY: return Box(left+175,y+40,left+239,y+73);
@@ -354,6 +411,9 @@ struct Workspace
 
     bool enabled(Action action) const
     {
+        if (action >= Action.verticalAxis && action <= Action.applyMirror)
+            return mirroring && (action != Action.applyMirror || fitsMirror);
+        if (mirroring && !(action >= Action.grid && action <= Action.fit)) return false;
         if (action == Action.eyedropper) return !preview && editor.canPick(channel);
         if (action == Action.library) return !editor.multiple();
         if (action >= Action.studioTab && action <= Action.dismissLibrary) return libraryOpen;
@@ -418,6 +478,8 @@ struct Workspace
         if (view.contains(p)) return Action.none;
         foreach (i; 1 .. cast(int)Action.max + 1)
         {
+            if (mirroring && !(i >= Action.verticalAxis && i <= Action.applyMirror) &&
+                !(i >= Action.grid && i <= Action.fit)) continue;
             if (editor.editingGradient() && i >= Action.curve && i <= Action.path) continue;
             const b = button(cast(Action)i);
             if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom)
@@ -535,6 +597,13 @@ struct Workspace
             case Action.setTransform: transformSelection(Action.transformBox); break;
             case Action.setFrame: frameSelection(editor,view); break;
             case Action.setDuplicate: editor.duplicate(); break;
+            case Action.mirror: case Action.setMirror: startMirror(false); break;
+            case Action.verticalAxis: case Action.horizontalAxis: case Action.centerAxis:
+                startMirror(action == Action.centerAxis ? guide.horizontal : action == Action.horizontalAxis);
+                break;
+            case Action.cancelMirror: case Action.applyMirror:
+                finishMirror(action == Action.applyMirror);
+                break;
             case Action.setHide: editor.toggleSelectedState(false); break;
             case Action.setLock: editor.toggleSelectedState(true); break;
             case Action.setClear: editor.selected = -1; editor.use(Tool.edit); break;
@@ -731,9 +800,18 @@ struct Renderer
             const drawn = canvas(ui);
             if (!ui.preview)
             {
-                if (ui.list.opened) objectPanel(ui);
+                if (ui.list.opened)
+                {
+                    objectPanel(ui);
+                    if (ui.mirroring) rect(Box(cast(float)ui.view.width,header,cast(float)ui.windowWidth,
+                                              ui.paintTop()-ui.extra()),pad,0.42f);
+                }
                 toolbar(ui);
-                if (ui.libraryOpen) libraryPanel(ui);
+                if (ui.libraryOpen)
+                {
+                    libraryPanel(ui);
+                    if (ui.mirroring) rect(Box(0,ui.paintTop()-drawer,cast(float)ui.windowWidth,ui.paintTop()),pad,0.42f);
+                }
                 paintTools(ui);
                 status(ui);
             }
@@ -804,12 +882,14 @@ struct Renderer
         rect(page, 0xffffff);
         if (ui.grid && !ui.preview && !ui.picking()) drawGrid(ui.view, page, clip);
         target.pushClip(&page,1);
-        const ok = paths.draw(factory,target,ink(0x1b1b25),ui.view,
-                              ui.editor.strokes[0 .. ui.editor.count]);
-        if (ok && !ui.preview && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
+        const scene = ui.mirroring && ui.fitsMirror ? ui.editor.mirrorPreview() :
+                      ui.editor.strokes[0 .. ui.editor.count];
+        const ok = paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
+        if (ok && !ui.mirroring && !ui.preview && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
             paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
         target.popClip();
-        if (ui.picking())
+        if (ui.mirroring) mirrorGuide(ui,clip);
+        else if (ui.picking())
         {
             if (ui.inside && view.contains(ui.pointer) && !ui.isPan() && !ui.dragging) loupe(ui);
         }
@@ -842,6 +922,41 @@ struct Renderer
         }
         target.popClip();
         return ok;
+    }
+
+    private void mirrorGuide(ref const Workspace ui, Box clip)
+    {
+        const pos = ui.view.screen(Point(ui.guide.position,ui.guide.position));
+        const across = ui.guide.horizontal;
+        const tint = ui.fitsMirror ? 0x00867c : 0xe34942;
+        const x = cast(float)pos.x, y = cast(float)pos.y;
+        const start = across ? clip.left : clip.top;
+        const end = across ? clip.right : clip.bottom;
+        if (across) line(start,y,end,y,0xffffff,3);
+        else line(x,start,x,end,0xffffff,3);
+        for (float k = start; k < end; k += 10)
+        {
+            if (across) line(k,y,k+6,y,tint,1.8f);
+            else line(x,k,x,k+6,tint,1.8f);
+        }
+        // Keep the guide easy to grab when zoomed into part of a drawing.
+        const cx = across ? clip.left+20 : x;
+        const cy = across ? y : clip.top+20;
+        const knob = Oval(XY(cx,cy),11,11);
+        target.fillEllipse(&knob,ink(tint));
+        foreach (side; [-1,1])
+        {
+            if (across)
+            {
+                line(cx-4,cy+side*2,cx,cy+side*6,0xffffff);
+                line(cx+4,cy+side*2,cx,cy+side*6,0xffffff);
+            }
+            else
+            {
+                line(cx+side*2,cy-4,cx+side*6,cy,0xffffff);
+                line(cx+side*2,cy+4,cx+side*6,cy,0xffffff);
+            }
+        }
     }
 
     private void loupe(ref const Workspace ui)
@@ -1126,6 +1241,42 @@ struct Renderer
         return value == preset;
     }
 
+    private void mirrorTools(ref const Workspace ui, float top)
+    {
+        const hover = ui.inside ? ui.hit(ui.pointer) : Action.none;
+        const narrow = ui.narrow();
+        const x = ui.compact() ? 10.0f : 20.0f;
+        const edge = ui.button(Action.verticalAxis).left;
+        label("Mirror copy"w,buttonFont,Box(x,top+3,edge-8,top+29),light);
+        Label coordinate;
+        coordinate.data[coordinate.count++] = ui.guide.horizontal ? 'Y' : 'X';
+        coordinate.data[coordinate.count++] = ' ';
+        coordinate.number(ui.guide.position);
+        foreach (c; " px"w) coordinate.data[coordinate.count++] = c;
+        label(coordinate.text(),keyFont,Box(x,top+25,edge-8,top+50),ui.fitsMirror ? 0x72e0cb : 0xff807b);
+        foreach (i; cast(int)Action.verticalAxis .. cast(int)Action.applyMirror+1)
+        {
+            const action = cast(Action)i;
+            const b = ui.button(action);
+            const on = action == (ui.guide.horizontal ? Action.horizontalAxis : Action.verticalAxis);
+            const enabled = ui.enabled(action);
+            const hot = enabled && action == hover;
+            const apply = action == Action.applyMirror && enabled;
+            panel(b,6,apply ? (hot ? 0xffa881 : accent) : on ? 0x254942 : hot ? 0x474853 : 0x363741);
+            if (on) panel(b,6,0x55c6b4,true);
+            const text = action == Action.verticalAxis ? "Vertical"w :
+                         action == Action.horizontalAxis ? "Horizontal"w :
+                         action == Action.centerAxis ? "Center"w :
+                         action == Action.cancelMirror ? "Cancel"w : "Copy"w;
+            label(text,narrow ? keyFont : buttonFont,b,apply ? pad : !enabled ? muted : on ? 0x99f4e3 : light);
+        }
+        const left = ui.button(Action.centerAxis).right+18;
+        const right = ui.button(Action.cancelMirror).left-12;
+        if (right-left > 240)
+            label(ui.fitsMirror ? "Arrow keys move 1 px, Shift moves 10"w : "Keep every anchor on the page"w,
+                  caption,Box(left,top,right,top+paletteHeight),ui.fitsMirror ? muted : 0xff807b);
+    }
+
     private void paintTools(ref const Workspace ui)
     {
         const top = ui.paintTop();
@@ -1133,6 +1284,7 @@ struct Renderer
         const cy = top + 28;
         rect(Box(0,top,width,top+paletteHeight),0x2b2c33);
         rect(Box(0,top,width,top+1),border);
+        if (ui.mirroring) { mirrorTools(ui,top); return; }
         if (ui.editor.multiple())
         {
             const hover = ui.inside ? ui.hit(ui.pointer) : Action.none;
@@ -1146,8 +1298,9 @@ struct Renderer
                 if (ui.focus == action) panel(b,6,accent,true);
                 const text = action == Action.setTransform ? "Transform"w :
                     action == Action.setFrame ? "Frame"w : action == Action.setDuplicate ? "Duplicate"w :
+                    action == Action.setMirror ? "Mirror"w :
                     action == Action.setHide ? "Hide"w : action == Action.setLock ? "Lock"w : "Deselect"w;
-                label(text,buttonFont,b,active || hot ? accent : light);
+                label(text,ui.narrow() ? keyFont : buttonFont,b,active || hot ? accent : light);
             }
             if (width >= 1100)
                 label("Shift-click to add or remove a part"w,caption,Box(881,top,width-10,top+paletteHeight),muted);
@@ -1480,7 +1633,7 @@ struct Renderer
         const edge = bottom-ObjectList.footer;
         rect(Box(x+1,edge,w,bottom),chrome);
         rect(Box(x+1,edge,w,edge+1),border);
-        foreach (action; [Action.frame,Action.duplicate,Action.raise,Action.lower,
+        foreach (action; [Action.frame,Action.duplicate,Action.mirror,Action.raise,Action.lower,
                           Action.groupName,Action.ungroup,Action.byPrefix,
                           Action.transformBox,Action.flipX,Action.flipY,Action.turn])
         {
@@ -1498,8 +1651,8 @@ struct Renderer
             else if (action >= Action.transformBox)
                 label(action == Action.transformBox ? "Transform"w : action == Action.flipX ? "Flip X"w :
                       action == Action.flipY ? "Flip Y"w : "90°"w,keyFont,b,fg);
-            else if (action == Action.frame || action == Action.duplicate)
-                label(action == Action.frame ? "Frame"w : "Duplicate"w,keyFont,b,fg);
+            else if (action == Action.frame || action == Action.duplicate || action == Action.mirror)
+                label(action == Action.frame ? "Frame"w : action == Action.mirror ? "Mirror"w : "Duplicate"w,keyFont,b,fg);
             else
             {
                 const cx = (b.left+b.right)/2, cy = (b.top+b.bottom)/2;
@@ -1532,7 +1685,7 @@ struct Renderer
         const over = ui.inside ? ui.hit(ui.pointer) : Action.none;
         panel(file,7,over == Action.file ? 0x484953 : 0x35363f);
         if (ui.focus == Action.file) panel(file,7,accent,true);
-        label("File"w,buttonFont,Box(file.left,file.top,file.right-14,file.bottom),light);
+        label("File"w,buttonFont,Box(file.left,file.top,file.right-14,file.bottom),ui.mirroring ? muted : light);
         line(file.right-21,29,file.right-17,33,muted,1.5f);
         line(file.right-17,33,file.right-13,29,muted,1.5f);
         if (w >= 910)
@@ -1714,6 +1867,40 @@ struct Renderer
     {
         rect(Box(0,62,cast(float)ui.windowWidth,header),0x2b2c33);
         rect(Box(0,header-1,cast(float)ui.windowWidth,header),border);
+        if (ui.mirroring)
+        {
+            const w = cast(float)ui.windowWidth;
+            const tone = ui.fitsMirror ? 0x83dfcf : 0xff807b;
+            const x = ui.compact() ? 10.0f : 20.0f;
+            // Keep the tool area devoted to the active gesture at every width.
+            panel(Box(x,71,x+165,104),6,ui.fitsMirror ? 0x254942 : 0x503035);
+            const cx = x+20;
+            line(cx,78,cx,97,tone);
+            foreach (side; [-1,1])
+            {
+                line(cx+side*4,81,cx+side*10,93,tone);
+                line(cx+side*4,81,cx+side*4,93,tone);
+                line(cx+side*4,93,cx+side*10,93,tone);
+            }
+            label("Mirror preview"w,buttonFont,Box(x+36,71,x+160,104),tone);
+            Label count;
+            count.number(ui.editor.selectionCount());
+            foreach (c; ui.editor.multiple() ? " copies"w : " copy"w) count.data[count.count++] = c;
+            label(count.text(),buttonFont,Box(x+172,70,x+279,105),light);
+            rect(Box(x+284,77,x+285,98),border);
+            label(ui.guide.horizontal ? "Top and bottom"w : "Left and right"w,
+                  buttonFont,Box(x+295,70,x+439,105),muted);
+            if (w >= 920)
+                label(ui.fitsMirror ? "Each copy will be independently editable"w : "Move the guide toward the page center"w,
+                      caption,Box(x+455,70,w-162,105),ui.fitsMirror ? muted : tone);
+            Label total;
+            total.number(ui.editor.count+(ui.fitsMirror ? ui.editor.selectionCount() : 0));
+            foreach (c; " / 512 objects"w) total.data[total.count++] = c;
+            const counter = Box(w-x-148,73,w-x,102);
+            panel(counter,5,0x1e1f25);
+            label(total.text(),buttonFont,counter,light);
+            return;
+        }
         const shapes = ui.editor.shapeStyle();
         const profile = ui.button(shapes ? Action.outlineOnly : Action.even);
         const last = ui.button(shapes ? Action.painted : Action.both);
@@ -1889,6 +2076,9 @@ struct Renderer
         const hit = ui.inside ? ui.hit(ui.pointer) : Action.none;
         const hint =
             ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
+            ui.mirroring && !ui.fitsMirror ? "Outside the page. Move the guide or choose Center."w :
+            ui.mirroring ? "Drag the guide   /   Enter to copy   /   Esc to cancel"w :
+            hit == Action.mirror || hit == Action.setMirror ? "Mirror copy   /   M vertical, Shift + M horizontal"w :
             ui.picking() && ui.report.length ? ui.report :
             ui.picking() ? (ui.dropper.paper() ? "Pick on white   /   I for artwork   /   Esc to cancel"w :
                 "Pick artwork   /   Shift + I for white   /   Esc to cancel"w) :

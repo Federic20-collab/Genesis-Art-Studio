@@ -10,6 +10,7 @@ import studio.transform;
 import studio.nodes;
 import studio.selection;
 import studio.groups;
+import studio.mirror;
 
 enum Tool { curve, edit, pan, ellipse, box, path, transformBox }
 enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas }
@@ -164,6 +165,30 @@ struct Editor
         }
         return commitMany(staged[0..count]);
     }
+
+    // Preview uses the existing scratch buffer, without reserving IDs or
+    // touching the selection, document, recovery state or Undo history.
+    bool mirrorCopy(MirrorAxis axis, bool previewOnly = false)
+    {
+        if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
+        Selection copies;
+        uint seed;
+        if (!reflectCopies(strokes[0..count],staged,chosen.parts,axis,nextId,copies,seed)) return false;
+        if (previewOnly) return true;
+        copies.primary = copies.primary - copies.parts.count + 1;
+        foreach (i; 0 .. selected) if (selectedAt(i)) ++copies.primary;
+        if (!commitAs(staged[0..count+copies.parts.count],copies)) return false;
+        nextId = seed;
+        tool = Tool.edit;
+        return true;
+    }
+
+    const(Stroke)[] mirrorPreview() const
+    {
+        return staged[0..count+selectionCount()];
+    }
+
+    uint copySeed() const { return nextId; }
 
     private bool duplicateSet()
     {
@@ -323,7 +348,7 @@ struct Editor
         return commitAs(items,next);
     }
 
-    void accept(const(Stroke)[] items)
+    void accept(const(Stroke)[] items, bool groupUndo = false)
     {
         const previous = chosen.remap(strokes[0..count],items);
         const oldTool = tool;
@@ -333,7 +358,9 @@ struct Editor
         while (i < n && i < count && strokes[i] == items[i]) ++i;
         if (i == n && i == count) return;
         const add = n > count, remove = n < count;
-        bool one = n >= count-1 && n <= count+1;
+        // A mirrored insertion always restores the entire original selection
+        // on Undo, even if the request creates only one new object.
+        bool one = !groupUndo && n >= count-1 && n <= count+1;
         if (one && !add && !remove && strokes[i].id != items[i].id) one = false;
         for (int j = i+(add ? 0 : 1), k = i+(remove ? 0 : 1); one && j < count; ++j,++k)
             if (strokes[j] != items[k]) one = false;

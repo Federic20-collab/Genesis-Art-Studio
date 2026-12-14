@@ -59,7 +59,7 @@ private struct Studio
     Link link;
 
     bool choosingNode;
-    bool occupied() { return held || choosingNode || nameBox !is null; }
+    bool occupied() { return held || choosingNode || nameBox !is null || ui.mirroring; }
 
     void watch()
     {
@@ -359,7 +359,7 @@ private struct Studio
             !ui.editor.dirty() && !ui.editor.protectRedo()) watch();
         ui.linked = link.active();
         ui.changes = link.session.updates;
-        ui.paused = ui.linked && (ui.editor.dirty() || ui.editor.protectRedo() ||
+        ui.paused = ui.linked && (ui.mirroring || ui.editor.dirty() || ui.editor.protectRedo() ||
             link.session.disk == Disk.waiting || link.session.disk == Disk.invalid ||
             link.session.disk == Disk.missing || link.session.disk == Disk.locked);
         ui.syncChannel();
@@ -391,7 +391,7 @@ private struct Studio
                  ui.editor.part == Part.width || ui.editor.part == Part.opacity || ui.editor.part == Part.stopStrip) SetCursor(slider);
         else if (ui.scrolling || ui.rowAt(ui.pointer) >= 0) SetCursor(hand);
         else if (button != Action.none) SetCursor(ui.enabled(button) ? hand : arrow);
-        else if (inView && ui.picking()) SetCursor(cross);
+        else if (inView && (ui.picking() || ui.mirroring)) SetCursor(cross);
         else if (inView && (ui.editor.busy() || ui.editor.grip(ui.view,ui.pointer) != Part.none))
             SetCursor(move);
         else SetCursor(inView && (ui.editor.tool == Tool.curve || ui.editor.shapeTool()) ? cross : arrow);
@@ -408,6 +408,8 @@ private struct Studio
     {
         if (ui.scrolling) ui.scroll(p.y);
         else if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
+        else if (ui.mirroring && held == WM_LBUTTONDOWN && ui.pressed == Action.none)
+            ui.moveGuide(ui.view.document(p));
         else if (ui.editor.part == Part.stopStrip) ui.editor.moveStrip(ui.stripPosition(p.x));
         else if (ui.editor.part == Part.width) ui.updateWidth(p.x);
         else if (ui.editor.part == Part.opacity) ui.updateOpacity(p.x);
@@ -425,6 +427,14 @@ private struct Studio
 
     void refineAt(Point p, bool insert)
     {
+        if (ui.mirroring)
+        {
+            if (held) stopGesture(true);
+            ui.finishMirror(false);
+            setCursor();
+            refresh();
+            return;
+        }
         if (ui.picking())
         {
             ui.dropper.clear();
@@ -477,6 +487,11 @@ private struct Studio
                 beforeDrag = ui.view;
                 ui.dragging = true;
             }
+            else if (ui.mirroring)
+            {
+                ui.moveGuide(ui.view.document(p));
+                refresh();
+            }
             else if (!ui.picking() && !ui.editor.press(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0))
             {
                 // A click on the first path node can complete an edit on button down.
@@ -484,6 +499,7 @@ private struct Studio
                 return;
             }
         }
+        else if (ui.mirroring && ui.hit(p) == Action.none) return;
         else if (message == WM_LBUTTONDOWN && ui.rowAt(p) >= 0)
         {
             const index = ui.rowAt(p);
@@ -569,6 +585,7 @@ private struct Studio
         screen.y = cast(short)(lp >> 16);
         if (!ScreenToClient(window, &screen)) return;
         const p = Point(screen.x / ui.view.pixelRatio, screen.y / ui.view.pixelRatio);
+        if (ui.mirroring && !ui.view.contains(p)) return;
         if (ui.inList(p))
         {
             ui.list.wheel(cast(short)(wp >> 16));
@@ -599,10 +616,49 @@ private struct Studio
         pointerMove(p);
     }
 
+    bool mirrorKey(WPARAM code)
+    {
+        if (code == VK_ESCAPE)
+        {
+            if (held) stopGesture(true);
+            ui.finishMirror(false);
+        }
+        else if (!held && GetKeyState(VK_CONTROL) >= 0)
+        {
+            const shift = GetKeyState(VK_SHIFT) < 0;
+            switch (code)
+            {
+                case VK_RETURN: ui.finishMirror(true); break;
+                case 'M': ui.startMirror(shift); break;
+                case 'C': ui.startMirror(ui.guide.horizontal); break;
+                case VK_LEFT: case VK_UP: ui.nudgeGuide(shift ? -10 : -1); break;
+                case VK_RIGHT: case VK_DOWN: ui.nudgeGuide(shift ? 10 : 1); break;
+                case VK_SPACE: ui.space = true; break;
+                case 'G': ui.activate(Action.grid); break;
+                case 'F': case '0': case VK_NUMPAD0: case VK_HOME: ui.activate(Action.fit); break;
+                case '1': case VK_NUMPAD1: ui.activate(Action.actual); break;
+                case VK_OEM_PLUS: case VK_ADD: ui.activate(Action.larger); break;
+                case VK_OEM_MINUS: case VK_SUBTRACT: ui.activate(Action.smaller); break;
+                default: break;
+            }
+        }
+        setCursor();
+        refresh();
+        return true;
+    }
+
     bool key(WPARAM code)
     {
         ui.report = null;
         ui.paletteNotice = null;
+        if (ui.mirroring) return mirrorKey(code);
+        if (!held && !ui.preview && code == 'M' && GetKeyState(VK_CONTROL) >= 0)
+        {
+            ui.startMirror(GetKeyState(VK_SHIFT) < 0);
+            setCursor();
+            refresh();
+            return true;
+        }
         if (ui.picking())
         {
             if (code == VK_ESCAPE)
@@ -967,7 +1023,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'I' || wp == 'L' || wp == 'T' || wp == VK_F3 || wp == VK_F4 ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'T' || wp == VK_F3 || wp == VK_F4 ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;

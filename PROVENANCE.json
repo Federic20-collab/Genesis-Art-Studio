@@ -39,7 +39,8 @@
         "Phase 019 reusable color palettes and gradient presets",
         "docs/Studio-019.jpg",
         "Phase 020 canvas eyedropper and Live pixel sampling",
-        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ]
     },
     {
@@ -128,7 +129,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "docs/Studio-020.jpg",
         "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
-        ".github/workflows/windows-release.yml"
+        ".github/workflows/windows-release.yml",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ]
     },
     {
@@ -162,7 +164,8 @@
         "Phase 019 reusable color palettes and gradient presets",
         "DMD-only Windows build and native D assistant bridge",
         "Phase 020 canvas eyedropper and Live pixel sampling",
-        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ]
     },
     {
@@ -201,7 +204,8 @@
         "Windows x64 builds with DMD 2.112.0 and 2.114.0, including emitted byte comparison calls",
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
-        ".github/workflows/windows-release.yml"
+        ".github/workflows/windows-release.yml",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ]
     },
     {
@@ -273,7 +277,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "docs/Studio-020.jpg",
         "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
-        ".github/workflows/windows-release.yml"
+        ".github/workflows/windows-release.yml",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ]
     },
     {
@@ -344,7 +349,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 reusable color palettes and gradient presets",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ]
     },
     {
@@ -384,7 +390,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 reusable color palettes and gradient presets",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ]
     },
     {
@@ -469,7 +476,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 reusable color palettes and gradient presets",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -830,7 +838,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 reusable color palettes and gradient presets",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -882,7 +891,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 palette inspection, lock and preset tests",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -910,7 +920,8 @@
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 reusable color palettes and gradient presets",
         "DMD-only Windows build and native D assistant bridge",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1042,7 +1053,8 @@
         "Phase 019 reusable color palettes and gradient presets",
         "DMD-only Windows build and native D assistant bridge",
         "assistant/catalog.d",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1054,7 +1066,8 @@
       "inputs": [
         "Studio Live v1 command fields and the Phase 019 CC0 tool catalog",
         "source/studio/curves.d",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1079,7 +1092,8 @@
         "DMD-only Windows build and native D assistant bridge",
         "source/studio/document.d",
         "assistant/catalog.d",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1114,7 +1128,8 @@
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 reusable color palettes and gradient presets",
         "DMD-only Windows build and native D assistant bridge",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1140,7 +1155,8 @@
         "Local checks",
         "Model Context Protocol reference and Qwen Code setup documentation",
         "DMD-only Windows build and native D assistant bridge",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1275,7 +1291,8 @@
       "source": "Original selection, ordering and duplication routines for the native editor",
       "inputs": [
         "source/studio/curves.d",
-        "source/studio/transform.d"
+        "source/studio/transform.d",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1632,6 +1649,44 @@
         "DMD 2.114.0 Windows archive from downloads.dlang.org, checked against the D release signature",
         "Owner’s request for automatic Windows releases"
       ]
+    },
+    {
+      "path": "source/studio/mirror.d",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Axis placement, reflected geometry, independent IDs and mirrored groups",
+      "inputs": [
+        "source/studio/selection.d",
+        "source/studio/transform.d",
+        "source/studio/curves.d",
+        "Phase 021 mirror copies, adjustable guides and atomic Live reflection"
+      ]
+    },
+    {
+      "path": "tests/mirror_tests.d",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Mirror preview, bounds, naming, document and history checks",
+      "inputs": [
+        "source/studio/mirror.d",
+        "source/studio/editor.d",
+        "source/studio/document.d"
+      ]
+    },
+    {
+      "path": "docs/PHASE-021.md",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Mirror Copy guide and verification",
+      "inputs": [
+        "source/studio/mirror.d",
+        "source/studio/workspace.d",
+        "source/studio/live.d",
+        "tests/mirror_tests.d"
+      ]
     }
   ],
   "local_only": [
@@ -1700,7 +1755,9 @@
         "tests/gradient_tests.d",
         "tests/stop_tests.d",
         "assistant/catalog.d",
-        "tests/sample_tests.d"
+        "tests/sample_tests.d",
+        "source/studio/mirror.d",
+        "tests/mirror_tests.d"
       ],
       "terms": "0BSD applies to original source code, tests, scripts and the build workflow. CC0-1.0 applies to original artwork, documentation and project data. Prior CC0 grants remain in effect. Third-party components retain their own terms.",
       "outputs": [
@@ -1736,7 +1793,8 @@
             "source/studio/selection.d",
             "source/studio/groups.d",
             "source/studio/presets.d",
-            "source/studio/platform/swatchfile.d"
+            "source/studio/platform/swatchfile.d",
+            "source/studio/mirror.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -1986,6 +2044,17 @@
             "tests/mcp_tests.d"
           ],
           "source": "Local eyedropper test builds and isolated drawing checks",
+          "spdx": "0BSD AND CC0-1.0"
+        },
+        {
+          "path": "build/phase021-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/mirror_tests.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d"
+          ],
+          "source": "Temporary mirror copy builds and isolated drawing checks",
           "spdx": "0BSD AND CC0-1.0"
         }
       ]

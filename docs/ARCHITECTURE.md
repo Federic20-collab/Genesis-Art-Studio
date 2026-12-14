@@ -137,3 +137,9 @@ Version 6 carries a complete ordered list for each active gradient. A reader val
 The [eyedropper](PHASE-020.md) uses the [PNG renderer](../source/studio/platform/png.d) up to the straight-alpha conversion. The converter copies BGRA pixels into a [PixelMap](../source/studio/preview.d) at document resolution. One map occupies 6,400,000 bytes. Hovering and panning reuse that map. The loupe converts the pointer from view coordinates to a document pixel and shows its neighbors without reading the screen.
 
 Studio clears the map on dismissal, completion or a Live change. A Live session keeps its own map for one revision and background. A changed revision, a different background or disconnect discards it. Sampling and painting in one request uses the pre-edit image. The editor and Live share the RGB assignment code, with their usual Undo and save paths.
+
+## Mirror Copy
+
+[Reflection](../source/studio/mirror.d) uses a negative scale on one axis about the guide. It builds a candidate in drawing order, reusing the editor's staging buffer for the preview. Rendering that candidate leaves the current document, ID counter and history intact. While the guide is open, the host holds Live updates and limits input to placement, navigation and confirmation. Confirming rebuilds the candidate and commits a single history entry. Canceling simply returns the renderer to the document.
+
+Live builds the same candidate in its private document. A successful save returns the source and copy IDs in drawing order. The original objects remain at their indices through the insertion point. Each new group gets a suffix based on its first copied ID, skipping collisions with names in the document. The guide is never serialized. See [Phase 021](PHASE-021.md).

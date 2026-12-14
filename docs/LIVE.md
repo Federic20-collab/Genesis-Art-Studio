@@ -12,7 +12,7 @@ A **Draft saved** message during manual editing refers to a private [recovery co
 - A client changes an object or transforms several together. Studio checks the revision, validates the candidate, saves the whole editable drawing, updates the canvas and replies. Each changed command is one undo step. There is no separate Send or Save step in Studio.
 - An editor saves a complete `.genart` file. A Windows directory notification triggers a read of the open file. If it is valid, Studio applies it and keeps the view, tool and selected object by ID where possible. The complete replacement supports one Undo step, including changes to multiple objects and their order. [Phase 013](PHASE-013.md) explains history limits.
 - Studio uses events, with no scheduled poll or artificial playback. Each complete command or complete file save is visible as it arrives. Model generation time, an assistant that batches a whole response, disk writes, open modal dialogs and screen refresh can all affect what you see.
-- **Hold** indicates that an edit or a file problem needs attention. Dragging, renaming, plotting, unsaved edits and pending redo history pause assistant writes. Use Ctrl+S to keep a manual change and resume. To keep an Undo, also save it. A rejected request is never queued for application later.
+- **Hold** indicates that an edit or a file problem needs attention. Dragging, previewing a mirror copy, renaming, plotting, unsaved edits and pending redo history pause assistant writes. Use Ctrl+S to keep a manual change and resume. To keep an Undo, also save it. A rejected request is never queued for application later.
 - If someone changed the drawing on disk during a local edit, use **Save as** to preserve your version, then open the other file to compare. Live does not automatically merge two drawings. An invalid or partial file leaves the last good drawing visible until a valid save arrives.
 
 Use a separate copy for live work. The sample originals under `art/eye-001` have recorded checksums. The live working copy used in the demonstration is in the sibling folder `Genesis Art Studio Drawings`.
@@ -70,6 +70,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `preview-next REV OFFSET` | Read the next block on the same connection. See [Phase 010](PHASE-010.md) for limits and framing. |
 | `REV put RECORD` | Append a new ID at the front of the picture or replace an existing ID in place. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |
 | `REV transform ID SX SY DEGREES [PX PY]` | Scale, then rotate clockwise around the curve bounds center or an optional pivot. Negative scale flips an axis. See [Phase 011](PHASE-011.md). |
+| `REV mirror-copy N IDS… AXIS [POSITION]` | Reflect N unique visible, unlocked objects across `vertical` (X) or `horizontal` (Y). The optional whole-pixel guide defaults to the page center. See [Mirror Copy](PHASE-021.md). |
 | `REV transform-set N IDS… SX SY DEGREES DX DY [PX PY]` | Transform N unique object IDs about a common pivot, then translate. One revision covers the entire set. |
 | `REV group N IDS… "NAME"` | Assign a shared group name to N distinct IDs. Use a single unquoted `-` for the name to clear membership. [Phase 015](PHASE-015.md) covers the group format. |
 | `REV move ID DX DY` | Translate the whole object. All anchors must remain on the page. |
@@ -86,6 +87,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV visible ID on` / `REV visible ID off` | Show or hide an unlocked object on the canvas and in exports. |
 | `REV order ID INDEX` | Move an existing object to its final zero-based index. Zero is the back and the last index is the front. The panel displays the front first. |
 | `REV rename ID "Name"` / `REV remove ID` | Rename or remove one object. |
+
+A successful mirror request returns `ok REV copies N SOURCE_ID COPY_ID … saved`. Each source ID is followed by its copy ID in back-to-front drawing order, independent of the order in the request. The client can use the returned revision immediately.
 
 Example reply lines are `ok 42 ready objects 137 selected 0 updates 0`, `ok 43 saved` and `ok 43 unchanged`. Errors include `paused`, `stale`, `invalid`, `locked`, `conflict`, `empty`, `render-failed` and `write-failed`, followed by the current revision. On a timeout, inspect the object again because a save might have completed. The revision is scoped to the current Live session.
 

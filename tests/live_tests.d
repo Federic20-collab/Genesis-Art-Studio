@@ -123,7 +123,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 mirror-copy 1 10 vertical\n","57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -329,6 +329,30 @@ private int runTests()
     if (!expect("93 pick 75 stop 2 0 0 white\n","ok 93 unchanged") || renders != 3) return 87;
     e.undo();
     if (e.strokes[0] != painted) return 88;
+    e.redo();
+    if (!expect("92 mirror-copy 1 10 vertical\n","stale 93") ||
+        !expect("93 mirror-copy 1 10 vertical\n","paused 93",false,true)) return 89;
+    foreach (cmd; ["93 mirror-copy 0 vertical\n","93 mirror-copy 2 10 10 vertical\n",
+        "93 mirror-copy 1 75 vertical 0\n","93 mirror-copy 1 10 horizontal 1001\n",
+        "93 mirror-copy 1 10 vertical 500 extra\n","93 mirror-copy 1 10 vertical 500.5\n",
+        "93 mirror-copy 1 10 diagonal\n","93 mirror-copy 1 1234 vertical\n"])
+        if (!expect(cmd,"invalid 93") || e.count != 3 || !unchanged(project.ptr,baseline)) return 90;
+    const original = e.strokes[0];
+    if (!expect("93 mirror-copy 2 10 75 vertical\n","ok 94 copies 2 75 ",true) ||
+        !loadProject(project.ptr,doc) || e.count != 5 || doc.count != 5 || e.dirty() ||
+        e.strokes[0] != original || e.strokes[2].gradient.start.x != 1600-original.gradient.start.x ||
+        e.strokes[3].a != Point(1600,0) || e.strokes[4].id != 160 || e.strokes[2].id == e.strokes[3].id ||
+        !doc.items[2].equivalent(e.strokes[2]) || !doc.items[3].equivalent(e.strokes[3])) return 91;
+    e.undo();
+    if (e.count != 3 || !e.dirty() || !expect("94 mirror-copy 1 10 vertical\n","paused 94")) return 92;
+    e.redo();
+    if (!e.selectAll() || e.selectionCount() != 5) return 94;
+    if (e.dirty() || e.count != 5 || !expect("94 mirror-copy 1 10 horizontal 260\n","ok 95 copies 1 10 ",true) ||
+        e.count != 6 || e.strokes[2].a != Point(0,520) || e.selectionCount() != 5 || e.selectedAt(2)) return 93;
+    e.undo();
+    if (e.count != 5 || e.selectionCount() != 5 || e.selected != 4) return 95;
+    e.redo();
+    if (e.count != 6 || e.selectionCount() != 5 || e.selectedAt(2) || e.dirty()) return 96;
     return 0;
 }
 

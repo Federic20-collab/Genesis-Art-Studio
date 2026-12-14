@@ -36,6 +36,7 @@ The available tools have typed fields. Coordinates are absolute document pixels 
 | `studio_paint`, `studio_width`, `studio_taper` | Set a paint channel, stroke width or taper. |
 | `studio_rename`, `studio_visible`, `studio_order` | Name a part, control its visibility or arrange the stack. |
 | `studio_sample`, `studio_pick` | [Read a pixel or apply its color](PHASE-020.md) to a stroke, fill or gradient stop. |
+| `studio_mirror_copy` | [Reflect a selection](PHASE-021.md) and get its new IDs in one saved edit. |
 | `studio_remove` | Delete a specified object. Use only for an authorized removal. |
 
 Every write needs a revision from a successful read or edit. There is no separate send or save action. The bridge has no tools for arbitrary commands, paths or unlocking. If a call is interrupted, read the object again. Studio might have saved it before the client disconnected.

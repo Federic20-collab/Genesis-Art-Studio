@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 27);
+    assert(tools.length == 28);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -416,6 +416,21 @@ private void runTests()
     assert(changed["color"].str == "#FFFFFF" && changed["opacity"] == previous["opacity"]);
     edit("pick", obj("id",2,"target","fill","x",1599,"y",999,"background","white"));
     assert(get(2)["fill"]["color"].str == "#FFFFFF");
+    auto beforeMirror = drawing();
+    reject("mirror_copy", obj("ids",[1,1],"axis","vertical"));
+    reject("mirror_copy", obj("ids",[1],"axis","diagonal"));
+    reject("mirror_copy", obj("ids",[2],"axis","horizontal","position",1001));
+    reject("mirror_copy", obj("ids",[2],"axis","vertical","position",0));
+    reject("mirror_copy", obj("ids",[2],"axis","vertical","revision",1));
+    assert(drawing() == beforeMirror);
+    auto mirrored = edit("mirror_copy", obj("ids",[2,1],"axis","vertical"));
+    auto pairs = mirrored["copies"].array;
+    assert(pairs.length == 2 && pairs[0]["source"].integer == 1 && pairs[1]["source"].integer == 2);
+    const newShape = cast(int)pairs[1]["id"].integer;
+    point(get(newShape)["nodes"][0]["anchor"],1540,30);
+    assert(get(newShape)["gradient"]["stops"] == get(2)["gradient"]["stops"]);
+    auto otherSide = edit("mirror_copy", obj("ids",[2],"axis","horizontal","position",300));
+    point(get(cast(int)otherSide["copies"][0]["id"].integer)["nodes"][0]["anchor"],60,570);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";
