@@ -111,6 +111,13 @@ private int invalidFiles()
         if (parse(s,doc)) return 40;
     if (!parse(start ~ "state hidden editable" ~ tail,doc) ||
         !doc.items[0].hidden || doc.items[0].locked) return 41;
+    enum grouped = "GenesisArtStudio 3 canvas 1600 1000 objects 1 curve 7 \"Marked\" state visible editable ";
+    foreach (s; [grouped ~ tail,grouped ~ "group \"\"" ~ tail,grouped ~ "group \" invalid\"" ~ tail,
+                  grouped ~ "group missing" ~ tail,grouped ~ "group - group -" ~ tail,
+                  start ~ "state visible editable group \"bad\"" ~ tail])
+        if (parse(s,doc)) return 44;
+    if (!parse(grouped ~ "group \"Group 1\"" ~ tail,doc) || doc.items[0].group[6] != '1' ||
+        !parse(grouped ~ "group -" ~ tail,doc) || doc.items[0].group[0]) return 45;
     if (e.count != 3 || e.dirty()) return 22;
     if (!parse(head ~ "0 end",doc) || doc.count != 0) return 23;
     return 0;
@@ -145,6 +152,12 @@ private int files()
         doc.count != 4 || doc.items[1].hidden || !doc.items[1].locked ||
         !doc.items[3].hidden || !doc.items[3].locked || doc.items[3].style.paint.fill != 0xff00ff)
         return 38;
+    const other = doc.items[1];
+    if (!doc.items[0].setGroup("Iris & <\u7dda>"w)) return 46;
+    const grouped = doc.items[0];
+    if (!saveProject(project.ptr,doc.content()) || !loadProject(project.ptr,doc) ||
+        doc.count != 4 || doc.items[0] != grouped || doc.items[1] != other ||
+        !doc.items[3].hidden || !doc.items[3].locked) return 47;
     if (!writeSvg(svg.ptr,doc.content())) return 27;
     if (!writePng(png.ptr,doc.content())) return 28;
     Block preview;
@@ -187,6 +200,7 @@ private int capacity()
         s.defaultName();
         s.hidden = (i%2) == 1;
         s.locked = (i%3) == 1;
+        s.group = s.name;
         s.loop.nodes[0].outgoing.x = (i+0.125)/67.0;
     }
     doc.count = maxCurves;
@@ -194,6 +208,7 @@ private int capacity()
     if (!serialize(w,doc.content()) || !parse(scratch[0..w.used],doc)) return 34;
     foreach (i; 0 .. maxCurves)
         if (doc.items[i].hidden != ((i%2) == 1) || doc.items[i].locked != ((i%3) == 1) ||
+            doc.items[i].name != doc.items[i].group ||
             doc.items[i].loop.nodes[0].outgoing.x != (i+0.125)/67.0 ||
             doc.items[i].loop.nodes[15] != e.strokes[0].loop.nodes[15]) return 35;
     e.load(doc.content());

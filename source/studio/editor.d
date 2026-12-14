@@ -8,6 +8,7 @@ import studio.view;
 import studio.transform;
 import studio.nodes;
 import studio.selection;
+import studio.groups;
 
 enum Tool { curve, edit, pan, ellipse, box, path, transformBox }
 enum Part { none, draw, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee }
@@ -108,6 +109,57 @@ struct Editor
         {
             if (lock) staged[i].locked = true;
             else staged[i].hidden = true;
+        }
+        return commitMany(staged[0..count]);
+    }
+
+    bool setGroup(const(wchar)[] value)
+    {
+        if (busy() || plotting() || selected < 0 || protectedSelection() ||
+            (value.length && !validName(value))) return false;
+        snapshot();
+        foreach (i; 0 .. count) if (selectedAt(i))
+        {
+            if (!staged[i].editable() || !staged[i].setGroup(value)) return false;
+        }
+        commitAs(staged[0..count],chosen);
+        return true;
+    }
+
+    bool groupedSelection() const
+    {
+        foreach (i; 0 .. count) if (selectedAt(i) && strokes[i].group[0]) return true;
+        return false;
+    }
+
+    bool groupByPrefix()
+    {
+        if (busy() || plotting()) return false;
+        snapshot();
+        foreach (i; 0 .. count)
+        {
+            const s = &strokes[i];
+            if (s.locked || s.group[0]) continue;
+            const key = namePrefix(*s);
+            if (key.length) staged[i].setGroup(key);
+        }
+        return commitAs(staged[0..count],chosen);
+    }
+
+    bool toggleGroupState(int index, bool lock)
+    {
+        if (busy() || plotting() || index < 0 || index >= count) return false;
+        const key = strokes[index].group;
+        bool set;
+        foreach (i; 0 .. count) if (strokes[i].group == key)
+        {
+            if (lock ? !strokes[i].locked : !strokes[i].hidden) { set = true; break; }
+        }
+        snapshot();
+        foreach (i; 0 .. count) if (staged[i].group == key)
+        {
+            if (lock) staged[i].locked = set;
+            else staged[i].hidden = set;
         }
         return commitMany(staged[0..count]);
     }

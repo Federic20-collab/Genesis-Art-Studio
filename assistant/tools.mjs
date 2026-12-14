@@ -130,19 +130,28 @@ function decode(body) {
     };
     take('GenesisArtStudio');
     const version = read();
-    requireThat(version === '1' || version === '2');
+    requireThat(version === '1' || version === '2' || version === '3');
     for (const key of ['canvas', '1600', '1000', 'objects', '1']) take(key);
     const type = read(), objectId = number(), label = read();
     requireThat(['curve', 'shape'].includes(type) && label?.startsWith('"') && label.endsWith('"'));
-    const item = { id: objectId, type, name: label.slice(1, -1), visible: true, locked: false };
+    const item = { id: objectId, type, name: label.slice(1, -1), visible: true, locked: false, group: null };
     validate(id, item.id);
     validate(name, item.name);
-    if (version === '2') {
+    if (version === '2' || version === '3') {
         take('state');
         const visibility = read(), permission = read();
         requireThat(['visible', 'hidden'].includes(visibility) && ['locked', 'editable'].includes(permission));
         item.visible = visibility === 'visible';
         item.locked = permission === 'locked';
+    }
+    if (version === '3') {
+        take('group');
+        const value = read();
+        if (value !== '-') {
+            requireThat(value?.startsWith('"') && value.endsWith('"'));
+            item.group = value.slice(1, -1);
+            validate(name, item.group);
+        }
     }
     take('width');
     item.width = number();
@@ -181,9 +190,9 @@ async function list(send, { query = '', offset = 0, limit = 30 }) {
     const matches = [];
     for (let i = view.objects - 1; i >= 0; --i) {
         const { object } = await inspect(send, 'at ' + i, view.revision);
-        const { id, name, type, visible, locked } = object;
-        if (words.every(w => w.startsWith('#') ? w === '#' + id : name.toLowerCase().includes(w)))
-            matches.push({ id, index: i, name, type, visible, locked });
+        const { id, name, type, visible, locked, group } = object;
+        if (words.every(w => w.startsWith('#') ? w === '#' + id : name.toLowerCase().includes(w) || group?.toLowerCase().includes(w)))
+            matches.push({ id, index: i, name, type, visible, locked, group });
     }
     await status(send, view.revision);
     return {
@@ -286,7 +295,7 @@ register('selection', 'Inspect the current selection',
     });
 
 register('objects', 'Find drawing objects',
-    'List object names, IDs, stacking indices, visibility and locks from front to back. Optional search by name or #ID.',
+    'List object names, IDs, stacking indices, visibility and locks from front to back. Optional search by name, group or #ID.',
     object({ query: { type: 'string', maxLength: 80 }, offset: integer(0, 511, 'Matches to skip.'),
         limit: integer(1, 100, 'Maximum matches, default 30.') }, []), list);
 
@@ -327,6 +336,18 @@ register('transform', 'Scale, flip and rotate one object',
     (send, a) => {
         requireThat(Math.abs(a.scaleX) >= 0.001 && Math.abs(a.scaleY) >= 0.001, 'Scale magnitude must be at least 0.001.');
         return edit(send, a, ['transform', a.id, a.scaleX, a.scaleY, a.degrees, ...(a.pivot ?? [])].join(' '));
+    }, true);
+
+register('group', 'Assign a named group',
+    'Assign one shared group name to these objects without changing their order or names. A blank string clears membership. Use the same exact name to include another part. Each object belongs to at most one group.',
+    object({ revision, ids: array(id, 1, 512, 'Unique IDs to group.'),
+        group: { type: 'string', maxLength: 48, description: 'Group name or the empty string to ungroup.' } }),
+    async (send, a) => {
+        requireThat(new Set(a.ids).size === a.ids.length, 'List each object ID only once.');
+        if (a.group) validate(name, a.group, 'group');
+        const command = ['group', a.ids.length, ...a.ids, a.group ? '"' + a.group + '"' : '-'].join(' ');
+        const result = await edit(send, a, command);
+        return { revision: result.revision, result: result.result, ids: a.ids, group: a.group || null };
     }, true);
 
 register('transform_set', 'Transform a set of objects as one edit',

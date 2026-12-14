@@ -92,6 +92,10 @@ The [preview protocol](../source/studio/preview.d) accepts bounded document coor
 
 [Selection](../source/studio/selection.d) tracks the primary index, membership, marquee and ordered set operations. A changed order or external replacement remaps selections by stable ID. A drag retains the original geometry for every selected member until release. Set operations use the same history and shared transforms as Live. The workspace traces the cached Direct2D paths of selected members in a separate pass. Clean view and exports omit selection overlays. See [Phase 014](PHASE-014.md).
 
+## Named groups
+
+[Groups](../source/studio/groups.d) are flat sets of objects with the same nonempty name. A bounded hash table maps each row to its frontmost representative. Membership leaves drawing order unchanged. The Groups tab aggregates visibility, locks, selection and object counts. `GenesisArtStudio 3` stores a group field alongside the existing state fields on every object. The writer emits the oldest format that preserves the drawing. Recovery, Live and SVG metadata carry the same names. See [Phase 015](PHASE-015.md).
+
 ## First checks
 
 1. **Blank canvas.** Launch and close cleanly. Resize the window, pan and zoom around the pointer. Verify document-to-screen-to-document round trips and check that navigation leaves document values unchanged.

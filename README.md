@@ -19,6 +19,10 @@ Studio keeps a local recovery copy of unsaved edits after each completed gesture
 
 In **Objects**, click the eye to hide a part from the canvas and exports. Click the padlock to keep it visible and protect it from editing. Select a row to use **Ctrl+H** for visibility and **Ctrl+Shift+L** for locking. Both changes support Undo. The [format and lock guide](docs/PHASE-008.md) explains how Live and older builds handle these states.
 
+## Saving named groups
+
+Open **Objects → Groups**. Select parts and press **Ctrl+G** to give them a shared name. **Ctrl+Shift+G** clears membership. In a working copy of Lagoon, **By prefix** makes 13 groups from the existing names in one step. The group eye and lock controls affect the entire row. [Phase 015](docs/PHASE-015.md) explains how groups survive saving, Undo, recovery and Live editing.
+
 ## Selecting several parts
 
 Press **V** and Shift-click visible parts or drag from empty space around a set. In Objects, Ctrl-click individual rows or Shift-click a range. **Ctrl+F**, type `pupil` in Lagoon, then **Ctrl+Enter** to select all seven matches. Use **T** to transform them together. Assistants can inspect the selected IDs through Live. See [Phase 014](docs/PHASE-014.md).

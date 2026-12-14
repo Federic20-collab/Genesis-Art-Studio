@@ -96,6 +96,7 @@ private int runTests()
     if (b.failed || exists(path.ptr) || !exists(b.current())) return 21;
     if (!capture(b.current(),path)) return 22;
     e.closePath();
+    if (!e.setGroup("Recovered shapes"w)) return 43;
     b.sync(e,empty.ptr);
     if (b.failed || e.count != 2 || !e.dirty()) return 23;
     const shape = e.strokes[1];

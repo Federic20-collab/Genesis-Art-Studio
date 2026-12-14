@@ -27,7 +27,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 015 saved object groups and shared visibility controls"
       ]
     },
     {
@@ -85,7 +86,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 015 saved object groups and shared visibility controls"
       ]
     },
     {
@@ -111,7 +113,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 015 saved object groups and shared visibility controls"
       ]
     },
     {
@@ -139,7 +142,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 015 saved object groups and shared visibility controls"
       ]
     },
     {
@@ -194,7 +198,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 015 saved object groups and shared visibility controls"
       ]
     },
     {
@@ -259,7 +264,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 015 saved object groups and shared visibility controls"
       ]
     },
     {
@@ -293,7 +299,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 015 saved object groups and shared visibility controls"
       ]
     },
     {
@@ -341,7 +348,8 @@
         "source/studio/contour.d",
         "source/studio/palette.d",
         "Phase 004 named objects and project file controls",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -366,7 +374,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -473,7 +482,8 @@
         "Windows x64 floating point environment",
         "Recheck baseline before committing live edits",
         "Phase 007 local recovery for unsaved drawings",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -487,7 +497,8 @@
         "source/studio/curves.d",
         "source/studio/ink.d",
         "SVG path and paint syntax",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -555,7 +566,8 @@
         "source/studio/platform/png.d",
         "source/studio/editor.d",
         "Phase 008 visibility and locking for drawing objects",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -663,7 +675,8 @@
         "source/studio/document.d",
         "source/studio/editor.d",
         "source/studio/platform/png.d",
-        "source/studio/svg.d"
+        "source/studio/svg.d",
+        "Phase 015 pixel comparison of the grouped Lagoon drawing"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -695,7 +708,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 inspecting the active selection through Live and MCP"
+        "Phase 014 inspecting the active selection through Live and MCP",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -739,7 +753,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 inspecting the active selection through Live and MCP"
+        "Phase 014 inspecting the active selection through Live and MCP",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -760,7 +775,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -790,7 +806,8 @@
         "source/studio/curves.d",
         "Phase 008 visibility and locking for drawing objects",
         "Phase 011 scaling, rotation, reflection and precise movement",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -840,7 +857,8 @@
       "inputs": [
         "Recovery store",
         "Generated test geometry and isolated local files",
-        "Phase 008 visibility and locking for drawing objects"
+        "Phase 008 visibility and locking for drawing objects",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -878,7 +896,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 inspecting the active selection through Live and MCP"
+        "Phase 014 inspecting the active selection through Live and MCP",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -894,7 +913,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 inspecting the active selection through Live and MCP"
+        "Phase 014 inspecting the active selection through Live and MCP",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -921,7 +941,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 013 multi-object history and atomic Live transforms",
-        "Phase 014 inspecting the active selection through Live and MCP"
+        "Phase 014 inspecting the active selection through Live and MCP",
+        "Phase 015 saved object groups and shared visibility controls"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1104,6 +1125,39 @@
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
       "spdx": "CC0-1.0"
+    },
+    {
+      "path": "source/studio/groups.d",
+      "source": "Original named collection indexing and search for editable geometry",
+      "inputs": [
+        "source/studio/curves.d",
+        "source/studio/selection.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/group_tests.d",
+      "source": "Original group membership, naming and protection tests",
+      "inputs": [
+        "source/studio/groups.d",
+        "source/studio/editor.d",
+        "source/studio/objects.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-015.md",
+      "source": "Original guide to saved object groups and shared visibility controls",
+      "inputs": [
+        "Phase 015 source and local checks"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
     }
   ],
   "local_only": [
@@ -1165,7 +1219,9 @@
         "source/studio/history.d",
         "tests/history_tests.d",
         "source/studio/selection.d",
-        "tests/selection_tests.d"
+        "tests/selection_tests.d",
+        "source/studio/groups.d",
+        "tests/group_tests.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -1198,7 +1254,8 @@
             "source/studio/transform.d",
             "source/studio/nodes.d",
             "source/studio/history.d",
-            "source/studio/selection.d"
+            "source/studio/selection.d",
+            "source/studio/groups.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -1369,6 +1426,17 @@
             "art/eye-001/Lagoon-B.genart"
           ],
           "source": "Private local development builds and test fixtures for phase 014",
+          "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase015-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/group_tests.d",
+            "source/studio/groups.d",
+            "art/eye-001/Lagoon-B.genart"
+          ],
+          "source": "Private local development builds and test fixtures for phase 015",
           "spdx": "CC0-1.0"
         }
       ]

@@ -21,6 +21,7 @@ import studio.nodes;
 import studio.contour : maxNodes;
 import studio.workspace;
 import studio.objects;
+import studio.groups : suggestGroup;
 
 private extern(Windows)
 {
@@ -165,19 +166,33 @@ private struct Studio
         refresh();
     }
 
-    void beginRename()
+    bool namingGroup;
+
+    void beginRename(bool group = false)
     {
-        if (nameBox || ui.editor.multiple() || ui.editor.selected < 0 || ui.editor.protectedSelection()) return;
+        if (nameBox || (!group && ui.editor.multiple()) || ui.editor.selected < 0 ||
+            ui.editor.plotting() || ui.editor.protectedSelection()) return;
+        namingGroup = group;
+        ObjectName value = 0;
+        if (group)
+        {
+            value = suggestGroup(ui.editor.strokes[0..ui.editor.count],ui.editor.selectedMask());
+            ui.showList(true);
+            ui.list.showGroups(true);
+            ui.list.reset();
+        }
         const s = &ui.editor.strokes[ui.editor.selected];
         const left = ui.windowWidth >= 980 ? 417 : 56;
         const width = ui.windowWidth >= 980 ? ui.button(Action.rename).right-left : ui.windowWidth-80;
-        nameBox = CreateWindowExW(WS_EX_CLIENTEDGE,"EDIT"w.ptr,s.name.ptr,
+        nameBox = CreateWindowExW(WS_EX_CLIENTEDGE,"EDIT"w.ptr,group ? value.ptr : s.name.ptr,
             WS_VISIBLE | WS_CHILD | ES_AUTOHSCROLL,
             cast(int)(left*dpi/96),14*dpi/96,cast(int)(width*dpi/96),34*dpi/96,
             window,null,GetModuleHandleW(null),null);
         if (!nameBox) return;
         styleField(nameBox);
-        ui.report = "Enter to rename   /   Escape to cancel"w;
+        ui.report = group ? "Name the group. Enter applies. Esc cancels."w :
+            "Enter to rename   /   Escape to cancel"w;
+        refresh();
     }
 
     bool finishRename(bool cancel)
@@ -187,7 +202,8 @@ private struct Studio
         {
             ObjectName name = 0;
             const n = GetWindowTextW(nameBox,name.ptr,name.length);
-            if (!ui.editor.rename(name[0..n]))
+            const ok = namingGroup ? n > 0 && ui.editor.setGroup(name[0..n]) : ui.editor.rename(name[0..n]);
+            if (!ok)
             {
                 MessageBoxW(window,"Enter a name without double quotes or spaces at the beginning or end."w.ptr,
                             appName.ptr,MB_OK | MB_ICONWARNING);
@@ -197,6 +213,7 @@ private struct Studio
         }
         DestroyWindow(nameBox);
         nameBox = null;
+        namingGroup = false;
         ui.report = null;
         SetFocus(window);
         refresh();
@@ -268,6 +285,7 @@ private struct Studio
         }
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
+        else if (action == Action.groupName) beginRename(true);
         else if (action == Action.rename) command(Command.rename);
         else if (action == Action.live) command(Command.live);
         else if (action == Action.custom)
@@ -402,7 +420,10 @@ private struct Studio
             const index = ui.rowAt(p);
             if (ui.editor.plotting()) ui.report = "Finish the current path before changing objects"w;
             else if (ui.stateColumn(p) != Column.name)
-                ui.editor.toggleState(index,ui.stateColumn(p) == Column.lock);
+            {
+                if (ui.list.groups) ui.editor.toggleGroupState(index,ui.stateColumn(p) == Column.lock);
+                else ui.editor.toggleState(index,ui.stateColumn(p) == Column.lock);
+            }
             else ui.list.choose(ui.editor,index,GetKeyState(VK_CONTROL) < 0,GetKeyState(VK_SHIFT) < 0);
             refresh();
             return;
@@ -522,6 +543,11 @@ private struct Studio
                     const x = code == VK_LEFT ? -n : (code == VK_RIGHT ? n : 0);
                     const y = code == VK_UP ? -n : (code == VK_DOWN ? n : 0);
                     if (!ui.editor.nudge(Point(x,y))) ui.report = "Select an unlocked part and stay on the page"w;
+                    refresh();
+                    return true;
+                case 'G':
+                    if (shift) ui.editor.setGroup(null);
+                    else beginRename(true);
                     refresh();
                     return true;
                 case 'A':
@@ -780,7 +806,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'L' || wp == 'T' || wp == VK_F3 || wp == VK_F4 ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
-                ((wp == 'D' || wp == 'H') && GetKeyState(VK_CONTROL) < 0))) return 0;
+                ((wp == 'D' || wp == 'G' || wp == 'H') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
             break;
         case WM_CLOSE:

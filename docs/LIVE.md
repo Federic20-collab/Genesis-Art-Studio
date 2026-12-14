@@ -69,6 +69,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV put RECORD` | Append a new ID at the front of the picture or replace an existing ID in place. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |
 | `REV transform ID SX SY DEGREES [PX PY]` | Scale, then rotate clockwise around the curve bounds center or an optional pivot. Negative scale flips an axis. See [Phase 011](PHASE-011.md). |
 | `REV transform-set N IDS… SX SY DEGREES DX DY [PX PY]` | Transform N unique object IDs about a common pivot, then translate. One revision covers the entire set. |
+| `REV group N IDS… "NAME"` | Assign a shared group name to N distinct IDs. Use a single unquoted `-` for the name to clear membership. [Phase 015](PHASE-015.md) covers the group format. |
 | `REV move ID DX DY` | Translate the whole object. All anchors must remain on the page. |
 | `REV anchor ID INDEX X Y` | Move an anchor to an absolute location and carry its handles with it. Indices start at zero. |
 | `REV in ID INDEX X Y` / `REV out ID INDEX X Y` | Set a control. Open curves use out at 0 and in at 1. For a closed shape, append `link` to align its partner or `mirror` to match both direction and length. |
@@ -81,7 +82,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 
 Example reply lines are `ok 42 ready objects 137 selected 0 updates 0`, `ok 43 saved` and `ok 43 unchanged`. Errors include `paused`, `stale`, `invalid`, `locked`, `conflict`, `render-failed` and `write-failed`, followed by the current revision. On a timeout, inspect the object again because a save might have completed. The revision is scoped to the current Live session.
 
-A lock protects the object's record against Live mutations, including `put`, `order` and `visible`. Ask the artist to unlock a protected part in Studio before editing it. The pipe has no lock or unlock command. A hidden but unlocked object can be edited. A replacement keeps the current visibility. Use `visible` to change it explicitly.
+A lock protects the object's record against Live mutations, including `put`, `order` and `visible`. Ask the artist to unlock a protected part in Studio before editing it. The pipe has no lock or unlock command. A hidden but unlocked object can be edited. A replacement keeps the current visibility and group. Use `group` to change membership and `visible` to change visibility.
 
 The pipe protocol stays at v1. The drawing returned by `get` or `at` can use [drawing version 2](PHASE-008.md) when the requested object is locked or hidden. An external file change that removes, changes or reorders locked records relative to each other leaves the in-memory artwork intact. The status reply then includes `locked`. The external program may already have changed the disk file. Resolve the difference by restoring the original file, saving a separate copy or explicitly reopening after review.
 

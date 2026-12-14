@@ -7,6 +7,9 @@ import studio.editor;
 import studio.svg;
 import studio.platform.png;
 import studio.view;
+import studio.groups;
+import studio.platform.files : Block, sameBytes;
+import studio.preview : RasterFrame;
 import core.sys.windows.winbase : ExitProcess, GetFileAttributesW;
 
 private __gshared Document a, b, copy;
@@ -59,6 +62,27 @@ private int compare()
     foreach (i; 0 .. a.count) if (edit.strokes[i] != a.items[i]) return 15;
     edit.redo();
     foreach (i; 0 .. b.count) if (edit.strokes[i] != b.items[i]) return 16;
+
+    // Grouping must leave every rendered pixel and stacking position intact.
+    if (!edit.groupByPrefix()) return 20;
+    GroupIndex index;
+    index.rebuild(edit.strokes[0..edit.count],edit.selectedMask());
+    const pupil = index.row(edit.find(31));
+    if (index.total != 13 || pupil < 0 || index.rows[pupil].count != 7) return 21;
+    foreach (i; 0 .. b.count)
+    {
+        auto check = edit.strokes[i];
+        if (!check.group[0]) return 22;
+        check.group[] = 0;
+        if (check != b.items[i]) return 23;
+    }
+    Block grouped, plain;
+    scope(exit) { grouped.free(); plain.free(); }
+    RasterFrame area;
+    if (!renderPng(grouped,edit.strokes[0..edit.count],area) ||
+        !renderPng(plain,b.content(),area) || !sameBytes(grouped,plain)) return 24;
+    edit.undo();
+    if (edit.dirty()) return 25;
 
     // The pair is a viewing proof. Both original canvases stay transparent.
     if (a.count+b.count+2 > maxCurves) return 17;

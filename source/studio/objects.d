@@ -4,6 +4,7 @@ module studio.objects;
 import studio.curves;
 import studio.editor;
 import studio.view;
+import studio.groups;
 
 // This list is a transient view of the drawing. Only the editor changes art.
 private wchar fold(wchar c)
@@ -25,7 +26,7 @@ private bool contains(const(wchar)[] source, const(wchar)[] word)
     return false;
 }
 
-private bool matches(ref const Stroke s, const(wchar)[] query)
+private bool matches(ref const Stroke s, const(wchar)[] query, bool groups)
 {
     size_t i;
     while (i < query.length)
@@ -35,7 +36,11 @@ private bool matches(ref const Stroke s, const(wchar)[] query)
         while (i < query.length && query[i] != ' ') ++i;
         if (begin == i) return true;
         const word = query[begin..i];
-        if (word[0] == '#')
+        if (groups)
+        {
+            if (!contains(s.group[0] ? s.groupName() : "Ungrouped"w,word)) return false;
+        }
+        else if (word[0] == '#')
         {
             if (word.length <= 1 || word.length > 11) return false;
             ulong id;
@@ -46,7 +51,7 @@ private bool matches(ref const Stroke s, const(wchar)[] query)
             }
             if (id != s.id) return false;
         }
-        else if (!contains(s.label(),word)) return false;
+        else if (!contains(s.label(),word) && !contains(s.groupName(),word)) return false;
     }
     return true;
 }
@@ -58,7 +63,15 @@ struct ObjectList
     enum row = 34;
     enum footer = 94;
 
-    bool opened, typing;
+    bool opened, typing, groups;
+    GroupIndex indexByGroup;
+
+    void showGroups(bool show)
+    {
+        if (groups == show) return;
+        reset();
+        groups = show;
+    }
     int first, count, rows = 1;
     int[maxCurves] indices;
     ObjectName filter = 0;
@@ -110,6 +123,7 @@ struct ObjectList
 
     int position(int index) const
     {
+        if (groups) index = indexByGroup.row(index);
         if (index >= 0)
             foreach (k; 0 .. count) if (indices[k] == index) return k;
         return -1;
@@ -128,8 +142,12 @@ struct ObjectList
         const n = cast(int)(height-top-footer)/row;
         rows = n > 0 ? n : 1;
         count = 0;
+        if (groups) indexByGroup.rebuild(e.strokes[0..e.count],e.selectedMask());
         foreach_reverse (i; 0 .. e.count)
-            if (!size || matches(e.strokes[i],query())) indices[count++] = i;
+        {
+            if (groups && indexByGroup.row(i) != i) continue;
+            if (!size || matches(e.strokes[i],query(),groups)) indices[count++] = i;
+        }
         scrollTo(first);
         const id = e.selected < 0 ? 0 : e.strokes[e.selected].id;
         if (force || (id && (previousId != id || previousIndex != e.selected)))
@@ -138,14 +156,45 @@ struct ObjectList
         previousIndex = e.selected;
     }
 
+    private bool chooseGroups(ref Editor e, int start, int end, int primary, bool toggle)
+    {
+        bool[maxCurves] chosen;
+        foreach (i; start .. end) chosen[indices[i]] = true;
+        bool remove = toggle;
+        if (toggle)
+            foreach (i; 0 .. e.count)
+                if (chosen[indexByGroup.row(i)] && e.strokes[i].editable() && !e.selectedAt(i)) remove = false;
+        int[maxCurves] result = void;
+        int used, focus = -1;
+        foreach (i; 0 .. e.count)
+        {
+            const row = indexByGroup.row(i);
+            if (!e.strokes[i].editable()) continue;
+            if (!(chosen[row] ? !remove : toggle && e.selectedAt(i))) continue;
+            if (row == primary) focus = i;
+            result[used++] = i;
+        }
+        return e.selectRows(result[0..used],focus);
+    }
+
     bool selectMatches(ref Editor e)
     {
+        if (groups) return chooseGroups(e,0,count,count ? indices[0] : -1,false);
         return e.selectRows(indices[0..count],count ? indices[0] : -1);
     }
 
     bool choose(ref Editor e, int index, bool toggle = false, bool extend = false)
     {
         if (index < 0 || index >= e.count || e.busy() || e.plotting()) return false;
+        if (groups)
+        {
+            const hit = position(index);
+            if (hit < 0) return false;
+            const prev = extend && !toggle ? position(e.selected) : -1;
+            const first = prev >= 0 && prev < hit ? prev : hit;
+            const last = prev > hit ? prev : hit;
+            return chooseGroups(e,first,last+1,indices[hit],toggle);
+        }
         if (toggle) return e.toggleMember(index);
         if (extend)
         {

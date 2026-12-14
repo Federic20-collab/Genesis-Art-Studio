@@ -237,6 +237,16 @@ try {
     assert.deepEqual((await call('get', { id: 1 })).object.nodes[0].anchor, [1115.75, 361]);
     await edit('transform_set', { ids: [2, 1], pivot: [800, 500], degrees: 180 });
     assert.deepEqual((await call('get', { id: 2 })).object.nodes[0].anchor, [1510, 905]);
+    await call('group', { revision, ids: [1, 1], group: 'Both' }, true);
+    await call('group', { revision, ids: [1], group: 'invalid "' }, true);
+    const grouped = await edit('group', { ids: [1, 2], group: 'Éclat & light' });
+    assert.equal(grouped.group, 'Éclat & light');
+    assert.equal((await call('get', { id: 2 })).object.group, grouped.group);
+    const found = await call('objects', { query: 'éclat' });
+    assert.equal(found.total, 2);
+    assert.ok(found.matches.every(entry => entry.group === grouped.group));
+    await edit('group', { ids: [2, 1], group: '' });
+    assert.equal((await call('get', { id: 1 })).object.group, null);
     await edit('remove', { id: 2 });
     assert.equal((await call('status')).objects, 1);
     assert.match(await readFile('bridge-test.genart', 'utf8'), /^GenesisArtStudio 1\n/u);

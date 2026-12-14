@@ -53,6 +53,11 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
         if (!s.closed() && !samples.sample(s,s.divisions(1))) continue;
         const p = s.style.paint;
         w.add("  <path id=\"object-"); w.number(s.id);
+        if (s.group[0])
+        {
+            w.add("\" data-group=\"");
+            w.name(s.groupName(),true);
+        }
         w.add("\" fill=\"");
         if (!s.closed()) w.color(p.stroke);
         else if (p.solid) w.color(p.fill);

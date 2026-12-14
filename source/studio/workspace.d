@@ -24,7 +24,8 @@ enum Action
     color8, color9, color10, color11, color12, color13, color14, color15,
     custom, closePath, file, rename, live, recover, preview,
     setTransform, setFrame, setDuplicate, setHide, setLock, setClear,
-    objects, closeObjects, search, clearQuery, frame, duplicate, raise, lower,
+    objects, closeObjects, objectTab, groupTab, search, clearQuery, groupName, ungroup, byPrefix,
+    frame, duplicate, raise, lower,
     transformBox, flipX, flipY, turn
 }
 enum header = 114;
@@ -210,11 +211,18 @@ struct Workspace
         if (action >= Action.closeObjects)
         {
             if (!list.opened) return Box(0,0,0,0);
+            if ((list.groups && action >= Action.frame && action <= Action.lower) ||
+                (!list.groups && action >= Action.groupName && action <= Action.byPrefix)) return Box(0,0,0,0);
             const left = cast(float)view.width+14;
             const y = cast(float)(view.height+header)-ObjectList.footer+10;
             switch (action)
             {
                 case Action.closeObjects: return Box(w-44,header+8,w-12,header+38);
+                case Action.objectTab: return Box(left,header+7,left+86,header+39);
+                case Action.groupTab: return Box(left+87,header+7,left+172,header+39);
+                case Action.groupName: return Box(left,y,left+96,y+33);
+                case Action.ungroup: return Box(left+102,y,left+196,y+33);
+                case Action.byPrefix: return Box(left+202,y,w-14,y+33);
                 case Action.search: return Box(left,header+46,w-(list.size ? 46 : 14),header+83);
                 case Action.clearQuery: return list.size ? Box(w-46,header+46,w-14,header+83) : Box(0,0,0,0);
                 case Action.frame: return Box(left,y,left+84,y+33);
@@ -284,6 +292,12 @@ struct Workspace
         if (action == Action.objects) return windowWidth >= 1230;
         if (action >= Action.closeObjects && !list.opened) return false;
         if (action == Action.clearQuery) return list.size > 0;
+        if (action == Action.byPrefix)
+            return list.groups && list.indexByGroup.prefixes && !editor.plotting() && !list.size;
+        if (action == Action.groupName || action == Action.ungroup)
+            return list.groups && editor.selected >= 0 && !editor.plotting() && !editor.protectedSelection() &&
+                   (action == Action.groupName || editor.groupedSelection());
+        if (list.groups && action >= Action.frame && action <= Action.lower) return false;
         if (action >= Action.frame)
         {
             if (editor.selected < 0 || editor.plotting()) return false;
@@ -365,6 +379,12 @@ struct Workspace
             case Action.objects: showList(!list.opened); break;
             case Action.closeObjects: showList(false); break;
             case Action.clearQuery: list.reset(); break;
+            case Action.objectTab: case Action.groupTab:
+                list.showGroups(action == Action.groupTab);
+                focus = Action.none;
+                break;
+            case Action.ungroup: editor.setGroup(null); list.reset(); break;
+            case Action.byPrefix: editor.groupByPrefix(); list.reset(); break;
             case Action.frame: frameSelection(editor,view); break;
             case Action.duplicate: editor.duplicate(); break;
             case Action.raise: editor.stepOrder(1); break;
@@ -929,15 +949,22 @@ struct Renderer
         target.pushClip(&clip,1);
         rect(clip,0x222329);
         rect(Box(x,header,x+1,bottom),border);
-        label("Objects"w,title,Box(x+16,header,x+120,header+46),light);
+        foreach (tab; [Action.objectTab,Action.groupTab])
+        {
+            const b = ui.button(tab);
+            const active = list.groups == (tab == Action.groupTab);
+            if (active || hover == tab) panel(b,6,active ? 0x503630 : 0x34353e);
+            if (ui.focus == tab) panel(b,6,accent,true);
+            label(tab == Action.objectTab ? "Objects"w : "Groups"w,buttonFont,b,active ? accent : light);
+        }
         Label counter;
         counter.number(list.count);
         if (list.size)
         {
             counter.data[counter.count++] = '/';
-            counter.number(ui.editor.count);
+            counter.number(list.groups ? list.indexByGroup.total : ui.editor.count);
         }
-        label(counter.text(),caption,Box(x+113,header,w-48,header+46),muted);
+        label(counter.text(),caption,Box(x+195,header,w-48,header+46),muted);
         const field = ui.button(Action.search);
         const search = Box(field.left,field.top,w-14,field.bottom);
         panel(search,7,pad);
@@ -948,7 +975,7 @@ struct Renderer
         target.ellipse(&glass,ink(muted),1.5f,null);
         line(sx+4,sy+4,sx+9,sy+9,muted);
         if (!list.typing)
-            label(list.size ? list.query() : "Search name or #ID"w,caption,
+            label(list.size ? list.query() : list.groups ? "Search groups"w : "Search name, group or #ID"w,caption,
                   Box(x+51,field.top,field.right-5,field.bottom),list.size ? light : muted);
         foreach (action; [Action.closeObjects,Action.clearQuery])
         {
@@ -970,10 +997,31 @@ struct Renderer
             if (index < 0) break;
             const t = cast(float)(header+ObjectList.top+i*ObjectList.row), cy = t+ObjectList.row/2;
             const s = &ui.editor.strokes[index];
-            const active = ui.editor.selectedAt(index);
+            const active = list.groups ? list.indexByGroup.rows[index].selected != 0 : ui.editor.selectedAt(index);
             if (active || hoveredRow == index)
                 panel(Box(x+9,t+1,w-15,t+ObjectList.row-1),6,active ? 0x503630 : 0x34353e);
             if (active) panel(Box(x+9,t+7,x+12,t+ObjectList.row-7),1.5f,accent);
+            if (list.groups)
+            {
+                const g = &list.indexByGroup.rows[index];
+                const tone = active ? accent : muted;
+                panel(Box(x+21,cy-5,x+35,cy+7),2,tone,true);
+                panel(Box(x+25,cy-8,x+39,cy+4),2,active ? 0x503630 : 0x303139);
+                panel(Box(x+25,cy-8,x+39,cy+4),2,tone,true);
+                const name = s.group[0] ? s.groupName() : "Ungrouped"w;
+                label(name,caption,Box(x+49,t,w-116,t+ObjectList.row),
+                      g.allHidden() ? 0x9799a5 : active ? 0xffc19b : light);
+                Label n;
+                n.number(g.count);
+                label(n.text(),keyFont,Box(w-116,t,w-71,t+ObjectList.row),active ? accent : muted);
+                Stroke flags;
+                flags.hidden = g.allHidden();
+                flags.locked = g.allLocked();
+                objectState(w,cy,flags,hoveredRow == index ? ui.stateColumn(ui.pointer) : Column.name);
+                if (g.hidden && !flags.hidden) line(w-61,cy+10,w-53,cy+10,accent,2);
+                if (g.locked && !flags.locked) line(w-33,cy+10,w-25,cy+10,accent,2);
+                continue;
+            }
             const paint = s.style.paint;
             const chip = Box(x+23,cy-8,x+39,cy+8);
             panel(chip,4,0x1b1b20);
@@ -1006,16 +1054,21 @@ struct Renderer
         rect(Box(x+1,edge,w,bottom),chrome);
         rect(Box(x+1,edge,w,edge+1),border);
         foreach (action; [Action.frame,Action.duplicate,Action.raise,Action.lower,
+                          Action.groupName,Action.ungroup,Action.byPrefix,
                           Action.transformBox,Action.flipX,Action.flipY,Action.turn])
         {
             const b = ui.button(action);
+            if (b.right <= b.left) continue;
             const ok = ui.enabled(action);
             const hot = hover == action && ok;
             const active = action == Action.transformBox && ui.editor.transforming();
             const fg = !ok ? 0x81828e : (hot || active ? accent : light);
             panel(b,6,active ? 0x503630 : (hot ? 0x4a4040 : (ok ? 0x393a43 : 0x2d2e35)));
             if (ui.focus == action) panel(b,6,accent,true);
-            if (action >= Action.transformBox)
+            if (action >= Action.groupName && action <= Action.byPrefix)
+                label(action == Action.groupName ? "Group…"w : action == Action.ungroup ?
+                      "Ungroup"w : "By prefix"w,keyFont,b,fg);
+            else if (action >= Action.transformBox)
                 label(action == Action.transformBox ? "Transform"w : action == Action.flipX ? "Flip X"w :
                       action == Action.flipY ? "Flip Y"w : "90°"w,keyFont,b,fg);
             else if (action == Action.frame || action == Action.duplicate)
@@ -1362,7 +1415,13 @@ struct Renderer
             ui.hasDraft && !ui.named && !ui.editor.dirty() && !ui.editor.count && hit == Action.none ?
                 "Drafts available   /   File → Recover draft"w :
             hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
-            hit == Action.search ? "Find by name or #ID   /   Ctrl + F"w :
+            hit == Action.objectTab ? "List individual drawing objects"w :
+            hit == Action.groupTab ? "Select, hide or lock named groups"w :
+            hit == Action.groupName ? "Assign a group name   /   Ctrl + G"w :
+            hit == Action.ungroup ? "Remove group membership   /   Ctrl + Shift + G"w :
+            hit == Action.byPrefix ? (ui.list.size ? "Clear the group search first"w :
+                "Group unassigned parts by name before /"w) :
+            hit == Action.search ? "Find a name, group or #ID   /   Ctrl + F"w :
             hit == Action.clearQuery ? "Show all objects"w :
             hit == Action.setTransform ? "Transform selected objects together   /   T"w :
             hit == Action.setFrame ? "Frame all selected parts   /   Shift + F"w :
@@ -1379,6 +1438,10 @@ struct Renderer
             hit == Action.raise ? "Move forward   /   Ctrl + ]"w :
             hit == Action.lower ? "Move backward   /   Ctrl + ["w :
             ui.list.typing ? "Enter selects first. Ctrl + Enter selects matches."w :
+            ui.inside && ui.list.groups && ui.stateColumn(ui.pointer) == Column.visibility ?
+                "Show or hide every member of this group"w :
+            ui.inside && ui.list.groups && ui.stateColumn(ui.pointer) == Column.lock ?
+                "Lock or unlock every member of this group"w :
             ui.inside && ui.stateColumn(ui.pointer) == Column.visibility ?
                 "Show or hide in the canvas and exports   /   Ctrl + H"w :
             ui.inside && ui.stateColumn(ui.pointer) == Column.lock ?

@@ -84,11 +84,12 @@ function Invoke-ProjectBuild {
     Invoke-Target 'view_tests' 'viewTestEntry' @('tests/view_tests.d', $view, $startup) @('kernel32')
     $curves = 'source/studio/curves.d'
     $editor = 'source/studio/editor.d'
-    $geometry = @('source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d')
+    $geometry = @('source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d', 'source/studio/groups.d')
     $testInputs = @($curves, $editor, $view, $startup) + $geometry
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
     $objects = 'source/studio/objects.d'
+    Invoke-Target 'group_tests' 'groupTestEntry' (@('tests/group_tests.d', $objects) + $testInputs) @('kernel32')
     Invoke-Target 'selection_tests' 'selectionTestEntry' (@('tests/selection_tests.d', $objects) + $testInputs) @('kernel32')
     Invoke-Target 'history_tests' 'historyTestEntry' (@('tests/history_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'node_tests' 'nodeTestEntry' (@('tests/node_tests.d') + $testInputs) @('kernel32')
@@ -131,6 +132,7 @@ function Test-DocumentExports([string]$exe) {
         if ($svg.svg.viewBox -cne '0 0 1600 1000' -or $paths.Count -ne 3 -or
             ($paths.id -join ',') -cne 'object-1,object-2,object-3' -or
             $paths[0].title -cne ('Bend & <' + [char]0x7dda + '>') -or
+            $paths[0].'data-group' -cne ('Iris & <' + [char]0x7dda + '>') -or
             $paths[0].d -cnotmatch '^M 100 300L.*Z$' -or $paths[1].fill -cne '#77C8F2' -or
             $paths[1].d -cnotmatch '^M 500 200C.*Z$' -or $paths[2].fill -cne 'none' -or
             $paths[2].'stroke-width' -ne '24') { throw 'SVG geometry, name or style mismatch.' }
@@ -165,7 +167,7 @@ function Test-DocumentExports([string]$exe) {
                 }
             } finally { $image.Dispose() }
         }
-        Write-Host 'PASS  Drawing formats 1 and 2, visibility, SVG, transparent PNG and preview pixels'
+        Write-Host 'PASS  Drawing formats 1 to 3, groups, visibility, SVG, transparent PNG and preview pixels'
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png') {

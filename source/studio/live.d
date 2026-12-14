@@ -25,11 +25,10 @@ private bool complete(ref Reader r)
     return !r.failed && r.pos == r.text.length;
 }
 
-private bool transformSet(ref Reader r, ref Document next, ref const Editor e, out bool locked)
+private bool readSet(ref Reader r, ref const Editor e, out Members parts, out bool locked)
 {
     const n = r.number(e.count);
     if (r.failed || !n) return false;
-    Members parts;
     foreach (i; 0 .. n)
     {
         const id = r.number(uint.max-1);
@@ -37,6 +36,13 @@ private bool transformSet(ref Reader r, ref Document next, ref const Editor e, o
         if (!id || r.failed || !parts.add(index)) return false;
         if (e.strokes[index].locked) { locked = true; return false; }
     }
+    return true;
+}
+
+private bool transformSet(ref Reader r, ref Document next, ref const Editor e, out bool locked)
+{
+    Members parts;
+    if (!readSet(r,e,parts,locked)) return false;
     Mapping m;
     m.sx = r.decimal();
     m.sy = r.decimal();
@@ -54,6 +60,17 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
 {
     auto op = r.token();
     if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
+    if (equal(op,"group"))
+    {
+        Members parts;
+        if (!readSet(r,e,parts,locked)) return false;
+        ObjectName value = 0;
+        const mark = r.pos;
+        if (!r.take("-")) { r.pos = mark; if (!r.name(value)) return false; }
+        if (!complete(r)) return false;
+        foreach (i; 0 .. next.count) if (parts.has(i)) next.items[i].group = value;
+        return true;
+    }
     if (equal(op,"put"))
     {
         Stroke item;
@@ -66,7 +83,11 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
             locked = true;
             return false;
         }
-        if (target >= 0) item.hidden = e.strokes[target].hidden;
+        if (target >= 0)
+        {
+            item.hidden = e.strokes[target].hidden;
+            item.group = e.strokes[target].group;
+        }
         if (target < 0)
         {
             if (next.count == maxCurves) return false;

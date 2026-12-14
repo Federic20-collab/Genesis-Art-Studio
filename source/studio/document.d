@@ -8,7 +8,7 @@ import studio.contour;
 import studio.platform.files;
 
 enum signature = "GenesisArtStudio 1";
-enum RecordForm { plain, states, either }
+enum RecordForm { plain, states, groups, either }
 enum string[4] profiles = ["even","start","end","both"];
 
 struct Document
@@ -125,9 +125,13 @@ struct Writer
 bool serialize(ref Writer w, const(Stroke)[] items)
 {
     if (items.length > maxCurves) return false;
-    bool states;
-    foreach (ref s; items) if (!s.editable()) { states = true; break; }
-    w.add(states ? "GenesisArtStudio 2" : signature);
+    bool states, groups;
+    foreach (ref s; items)
+    {
+        if (!s.editable()) states = true;
+        if (s.group[0]) { states = groups = true; break; }
+    }
+    w.add(groups ? "GenesisArtStudio 3" : states ? "GenesisArtStudio 2" : signature);
     w.add("\ncanvas 1600 1000\nobjects ");
     w.number(cast(uint)items.length);
     w.put('\n');
@@ -140,6 +144,14 @@ bool serialize(ref Writer w, const(Stroke)[] items)
         {
             w.add(s.hidden ? "state hidden " : "state visible ");
             w.add(s.locked ? "locked\n  " : "editable\n  ");
+        }
+        if (groups)
+        {
+            if (s.group[0])
+            {
+                w.add("group \""); w.name(s.groupName()); w.add("\"\n  ");
+            }
+            else w.add("group -\n  ");
         }
         w.add("width ");
         w.number(s.style.width); w.add(" taper "); w.add(profiles[s.style.profile]);
@@ -309,7 +321,18 @@ struct Reader
         }
         else
         {
-            if (form == RecordForm.states) return false;
+            if (form == RecordForm.states || form == RecordForm.groups) return false;
+            pos = start;
+        }
+        start = pos;
+        if ((form == RecordForm.groups || form == RecordForm.either) && take("group"))
+        {
+            start = pos;
+            if (!take("-")) { pos = start; if (!name(s.group)) return false; }
+        }
+        else
+        {
+            if (form == RecordForm.groups) return false;
             pos = start;
         }
         if (!take("width")) return false;
@@ -356,14 +379,20 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const start = r.pos;
-    const states = r.take("2");
-    if (!states) { r.pos = start; if (!r.take("1")) return false; }
+    auto form = RecordForm.plain;
+    if (r.take("3")) form = RecordForm.groups;
+    else
+    {
+        r.pos = start;
+        if (r.take("2")) form = RecordForm.states;
+        else { r.pos = start; if (!r.take("1")) return false; }
+    }
     if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))
         return false;
     const count = r.number(maxCurves);
     foreach (i; 0 .. count)
     {
-        if (!r.item(doc.items[i],states ? RecordForm.states : RecordForm.plain)) return false;
+        if (!r.item(doc.items[i],form)) return false;
         foreach (j; 0 .. i) if (doc.items[j].id == doc.items[i].id) return false;
     }
     if (r.failed || !r.take("end")) return false;

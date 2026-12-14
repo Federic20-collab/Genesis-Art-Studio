@@ -59,6 +59,24 @@ bool validName(const(wchar)[] s)
 struct Stroke
 {
     ObjectName name = 0;
+    ObjectName group = 0;
+
+    const(wchar)[] groupName() const
+    {
+        size_t n;
+        while (n < nameLimit && group[n]) ++n;
+        return group[0..n];
+    }
+
+    bool setGroup(const(wchar)[] value)
+    {
+        if (value.length && !validName(value)) return false;
+        ObjectName next = 0;
+        foreach (i,c; value) next[i] = c;
+        group = next;
+        return true;
+    }
+
     const(wchar)[] label() const
     {
         size_t n;
@@ -90,7 +108,7 @@ struct Stroke
     // Box construction corners and unused path slots are transient.
     bool equivalent(ref const Stroke other) const
     {
-        if (id != other.id || name != other.name || style != other.style ||
+        if (id != other.id || name != other.name || group != other.group || style != other.style ||
             hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;
         if (!closed()) return a == other.a && b == other.b && h1 == other.h1 && h2 == other.h2;

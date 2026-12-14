@@ -108,7 +108,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -213,6 +213,18 @@ private int runTests()
         !expect("selection\n","ok 76 selection 160 3 75 10 160")) return 59;
     e.selected = -1;
     if (!expect("selection\n","ok 76 selection 0 0") || e.dirty()) return 60;
+    foreach (cmd; ["76 group 2 10 10 \"Eyes\"\n","76 group 0 \"Bad\"\n","76 group 1 10 \" tail\"\n",
+                   "76 group 1 10 - extra\n","76 group 2 10 74 \"Eyes\"\n","76 group 1 75\n"])
+        if (!expect(cmd,"invalid 76") || !unchanged(project.ptr,baseline)) return 61;
+    if (!expect("76 group 2 75 10 \"Pupil light\"\n","ok 77 saved",true) ||
+        !expect("get 10\n","ok 77 GenesisArtStudio 3") ||
+        !expect("get 160\n","ok 77 GenesisArtStudio 1") ||
+        !expect("77 group 2 10 75 \"Pupil light\"\n","ok 77 unchanged") ||
+        e.strokes[0].group != e.strokes[1].group || e.strokes[0].group[0] != 'P' ||
+        e.strokes[2].group[0]) return 62;
+    if (!expect("77 put curve 10 \"Line\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","ok 78 saved",true) ||
+        e.strokes[1].group != e.strokes[0].group ||
+        !expect("78 group 2 10 75 -\n","ok 79 saved",true) || e.strokes[1].group[0]) return 63;
     return 0;
 }
 
