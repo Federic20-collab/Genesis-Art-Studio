@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module assistant.pipe;
 
 import core.sys.windows.windef;

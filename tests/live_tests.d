@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module live_tests;
 
 import studio.live;
@@ -32,6 +32,20 @@ private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const Raster
         frame.x || frame.y || frame.zoom != 0.5 || items.length != 1) return false;
     if (!pixels.allocate(6001)) return false;
     pixels.bytes[] = 'a';
+    return true;
+}
+
+private __gshared int renders;
+
+private bool fakePixels(ref Block pixels, const(Stroke)[] items, bool paper)
+{
+    ++renders;
+    if (!pixels.allocate(Sheet.width*Sheet.height*4)) return false;
+    auto first = cast(ubyte*)pixels.bytes.ptr;
+    first[0] = 0x56;
+    first[1] = 0x34;
+    first[2] = 0x12;
+    first[3] = paper ? 255 : 128;
     return true;
 }
 
@@ -104,6 +118,7 @@ private int runTests()
     session.advance();
     session.disk = Disk.current;
     if (!expect("get 10\n","ok 57 GenesisArtStudio 2") ||
+        !expect("57 pick 10 stroke 0 0 white\n","locked 57") ||
         !expect("57 remove 10\n","locked 57") || !expect("57 move 10 5 5\n","locked 57") ||
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
@@ -292,6 +307,28 @@ private int runTests()
         !loadProject(project.ptr,doc) || doc.items[0] != e.strokes[0]) return 78;
     e.undo();
     if (e.strokes[0] != before || !expect("92 preset 75 studio fill 1\n","paused 92")) return 79;
+    if (!expect("sample 0 0 white\n","paused 92")) return 80;
+    e.redo();
+    if (!expect("sample 0 0 white\n","render-failed 92") ||
+        !expect("92 pick 75 fill 0 0 white\n","render-failed 92")) return 81;
+    session.renderPixels = &fakePixels;
+    foreach (cmd; ["sample 1600 0 white\n","sample 0 1000 white\n","sample -1 0 white\n",
+        "sample 0 0 screen\n","sample 0 0 transparent extra\n","92 pick 75 stop 0 0 0 white\n",
+        "92 pick 75 other 0 0 white\n","92 pick 75 stroke 1 1 white extra\n"])
+        if (!expect(cmd,"invalid 92") || renders) return 82;
+    if (!expect("91 pick 75 fill 0 0 white\n","stale 92") ||
+        !expect("sample 0 0 white\n","paused 92",false,true) || renders) return 83;
+    if (!expect("sample 0 0 transparent\n","ok 92 pixel #123456 128") ||
+        !expect("sample 1599 999 transparent\n","ok 92 pixel none 0") ||
+        !expect("92 pick 75 fill 1 1 transparent\n","empty 92") || renders != 1) return 84;
+    if (!expect("sample 0 0 white\n","ok 92 pixel #123456 255") || renders != 2) return 85;
+    const painted = e.strokes[0];
+    if (!expect("92 pick 75 stop 2 0 0 white\n","ok 93 saved",true) || renders != 2 ||
+        session.samples.ready() || e.strokes[0].gradient.middle[0].rgb != 0x123456 ||
+        !loadProject(project.ptr,doc) || doc.items[0] != e.strokes[0]) return 86;
+    if (!expect("93 pick 75 stop 2 0 0 white\n","ok 93 unchanged") || renders != 3) return 87;
+    e.undo();
+    if (e.strokes[0] != painted) return 88;
     return 0;
 }
 
@@ -299,6 +336,7 @@ extern(C) void liveTestEntry()
 {
     const code = runTests();
     session.preview.clear();
+    session.samples.clear();
     baseline.free();
     ExitProcess(code);
 }

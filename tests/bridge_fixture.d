@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module bridge_fixture;
 
 // Run a private Live session on standard streams. No connection to a
@@ -8,7 +8,7 @@ import core.sys.windows.winbase;
 import studio.document;
 import studio.editor;
 import studio.live;
-import studio.platform.png : renderPng;
+import studio.platform.png : renderPng, renderPixels;
 import studio.platform.files;
 
 private __gshared Editor editor;
@@ -40,6 +40,7 @@ private int runTests()
         !loadProject(project.ptr,verify,&baseline)) return 2;
     session.revision = 100;
     session.preview.render = &renderPng;
+    session.renderPixels = &renderPixels;
     size_t used;
     for (;;)
     {
@@ -63,6 +64,7 @@ extern(C) void bridgeTestEntry()
 {
     const code = runTests();
     session.preview.clear();
+    session.samples.clear();
     baseline.free();
     ExitProcess(code);
 }

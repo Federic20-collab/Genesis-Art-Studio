@@ -32,12 +32,12 @@ The navigation code uses double precision. It calculates screen positions from t
 | Live Windows navigation | An off-center grid intersection stayed fixed as zoom changed from 64.9% to 77.9%. After a drag, the same intersection followed the pointer and the coordinate readout stayed at 399, 399. |
 | Live resizing | Narrowing the window changed the fitted zoom to 36.8%. After switching to 100% and clicking plus, maximizing and restoring preserved 120%. |
 | Live controls | Grid, G, 1, 0, Tab and Enter worked. Closing and reopening produced a blank fitted page. |
-| Origin and dependencies | The build checks the registered sources and imports, verifies CC0 markers and hashes, and writes the local executable record. |
+| Origin and dependencies | The build checks the registered sources and imports, verifies SPDX markers and hashes, and writes the local executable record. |
 
 The five display scales were tested in code. Physical monitor transitions, forced device loss and long-running performance have not been tested. There are no stroke, file or export tools yet.
 
 ## Sources and rights
 
-All original D code, tests, interface geometry, documentation, scripts and project records use CC0-1.0. The toolbar mark, title bar icon and grid are constructed by the program. No artwork, font package or external source package was imported.
+Current code and tests use [0BSD](../LICENSE). Original artwork and documentation use [CC0-1.0](../LICENSE-CC0). The toolbar mark, title bar icon and grid are constructed by the program. No artwork, font package or external source package was imported.
 
 The local Windows SDK supplied interface IDs and calling conventions. The implementation uses the documented [Direct2D factory](https://learn.microsoft.com/en-us/windows/win32/api/d2d1/nf-d2d1-d2d1createfactory), [DirectWrite factory](https://learn.microsoft.com/en-us/windows/win32/api/dwrite/nf-dwrite-dwritecreatefactory), [wheel input](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mousewheel) and [DPI change messages](https://learn.microsoft.com/en-us/windows/win32/hidpi/wm-dpichanged). Installed tools and system components keep their own terms. See the [file register](../PROVENANCE.json), [license](../LICENSE) and [toolchain notes](TOOLCHAIN.md).

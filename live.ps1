@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: CC0-1.0
+# SPDX-License-Identifier: 0BSD
 # One local drawing operation per line. Each successful edit advances Revision.
 [CmdletBinding()]
 param(
@@ -25,7 +25,7 @@ begin {
         try {
             $line = $Command.Trim()
             if (!$line -or $line -match '[\r\n]') { throw 'Supply one nonempty command per line.' }
-            if ($line -cnotmatch '^(status|get |at )') {
+            if ($line -cnotmatch '^(status$|selection$|get |at |palette |sample )') {
                 if (!$Revision) { throw 'Read status first and supply its revision with -Revision.' }
                 $line = "$Revision $line"
             }

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module assistant.tools;
 
 import assistant.catalog;
@@ -27,7 +27,8 @@ private string reason(string code)
         case "conflict": return "The file changed on disk. Ask the artist to resolve the conflict.";
         case "locked": return "This object is locked. The artist controls locks in Studio.";
         case "invalid": return "Check the object ID, geometry, paint and object count. Studio rejected the operation.";
-        case "render-failed": return "Studio could not render this preview. Try a smaller crop.";
+        case "empty": return "That pixel is empty. Choose painted artwork or use the white background.";
+        case "render-failed": return "Studio could not render the drawing. Inspect the document and try again.";
         case "write-failed": return "Studio could not save. Check the drawing and destination before trying again.";
         default: return "Studio rejected the request.";
     }
@@ -251,6 +252,11 @@ private string record(J a, bool shape)
         " fill " ~ (fill.length ? fill ~ " on" : "#FFFFFF off") ~ shading ~ " " ~ geometry;
 }
 
+private string pixelFields(J a)
+{
+    return token(a["x"]) ~ " " ~ token(a["y"]) ~ " " ~ a.field("background", J("transparent")).str;
+}
+
 private string editCommand(string tool, J a)
 {
     string val(string key) { return token(a[key]); }
@@ -272,6 +278,9 @@ private string editCommand(string tool, J a)
         case "paint": return val("channel") ~ values("id color enabled");
         case "remove": return tool ~ " " ~ id;
         case "rename": return "rename " ~ id ~ " " ~ quoted(val("name"));
+        case "pick":
+            check((val("target") == "stop") == a.has("slot"), "Supply a slot only when picking a gradient stop.");
+            return "pick" ~ values("id target") ~ (a.has("slot") ? values("slot") : "") ~ " " ~ pixelFields(a);
         case "preset":
             check(val("target") != "gradient" || asUint(a["slot"]) <= 6, "Use gradient slots 1 to 6.");
             return tool ~ values("id palette target slot");
@@ -458,6 +467,15 @@ J callTool(Send send, J tool, J args)
         case "get":
             auto r = client.request("get " ~ token(args["id"]));
             return obj("revision", r.revision, "object", describe(client.read(r), false));
+        case "sample":
+            auto pixel = client.request("sample " ~ pixelFields(args));
+            check(take(pixel.body) == "pixel");
+            auto color = take(pixel.body);
+            auto alpha = number(pixel.body);
+            check(!pixel.body.length && alpha <= 255 && (alpha ? isRGB(color) : color == "none"));
+            return obj("revision", pixel.revision, "x", args["x"], "y", args["y"],
+                       "background", args.field("background", J("transparent")),
+                       "color", alpha ? J(color) : J.init, "alpha", alpha);
         case "preview": return client.preview(args);
         default: break;
     }

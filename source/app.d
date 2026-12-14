@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module app;
 
 import core.sys.windows.windef;
@@ -11,6 +11,7 @@ import studio.platform.swatchfile : SwatchFile;
 import studio.curves : ObjectName, nameLimit;
 import studio.platform.dialogs;
 import studio.platform.link;
+import studio.platform.png : renderPixels;
 import studio.platform.recovery;
 import studio.live : Disk;
 import core.sys.windows.winbase : INFINITE;
@@ -65,7 +66,10 @@ private struct Studio
         if (!link.active()) return;
         const old = link.session.disk;
         if (link.session.checkFile(projects.path.ptr,projects.baseline,ui.editor,occupied()))
+        {
+            ui.dropper.clear();
             ui.report = "Live update from the drawing file"w;
+        }
         else if (old != link.session.disk)
         {
             if (link.session.disk == Disk.waiting) ui.report = "File changed. Save a copy or reopen to resolve."w;
@@ -107,6 +111,7 @@ private struct Studio
             const accepted = link.step(projects.path.ptr,projects.baseline,ui.editor,occupied());
             if (accepted)
             {
+                ui.dropper.clear();
                 ui.report = "Live edit saved"w;
                 refresh();
                 UpdateWindow(window);
@@ -225,6 +230,7 @@ private struct Studio
 
     void command(Command op)
     {
+        ui.dropper.clear();
         ui.focus = Action.none;
         ui.space = false;
         const generation = projects.pathGeneration;
@@ -302,9 +308,25 @@ private struct Studio
         ui.paletteNotice = gradient ? "Gradient saved to Personal"w : "Color saved to Personal"w;
     }
 
+    void togglePick()
+    {
+        const paper = GetKeyState(VK_SHIFT) < 0;
+        ui.focus = Action.none;
+        ui.report = null;
+        if (!ui.enabled(Action.eyedropper))
+            ui.report = "Choose one editable target and finish any path"w;
+        else if (ui.picking() && ui.dropper.paper() == paper) ui.dropper.clear();
+        else if (!ui.dropper.prepare(&renderPixels,ui.editor.strokes[0..ui.editor.count],paper))
+            ui.report = "Could not render the drawing for sampling"w;
+        setCursor();
+        refresh();
+    }
+
     void activate(Action action)
     {
         if (!ui.enabled(action)) return;
+        if (action == Action.eyedropper) { togglePick(); return; }
+        ui.dropper.clear();
         if (ui.libraryOpen && ui.pageIndex == personalIndex && GetKeyState(VK_SHIFT) < 0 &&
             ((action >= Action.color0 && action <= Action.color15) ||
              (action >= Action.ramp0 && action <= Action.ramp5))) storeSlot(action);
@@ -369,6 +391,7 @@ private struct Studio
                  ui.editor.part == Part.width || ui.editor.part == Part.opacity || ui.editor.part == Part.stopStrip) SetCursor(slider);
         else if (ui.scrolling || ui.rowAt(ui.pointer) >= 0) SetCursor(hand);
         else if (button != Action.none) SetCursor(ui.enabled(button) ? hand : arrow);
+        else if (inView && ui.picking()) SetCursor(cross);
         else if (inView && (ui.editor.busy() || ui.editor.grip(ui.view,ui.pointer) != Part.none))
             SetCursor(move);
         else SetCursor(inView && (ui.editor.tool == Tool.curve || ui.editor.shapeTool()) ? cross : arrow);
@@ -402,6 +425,15 @@ private struct Studio
 
     void refineAt(Point p, bool insert)
     {
+        if (ui.picking())
+        {
+            ui.dropper.clear();
+            if (held) stopGesture(true);
+            ui.report = null;
+            setCursor();
+            refresh();
+            return;
+        }
         if (occupied() || ui.isPan() || !ui.view.contains(p)) return;
         finishSearch();
         const target = ui.editor.targetNode(ui.view,p);
@@ -436,6 +468,7 @@ private struct Studio
         ui.paletteNotice = null;
         SetFocus(window);
         ui.focus = Action.none;
+        if (!ui.view.contains(p) && ui.hit(p) != Action.eyedropper) ui.dropper.clear();
         pointerMove(p);
         if (ui.view.contains(p))
         {
@@ -444,7 +477,7 @@ private struct Studio
                 beforeDrag = ui.view;
                 ui.dragging = true;
             }
-            else if (!ui.editor.press(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0))
+            else if (!ui.picking() && !ui.editor.press(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0))
             {
                 // A click on the first path node can complete an edit on button down.
                 refresh();
@@ -512,6 +545,17 @@ private struct Studio
         if (held != downMessage) return;
         pointerMove(p);
         const action = ui.pressed;
+        if (ui.picking() && !ui.dragging && action == Action.none && downMessage == WM_LBUTTONDOWN)
+        {
+            if (ui.pickAt(p))
+            {
+                ui.dropper.clear();
+                ui.report = ui.editor.selected < 0 ? "Color picked for the next drawing tool"w :
+                            ui.editor.editingGradient() ? "Gradient stop color picked"w :
+                            ui.channel == Channel.stroke ? "Stroke color picked"w : "Fill color picked"w;
+            }
+            else ui.report = "Pick a painted pixel or press Shift + I to include white"w;
+        }
         stopGesture();
         if (action != Action.none && action != Action.width && action != Action.opacity && action != Action.stopStrip && ui.hit(p) == action) activate(action);
         setCursor();
@@ -531,6 +575,7 @@ private struct Studio
             pointerMove(p);
             return;
         }
+        if (ui.picking() && !ui.view.contains(p)) return;
         if (ui.hit(p) == Action.stopStrip)
         {
             ui.editor.nudgeStop(cast(short)(wp >> 16) > 0 ? 1 : -1);
@@ -558,6 +603,28 @@ private struct Studio
     {
         ui.report = null;
         ui.paletteNotice = null;
+        if (ui.picking())
+        {
+            if (code == VK_ESCAPE)
+            {
+                ui.dropper.clear();
+                if (held) stopGesture(true);
+                setCursor();
+                refresh();
+                return true;
+            }
+            if (held) return true;
+            const navigation = code == VK_SPACE || code == VK_SHIFT || code == VK_CONTROL ||
+                code == 'I' || code == '0' || code == '1' || code == VK_HOME || code == VK_NUMPAD0 ||
+                code == VK_NUMPAD1 || code == VK_OEM_PLUS || code == VK_OEM_MINUS ||
+                code == VK_ADD || code == VK_SUBTRACT;
+            if (!navigation) ui.dropper.clear();
+        }
+        if (!held && !ui.preview && code == 'I' && GetKeyState(VK_CONTROL) >= 0)
+        {
+            togglePick();
+            return true;
+        }
         if (!held && (code == VK_F4 || (ui.preview && code == VK_ESCAPE)))
         {
             ui.togglePreview();
@@ -900,7 +967,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'L' || wp == 'T' || wp == VK_F3 || wp == VK_F4 ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'I' || wp == 'L' || wp == 'T' || wp == VK_F3 || wp == VK_F4 ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
@@ -1045,6 +1112,7 @@ private int run()
 extern(C) void studioEntry()
 {
     const code = run();
+    host.ui.dropper.clear();
     host.link.stop();
     host.projects.close();
     host.recovery.close(false);

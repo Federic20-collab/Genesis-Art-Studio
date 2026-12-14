@@ -38,7 +38,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 25 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 27 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
@@ -60,8 +60,18 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 019](PHASE-019.md) adds `preset_tests` using KERNEL32.dll. The test opens two independent readers on an isolated palette in the build directory, checks stale writes and reopens the saved presets. The bridge test exercises 25 tools, including palette inspection and application. The editor keeps the same nine direct Windows imports.
 
+[Phase 020](PHASE-020.md) adds `sample_tests` for transparent and white pixels, overlapping and hidden artwork, page limits, zoom, gradient stops and Undo. The bridge tests cover seven inspection tools and twenty editing tools. The editor keeps its nine direct Windows imports.
+
+## Windows downloads
+
+The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.
+
+The workflow compares the compiled editor with `build/BUILD.json`, then launches it in a folder containing only the executable. The test removes DMD from the process search path, waits for the window message loop, checks that the editor stays open and rejects runtime modules outside Windows. On success it publishes `Genesis-Art-Studio.exe` with a SHA-256 file in [Releases](https://github.com/Federic20-collab/Genesis-Art-Studio/releases). Each build has a numbered tag linked to its source. The [download link](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest/download/Genesis-Art-Studio.exe) follows the latest successful release. A failed build never reaches publication. Maintainers can run the same workflow manually on `main`.
+
+The executable is unsigned. To check a download, run `Get-FileHash .\Genesis-Art-Studio.exe -Algorithm SHA256` in its folder and compare with the matching release checksum. The assistant bridge is available from the source build.
+
 ## External components
 
-The installed DMD license file and Win32 declaration headers identify the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). The original project work uses [CC0-1.0](../LICENSE). The compiler, bundled tools, D libraries and Windows components retain their own terms. The repository contains no third-party toolchain or compiled binaries.
+The installed DMD license file and Win32 declaration headers identify the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). Project code uses [0BSD](../LICENSE). The original documentation, art and project records use [CC0-1.0](../LICENSE-CC0). The compiler, bundled tools, D libraries and Windows components retain their own terms. The repository contains no third-party toolchain or compiled binaries.
 
 Before distributing any future binary, review its linked libraries, bundled files, origins and required notices. The checks cover resolved D import paths and direct DLLs. Transitive system dependencies, dynamically loaded code and future packages are outside these checks.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module studio.platform.direct2d;
 
 import core.sys.windows.basetyps : GUID;

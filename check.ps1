@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: CC0-1.0
+# SPDX-License-Identifier: 0BSD
 # Run from any directory with Windows PowerShell 5.1 or PowerShell 7.
 [CmdletBinding()]
 param([switch]$UpdateHashes, [switch]$Candidate)
@@ -20,18 +20,21 @@ function Get-ProjectChecksums {
     if ($UpdateHashes -and 'SHA256SUMS' -notin $actual) { $actual += 'SHA256SUMS' }
     $delta = Compare-Object -ReferenceObject $paths -DifferenceObject $actual -CaseSensitive
     if ($delta) { throw "Registry mismatch. Review $($delta.InputObject -join ', ')" }
-    if ($register.spdx -cne 'CC0-1.0') { throw 'Unexpected project license.' }
+    if ($register.schema -ne 2 -or $register.spdx -cne '0BSD AND CC0-1.0') { throw 'Unexpected project license.' }
 
-    '# SPDX-License-Identifier: CC0-1.0'
+    '# SPDX-License-Identifier: 0BSD'
     foreach ($record in $register.files) {
         $path = $record.path
+        $expectedSpdx = if ($path -match '\.(d|ps1|yml)$' -or $path -ceq 'LICENSE') { '0BSD' } else { 'CC0-1.0' }
         if (!$record.creator -or !$record.created -or !$record.source -or !$record.inputs -or
-            $record.spdx -cne 'CC0-1.0') { throw "Incomplete origin or license for $path" }
+            $record.spdx -cne $expectedSpdx) { throw "Incomplete origin or license for $path" }
         if ($path -eq 'SHA256SUMS') { continue }
         $digest = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
-        if ($path -eq 'LICENSE') {
+        if ($path -ceq 'LICENSE') {
+            if ($digest -cne $record.sha256) { throw 'The 0BSD license text changed.' }
+        } elseif ($path -ceq 'LICENSE-CC0') {
             if ($digest -ne $record.upstream_sha256) { throw 'The CC0 legal text changed.' }
-        } elseif ($path -cin 'docs/Studio-018.jpg','docs/Studio-019.jpg') {
+        } elseif ($path -cin 'docs/Studio-018.jpg','docs/Studio-019.jpg','docs/Studio-020.jpg') {
             if ($record.format -cne 'jpg' -or $record.inputs[0] -cne 'art/eye-001/Lagoon-Prism.genart') {
                 throw 'Incorrect Studio screenshot record.'
             }
@@ -64,8 +67,8 @@ function Get-ProjectChecksums {
             }
         } elseif ($path -ne 'PROVENANCE.json') {
             $header = Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8
-            if ($header -cnotmatch 'SPDX-License-Identifier: CC0-1\.0(?: -->)?$') {
-                throw "Missing CC0 identifier in $path"
+            if ($header -cnotmatch ('SPDX-License-Identifier: ' + [regex]::Escape($expectedSpdx) + '(?: -->)?$')) {
+                throw "Missing $expectedSpdx identifier in $path"
             }
         }
         "$digest  $path"
@@ -156,6 +159,8 @@ function Invoke-ProjectBuild {
     Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32')
     $eyeTests = @('tests/eye_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Invoke-Target 'eye_tests' 'eyeTestEntry' $eyeTests @('kernel32','d2d1','ole32')
+    $sampleTests = @('tests/sample_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
+    Invoke-Target 'sample_tests' 'sampleTestEntry' $sampleTests @('kernel32','d2d1','ole32')
     $swatchFile = "$platform/swatchfile.d"
     $presetTests = @('tests/preset_tests.d', $swatchFile, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'preset_tests' 'presetTestEntry' $presetTests @('kernel32')
@@ -452,17 +457,17 @@ function Invoke-Target {
         if ((Get-FileHash -LiteralPath $app).Hash -ne $hash) { throw 'Application copy did not match.' }
         $registry = Get-Content -LiteralPath 'PROVENANCE.json' -Raw -Encoding UTF8 | ConvertFrom-Json
         $origin = $registry.local_only[0].outputs[0]
-        if ($origin.target -ne $name -or $origin.original_work_spdx -ne 'CC0-1.0' -or
+        if ($origin.target -ne $name -or $origin.original_work_spdx -ne '0BSD' -or
             (Compare-Object @($origin.inputs) $sources) -or
             (Compare-Object @($origin.windows_imports) $dlls)) {
             throw 'The studio build inputs or imports differ from the origin register.'
         }
         $sourceHashes = [ordered]@{}
-        foreach ($file in $sources + @('PROVENANCE.json', 'check.ps1', 'LICENSE')) {
+        foreach ($file in $sources + @('PROVENANCE.json', 'check.ps1', 'LICENSE', 'LICENSE-CC0')) {
             $sourceHashes[$file] = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
         }
         $record = [ordered]@{
-            spdx = 'CC0-1.0'
+            spdx = '0BSD'
             scope = $registry.scope
             checked_utc = [DateTime]::UtcNow.ToString('o')
             creator = $origin.creator
@@ -501,7 +506,7 @@ try {
         [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'SHA256SUMS'), ($checksums -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
         Write-Host 'Updated SHA256SUMS. Review the diff before committing.'
     }
-    Write-Host "PASS  File register, CC0 markers and $($checksums.Count - 1) SHA-256 hashes."
+    Write-Host "PASS  File register, 0BSD and CC0 markers and $($checksums.Count - 1) SHA-256 hashes."
 } finally {
     Pop-Location
 }

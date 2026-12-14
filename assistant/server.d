@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module assistant.server;
 
 import assistant.catalog;
@@ -18,7 +18,7 @@ private enum ns = "io.modelcontextprotocol/";
 private enum appName = "genesis-art-studio";
 private enum maxLine = 65536;
 
-private J info() { return obj("name", appName, "version", "0.19.1"); }
+private J info() { return obj("name", appName, "version", "0.20.0"); }
 private bool validID(J id)
 {
     return id.type == Kind.string ||

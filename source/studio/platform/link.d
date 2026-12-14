@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module studio.platform.link;
 
 import core.sys.windows.windef;
@@ -7,7 +7,7 @@ import core.sys.windows.winnt;
 import core.sys.windows.winerror : ERROR_IO_PENDING, ERROR_PIPE_CONNECTED;
 import studio.platform.files : FilePath, Block;
 import studio.live;
-import studio.platform.png : renderPng;
+import studio.platform.png : renderPng, renderPixels;
 import studio.document : Writer;
 import studio.editor;
 
@@ -59,6 +59,7 @@ struct Link
         session.revision = (GetTickCount() ^ GetCurrentProcessId()) | 1;
         session.updates = 0;
         session.preview.render = &renderPng;
+        session.renderPixels = &renderPixels;
         session.disk = Disk.current;
         used = 0;
         if (!issue(Operation.connect)) { stop(); return false; }
@@ -68,6 +69,7 @@ struct Link
     void stop()
     {
         session.preview.clear();
+        session.samples.clear();
         if (pipe)
         {
             if (pending)

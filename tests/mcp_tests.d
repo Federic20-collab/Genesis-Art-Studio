@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module mcp_tests;
 
 import assistant.catalog;
@@ -74,12 +74,12 @@ private void protocol()
     assert(replies.length == 11);
     assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
     auto tools = replies[1]["result"]["tools"].array;
-    assert(tools.length == 6);
+    assert(tools.length == 7);
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
         assert(["studio_preview","studio_status","studio_selection","studio_objects","studio_get",
-                "studio_palette"].canFind(tool["name"].str));
+                "studio_palette","studio_sample"].canFind(tool["name"].str));
     }
     error(replies[2], -32602);
     assert(replies[3]["result"]["supportedVersions"][0].str == "2026-07-28");
@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 25);
+    assert(tools.length == 27);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -391,6 +391,31 @@ private void runTests()
     assert(get(2)["fill"]["color"].str == "#100E29");
     edit("preset", preset(8,"stroke",1));
     assert(get(1)["stroke"]["color"] == lagoon["colors"][7]["color"]);
+    auto empty = call("sample", obj("x",1599,"y",999));
+    assert(empty["color"].type == Kind.null_ && empty["alpha"].integer == 0);
+    auto white = call("sample", obj("x",1599,"y",999,"background","white"));
+    assert(white["color"].str == "#FFFFFF" && white["alpha"].integer == 255);
+    auto source = call("sample", obj("x",200,"y",120));
+    assert(source["revision"].integer == revision && source["alpha"].integer > 0);
+    auto original = drawing();
+    call("sample", obj("x",1600,"y",0), true);
+    call("sample", obj("x",0,"y",1.5), true);
+    call("sample", obj("x",0,"y",0,"background","screen"), true);
+    reject("pick", obj("id",1,"target","stroke","x",1599,"y",999));
+    reject("pick", obj("id",1,"target","fill","x",200,"y",120));
+    reject("pick", obj("id",2,"target","stop","x",200,"y",120));
+    reject("pick", obj("id",2,"target","stroke","x",200,"y",120,"slot",2));
+    reject("pick", obj("id",2,"target","stop","x",200,"y",120,"slot",8));
+    reject("pick", obj("id",2,"target","stop","x",200,"y",120,"slot",1,"revision",1));
+    assert(drawing() == original);
+    edit("pick", obj("id",1,"target","stroke","x",200,"y",120));
+    assert(get(1)["stroke"]["color"] == source["color"]);
+    auto previous = get(2)["gradient"]["stops"][1];
+    edit("pick", obj("id",2,"target","stop","slot",2,"x",1599,"y",999,"background","white"));
+    auto changed = get(2)["gradient"]["stops"][1];
+    assert(changed["color"].str == "#FFFFFF" && changed["opacity"] == previous["opacity"]);
+    edit("pick", obj("id",2,"target","fill","x",1599,"y",999,"background","white"));
+    assert(get(2)["fill"]["color"].str == "#FFFFFF");
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

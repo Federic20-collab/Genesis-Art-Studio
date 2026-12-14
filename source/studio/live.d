@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module studio.live;
 
 import studio.curves;
@@ -65,10 +65,27 @@ private bool transformSet(ref Reader r, ref Document next, ref const Editor e, o
     return complete(r) && parts.apply(items,next.items[0..next.count],m);
 }
 
+private struct SampleRequest
+{
+    Point position;
+    bool paper;
+
+    bool parse(ref Reader r)
+    {
+        position.x = r.number(Sheet.width-1);
+        position.y = r.number(Sheet.height-1);
+        const mode = r.token();
+        paper = equal(mode,"white");
+        return (paper || equal(mode,"transparent")) && complete(r);
+    }
+}
+
 // Commands operate on a private candidate. Only valid, saved changes reach
 // the canvas. No client command takes a filename or invokes an external tool.
-private bool modify(ref Reader r, ref Document next, ref const Editor e, out bool locked)
+private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Session session, out string error)
 {
+    bool locked;
+    scope(exit) if (locked) error = "locked";
     auto op = r.token();
     if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
     if (equal(op,"group"))
@@ -138,6 +155,20 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, out boo
     {
         s.name[] = 0;
         if (!r.name(s.name)) return false;
+    }
+    else if (equal(op,"pick"))
+    {
+        const target = r.token();
+        const isStop = equal(target,"stop");
+        const stroke = equal(target,"stroke");
+        if (!isStop && !stroke && !equal(target,"fill")) return false;
+        const stop = isStop ? r.number(maxStops) : 0;
+        SampleRequest sample;
+        if ((isStop && !stop) || !sample.parse(r)) return false;
+        Pixel pixel;
+        if (!session.sampleAt(sample,e,pixel)) { error = "render-failed"; return false; }
+        if (!pixel.alpha) { error = "empty"; return false; }
+        if (!Editor.pickColor(*s,stroke ? Channel.stroke : Channel.fill,stop,pixel.rgb)) return false;
     }
     else if (equal(op,"preset"))
     {
@@ -310,10 +341,19 @@ struct Session
     Disk disk;
     private Document next;
     Preview preview;
+    PixelRenderer renderPixels;
+    PixelMap samples;
+
+    private bool sampleAt(ref const SampleRequest request, ref const Editor e, out Pixel pixel)
+    {
+        return samples.prepare(renderPixels,e.strokes[0..e.count],request.paper) &&
+               samples.read(request.position,pixel);
+    }
 
     void advance()
     {
         preview.clear();
+        samples.clear();
         if (!++revision) ++revision;
     }
 
@@ -391,6 +431,18 @@ struct Session
             return false;
         }
         if (blocked) { answer(w,"paused"); return false; }
+        if (equal(word,"sample"))
+        {
+            SampleRequest sample;
+            if (!sample.parse(r)) { answer(w,"invalid"); return false; }
+            Pixel pixel;
+            if (!sampleAt(sample,e,pixel)) { answer(w,"render-failed"); return false; }
+            answer(w,"ok"); w.add(" pixel ");
+            if (pixel.alpha) w.color(pixel.rgb);
+            else w.add("none");
+            w.put(' '); w.number(pixel.alpha);
+            return false;
+        }
         if (equal(word,"palette"))
         {
             const page = readPage(r,e);
@@ -432,8 +484,8 @@ struct Session
         if (expected != revision) { answer(w,"stale"); return false; }
         next.count = e.count;
         foreach (j; 0 .. e.count) next.items[j] = e.strokes[j];
-        bool locked;
-        if (!modify(r,next,e,locked)) { answer(w,locked ? "locked" : "invalid"); return false; }
+        string error;
+        if (!modify(r,next,e,this,error)) { answer(w,error.length ? error : "invalid"); return false; }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
         bool changed = next.count != e.count;
         if (!changed) foreach (i; 0 .. e.count)

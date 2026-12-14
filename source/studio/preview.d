@@ -1,10 +1,10 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module studio.preview;
 
 import studio.curves : Stroke;
 import studio.document : Reader, Writer;
 import studio.platform.files : Block;
-import studio.view : Sheet;
+import studio.view : Sheet, Point;
 
 struct RasterFrame
 {
@@ -15,6 +15,48 @@ struct RasterFrame
 }
 
 alias Rasterizer = bool function(ref Block, const(Stroke)[], ref const RasterFrame);
+
+alias PixelRenderer = bool function(ref Block, const(Stroke)[], bool);
+
+struct Pixel
+{
+    uint rgb;
+    uint alpha; // Straight 8-bit coverage. An empty pixel has no usable color.
+}
+
+// A full-size capture is built once. Hover and the loupe only index this map.
+// Owners clear it on completion, document changes or Live revision changes.
+struct PixelMap
+{
+    private Block pixels;
+    private bool white;
+    bool paper() const { return white; }
+    bool ready() const { return pixels.bytes.length != 0; }
+    void clear() { pixels.free(); }
+
+    bool prepare(PixelRenderer draw, const(Stroke)[] items, bool onWhite)
+    {
+        if (ready() && white == onWhite) return true;
+        clear();
+        white = onWhite;
+        if (!draw || !draw(pixels,items,onWhite) || pixels.bytes.length != Sheet.width*Sheet.height*4)
+        {
+            clear();
+            return false;
+        }
+        return true;
+    }
+
+    bool read(Point p, out Pixel pixel) const
+    {
+        if (!ready() || !(p.x >= 0 && p.x < Sheet.width && p.y >= 0 && p.y < Sheet.height)) return false;
+        const offset = (cast(uint)p.y*Sheet.width+cast(uint)p.x)*4;
+        const bytes = cast(const(ubyte)*)pixels.bytes.ptr+offset;
+        pixel.alpha = bytes[3];
+        if (pixel.alpha) pixel.rgb = (bytes[2]<<16) | (bytes[1]<<8) | bytes[0];
+        return true;
+    }
+}
 
 private bool finished(ref Reader r)
 {

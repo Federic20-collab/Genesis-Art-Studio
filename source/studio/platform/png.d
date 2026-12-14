@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module studio.platform.png;
 
 import core.sys.windows.basetyps : GUID;
@@ -39,7 +39,8 @@ private extern(Windows)
 
     interface Converter : IUnknown
     {
-        void _size(); void _format(); void _resolution(); void _palette(); void _copy();
+        void _size(); void _format(); void _resolution(); void _palette();
+        int copyPixels(const(void)*,uint,uint,ubyte*);
         int initialize(IUnknown,const(GUID)*,uint,IUnknown,double,uint);
     }
 
@@ -93,13 +94,8 @@ private bool paint(IUnknown bitmap, const(Stroke)[] items, ref const RasterFrame
     return target.end(null,null) >= 0 && ok;
 }
 
-private bool encode(Imaging factory, IUnknown bitmap, IStream stream, uint width, uint height)
+private bool encode(Imaging factory, Converter pixels, IStream stream, uint width, uint height)
 {
-    // PNG stores straight alpha. Convert only after ending Direct2D drawing.
-    Converter pixels;
-    if (factory.converter(&pixels) < 0) return false;
-    scope(exit) release(pixels);
-    if (pixels.initialize(bitmap,&bgra,0,null,0,0) < 0) return false;
     Encoder encoder;
     if (factory.encoder(&png,null,&encoder) < 0) return false;
     scope(exit) release(encoder);
@@ -113,7 +109,8 @@ private bool encode(Imaging factory, IUnknown bitmap, IStream stream, uint width
            frame.source(pixels,null) >= 0 && frame.commit() >= 0 && encoder.commit() >= 0;
 }
 
-private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, ref const RasterFrame area)
+private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, ref const RasterFrame area,
+                     bool raw = false)
 {
     if (CoInitializeEx(null,2) < 0) return false;
     scope(exit) CoUninitialize();
@@ -125,10 +122,24 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     if (factory.bitmap(area.width,area.height,&pbgra,2,&bitmap) < 0) return false;
     scope(exit) release(bitmap);
     if (!paint(bitmap,items,area)) return false;
+    // The eyedropper and the PNG encoder read the same straight-alpha pixels.
+    Converter pixels;
+    if (factory.converter(&pixels) < 0) return false;
+    scope(exit) release(pixels);
+    if (pixels.initialize(bitmap,&bgra,0,null,0,0) < 0) return false;
+    if (raw)
+    {
+        const stride = area.width*4;
+        const size = stride*area.height;
+        if (!memory.allocate(size)) return false;
+        if (pixels.copyPixels(null,stride,size,cast(ubyte*)memory.bytes.ptr) >= 0) return true;
+        memory.free();
+        return false;
+    }
     IStream stream;
     if (CreateStreamOnHGlobal(null,1,&stream) < 0) return false;
     scope(exit) release(stream);
-    if (!encode(factory,bitmap,stream,area.width,area.height)) return false;
+    if (!encode(factory,pixels,stream,area.width,area.height)) return false;
     ULARGE_INTEGER end;
     HGLOBAL data;
     if (stream.Seek(LARGE_INTEGER.init,2,&end) < 0 || !end.QuadPart ||
@@ -140,6 +151,13 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     if (end.QuadPart > 8*1024*1024 || !memory.allocate(end.QuadPart)) return false;
     memory.bytes[] = (cast(const(char)*)first)[0..end.QuadPart];
     return true;
+}
+
+bool renderPixels(ref Block result, const(Stroke)[] items, bool paper)
+{
+    RasterFrame area;
+    area.paper = paper;
+    return produce(null,&result,items,area,true);
 }
 
 bool renderPng(ref Block result, const(Stroke)[] items, ref const RasterFrame area)

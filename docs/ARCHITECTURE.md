@@ -131,3 +131,9 @@ Version 6 carries a complete ordered list for each active gradient. A reader val
 [Phase 019](PHASE-019.md) keeps the active palette tab in the workspace. The [preset model](../source/studio/presets.d) stores RGB and gradient stops with a fixed unit axis. Applying a preset reuses an existing axis of the same kind or fits one to the destination bounds. The editor records one change and the Live command uses the same transfer function on its candidate drawing. Saved drawings contain only their applied values.
 
 [Personal palette storage](../source/studio/platform/swatchfile.d) uses a versioned text file with 16 RGB swatches and six ordered gradient lists. The writer validates its output by parsing it back before a guarded replacement. An existing file must still match the loaded bytes. A new file uses a no-replace move. Only an explicit manual store can change these slots. Live inspection reads the window's in-memory snapshot. A successful store advances the Live revision without changing drawing history.
+
+## Canvas sampling
+
+The [eyedropper](PHASE-020.md) uses the [PNG renderer](../source/studio/platform/png.d) up to the straight-alpha conversion. The converter copies BGRA pixels into a [PixelMap](../source/studio/preview.d) at document resolution. One map occupies 6,400,000 bytes. Hovering and panning reuse that map. The loupe converts the pointer from view coordinates to a document pixel and shows its neighbors without reading the screen.
+
+Studio clears the map on dismissal, completion or a Live change. A Live session keeps its own map for one revision and background. A changed revision, a different background or disconnect discards it. Sampling and painting in one request uses the pre-edit image. The editor and Live share the RGB assignment code, with their usual Undo and save paths.

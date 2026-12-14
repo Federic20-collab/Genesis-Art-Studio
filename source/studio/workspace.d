@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module studio.workspace;
 
 import core.sys.windows.windef : HWND;
@@ -8,6 +8,7 @@ import studio.view;
 import studio.curves;
 import studio.contour;
 import studio.palette;
+import studio.preview : PixelMap, Pixel;
 import studio.presets;
 import studio.editor;
 import studio.objects;
@@ -23,7 +24,7 @@ enum Action
     outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
-    library, custom, opacity, closePath, file, rename, live, recover, preview,
+    library, eyedropper, custom, opacity, closePath, file, rename, live, recover, preview,
     setTransform, setFrame, setDuplicate, setHide, setLock, setClear,
     studioTab, lagoonTab, emberTab, personalTab, dismissLibrary,
     ramp0, ramp1, ramp2, ramp3, ramp4, ramp5,
@@ -58,6 +59,17 @@ struct Workspace
     int pageIndex;
     bool libraryOpen, paletteUnavailable;
     wstring paletteNotice;
+    PixelMap dropper;
+
+    bool picking() const { return dropper.ready(); }
+
+    bool pickAt(Point cursor)
+    {
+        if (!view.contains(cursor)) return false;
+        Pixel pixel;
+        if (!dropper.read(view.document(cursor),pixel) || !pixel.alpha) return false;
+        return editor.applySample(channel,pixel.rgb);
+    }
 
     int extra() const { return libraryOpen ? drawer : 0; }
     float paintTop() const { return cast(float)(view.top+view.height+extra()); }
@@ -164,7 +176,7 @@ struct Workspace
         return true;
     }
 
-    bool isPan() const { return preview || space || editor.tool == Tool.pan; }
+    bool isPan() const { return preview || space || (!picking() && editor.tool == Tool.pan); }
     bool compact() const { return windowWidth < 1100; }
     bool narrow() const { return windowWidth < 780; }
 
@@ -307,7 +319,8 @@ struct Workspace
             const start = left + 2*chip + lib + (compact() ? 5 : 14);
             if (action == Action.library) return Box(left+2*chip,y-17,left+2*chip+lib,y+17);
             const alpha = narrow() ? 104 : (compact() ? 134 : 202);
-            const available = w-start-left-close-custom-alpha-18;
+            const pick = w >= 1190 ? 70.0f : 34.0f;
+            const available = w-start-left-close-custom-alpha-pick-22;
             const step = available / 17 < 36 ? available / 17 : 36.0f;
             if (action == Action.stroke || action == Action.fill)
             {
@@ -319,8 +332,11 @@ struct Workspace
                 const x = start + (cast(int)action-Action.clearPaint)*step;
                 return Box(x,y-17,x+step,y+17);
             }
+            const xPick = start+17*step+5;
+            if (action == Action.eyedropper)
+                return Box(xPick,y-17,xPick+pick,y+17);
             if (action == Action.custom)
-                return Box(start+17*step+5,y-17,start+17*step+5+custom,y+17);
+                return Box(xPick+pick+4,y-17,xPick+pick+4+custom,y+17);
             if (action == Action.opacity)
                 return Box(w-left-close-alpha-8,y-17,w-left-close-8,y+17);
             return Box(w-left-close,y-17,w-left,y+17);
@@ -338,6 +354,7 @@ struct Workspace
 
     bool enabled(Action action) const
     {
+        if (action == Action.eyedropper) return !preview && editor.canPick(channel);
         if (action == Action.library) return !editor.multiple();
         if (action >= Action.studioTab && action <= Action.dismissLibrary) return libraryOpen;
         if (action >= Action.ramp0 && action <= Action.ramp5)
@@ -616,6 +633,12 @@ private struct Label
         data[count++] = cast(wchar)('0' + n % 10);
     }
 
+    void hexColor(uint rgb)
+    {
+        data[count++] = '#';
+        foreach_reverse (k; 0 .. 6) data[count++] = "0123456789ABCDEF"w[(rgb>>(4*k)) & 15];
+    }
+
     void percent(double zoom)
     {
         const tenths = cast(uint)(zoom * 1000 + 0.5);
@@ -779,14 +802,18 @@ struct Renderer
             rect(Box(page.left-d, page.top-d+4, page.right+d, page.bottom+d+4), 0, 0.047f);
         }
         rect(page, 0xffffff);
-        if (ui.grid && !ui.preview) drawGrid(ui.view, page, clip);
+        if (ui.grid && !ui.preview && !ui.picking()) drawGrid(ui.view, page, clip);
         target.pushClip(&page,1);
         const ok = paths.draw(factory,target,ink(0x1b1b25),ui.view,
                               ui.editor.strokes[0 .. ui.editor.count]);
         if (ok && !ui.preview && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
             paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
         target.popClip();
-        if (!ui.preview && ui.editor.part == Part.marquee)
+        if (ui.picking())
+        {
+            if (ui.inside && view.contains(ui.pointer) && !ui.isPan() && !ui.dragging) loupe(ui);
+        }
+        else if (!ui.preview && ui.editor.part == Part.marquee)
         {
             const area = ui.editor.area.box();
             const p = ui.view.screen(Point(area.left,area.top)), q = ui.view.screen(Point(area.right,area.bottom));
@@ -815,6 +842,53 @@ struct Renderer
         }
         target.popClip();
         return ok;
+    }
+
+    private void loupe(ref const Workspace ui)
+    {
+        const p = ui.view.document(ui.pointer);
+        Pixel center;
+        if (!ui.dropper.read(p,center)) return;
+        const x = cast(int)p.x, y = cast(int)p.y;
+        const w = 194.0f, h = 88.0f;
+        const u = cast(float)ui.pointer.x, v = cast(float)ui.pointer.y;
+        const left = cast(float)clamp(u+w+24 <= ui.view.width ? u+18 : u-w-18,3,ui.view.width-w-3);
+        const top = cast(float)clamp(v-h/2,ui.view.top+3,ui.view.top+ui.view.height-h-3);
+        const box = Box(left,top,left+w,top+h);
+        panel(box,8,0x1d1e25);
+        panel(box,8,0x646570,true);
+        const a = left+8, b = top+8;
+        foreach (row; 0 .. 9) foreach (col; 0 .. 9)
+        {
+            const l = a+col*8, t = b+row*8;
+            const tile = Box(l,t,l+8,t+8);
+            Pixel c;
+            if (ui.dropper.read(Point(x+col-4,y+row-4),c))
+            {
+                if (c.alpha < 255) rect(tile,(row+col)%2 ? 0x777885 : 0xbfc1cc);
+                if (c.alpha) rect(tile,c.rgb,c.alpha/255.0f);
+            }
+            else rect(tile,pad);
+        }
+        const outline = Box(a+31,b+31,a+41,b+41);
+        target.rectangle(&outline,ink(0x17181d),3,null);
+        target.rectangle(&outline,ink(0xffffff),1,null);
+        const right = left+w-8;
+        const chip = Box(left+89,b+2,left+109,b+22);
+        if (center.alpha) panel(chip,4,center.rgb);
+        else line(chip.left,chip.bottom,chip.right,chip.top,accent,2);
+        panel(chip,4,muted,true);
+        Label rgb;
+        rgb.hexColor(center.rgb);
+        label(center.alpha ? rgb.text() : "Empty"w,keyFont,Box(chip.right+3,b,right,b+24),light);
+        Label alpha;
+        alpha.number((center.alpha*100+127)/255);
+        alpha.data[alpha.count++] = '%';
+        label(ui.dropper.paper() ? "On white"w : "Alpha"w,caption,Box(left+90,b+24,right,b+47),muted);
+        if (!ui.dropper.paper()) label(alpha.text(),keyFont,Box(left+138,b+24,right,b+47),light);
+        const to = ui.editor.editingGradient() ? "Gradient stop"w :
+                   ui.channel == Channel.stroke ? "Stroke"w : "Fill"w;
+        label(to,caption,Box(left+90,b+46,right,b+72),accent);
     }
 
     private void gradientControls(ref const Workspace ui, ref const Stroke s)
@@ -1124,9 +1198,7 @@ struct Renderer
                 if (!ui.compact())
                 {
                     Label hex;
-                    hex.data[hex.count++] = '#';
-                    foreach_reverse (k; 0 .. 6)
-                        hex.data[hex.count++] = "0123456789ABCDEF"w[(rgb>>(4*k)) & 15];
+                    hex.hexColor(rgb);
                     label(visible ? hex.text() : "None"w,keyFont,
                           Box(b.right-68,b.top,b.right-3,b.bottom),muted);
                 }
@@ -1149,6 +1221,21 @@ struct Renderer
                     target.ellipse(&rim,ink(mark ? accent : light),1.5f,null);
                 }
                 continue;
+            }
+            else if (action == Action.eyedropper)
+            {
+                const on = ui.picking();
+                const fg = !enabled ? 0x838390 : on || hot ? accent : light;
+                panel(b,6,on ? 0x503630 : hot ? 0x484952 : 0x373840);
+                if (on) panel(b,6,accent,true);
+                const cx = b.left+17;
+                line(cx-7,cy+7,cx-3,cy+6,fg);
+                line(cx-7,cy+7,cx-6,cy+3,fg);
+                line(cx-3,cy+6,cx+4,cy-1,fg);
+                line(cx-6,cy+3,cx+1,cy-4,fg);
+                line(cx-1,cy-6,cx+6,cy+1,fg,2);
+                line(cx+2,cy-3,cx+7,cy-8,fg,4);
+                if (b.right-b.left > 40) label("Pick"w,buttonFont,Box(b.left+29,b.top,b.right-4,b.bottom),fg);
             }
             else if (action == Action.library)
             {
@@ -1802,6 +1889,11 @@ struct Renderer
         const hit = ui.inside ? ui.hit(ui.pointer) : Action.none;
         const hint =
             ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
+            ui.picking() && ui.report.length ? ui.report :
+            ui.picking() ? (ui.dropper.paper() ? "Pick on white   /   I for artwork   /   Esc to cancel"w :
+                "Pick artwork   /   Shift + I for white   /   Esc to cancel"w) :
+            hit == Action.eyedropper ? (ui.enabled(hit) ? "Eyedropper   /   I for artwork, Shift + I on white"w :
+                "Choose one editable target and finish any path"w) :
             hit == Action.library || hit == Action.dismissLibrary ? "Color palettes and gradient presets   /   L"w :
             hit >= Action.studioTab && hit <= Action.personalTab ? "Switch palettes without changing the drawing"w :
             hit >= Action.ramp0 && hit <= Action.ramp5 ?

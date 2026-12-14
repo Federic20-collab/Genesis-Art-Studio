@@ -3,21 +3,21 @@
 
 Genesis Art Studio is a vector drawing app written in D for Windows x64. Draw tapered lines and layered shapes, refine Bézier curves, and paint with translucent gradients. Save an editable `.genart` file or export SVG and transparent PNG.
 
-[**CC0 1.0 Universal**](LICENSE) covers the original code, artwork, tests and documentation. See the [file register](PROVENANCE.json) for their origins.
+[**Download Genesis Art Studio for Windows x64**](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest/download/Genesis-Art-Studio.exe) · [Releases and checksums](https://github.com/Federic20-collab/Genesis-Art-Studio/releases) · [Build from source](#build-and-check)
 
-![Genesis Art Studio with Lagoon Prism on the canvas, the Objects panel at right and six Lagoon gradients in the open Library below](docs/Studio-019.jpg)
+![Genesis Art Studio sampling a mint highlight in Lagoon Prism with the eyedropper, Objects panel and Lagoon Library visible](docs/Studio-020.jpg)
 
 ## Get started
 
-1. Install [DMD for Windows](https://dlang.org/download.html). It’s the only tool you need to install.
-2. Download and extract this repository or clone it. Open Windows PowerShell in the project folder and run the [build and checks](#build-and-check).
-3. Launch `build\Genesis Art Studio.exe`. Use **File → Open** to explore [Lagoon Prism](art/eye-001/Lagoon-Prism.genart). Choose **Save as** to make a working copy outside the repository.
+1. Download `Genesis-Art-Studio.exe` above and run it. The standalone editor needs no installer or compiler. The builds are unsigned.
+2. Draw on the blank canvas or download [Lagoon Prism](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/eye-001/Lagoon-Prism.genart) and choose **File → Open**. Choose **Save as** to make a working copy.
+3. Press **I** and move over the artwork to inspect a color. Click to use it or press **Esc** to cancel. **Shift+I** includes the white page. See the [eyedropper guide](docs/PHASE-020.md).
 
-[Draw and edit](#draw-and-edit) · [Export](#editable-drawings-and-export) · [Live editing](#live-editing-with-an-assistant) · [CC0 dedication](#cc0-dedication)
+[Draw and edit](#draw-and-edit) · [Export](#editable-drawings-and-export) · [Live editing](#live-editing-with-an-assistant) · [0BSD code and CC0 art and docs](#licenses)
 
 ## Live editing with an assistant
 
-Open a saved working copy and press **Ctrl+L**. Studio applies, saves and redraws each accepted assistant edit. You can connect a local tool through the [Live client](docs/LIVE.md) or use the optional [MCP tools](docs/PHASE-009.md) in a compatible assistant such as Qwen Code. Run `.\build\studio-mcp.exe --config --read-only` for a local inspection-only configuration. Omit `--read-only` to make editing tools available when you choose to enable them.
+Open a saved working copy and press **Ctrl+L**. Studio applies, saves and redraws each accepted assistant edit. You can connect a local tool through the [Live client](docs/LIVE.md) or use the optional [MCP tools](docs/PHASE-009.md) in a compatible assistant such as Qwen Code. The [source build](#build-and-check) includes the separate assistant bridge. Run `.\build\studio-mcp.exe --config --read-only` for a local inspection-only configuration. Omit `--read-only` to make editing tools available when you choose to enable them.
 
 ## Viewing the artwork
 
@@ -103,7 +103,7 @@ Use **File** to start a new page, reopen a drawing, save an editable copy or exp
 
 **Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit hidden objects, the white paper, grid and selection. Manual drawing edits still need Ctrl+S. Live commands save their own changes.
 
-For personal drawings, choose a folder outside the source repository and its temporary `build` folder. See the [file format and collaboration guide](docs/PHASE-004.md) before adding work to this CC0 project.
+For personal drawings, choose a folder outside the source repository and its temporary `build` folder. See the [file format and collaboration guide](docs/PHASE-004.md) before adding work to this project.
 
 ## Draw and edit
 
@@ -116,7 +116,7 @@ For personal drawings, choose a folder outside the source repository and its tem
 
 ## Build and check
 
-Run this command from the project folder. It works with the built-in Windows PowerShell. The execution policy applies only to this one process.
+Install [DMD for Windows](https://dlang.org/download.html). It is the only development tool you need to install. Download and extract this repository or clone it, then run this command in Windows PowerShell from the project folder. The execution policy applies only to this one process.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
@@ -124,7 +124,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 25 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 27 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 
@@ -136,15 +136,20 @@ The generated `build/BUILD.json` records the app's hash, input hashes, tool vers
 - [Architecture](docs/ARCHITECTURE.md) describes the drawing model and first milestones.
 - [File register](PROVENANCE.json) records each file's creator, date, origin, inputs and license.
 
-## CC0 dedication
+## Licenses
 
-The project owner applies [CC0 1.0 Universal](LICENSE) to all original project contributions, including source code, scripts, tests, documentation, data and artwork, to the extent of the rights they hold. The SPDX identifier is `CC0-1.0`. The same choice applies to future original work. No separate software license is used.
+| Original project files | Terms |
+| --- | --- |
+| D code, tests, PowerShell scripts and the release workflow | [BSD Zero Clause License (0BSD)](LICENSE) |
+| Documentation, artwork, screenshots and project data | [CC0 1.0 Universal](LICENSE-CC0) |
+
+The [register](PROVENANCE.json) lists the license of each file. The split starts with Phase 020. Material published under CC0 in earlier commits remains available under CC0. The licenses apply to the extent of the contributors’ rights. Your own drawings are yours to license.
 
 External tools, system libraries and third-party material keep their own terms. CC0 does not grant patent or trademark rights. See the [official legal code](https://creativecommons.org/publicdomain/zero/1.0/legalcode.en).
 
 ## Recording changes
 
-1. Before creating a project file, enter its path, creation date, creator, source, inputs and license in `PROVENANCE.json`. Mark original text with the CC0 identifier. For drawing and image formats, record the format and the editable inputs in the register. Keep the artwork checks in sync with any new paths.
+1. Before creating a project file, enter its path, creation date, creator, source, inputs and license in `PROVENANCE.json`. Mark original text with the applicable SPDX identifier. For drawing and image formats, record the format and the editable inputs in the register. Keep the artwork checks in sync with any new paths.
 2. Keep editable originals and review the changes. Check the origin and terms of new inputs and preserve any applicable third-party notices.
 3. After reviewing intentional edits, append `-UpdateHashes` to the check command, inspect the diff and rerun the original command. Commit the reviewed files and checksums together.
 

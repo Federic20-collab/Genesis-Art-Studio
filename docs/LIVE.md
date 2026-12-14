@@ -64,6 +64,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `status` | Read the revision, availability, object count, primary selected ID and accepted update count. ID 0 means no selection. |
 | `selection` | Read `ok REV selection PRIMARY COUNT IDS…` with all selected IDs in back-to-front order. The read-only MCP tool is `studio_selection`. Selection alone leaves the drawing revision unchanged. See [Phase 014](PHASE-014.md). |
 | `get ID` / `at INDEX` | Return one object as a single-line native drawing. INDEX is zero-based in back-to-front order. |
+| `sample X Y BACKGROUND` | Read `ok REV pixel #RRGGBB ALPHA` or `ok REV pixel none 0`. Use integer document pixels and `transparent` or `white`. Alpha is 0–255. |
+| `REV pick ID TARGET [SLOT] X Y BACKGROUND` | Apply sampled RGB to `stroke`, `fill` or `stop`. Only `stop` takes a one-based slot. See [Phase 020](PHASE-020.md). |
 | `preview X Y WIDTH HEIGHT SCALE BACKGROUND` | Read a PNG of a document region. SCALE is 50, 100, 200 or 400 percent. BACKGROUND is `white` or `transparent`. |
 | `preview-next REV OFFSET` | Read the next block on the same connection. See [Phase 010](PHASE-010.md) for limits and framing. |
 | `REV put RECORD` | Append a new ID at the front of the picture or replace an existing ID in place. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |
@@ -85,7 +87,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV order ID INDEX` | Move an existing object to its final zero-based index. Zero is the back and the last index is the front. The panel displays the front first. |
 | `REV rename ID "Name"` / `REV remove ID` | Rename or remove one object. |
 
-Example reply lines are `ok 42 ready objects 137 selected 0 updates 0`, `ok 43 saved` and `ok 43 unchanged`. Errors include `paused`, `stale`, `invalid`, `locked`, `conflict`, `render-failed` and `write-failed`, followed by the current revision. On a timeout, inspect the object again because a save might have completed. The revision is scoped to the current Live session.
+Example reply lines are `ok 42 ready objects 137 selected 0 updates 0`, `ok 43 saved` and `ok 43 unchanged`. Errors include `paused`, `stale`, `invalid`, `locked`, `conflict`, `empty`, `render-failed` and `write-failed`, followed by the current revision. On a timeout, inspect the object again because a save might have completed. The revision is scoped to the current Live session.
 
 A lock protects the object's record against Live mutations, including `put`, `order` and `visible`. Ask the artist to unlock a protected part in Studio before editing it. The pipe has no lock or unlock command. A hidden but unlocked object can be edited. A replacement keeps the current visibility and group. Use `group` to change membership and `visible` to change visibility. Include both opacity values when replacing a translucent object with `put`. Omitting them sets both to 100. Include the gradient record when replacing a shaded shape. Omitting it makes the fill solid. A complete multi-stop replacement also includes the stops list.
 

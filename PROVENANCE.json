@@ -1,8 +1,8 @@
 {
   "project": "Genesis Art Studio",
-  "schema": 1,
-  "spdx": "CC0-1.0",
-  "scope": "CC0-1.0 covers all original contributions, including software, to the extent of the contributors' rights. Third-party tools and system components retain their own terms.",
+  "schema": 2,
+  "spdx": "0BSD AND CC0-1.0",
+  "scope": "0BSD applies to original source code, tests, scripts and the build workflow. CC0-1.0 applies to original artwork, documentation and project data. Prior CC0 grants remain in effect. Third-party components retain their own terms.",
   "files": [
     {
       "path": "PROVENANCE.json",
@@ -37,11 +37,27 @@
         "Owner’s request to publish the CC0 project on GitHub",
         "docs/Studio-018.jpg",
         "Phase 019 reusable color palettes and gradient presets",
-        "docs/Studio-019.jpg"
+        "docs/Studio-019.jpg",
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
       ]
     },
     {
       "path": "LICENSE",
+      "created": "2026-12-14",
+      "creator": "Genesis Art Studio contributors using the SPDX 0BSD template",
+      "spdx": "0BSD",
+      "source": "BSD Zero Clause License with project copyright line",
+      "inputs": [
+        "https://spdx.org/licenses/0BSD.html",
+        "https://raw.githubusercontent.com/spdx/license-list-data/main/text/0BSD.txt",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
+      ],
+      "template_sha256": "e3f18c71e10d673590eb9856c1d79dd3b4b0d65404efb5e8584dbede7edd608b",
+      "sha256": "1848bcdbd7aa0b00148ad64b21633ff82a052daf9cec9211a0cae283bee7d38e"
+    },
+    {
+      "path": "LICENSE-CC0",
       "created": "2026-12-14",
       "creator": "Creative Commons",
       "spdx": "CC0-1.0",
@@ -60,7 +76,8 @@
       "inputs": [
         "Project hash verification policy",
         "Phase 005 native artwork and export verification",
-        "docs/Studio-018.jpg"
+        "docs/Studio-018.jpg",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
       ]
     },
     {
@@ -107,7 +124,11 @@
         "docs/Studio-018.jpg",
         "Phase 019 reusable color palettes and gradient presets",
         "docs/Studio-019.jpg",
-        "DMD-only Windows build and native D assistant bridge"
+        "DMD-only Windows build and native D assistant bridge",
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "docs/Studio-020.jpg",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
+        ".github/workflows/windows-release.yml"
       ]
     },
     {
@@ -139,7 +160,9 @@
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 reusable color palettes and gradient presets",
-        "DMD-only Windows build and native D assistant bridge"
+        "DMD-only Windows build and native D assistant bridge",
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
       ]
     },
     {
@@ -175,14 +198,17 @@
         "Owner’s request to publish the CC0 project on GitHub",
         "Phase 019 reusable color palettes and gradient presets",
         "DMD-only Windows build and native D assistant bridge",
-        "Windows x64 builds with DMD 2.112.0 and 2.114.0, including emitted byte comparison calls"
+        "Windows x64 builds with DMD 2.112.0 and 2.114.0, including emitted byte comparison calls",
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
+        ".github/workflows/windows-release.yml"
       ]
     },
     {
       "path": "source/studio/platform/direct2d.d",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Original D bindings for Direct2D factory, brushes and window rendering",
       "inputs": [
         "Microsoft Direct2D API specification",
@@ -200,7 +226,7 @@
       "path": "tests/windows_probe.d",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Nonvisual Windows x64 smoke test",
       "inputs": [
         "Win32 API specifications",
@@ -212,7 +238,7 @@
       "path": "check.ps1",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Local verification, build and executable origin report",
       "inputs": [
         "Project registry format",
@@ -243,7 +269,11 @@
         "Phase 019 reusable color palettes and gradient presets",
         "docs/Studio-019.jpg",
         "DMD-only Windows build and native D assistant bridge",
-        "Windows x64 builds with DMD 2.112.0 and 2.114.0, including emitted byte comparison calls"
+        "Windows x64 builds with DMD 2.112.0 and 2.114.0, including emitted byte comparison calls",
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "docs/Studio-020.jpg",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
+        ".github/workflows/windows-release.yml"
       ]
     },
     {
@@ -261,7 +291,7 @@
       "path": "source/studio/view.d",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Document coordinates, viewport and navigation math",
       "inputs": [
         "Phase 001 requirements",
@@ -272,7 +302,7 @@
       "path": "source/studio/platform/directwrite.d",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Minimal original D bindings for Windows text formatting",
       "inputs": [
         "Microsoft DirectWrite API specifications",
@@ -284,7 +314,7 @@
       "path": "source/studio/workspace.d",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Canvas rendering, grid, navigation controls and native text layout",
       "inputs": [
         "Phase 001 requirements",
@@ -313,14 +343,15 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ]
     },
     {
       "path": "source/app.d",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Windows host, input handling and message loop",
       "inputs": [
         "Phase 001 requirements",
@@ -352,14 +383,15 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ]
     },
     {
       "path": "tests/view_tests.d",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Deterministic navigation tests",
       "inputs": [
         "source/studio/view.d",
@@ -374,14 +406,15 @@
       "source": "Phase 001 controls, design decisions and verification record",
       "inputs": [
         "Owner's Phase 001 request",
-        "Local x64 build, navigation tests and Windows UI observations"
+        "Local x64 build, navigation tests and Windows UI observations",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
       ]
     },
     {
       "path": "source/studio/platform/startup.d",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Minimal original definitions for the Windows x64 BetterC build",
       "inputs": [
         "DMD x64 object file link requirements",
@@ -409,7 +442,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "source/studio/editor.d",
@@ -435,11 +468,12 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "source/studio/ink.d",
@@ -460,7 +494,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/curve_tests.d",
@@ -472,14 +506,15 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-002.md",
       "source": "Drawing guide, controls and Phase 002 test record",
       "inputs": [
         "Owner's Phase 002 direction",
-        "Local D tests and observed Windows behavior"
+        "Local D tests and observed Windows behavior",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -495,7 +530,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "source/studio/palette.d",
@@ -508,7 +543,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/shape_tests.d",
@@ -521,14 +556,15 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-003.md",
       "source": "Shape and color guide and verification record",
       "inputs": [
         "Owner's Phase 003 direction",
-        "Local automated tests and Windows UI observations"
+        "Local automated tests and Windows UI observations",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -555,7 +591,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "source/studio/svg.d",
@@ -573,7 +609,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "source/studio/platform/files.d",
@@ -585,7 +621,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "source/studio/platform/png.d",
@@ -596,11 +632,13 @@
         "source/studio/ink.d",
         "source/studio/platform/direct2d.d",
         "Phase 005 side-by-side proof width",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Installed Windows SDK wincodec.h, IWICBitmapSource.CopyPixels method signature"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "source/studio/platform/dialogs.d",
@@ -624,7 +662,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/document_tests.d",
@@ -645,7 +683,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-004.md",
@@ -653,7 +691,8 @@
       "inputs": [
         "Local file round trips and export results",
         "Phase 004 implementation",
-        "Microsoft API references"
+        "Microsoft API references",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -756,7 +795,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-005.md",
@@ -764,7 +803,8 @@
       "inputs": [
         "Original Lagoon eye study",
         "Local editing and export checks",
-        "tests/eye_tests.d"
+        "tests/eye_tests.d",
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -789,11 +829,12 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 019 reusable color palettes and gradient presets"
+        "Phase 019 reusable color palettes and gradient presets",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "source/studio/platform/link.d",
@@ -802,11 +843,12 @@
         "Windows SDK named pipes, access control, overlapped IO and directory change notifications",
         "source/studio/live.d",
         "source/studio/platform/files.d",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "live.ps1",
@@ -814,11 +856,12 @@
       "inputs": [
         "Owner's live editing request",
         "source/studio/live.d",
-        "Windows .NET named pipe APIs"
+        "Windows .NET named pipe APIs",
+        "Phase 020 pixel, palette and selection queries over Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/live_tests.d",
@@ -838,11 +881,12 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 019 palette inspection, lock and preset tests"
+        "Phase 019 palette inspection, lock and preset tests",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/LIVE.md",
@@ -865,7 +909,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 reusable color palettes and gradient presets",
-        "DMD-only Windows build and native D assistant bridge"
+        "DMD-only Windows build and native D assistant bridge",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -900,7 +945,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/object_tests.d",
@@ -914,7 +959,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-006.md",
@@ -939,7 +984,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/recovery_tests.d",
@@ -955,7 +1000,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-007.md",
@@ -996,22 +1041,24 @@
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 reusable color palettes and gradient presets",
         "DMD-only Windows build and native D assistant bridge",
-        "assistant/catalog.d"
+        "assistant/catalog.d",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "assistant/catalog.d",
       "source": "Original D definitions and validation for the local Studio tool schemas",
       "inputs": [
         "Studio Live v1 command fields and the Phase 019 CC0 tool catalog",
-        "source/studio/curves.d"
+        "source/studio/curves.d",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "assistant/tools.d",
@@ -1031,11 +1078,12 @@
         "Phase 019 reusable color palettes and gradient presets",
         "DMD-only Windows build and native D assistant bridge",
         "source/studio/document.d",
-        "assistant/catalog.d"
+        "assistant/catalog.d",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "assistant/pipe.d",
@@ -1047,7 +1095,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/mcp_tests.d",
@@ -1065,11 +1113,12 @@
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 019 reusable color palettes and gradient presets",
-        "DMD-only Windows build and native D assistant bridge"
+        "DMD-only Windows build and native D assistant bridge",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/bridge_fixture.d",
@@ -1077,11 +1126,12 @@
       "inputs": [
         "source/studio/live.d",
         "Windows standard input and output",
-        "Phase 010 clean viewing and in-memory assistant previews"
+        "Phase 010 clean viewing and in-memory assistant previews",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-009.md",
@@ -1089,7 +1139,8 @@
       "inputs": [
         "Local checks",
         "Model Context Protocol reference and Qwen Code setup documentation",
-        "DMD-only Windows build and native D assistant bridge"
+        "DMD-only Windows build and native D assistant bridge",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1101,11 +1152,12 @@
       "inputs": [
         "Studio Live v1 request format",
         "Drawing reader and writer",
-        "Original PNG renderer"
+        "Original PNG renderer",
+        "Phase 020 canvas eyedropper and Live pixel sampling"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-010.md",
@@ -1129,7 +1181,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/transform_tests.d",
@@ -1140,7 +1192,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-011.md",
@@ -1162,7 +1214,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/node_tests.d",
@@ -1173,7 +1225,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-012.md",
@@ -1194,7 +1246,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/history_tests.d",
@@ -1206,7 +1258,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-013.md",
@@ -1227,7 +1279,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/selection_tests.d",
@@ -1239,7 +1291,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-014.md",
@@ -1260,7 +1312,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "tests/group_tests.d",
@@ -1272,7 +1324,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-015.md",
@@ -1294,7 +1346,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-016.md",
@@ -1317,7 +1369,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-017.md",
@@ -1383,7 +1435,7 @@
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0"
+      "spdx": "0BSD"
     },
     {
       "path": "docs/PHASE-018.md",
@@ -1459,7 +1511,7 @@
       "path": "source/studio/presets.d",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Color and gradient libraries, paint transfer and fitting",
       "inputs": [
         "source/studio/palette.d",
@@ -1473,7 +1525,7 @@
       "path": "source/studio/platform/swatchfile.d",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Local personal palette storage with validation and conflict detection",
       "inputs": [
         "source/studio/presets.d",
@@ -1485,7 +1537,7 @@
       "path": "tests/preset_tests.d",
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
-      "spdx": "CC0-1.0",
+      "spdx": "0BSD",
       "source": "Preset transfer, history and local storage checks",
       "inputs": [
         "source/studio/editor.d",
@@ -1523,6 +1575,63 @@
       "format": "jpg",
       "width": 1266,
       "height": 853
+    },
+    {
+      "path": "tests/sample_tests.d",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Canvas sampling and brush target checks",
+      "inputs": [
+        "source/studio/platform/png.d",
+        "source/studio/preview.d",
+        "source/studio/editor.d",
+        "art/eye-001/Lagoon-Prism.genart"
+      ]
+    },
+    {
+      "path": "docs/PHASE-020.md",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Eyedropper and assistant sampling guide",
+      "inputs": [
+        "source/app.d",
+        "source/studio/workspace.d",
+        "tests/sample_tests.d",
+        "assistant/tools.d",
+        "docs/Studio-020.jpg"
+      ]
+    },
+    {
+      "path": "docs/Studio-020.jpg",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Unedited 1266 × 853 capture of the Phase 020 editor showing the eyedropper over Lagoon Prism. Windows UI elements retain their own terms.",
+      "inputs": [
+        "art/eye-001/Lagoon-Prism.genart",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/preview.d",
+        "Phase 020 DMD build"
+      ],
+      "format": "jpg",
+      "width": 1266,
+      "height": 853
+    },
+    {
+      "path": ".github/workflows/windows-release.yml",
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Build, verify and publish standalone Windows x64 downloads from the main branch",
+      "inputs": [
+        "check.ps1",
+        "GitHub Actions Windows runners and GitHub CLI",
+        "DMD 2.114.0 Windows archive from downloads.dlang.org, checked against the D release signature",
+        "Owner’s request for automatic Windows releases"
+      ]
     }
   ],
   "local_only": [
@@ -1590,9 +1699,10 @@
         "tests/opacity_tests.d",
         "tests/gradient_tests.d",
         "tests/stop_tests.d",
-        "assistant/catalog.d"
+        "assistant/catalog.d",
+        "tests/sample_tests.d"
       ],
-      "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
+      "terms": "0BSD applies to original source code, tests, scripts and the build workflow. CC0-1.0 applies to original artwork, documentation and project data. Prior CC0 grants remain in effect. Third-party components retain their own terms.",
       "outputs": [
         {
           "path": "build/Genesis Art Studio.exe",
@@ -1639,7 +1749,7 @@
             "advapi32.dll",
             "gdi32.dll"
           ],
-          "original_work_spdx": "CC0-1.0"
+          "original_work_spdx": "0BSD"
         },
         {
           "path": "build/BUILD.json",
@@ -1866,7 +1976,17 @@
             "source/studio/platform/files.d",
             "D runtime, Phobos and Windows import libraries supplied with DMD"
           ],
-          "original_work_spdx": "CC0-1.0"
+          "original_work_spdx": "0BSD"
+        },
+        {
+          "path": "build/phase020-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/sample_tests.d",
+            "tests/mcp_tests.d"
+          ],
+          "source": "Local eyedropper test builds and isolated drawing checks",
+          "spdx": "0BSD AND CC0-1.0"
         }
       ]
     },
@@ -1926,6 +2046,23 @@
         "Original Studio palette and artist-selected colors or gradients"
       ],
       "terms": "Stored outside version control. The project dedication does not change rights to user content."
+    }
+  ],
+  "releases": [
+    {
+      "path": "Genesis-Art-Studio.exe",
+      "source": "Verified build/Genesis Art Studio.exe for Windows x64",
+      "inputs": [
+        ".github/workflows/windows-release.yml",
+        "check.ps1",
+        "build/BUILD.json"
+      ],
+      "original_work_spdx": "0BSD"
+    },
+    {
+      "path": "Genesis-Art-Studio.exe.sha256",
+      "source": "SHA-256 of the published executable",
+      "spdx": "CC0-1.0"
     }
   ]
 }

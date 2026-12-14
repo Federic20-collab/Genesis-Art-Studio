@@ -43,4 +43,4 @@ For a live session, enable **Live** on a working copy. See the [assistant guide]
 
 These studies began on a blank document. The original points, handles, stroke widths, palette, names, edits and tests were authored by Codex under the direction of the project owner. The study used no image generator, imported image, third-party palette, character reference or tracing. Genesis Art Studio's native D code produced the exports.
 
-The [CC0 dedication](../LICENSE) covers original project contributions to the extent of the rights held. The [file register](../PROVENANCE.json) stores each drawing and export's origin and license, and [checksums](../SHA256SUMS) identify the exact revisions. All files remain local.
+Current code and tests use [0BSD](../LICENSE). Original artwork and documentation use [CC0-1.0](../LICENSE-CC0). The [file register](../PROVENANCE.json) stores each drawing and export's origin and license, and [checksums](../SHA256SUMS) identify the exact revisions.

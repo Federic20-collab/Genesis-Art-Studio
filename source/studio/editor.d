@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module studio.editor;
 
 import studio.curves;
@@ -889,15 +889,45 @@ struct Editor
         record(selected,old,*s);
     }
 
+    // A pick only changes the target RGB and enables that paint, just like
+    // choosing a swatch. Stop numbers in this helper are one-based, or zero for paint.
+    static bool pickColor(ref Stroke s, Channel channel, int stop, uint rgb)
+    {
+        if (s.locked || rgb > 0xffffff || (channel == Channel.fill && !s.closed())) return false;
+        if (!stop) s.style.paint.set(channel,rgb);
+        else
+        {
+            if (channel != Channel.fill || !s.style.paint.solid || !s.gradient.active() ||
+                stop < 1 || stop > s.gradient.count()) return false;
+            if (stop == 1) s.style.paint.fill = rgb;
+            else if (stop == s.gradient.count()) s.gradient.endColor = rgb;
+            else s.gradient.middle[stop-2].rgb = rgb;
+        }
+        return true;
+    }
+
+    bool canPick(Channel channel) const
+    {
+        return !multiple() && !busy() && !plotting() && !protectedSelection() &&
+               (selected < 0 || channel == Channel.stroke || closedSelection());
+    }
+
+    bool applySample(Channel channel, uint rgb)
+    {
+        if (!canPick(channel) || rgb > 0xffffff) return false;
+        if (selected < 0) { pen.paint.set(channel,rgb); return true; }
+        auto s = &strokes[selected];
+        const old = *s;
+        const stop = editingGradient() ? stopIndex()+1 : 0;
+        if (!pickColor(*s,stop ? Channel.fill : channel,stop,rgb)) return false;
+        pen.paint = s.style.paint;
+        record(selected,old,*s);
+        return true;
+    }
+
     void colorStop(uint rgb)
     {
-        if (busy() || !editingGradient()) return;
-        const i = stopIndex();
-        if (!i) { paint(Channel.fill,rgb); return; }
-        const old = strokes[selected];
-        if (innerStop()) strokes[selected].gradient.middle[i-1].rgb = rgb & 0xffffff;
-        else strokes[selected].gradient.endColor = rgb & 0xffffff;
-        record(selected,old,strokes[selected]);
+        if (editingGradient()) applySample(Channel.fill,rgb & 0xffffff);
     }
 
     void swapStops()

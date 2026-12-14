@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module windows_probe;
 
 import core.sys.windows.winbase : ExitProcess;

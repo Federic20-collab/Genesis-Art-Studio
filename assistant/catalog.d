@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: 0BSD
 module assistant.catalog;
 
 public import std.json : J = JSONValue, Kind = JSONType;
@@ -90,6 +90,21 @@ J[] catalog(bool readOnly)
     auto palette = choices("studio", "lagoon", "ember", "personal");
     auto label = obj("type", "string", "minLength", 1, "maxLength", 48,
         "description", "Object name, up to 48 UTF-16 units. No double quotes, controls or leading or trailing spaces.");
+
+    auto pixelX = integer(0, 1599, "Horizontal pixel from the left edge of the document.");
+    auto pixelY = integer(0, 999, "Vertical pixel from the top edge of the document.");
+    auto backdrop = choices("transparent", "white");
+    add("sample", "Read a drawing pixel",
+        "Inspect visible artwork at native resolution. Returns RGB and 8-bit alpha. " ~
+        "Transparent is the default. An empty pixel has null color. White includes the page.",
+        obj("x", pixelX, "y", pixelY, "background", backdrop), ["x", "y"]);
+    add("pick", "Pick a color from the drawing",
+        "Sample and apply RGB to one stroke, fill or gradient stop in a single saved edit. " ~
+        "Supply a one-based slot only for a stop. Preserves opacity. Empty pixels cannot be applied.",
+        obj("revision", revision, "id", id, "target", choices("stroke", "fill", "stop"),
+            "slot", integer(1, 8, "One-based gradient stop, including endpoints."),
+            "x", pixelX, "y", pixelY, "background", backdrop),
+        ["revision", "id", "target", "x", "y"], true);
 
     add("preview", "Inspect the rendered drawing",
         "Return PNG pixels of the visible artwork only. The default is an 800 by 500 white page. Crop in " ~
