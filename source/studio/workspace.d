@@ -9,6 +9,7 @@ import studio.curves;
 import studio.contour;
 import studio.palette;
 import studio.editor;
+import studio.objects;
 import studio.ink : InkCache;
 
 enum Action
@@ -18,7 +19,8 @@ enum Action
     outlineOnly, fillOnly, painted, stroke, fill, clearPaint,
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
-    custom, closePath, file, rename, live
+    custom, closePath, file, rename, live,
+    objects, closeObjects, search, clearQuery, frame, duplicate, raise, lower
 }
 enum header = 114;
 enum footer = 94;
@@ -28,6 +30,10 @@ struct Workspace
 {
     View view;
     Editor editor;
+    ObjectList list;
+    double windowWidth = 0;
+    bool scrolling;
+    double grab = 0;
     Channel channel;
     Point pointer;
     bool inside, grid, dragging, space, named;
@@ -39,16 +45,72 @@ struct Workspace
     void resize(uint width, uint height, uint dpi)
     {
         const ratio = dpi / 96.0;
-        view.resize(width / ratio, height / ratio - header - footer, header, ratio);
+        windowWidth = width / ratio;
+        view.resize(canvasWidth(), height / ratio - header - footer, header, ratio);
+    }
+
+    private double canvasWidth() const
+    {
+        return windowWidth - (list.opened ? ObjectList.width : 0);
+    }
+
+    void showList(bool show)
+    {
+        list.opened = show;
+        focus = Action.none;
+        view.resize(canvasWidth(),view.height,header,view.pixelRatio);
+        list.sync(editor,view.height,true);
+    }
+
+    bool inList(Point p) const
+    {
+        return list.opened && p.x >= view.width && p.x < windowWidth &&
+               p.y >= header && p.y < header+view.height;
+    }
+
+    int rowAt(Point p) const
+    {
+        if (!inList(p) || p.y < header+ObjectList.top || p.x >= windowWidth-14) return -1;
+        return list.visible(cast(int)(p.y-header-ObjectList.top)/ObjectList.row);
+    }
+
+    Box thumb() const
+    {
+        const x = cast(float)windowWidth;
+        const start = header+ObjectList.top;
+        const span = cast(float)(list.rows*ObjectList.row);
+        if (!list.maximum()) return Box(0,0,0,0);
+        const length = cast(float)clamp(span*list.rows/list.count,18,span);
+        const y = start+(span-length)*list.first/list.maximum();
+        return Box(x-10,y,x-5,y+length);
+    }
+
+    void scroll(double y)
+    {
+        const b = thumb();
+        const travel = list.rows*ObjectList.row - (b.bottom-b.top);
+        if (travel > 0) list.scrollTo(cast(int)((y-header-ObjectList.top-grab)*list.maximum()/travel+0.5));
+    }
+
+    bool startScroll(Point p)
+    {
+        if (!inList(p) || !list.maximum() || p.x < windowWidth-14 ||
+            p.y < header+ObjectList.top || p.y >= header+ObjectList.top+list.rows*ObjectList.row)
+            return false;
+        const b = thumb();
+        scrolling = true;
+        grab = p.y < b.top || p.y >= b.bottom ? (b.bottom-b.top)/2 : p.y-b.top;
+        scroll(p.y);
+        return true;
     }
 
     bool isPan() const { return space || editor.tool == Tool.pan; }
-    bool compact() const { return view.width < 1100; }
-    bool narrow() const { return view.width < 780; }
+    bool compact() const { return windowWidth < 1100; }
+    bool narrow() const { return windowWidth < 780; }
 
     Box button(Action action) const
     {
-        const w = cast(float) view.width;
+        const w = cast(float) windowWidth;
         const r = w - 20;
         if (action >= Action.undo && action <= Action.remove)
         {
@@ -90,6 +152,25 @@ struct Workspace
             if (editor.selected < 0 || w < 980) return Box(0,0,0,0);
             return Box(417,14,button(Action.undo).left-12,48);
         }
+        if (action == Action.objects)
+            return w >= 1230 ? Box(w-142,70,w-20,105) : Box(0,0,0,0);
+        if (action >= Action.closeObjects)
+        {
+            if (!list.opened) return Box(0,0,0,0);
+            const left = cast(float)view.width+14;
+            const y = cast(float)(view.height+header)-ObjectList.footer+10;
+            switch (action)
+            {
+                case Action.closeObjects: return Box(w-44,header+8,w-12,header+38);
+                case Action.search: return Box(left,header+46,w-(list.size ? 46 : 14),header+83);
+                case Action.clearQuery: return list.size ? Box(w-46,header+46,w-14,header+83) : Box(0,0,0,0);
+                case Action.frame: return Box(left,y,left+76,y+33);
+                case Action.duplicate: return Box(left+82,y,left+158,y+33);
+                case Action.raise: return Box(w-115,y,w-68,y+33);
+                case Action.lower: return Box(w-61,y,w-14,y+33);
+                default: return Box(0,0,0,0);
+            }
+        }
         if (action >= Action.stroke)
         {
             const y = cast(float)(view.top+view.height)+28;
@@ -127,8 +208,17 @@ struct Workspace
 
     bool enabled(Action action) const
     {
-        if (action == Action.live) return view.width >= 910;
-        if (action == Action.rename) return view.width >= 980 && editor.selected >= 0;
+        if (action == Action.live) return windowWidth >= 910;
+        if (action == Action.objects) return windowWidth >= 1230;
+        if (action >= Action.closeObjects && !list.opened) return false;
+        if (action == Action.clearQuery) return list.size > 0;
+        if (action >= Action.frame)
+        {
+            if (editor.selected < 0 || editor.plotting()) return false;
+            if (action == Action.raise) return editor.selected+1 < editor.count;
+            if (action == Action.lower) return editor.selected > 0;
+        }
+        if (action == Action.rename) return windowWidth >= 980 && editor.selected >= 0;
         if (action == Action.undo) return editor.canUndo();
         if (action == Action.redo) return editor.canRedo();
         if (action == Action.remove) return editor.selected >= 0 || editor.plotting();
@@ -172,6 +262,13 @@ struct Workspace
         }
         switch (action)
         {
+            case Action.objects: showList(!list.opened); break;
+            case Action.closeObjects: showList(false); break;
+            case Action.clearQuery: list.reset(); break;
+            case Action.frame: frameSelection(editor,view); break;
+            case Action.duplicate: editor.duplicate(); break;
+            case Action.raise: editor.arrange(editor.selected+1); break;
+            case Action.lower: editor.arrange(editor.selected-1); break;
             case Action.undo:    editor.undo(); break;
             case Action.redo:    editor.redo(); break;
             case Action.remove:  editor.erase(); break;
@@ -318,6 +415,7 @@ struct Renderer
             auto background = color(pad);
             target.clear(&background);
             const drawn = canvas(ui);
+            if (ui.list.opened) objectPanel(ui);
             toolbar(ui);
             paintTools(ui);
             status(ui);
@@ -454,7 +552,7 @@ struct Renderer
     private void paintTools(ref const Workspace ui)
     {
         const top = cast(float)(ui.view.top + ui.view.height);
-        const width = cast(float)ui.view.width;
+        const width = cast(float)ui.windowWidth;
         const cy = top + 28;
         rect(Box(0,top,width,top+paletteHeight),0x2b2c33);
         rect(Box(0,top,width,top+1),border);
@@ -584,9 +682,116 @@ struct Renderer
         target.popClip();
     }
 
+    private void objectPanel(ref const Workspace ui)
+    {
+        const list = &ui.list;
+        const x = cast(float)ui.view.width, w = cast(float)ui.windowWidth;
+        const bottom = cast(float)(ui.view.height+header);
+        const hover = ui.inside ? ui.hit(ui.pointer) : Action.none;
+        const hoveredRow = ui.inside ? ui.rowAt(ui.pointer) : -1;
+        auto clip = Box(x,header,w,bottom);
+        target.pushClip(&clip,1);
+        rect(clip,0x222329);
+        rect(Box(x,header,x+1,bottom),border);
+        label("Objects"w,title,Box(x+16,header,x+120,header+46),light);
+        Label counter;
+        counter.number(list.count);
+        if (list.size)
+        {
+            counter.data[counter.count++] = '/';
+            counter.number(ui.editor.count);
+        }
+        label(counter.text(),caption,Box(x+113,header,w-48,header+46),muted);
+        const field = ui.button(Action.search);
+        const search = Box(field.left,field.top,w-14,field.bottom);
+        panel(search,7,pad);
+        if (ui.focus == Action.search || hover == Action.search || list.typing)
+            panel(search,7,accent,true);
+        const sx = x+31, sy = header+63.5f;
+        auto glass = Oval(XY(sx,sy),5.5f,5.5f);
+        target.ellipse(&glass,ink(muted),1.5f,null);
+        line(sx+4,sy+4,sx+9,sy+9,muted);
+        if (!list.typing)
+            label(list.size ? list.query() : "Search name or #ID"w,caption,
+                  Box(x+51,field.top,field.right-5,field.bottom),list.size ? light : muted);
+        foreach (action; [Action.closeObjects,Action.clearQuery])
+        {
+            if (!ui.enabled(action)) continue;
+            const b = ui.button(action);
+            const cx = (b.left+b.right)/2, cy = (b.top+b.bottom)/2;
+            if (ui.focus == action) panel(b,6,accent,true);
+            const fg = hover == action ? accent : muted;
+            line(cx-4.5f,cy-4.5f,cx+4.5f,cy+4.5f,fg);
+            line(cx+4.5f,cy-4.5f,cx-4.5f,cy+4.5f,fg);
+        }
+
+        if (!list.count)
+            label(ui.editor.count ? "No objects match"w : "Your drawing is empty"w,buttonFont,
+                Box(x+14,header+ObjectList.top,w-14,bottom-ObjectList.footer),muted);
+        foreach (i; 0 .. list.rows)
+        {
+            const index = list.visible(i);
+            if (index < 0) break;
+            const t = cast(float)(header+ObjectList.top+i*ObjectList.row), cy = t+ObjectList.row/2;
+            const s = &ui.editor.strokes[index];
+            const active = ui.editor.selected == index;
+            if (active || hoveredRow == index)
+                panel(Box(x+9,t+1,w-15,t+ObjectList.row-1),6,active ? 0x503630 : 0x34353e);
+            if (active) panel(Box(x+9,t+7,x+12,t+ObjectList.row-7),1.5f,accent);
+            const paint = s.style.paint;
+            const chip = Box(x+23,cy-8,x+39,cy+8);
+            panel(chip,4,0x1b1b20);
+            if (s.closed())
+            {
+                if (paint.solid) panel(chip,4,paint.fill);
+                if (paint.outline)
+                {
+                    if (paint.solid) panel(Box(x+22,cy-9,x+40,cy+9),4,paint.stroke,true);
+                    else panel(Box(x+25,cy-6,x+37,cy+6),3,paint.stroke,true);
+                }
+            }
+            else
+            {
+                panel(chip,4,0x868790);
+                line(x+26,cy+4,x+36,cy-4,paint.stroke,3);
+            }
+            panel(chip,4,0x72737d,true);
+            Label id;
+            id.data[id.count++] = '#';
+            id.number(s.id);
+            const left = w-(id.count > 6 ? 107 : 71);
+            label(s.label(),caption,Box(x+50,t,left,t+ObjectList.row),active ? 0xffc19b : light);
+            label(id.text(),keyFont,Box(left,t,w-15,t+ObjectList.row),active ? accent : 0xa2a3ae);
+        }
+        if (list.maximum()) panel(ui.thumb(),2.5f,ui.scrolling ? accent : 0x60616e);
+        const edge = bottom-ObjectList.footer;
+        rect(Box(x+1,edge,w,bottom),chrome);
+        rect(Box(x+1,edge,w,edge+1),border);
+        foreach (action; [Action.frame,Action.duplicate,Action.raise,Action.lower])
+        {
+            const b = ui.button(action);
+            const ok = ui.enabled(action);
+            const hot = hover == action && ok;
+            const fg = !ok ? 0x81828e : (hot ? accent : light);
+            panel(b,6,hot ? 0x4a4040 : (ok ? 0x393a43 : 0x2d2e35));
+            if (ui.focus == action) panel(b,6,accent,true);
+            if (action == Action.frame || action == Action.duplicate)
+                label(action == Action.frame ? "Frame"w : "Duplicate"w,keyFont,b,fg);
+            else
+            {
+                const cx = (b.left+b.right)/2, cy = (b.top+b.bottom)/2;
+                const d = action == Action.raise ? -1.0f : 1.0f;
+                line(cx,cy-6*d,cx,cy+6*d,fg);
+                line(cx,cy+6*d,cx-5,cy+d,fg);
+                line(cx,cy+6*d,cx+5,cy+d,fg);
+            }
+        }
+        target.popClip();
+    }
+
     private void toolbar(ref const Workspace ui)
     {
-        const w = cast(float)ui.view.width;
+        const w = cast(float)ui.windowWidth;
         rect(Box(0,0,w,header), chrome);
         rect(Box(0,61,w,62), border);
 
@@ -736,8 +941,8 @@ struct Renderer
 
     private void strokeTools(ref const Workspace ui, Action hover)
     {
-        rect(Box(0,62,cast(float)ui.view.width,header),0x2b2c33);
-        rect(Box(0,header-1,cast(float)ui.view.width,header),border);
+        rect(Box(0,62,cast(float)ui.windowWidth,header),0x2b2c33);
+        rect(Box(0,header-1,cast(float)ui.windowWidth,header),border);
         const shapes = ui.editor.shapeStyle();
         const profile = ui.button(shapes ? Action.outlineOnly : Action.even);
         const last = ui.button(shapes ? Action.painted : Action.both);
@@ -849,20 +1054,25 @@ struct Renderer
         }
         if (!ui.compact()) rect(Box(495,75,496,100),0x474852);
         if (!ui.compact()) label(shapes ? "Paint"w : "Taper"w,caption,Box(745,70,793,105),muted);
-        if (ui.view.width > 1206)
+        if (ui.enabled(Action.objects))
         {
-            const r = cast(float)ui.view.width-20;
-            const active = ui.editor.selected >= 0;
+            const b = ui.button(Action.objects);
+            const hot = hover == Action.objects;
+            const on = ui.list.opened;
+            panel(b,7,on ? 0x503630 : (hot ? 0x484953 : 0x393a43));
+            if (ui.focus == Action.objects) panel(b,7,accent,true);
+            label("Objects"w,buttonFont,Box(b.left,b.top,b.right-40,b.bottom),on ? accent : light);
             Label n;
-            n.number(active ? ui.editor.strokes[ui.editor.selected].id : ui.editor.count);
-            label(active ? (ui.editor.closedSelection() ? "Shape"w : "Curve"w) : "Items"w,caption,Box(r-94,70,r-46,105),muted);
-            label(n.text(),buttonFont,Box(r-46,70,r,105),active ? accent : light);
+            n.number(ui.editor.count);
+            const counter = Box(b.right-43,76,b.right-7,99);
+            panel(counter,5,0x1e1f25);
+            label(n.text(),keyFont,counter,on ? accent : muted);
         }
     }
 
     private void status(ref const Workspace ui)
     {
-        const w = cast(float)ui.view.width;
+        const w = cast(float)ui.windowWidth;
         const t = cast(float)(ui.view.top + ui.view.height)+paletteHeight;
         enum strip = footer-paletteHeight;
         const cy = t + strip / 2;
@@ -871,7 +1081,17 @@ struct Renderer
         panel(Box(22,cy-8,33,cy+8),5,accent,true);
         line(27.5f,cy-5,27.5f,cy-1,accent);
         const hit = ui.inside ? ui.hit(ui.pointer) : Action.none;
-        const hint = hit == Action.live ? (ui.linked ? "Stop live edits   /   Ctrl + L"w :
+        const hint =
+            hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
+            hit == Action.search ? "Find by name or #ID   /   Ctrl + F"w :
+            hit == Action.clearQuery ? "Show all objects"w :
+            hit == Action.frame ? "Zoom to the selection   /   Shift + F"w :
+            hit == Action.duplicate ? "Duplicate the selection   /   Ctrl + D"w :
+            hit == Action.raise ? "Move forward   /   Ctrl + ]"w :
+            hit == Action.lower ? "Move backward   /   Ctrl + ["w :
+            ui.list.typing ? "Enter selects the first match. Escape clears."w :
+            ui.inside && ui.rowAt(ui.pointer) >= 0 ? "Select an object   /   F2 to rename"w :
+            hit == Action.live ? (ui.linked ? "Stop live edits   /   Ctrl + L"w :
                 "Connect local assistants. Live edits save instantly."w) :
             hit == Action.file ? "New, open, save or export a drawing"w :
             hit == Action.rename ? "Rename the selected object   /   F2"w :

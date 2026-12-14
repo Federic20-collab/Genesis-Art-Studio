@@ -18,7 +18,8 @@
         "Phase 003 tools and verification",
         "Phase 004 implementation and local verification",
         "Phase 005 native artwork and export verification",
-        "Phase 005 live editing workflow and verification"
+        "Phase 005 live editing workflow and verification",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ]
     },
     {
@@ -67,7 +68,8 @@
         "Phase 003 tools and verification",
         "Phase 004 implementation and local verification",
         "Phase 005 native artwork and export verification",
-        "Phase 005 live editing workflow and verification"
+        "Phase 005 live editing workflow and verification",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ]
     },
     {
@@ -84,7 +86,8 @@
         "Phase 003 tools and verification",
         "Phase 004 implementation and local verification",
         "Phase 005 native artwork and export verification",
-        "Phase 005 live editing workflow and verification"
+        "Phase 005 live editing workflow and verification",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ]
     },
     {
@@ -103,7 +106,8 @@
         "Phase 004 implementation and local verification",
         "Direct imports from document and GUI link reports",
         "Phase 005 native artwork and export verification",
-        "Phase 005 live editing workflow and verification"
+        "Phase 005 live editing workflow and verification",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ]
     },
     {
@@ -149,7 +153,8 @@
         "Phase 004 implementation and local verification",
         "System.Drawing pixel verification and .NET XML parsing",
         "Phase 005 native artwork and export verification",
-        "Phase 005 live editing workflow and verification"
+        "Phase 005 live editing workflow and verification",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ]
     },
     {
@@ -207,7 +212,8 @@
         "source/studio/contour.d",
         "source/studio/palette.d",
         "Phase 004 named objects and project file controls",
-        "Phase 005 live editing workflow and verification"
+        "Phase 005 live editing workflow and verification",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ]
     },
     {
@@ -234,7 +240,8 @@
         "Microsoft ChooseColorW interface",
         "Phase 004 named objects and project file controls",
         "source/studio/platform/dialogs.d",
-        "Phase 005 live editing workflow and verification"
+        "Phase 005 live editing workflow and verification",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ]
     },
     {
@@ -298,7 +305,8 @@
         "source/studio/contour.d",
         "source/studio/palette.d",
         "Phase 004 named objects and project file controls",
-        "Phase 005 live editing workflow and verification"
+        "Phase 005 live editing workflow and verification",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -458,7 +466,8 @@
         "source/studio/platform/png.d",
         "source/studio/editor.d",
         "Windows SDK CommDlg.h common dialog flags",
-        "Phase 005 live editing workflow and verification"
+        "Phase 005 live editing workflow and verification",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -606,7 +615,8 @@
         "Owner's live editing request",
         "source/studio/editor.d",
         "source/studio/document.d",
-        "Native shape and paint records"
+        "Native shape and paint records",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -642,7 +652,8 @@
       "inputs": [
         "Original synthetic drawing data",
         "source/studio/live.d",
-        "source/studio/platform/link.d"
+        "source/studio/platform/link.d",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -654,7 +665,8 @@
       "inputs": [
         "Owner's live editing request",
         "Local Windows test results",
-        "Windows API documentation"
+        "Windows API documentation",
+        "Phase 006 searchable objects, framing, duplication and stacking order"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -673,6 +685,44 @@
         "source/studio/platform/png.d"
       ],
       "format": "png"
+    },
+    {
+      "path": "source/studio/objects.d",
+      "source": "Object filtering, list navigation and framing geometry",
+      "inputs": [
+        "Local Lagoon eye editing experience",
+        "source/studio/editor.d",
+        "source/studio/view.d",
+        "source/studio/curves.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "tests/object_tests.d",
+      "source": "Tests for selection, search, framing and arrangement",
+      "inputs": [
+        "Original temporary data",
+        "source/studio/objects.d",
+        "source/studio/editor.d",
+        "art/eye-001/Lagoon-B.genart"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
+    },
+    {
+      "path": "docs/PHASE-006.md",
+      "source": "Object browser, selection and stacking controls",
+      "inputs": [
+        "Original workflow and verified test results",
+        "source/studio/objects.d",
+        "tests/object_tests.d"
+      ],
+      "created": "2026-12-14",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0"
     }
   ],
   "local_only": [
@@ -716,7 +766,9 @@
         "source/studio/live.d",
         "source/studio/platform/link.d",
         "tests/live_tests.d",
-        "Windows SDK security descriptor conversion"
+        "Windows SDK security descriptor conversion",
+        "source/studio/objects.d",
+        "tests/object_tests.d"
       ],
       "terms": "CC0-1.0 for original contributions. Generated artifacts are excluded from release and retain any applicable third-party terms.",
       "outputs": [
@@ -742,7 +794,8 @@
             "source/studio/platform/png.d",
             "source/studio/platform/dialogs.d",
             "source/studio/live.d",
-            "source/studio/platform/link.d"
+            "source/studio/platform/link.d",
+            "source/studio/objects.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -752,7 +805,8 @@
             "dwmapi.dll",
             "comdlg32.dll",
             "ole32.dll",
-            "advapi32.dll"
+            "advapi32.dll",
+            "gdi32.dll"
           ],
           "original_work_spdx": "CC0-1.0"
         },
@@ -794,6 +848,16 @@
             "Original temporary geometry"
           ],
           "source": "Local protocol and persistence test files",
+          "spdx": "CC0-1.0"
+        },
+        {
+          "path": "build/phase006-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/object_tests.d",
+            "source/studio/objects.d"
+          ],
+          "source": "Private local development builds and test fixtures for phase 006",
           "spdx": "CC0-1.0"
         }
       ]

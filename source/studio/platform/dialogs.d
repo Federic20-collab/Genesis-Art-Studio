@@ -11,10 +11,10 @@ import studio.svg;
 import studio.platform.files;
 import studio.platform.png;
 
-enum Command { none, blank, open, save, saveAs, svg, png, rename, live }
+enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search }
 private enum title = "Genesis Art Studio"w;
 
-Command fileMenu(HWND owner, int x, int y, bool selected, bool live)
+Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
@@ -29,6 +29,8 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live)
     AppendMenuW(menu,MF_SEPARATOR,0,null);
     AppendMenuW(menu,live ? MF_CHECKED : 0,Command.live,"&Live edits\tCtrl+L"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.rename,"&Rename object…\tF2"w.ptr);
+    AppendMenuW(menu,objects ? MF_CHECKED : 0,Command.objects,"O&bjects\tF3"w.ptr);
+    AppendMenuW(menu,0,Command.search,"&Find object…\tCtrl+F"w.ptr);
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
     return cast(Command)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);

@@ -3,6 +3,12 @@
 
 A local Windows drawing tool written in D. The goal is to create original anime art from a blank canvas. Use the mouse or edit a readable local drawing file. Each object has a stable ID and a name so two people can work on the same curves in turn.
 
+## Finding and arranging objects
+
+Press **Ctrl+F**, type `iris dark` or `#55` in the Lagoon study and press **Enter**. Use **Shift+F** to zoom to the selected part. **F** brings the whole page back. **F3** toggles the object list.
+
+The frontmost object appears first. **Page Up** and **Page Down** step through the matches. **Ctrl+D** makes a copy above the original. **Ctrl+]** moves forward and **Ctrl+[** moves backward. Hold Shift with either shortcut to go all the way. See [Phase 006](docs/PHASE-006.md).
+
 ## Phase 005 · Lagoon and live editing
 
 ![Original Lagoon eye, relaxed and lifted](art/eye-001/Lagoon-pair.png)

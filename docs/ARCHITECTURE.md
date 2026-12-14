@@ -44,6 +44,12 @@ The [link](../source/studio/platform/link.d) adds a folder notification handle a
 
 A directory notification triggers a comparison of the active file with the saved baseline. The editor keeps its current view and selection, applies a single change through normal history or starts fresh history for a complete replacement. The editor protects unfinished gestures, unsaved work and pending redo history. Manual saving advances the live revision and releases the hold. See [Live editing](LIVE.md).
 
+## Object list and order
+
+The object list indexes the editor's array from front to back. Search, scrolling and framing change only workspace state. Each row points to an array slot, rebuilt from the current drawing on refresh. The selected ID survives a Live reorder. A one-object move records the old and new positions in the undo history. More complex external revisions still reset that history. A duplicate becomes an ordinary insertion and gets its own ID.
+
+The toolbar and bottom palette use the full client width. The view and its input region shrink by the width of the dock. A fitted canvas refits on this change. A custom view keeps its zoom and document center. The frame command includes the Bézier control hull and outline width, bounded by the usual zoom limits.
+
 ## First checks
 
 1. **Blank canvas.** Launch and close cleanly. Resize the window, pan and zoom around the pointer. Verify document-to-screen-to-document round trips and check that navigation leaves document values unchanged.

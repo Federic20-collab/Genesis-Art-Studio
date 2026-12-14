@@ -2,6 +2,8 @@
 module app;
 
 import core.sys.windows.windef;
+import core.sys.windows.wingdi : CreateFontW, DeleteObject, SetBkColor, SetTextColor,
+    SetDCBrushColor, GetStockObject, DC_BRUSH, DEFAULT_CHARSET, DEFAULT_QUALITY;
 import core.sys.windows.commdlg : ChooseColorW, CHOOSECOLORW, CC_FULLOPEN, CC_RGBINIT, CC_ANYCOLOR;
 import studio.palette;
 import studio.curves : ObjectName, nameLimit;
@@ -15,6 +17,7 @@ import studio.platform.direct2d : Pixels;
 import studio.view;
 import studio.editor;
 import studio.workspace;
+import studio.objects;
 
 private extern(Windows)
 {
@@ -30,7 +33,19 @@ private enum windowClass = "GenesisArtWorkspace"w;
 
 private struct Studio
 {
-    HWND window, nameBox;
+    HWND window, nameBox, searchBox;
+    HFONT fieldFont;
+
+    void styleField(HWND field)
+    {
+        if (fieldFont) DeleteObject(fieldFont);
+        fieldFont = CreateFontW(-cast(int)(14*dpi/96),0,0,0,400,0,0,0,DEFAULT_CHARSET,0,0,
+                                DEFAULT_QUALITY,0,"Segoe UI"w.ptr);
+        if (fieldFont) SendMessageW(field,WM_SETFONT,cast(WPARAM)fieldFont,TRUE);
+        SendMessageW(field,EM_SETLIMITTEXT,nameLimit,0);
+        SetFocus(field);
+        SendMessageW(field,EM_SETSEL,0,-1);
+    }
     Projects projects;
     Link link;
 
@@ -104,20 +119,58 @@ private struct Studio
     bool tracking;
     uint[16] customColors = 0xffffff;
 
+    void beginSearch()
+    {
+        if (searchBox) return;
+        ui.space = false;
+        ui.showList(true);
+        const b = ui.button(Action.search);
+        const ratio = ui.view.pixelRatio;
+        searchBox = CreateWindowExW(0,"EDIT"w.ptr,ui.list.filter.ptr,
+            WS_VISIBLE | WS_CHILD | ES_AUTOHSCROLL,
+            cast(int)((b.left+34)*ratio),cast(int)((b.top+7)*ratio),
+            cast(int)((ObjectList.width-104)*ratio),cast(int)(23*ratio),
+            window,null,GetModuleHandleW(null),null);
+        if (!searchBox) return;
+        ui.list.typing = true;
+        styleField(searchBox);
+        refresh();
+    }
+
+    void updateSearch()
+    {
+        ObjectName value = 0;
+        const n = GetWindowTextW(searchBox,value.ptr,value.length);
+        ui.list.setQuery(value[0..n]);
+        refresh();
+    }
+
+    void finishSearch(bool clear = false, bool choose = false)
+    {
+        if (!searchBox) return;
+        auto child = searchBox;
+        searchBox = null;
+        ui.list.typing = false;
+        DestroyWindow(child);
+        if (clear) ui.list.reset();
+        else if (choose && ui.list.count)
+            ui.list.choose(ui.editor,ui.list.indices[0]);
+        SetFocus(window);
+        refresh();
+    }
+
     void beginRename()
     {
         if (nameBox || ui.editor.selected < 0) return;
         const s = &ui.editor.strokes[ui.editor.selected];
-        const left = ui.view.width >= 980 ? 417 : 56;
-        const width = ui.view.width >= 980 ? ui.button(Action.rename).right-left : ui.view.width-80;
+        const left = ui.windowWidth >= 980 ? 417 : 56;
+        const width = ui.windowWidth >= 980 ? ui.button(Action.rename).right-left : ui.windowWidth-80;
         nameBox = CreateWindowExW(WS_EX_CLIENTEDGE,"EDIT"w.ptr,s.name.ptr,
             WS_VISIBLE | WS_CHILD | ES_AUTOHSCROLL,
             cast(int)(left*dpi/96),14*dpi/96,cast(int)(width*dpi/96),34*dpi/96,
             window,null,GetModuleHandleW(null),null);
         if (!nameBox) return;
-        SendMessageW(nameBox,EM_SETLIMITTEXT,nameLimit,0);
-        SetFocus(nameBox);
-        SendMessageW(nameBox,EM_SETSEL,0,-1);
+        styleField(nameBox);
         ui.report = "Enter to rename   /   Escape to cancel"w;
     }
 
@@ -154,7 +207,9 @@ private struct Studio
             link.stop();
             refresh();
         }
-        if (op == Command.live) toggleLive();
+        if (op == Command.objects) ui.showList(!ui.list.opened);
+        else if (op == Command.search) beginSearch();
+        else if (op == Command.live) toggleLive();
         else if (op == Command.rename) beginRename();
         else if (projects.execute(window,ui.editor,op))
         {
@@ -166,6 +221,7 @@ private struct Studio
             }
             if (op == Command.blank || op == Command.open)
             {
+                ui.list.reset();
                 ui.view.fit();
                 ui.channel = Channel.stroke;
             }
@@ -182,8 +238,9 @@ private struct Studio
         {
             const b = ui.button(action);
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
-                             ui.editor.selected >= 0,link.active()));
+                             ui.editor.selected >= 0,link.active(),ui.list.opened));
         }
+        else if (action == Action.search) beginSearch();
         else if (action == Action.rename) command(Command.rename);
         else if (action == Action.live) command(Command.live);
         else if (action == Action.custom)
@@ -208,6 +265,7 @@ private struct Studio
             link.session.disk == Disk.waiting || link.session.disk == Disk.invalid ||
             link.session.disk == Disk.missing);
         ui.named = projects.named();
+        ui.list.sync(ui.editor,ui.view.height);
         projects.updateTitle(window,ui.editor.dirty());
         InvalidateRect(window, null, FALSE);
     }
@@ -227,6 +285,7 @@ private struct Studio
         const inView = ui.view.contains(ui.pointer);
         if (ui.dragging || (ui.isPan() && inView)) SetCursor(move);
         else if (button == Action.width || ui.editor.part == Part.width) SetCursor(slider);
+        else if (ui.scrolling || ui.rowAt(ui.pointer) >= 0) SetCursor(hand);
         else if (button != Action.none) SetCursor(ui.enabled(button) ? hand : arrow);
         else if (inView && (ui.editor.busy() || ui.editor.grip(ui.view,ui.pointer) != Part.none))
             SetCursor(move);
@@ -242,7 +301,8 @@ private struct Studio
 
     void pointerMove(Point p)
     {
-        if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
+        if (ui.scrolling) ui.scroll(p.y);
+        else if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
         else if (ui.editor.part == Part.width) ui.updateWidth(p.x);
         else if (ui.editor.busy()) ui.editor.move(ui.view,p,GetKeyState(VK_SHIFT) < 0);
         ui.inside = true;
@@ -259,6 +319,7 @@ private struct Studio
     void down(uint message, Point p)
     {
         if (held || !finishRename(false)) return;
+        finishSearch();
         ui.report = null;
         SetFocus(window);
         ui.focus = Action.none;
@@ -272,6 +333,17 @@ private struct Studio
             }
             else if (!ui.editor.begin(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0))
                 return;
+        }
+        else if (message == WM_LBUTTONDOWN && ui.rowAt(p) >= 0)
+        {
+            if (!ui.list.choose(ui.editor,ui.rowAt(p)))
+                ui.report = "Finish your path to select an object"w;
+            refresh();
+            return;
+        }
+        else if (message == WM_LBUTTONDOWN && ui.startScroll(p))
+        {
+            refresh();
         }
         else if (message == WM_LBUTTONDOWN && ui.hit(p) != Action.none)
         {
@@ -294,6 +366,7 @@ private struct Studio
         if (revert) ui.editor.cancel();
         else ui.editor.finish();
         ui.dragging = false;
+        ui.scrolling = false;
         ui.pressed = Action.none;
         held = 0;
         if (GetCapture() == window) ReleaseCapture();
@@ -318,6 +391,12 @@ private struct Studio
         screen.y = cast(short)(lp >> 16);
         if (!ScreenToClient(window, &screen)) return;
         const p = Point(screen.x / ui.view.pixelRatio, screen.y / ui.view.pixelRatio);
+        if (ui.inList(p))
+        {
+            ui.list.wheel(cast(short)(wp >> 16));
+            pointerMove(p);
+            return;
+        }
         if (ui.hit(p) == Action.width)
         {
             ui.editor.stepWidth(cast(short)(wp >> 16) > 0 ? 1 : -1);
@@ -332,12 +411,22 @@ private struct Studio
     bool key(WPARAM code)
     {
         ui.report = null;
+        if (!held && code == VK_F3) { command(Command.objects); return true; }
         if (!held && code == VK_F2) { command(Command.rename); return true; }
         if (!held && GetKeyState(VK_CONTROL) < 0)
         {
             const shift = GetKeyState(VK_SHIFT) < 0;
             switch (code)
             {
+                case 'F': command(Command.search); return true;
+                case 'D': ui.editor.duplicate(); refresh(); return true;
+                case 0xdb: case 0xdd:
+                    const up = code == 0xdd;
+                    if (ui.editor.selected >= 0)
+                        ui.editor.arrange(shift ? (up ? ui.editor.count-1 : 0) :
+                                          ui.editor.selected+(up ? 1 : -1));
+                    refresh();
+                    return true;
                 case 'L': command(Command.live); return true;
                 case 'N': command(Command.blank); return true;
                 case 'O': command(Command.open); return true;
@@ -376,6 +465,12 @@ private struct Studio
         switch (code)
         {
             case VK_PRIOR: case VK_NEXT:
+                if (ui.list.opened)
+                {
+                    ui.list.step(ui.editor,code == VK_PRIOR ? -1 : 1);
+                    ui.focus = Action.none;
+                    break;
+                }
                 if (ui.editor.count && !ui.editor.plotting())
                 {
                     ui.editor.use(Tool.edit);
@@ -419,7 +514,11 @@ private struct Studio
             case 0xdb: ui.editor.stepWidth(-1); break;
             case 0xdd: ui.editor.stepWidth(1); break;
             case 'G': ui.activate(Action.grid); break;
-            case '0': case VK_NUMPAD0: case 'F': case VK_HOME: ui.activate(Action.fit); break;
+            case 'F':
+                if (GetKeyState(VK_SHIFT) < 0) frameSelection(ui.editor,ui.view);
+                else ui.activate(Action.fit);
+                break;
+            case '0': case VK_NUMPAD0: case VK_HOME: ui.activate(Action.fit); break;
             case '1': case VK_NUMPAD1: ui.activate(Action.actual); break;
             case VK_OEM_PLUS: case VK_ADD: ui.activate(Action.larger); break;
             case VK_OEM_MINUS: case VK_SUBTRACT: ui.activate(Action.smaller); break;
@@ -450,9 +549,28 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
         case WM_GETMINMAXINFO:
             auto sizes = cast(MINMAXINFO*)lp;
             sizes.ptMinTrackSize.x = 640 * host.dpi / 96;
-            sizes.ptMinTrackSize.y = 420 * host.dpi / 96;
+            sizes.ptMinTrackSize.y = 450 * host.dpi / 96;
             return 0;
+        case WM_CTLCOLOREDIT:
+            if (cast(HWND)lp == host.searchBox || cast(HWND)lp == host.nameBox)
+            {
+                auto dc = cast(HDC)wp;
+                const bg = swapRedBlue(cast(HWND)lp == host.searchBox ? 0x191a1f : 0x1e1f26);
+                SetTextColor(dc,swapRedBlue(0xf2f3f5));
+                SetBkColor(dc,bg);
+                SetDCBrushColor(dc,bg);
+                return cast(LRESULT)GetStockObject(DC_BRUSH);
+            }
+            break;
+        case WM_COMMAND:
+            if (host.searchBox && cast(HWND)lp == host.searchBox && (wp >> 16) == EN_CHANGE)
+            {
+                host.updateSearch();
+                return 0;
+            }
+            break;
         case WM_SIZE:
+            host.finishSearch();
             if (host.held) host.stopGesture(true);
             host.layout();
             return 0;
@@ -473,7 +591,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if (!ok) PostQuitMessage(30);
             return 0;
         case WM_SETCURSOR:
-            if (cast(ushort)lp == HTCLIENT)
+            if (cast(HWND)wp == hwnd && cast(ushort)lp == HTCLIENT)
             {
                 host.setCursor();
                 return TRUE;
@@ -511,10 +629,12 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_RETURN || wp == 'L')) return 0;
+                wp == VK_BACK || wp == VK_RETURN || wp == 'L' || wp == VK_F3 ||
+                (wp == 'D' && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
             break;
         case WM_CLOSE:
+            host.finishSearch();
             if (host.held) host.stopGesture(true);
             if (!host.finishRename(false) || !host.projects.canLeave(hwnd,host.ui.editor)) return 0;
             break;
@@ -573,7 +693,7 @@ private int run()
     if (w > availableW - 48) w = availableW - 48;
     if (h > availableH - 48) h = availableH - 48;
     auto hwnd = CreateWindowExW(0, windowClass.ptr, "Untitled — Genesis Art Studio"w.ptr,
-        WS_OVERLAPPEDWINDOW, work.left + (availableW - w)/2, work.top + (availableH - h)/2,
+        WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, work.left + (availableW - w)/2, work.top + (availableH - h)/2,
         w, h, null, null, wc.hInstance, null);
     if (!hwnd) return 13;
     int dark = 1;
@@ -602,6 +722,26 @@ private int run()
             UnregisterClassW(windowClass.ptr, wc.hInstance);
             if (wc.hIcon) DestroyIcon(wc.hIcon);
             return cast(int)message.wParam;
+        }
+        if (host.searchBox && message.hwnd == host.searchBox && message.message == WM_KEYDOWN)
+        {
+            const key = message.wParam;
+            if (key == VK_RETURN || key == VK_ESCAPE || key == VK_TAB || key == VK_F3)
+            {
+                host.finishSearch(key == VK_ESCAPE,key == VK_RETURN);
+                if (key == VK_F3) host.key(key);
+                continue;
+            }
+            if (GetKeyState(VK_CONTROL) < 0)
+            {
+                if (key == 'A' || key == 'F') { SendMessageW(host.searchBox,EM_SETSEL,0,-1); continue; }
+                if (key == 'S' || key == 'E' || key == 'N' || key == 'O' || key == 'L')
+                {
+                    host.finishSearch();
+                    host.key(key);
+                    continue;
+                }
+            }
         }
         if (host.nameBox && message.hwnd == host.nameBox && message.message == WM_KEYDOWN)
         {
@@ -632,6 +772,7 @@ extern(C) void studioEntry()
     host.link.stop();
     host.projects.close();
     host.renderer.close();
+    if (host.fieldFont) DeleteObject(host.fieldFont);
     if (code) MessageBoxW(null, code == 30
         ? "The drawing surface could not be restored. Please restart the studio."w.ptr
         : "The Windows drawing workspace could not start."w.ptr,

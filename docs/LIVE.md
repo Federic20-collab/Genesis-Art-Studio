@@ -8,7 +8,7 @@ The green indicator means Live is enabled. The count shows accepted edits in thi
 ## How it feels
 
 - A client changes a single object. Studio checks the revision, validates the candidate, saves the whole editable drawing, updates the canvas and replies. Each changed command is one undo step. There is no separate Send or Save step in Studio.
-- An editor saves a complete `.genart` file. A Windows directory notification triggers a read of the open file. If it is valid, Studio applies it and keeps the view, tool and selected object by ID where possible. One changed object supports Undo. A larger replacement starts fresh history.
+- An editor saves a complete `.genart` file. A Windows directory notification triggers a read of the open file. If it is valid, Studio applies it and keeps the view, tool and selected object by ID where possible. One changed object or one stacking move supports Undo. A larger replacement starts fresh history.
 - Studio uses events, with no scheduled poll or artificial playback. Each complete command or complete file save is visible as it arrives. Model generation time, an assistant that batches a whole response, disk writes, open modal dialogs and screen refresh can all affect what you see.
 - **Hold** indicates that an edit or a file problem needs attention. Dragging, renaming, plotting, unsaved edits and pending redo history pause assistant writes. Use Ctrl+S to keep a manual change and resume. To keep an Undo, also save it. A rejected request is never queued for application later.
 - If someone changed the drawing on disk during a local edit, use **Save as** to preserve your version, then open the other file to compare. Live does not automatically merge two drawings. An invalid or partial file leaves the last good drawing visible until a valid save arrives.
@@ -65,6 +65,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV in ID INDEX X Y` / `REV out ID INDEX X Y` | Set a control. Open curves use out at 0 and in at 1. |
 | `REV stroke ID #RRGGBB on` / `REV fill ID #RRGGBB off` | Set a paint and visibility. Both commands accept on or off. |
 | `REV width ID N` / `REV taper ID PROFILE` | Set width from 1 to 96 px or an open curve's taper. |
+| `REV order ID INDEX` | Move an existing object to its final zero-based index. Zero is the back and the last index is the front. The panel displays the front first. |
 | `REV rename ID "Name"` / `REV remove ID` | Rename or remove one object. |
 
 Example reply lines are `ok 42 ready objects 137 selected 0 updates 0`, `ok 43 saved` and `ok 43 unchanged`. Errors include `paused`, `stale`, `invalid`, `conflict` and `write-failed`, followed by the current revision. On a timeout, inspect the object again because a save might have completed. The revision is scoped to the current Live session.

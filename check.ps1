@@ -88,6 +88,8 @@ function Invoke-ProjectBuild {
     $testInputs = @($curves, $editor, $view, $startup) + $geometry
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
+    $objects = 'source/studio/objects.d'
+    Invoke-Target 'object_tests' 'objectTestEntry' (@('tests/object_tests.d', $objects) + $testInputs) @('kernel32')
     $documents = @('source/studio/document.d', 'source/studio/svg.d', "$platform/files.d", "$platform/png.d")
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32')
@@ -97,8 +99,8 @@ function Invoke-ProjectBuild {
     $liveTests = @('tests/live_tests.d', $live, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'live_tests' 'liveTestEntry' $liveTests @('kernel32')
     $sources = @('source/app.d', 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
-                 $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, "$platform/link.d") + $geometry + $documents
-    Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32')) -Windowed
+                 $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, "$platform/link.d", $objects) + $geometry + $documents
+    Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
 }
 
 function Test-DocumentExports([string]$exe) {

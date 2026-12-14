@@ -49,6 +49,12 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e)
         foreach (j; index+1 .. next.count) next.items[j-1] = next.items[j];
         --next.count;
     }
+    else if (equal(op,"order"))
+    {
+        const to = r.number(next.count-1);
+        if (r.failed) return false;
+        moveTo(next.items[0..next.count],index,to);
+    }
     else if (equal(op,"rename"))
     {
         s.name[] = 0;

@@ -14,6 +14,19 @@ private struct Change
     int index;
     Stroke before, after;
     ulong previous, revision;
+    int destination = -1;
+}
+
+// Draw order increases from the back to the front of the picture.
+void moveTo(Stroke[] list, int from, int to)
+{
+    if (from == to) return;
+    auto item = list[from];
+    if (from < to)
+        for (int i = from; i < to; ++i) list[i] = list[i+1];
+    else
+        for (int i = from; i > to; --i) list[i] = list[i-1];
+    list[to] = item;
 }
 
 struct Editor
@@ -84,8 +97,8 @@ struct Editor
         return true;
     }
 
-    // Keep a single external edit undoable. Reordering or a multi-object
-    // replacement starts a fresh history, like opening a new revision.
+    // A single replacement, insertion, deletion or move is undoable.
+    // More complex external revisions start fresh history.
     void accept(const(Stroke)[] items)
     {
         const previous = selected >= 0 ? strokes[selected].id : 0;
@@ -107,11 +120,86 @@ struct Editor
             record(i,before,after);
             apply(i,before,after);
         }
-        else load(items);
+        else if (count != n || !acceptReorder(items,i)) load(items);
         tool = oldTool;
         pen = oldPen;
         selectId(previous);
         markSaved();
+    }
+
+    private bool acceptReorder(const(Stroke)[] items, int first)
+    {
+        int last = count-1;
+        while (last > first && strokes[last] == items[last]) --last;
+        if (last == first) return false;
+        // A single move rotates the changed subrange by exactly one step.
+        bool up = strokes[first] == items[last];
+        bool down = strokes[last] == items[first];
+        foreach (j; first .. last)
+        {
+            if (up && strokes[j+1] != items[j]) up = false;
+            if (down && strokes[j] != items[j+1]) down = false;
+        }
+        if (!up && !down) return false;
+        const from = up ? first : last, to = up ? last : first;
+        record(from,strokes[from],strokes[from],to);
+        reorder(from,to);
+        return true;
+    }
+
+    private void reorder(int from, int to)
+    {
+        moveTo(strokes[0..count],from,to);
+        selected = to;
+        pen = strokes[to].style;
+    }
+
+    bool arrange(int to)
+    {
+        if (busy() || plotting() || selected < 0 || to < 0 || to >= count || to == selected)
+            return false;
+        record(selected,strokes[selected],strokes[selected],to);
+        reorder(selected,to);
+        return true;
+    }
+
+    bool duplicate()
+    {
+        if (busy() || plotting() || selected < 0) return false;
+        if (count == maxCurves) { full = true; return false; }
+        prepareId();
+        auto s = strokes[selected];
+        s.id = nextId++;
+        const originalName = strokes[selected].label();
+        uint div = 1;
+        int digits = 1;
+        while (s.id/div >= 10) { div *= 10; ++digits; }
+        int limit = nameLimit-digits-2;
+        if (limit > originalName.length) limit = cast(int)originalName.length;
+        if (limit && originalName[limit-1] >= 0xd800 && originalName[limit-1] <= 0xdbff) --limit;
+        s.name[limit++] = ' ';
+        s.name[limit++] = '#';
+        for (; div; div /= 10) s.name[limit++] = cast(wchar)('0'+s.id/div%10);
+        s.name[limit..$] = 0;
+        auto d = Point(16,16);
+        if (s.closed())
+        {
+            d = s.loop.translation(d);
+            foreach (i; 0 .. s.loop.count) s.loop.nodes[i].shift(d);
+        }
+        else
+        {
+            d.x = clamp(d.x,0,Sheet.width-(s.a.x > s.b.x ? s.a.x : s.b.x));
+            d.y = clamp(d.y,0,Sheet.height-(s.a.y > s.b.y ? s.a.y : s.b.y));
+            s.a = plus(s.a,d);
+            s.h1 = plus(s.h1,d);
+            s.h2 = plus(s.h2,d);
+            s.b = plus(s.b,d);
+        }
+        record(selected+1,Stroke.init,s);
+        apply(selected+1,Stroke.init,s);
+        tool = Tool.edit;
+        return true;
     }
 
     bool rename(const(wchar)[] value)
@@ -293,15 +381,15 @@ struct Editor
     bool busy() const { return part != Part.none; }
     Style style() const { return selected >= 0 ? strokes[selected].style : pen; }
 
-    private void record(int index, Stroke before, Stroke after)
+    private void record(int index, Stroke before, Stroke after, int destination = -1)
     {
-        if (before == after) return;
+        if (before == after && destination < 0) return;
         if (cursor == historyLimit)
         {
             foreach (i; 1 .. historyLimit) history[i-1] = history[i];
             --cursor;
         }
-        history[cursor++] = Change(index,before,after,current,++serial);
+        history[cursor++] = Change(index,before,after,current,++serial,destination);
         current = serial;
         pendingRedo = false;
         used = cursor;
@@ -332,7 +420,8 @@ struct Editor
         if (busy() || !canUndo()) return;
         if (plotting()) { popPoint(); return; }
         const c = &history[--cursor];
-        apply(c.index,c.after,c.before);
+        if (c.destination >= 0) reorder(c.destination,c.index);
+        else apply(c.index,c.after,c.before);
         current = c.previous;
         pendingRedo = true;
     }
@@ -341,7 +430,8 @@ struct Editor
     {
         if (busy() || !canRedo()) return;
         const c = &history[cursor++];
-        apply(c.index,c.before,c.after);
+        if (c.destination >= 0) reorder(c.index,c.destination);
+        else apply(c.index,c.before,c.after);
         current = c.revision;
         pendingRedo = canRedo();
     }

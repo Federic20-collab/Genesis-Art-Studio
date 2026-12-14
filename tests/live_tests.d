@@ -53,28 +53,37 @@ private int runTests()
     if (!expect("50 put shape 75 \"Loop\" width 4 taper even stroke #004f8f off fill #ffaa66 on nodes 2 node 100 100 110 90 140 140 node 300 300 200 200 210 210\n","ok 51 saved",true)) return 13;
     if (!expect("51 fill 75 #ffffff on\n","ok 52 saved",true) ||
         !expect("52 move 75 4 5\n","ok 53 saved",true) || e.strokes[1].loop.nodes[0].anchor != Point(104,105)) return 14;
-    if (!expect("53 remove 75\n","ok 54 saved",true) || e.count != 1 || e.selected != 0) return 15;
+    if (!expect("53 order 75 1\n","ok 53 unchanged") || !expect("53 order 10 2\n","invalid 53") ||
+        !expect("53 order 999 0\n","invalid 53") || !expect("53 order 75 0 extra\n","invalid 53")) return 29;
+    if (!expect("53 order 75 0\n","ok 54 saved",true) || e.selected != 1 ||
+        e.strokes[0].id != 75 || !unchanged(project.ptr,baseline)) return 30;
     e.undo();
-    if (e.count != 2 || !e.dirty() || !expect("54 remove 10\n","paused 54")) return 16;
+    if (e.strokes[0].id != 10 || !expect("54 order 75 0\n","paused 54")) return 31;
+    e.redo();
+    if (e.strokes[0].id != 75 || e.dirty()) return 32;
+    e.selectId(10);
+    if (!expect("54 remove 75\n","ok 55 saved",true) || e.count != 1 || e.selected != 0) return 15;
+    e.undo();
+    if (e.count != 2 || !e.dirty() || !expect("55 remove 10\n","paused 55")) return 16;
     e.redo();
     if (e.dirty() || e.count != 1) return 17;
     e.selectId(10);
     if (!writeFile(project.ptr,"GenesisArtStudio 1 canvas 1600") ||
         session.checkFile(project.ptr,baseline,e,false) || session.disk != Disk.invalid ||
-        !expect("54 remove 10\n","conflict 54") || e.count != 1) return 18;
+        !expect("55 remove 10\n","conflict 55") || e.count != 1) return 18;
     doc.items[0].style.width = 82;
     if (!saveProject(project.ptr,doc.content())) return 19;
     if (session.checkFile(project.ptr,baseline,e,true) || session.disk != Disk.waiting) return 20;
     if (!session.checkFile(project.ptr,baseline,e,false) || e.strokes[0].style.width != 82 ||
-        e.dirty() || e.selected != 0 || !e.canUndo() || session.revision != 55) return 21;
-    if (session.checkFile(project.ptr,baseline,e,false) || session.revision != 55) return 22;
+        e.dirty() || e.selected != 0 || !e.canUndo() || session.revision != 56) return 21;
+    if (session.checkFile(project.ptr,baseline,e,false) || session.revision != 56) return 22;
     View v;
     v.resize(Sheet.width,Sheet.height,0,1);
     v.actualSize();
-    if (!e.begin(v,e.strokes[0].a) || !expect("55 remove 10\n","paused 55")) return 23;
+    if (!e.begin(v,e.strokes[0].a) || !expect("56 remove 10\n","paused 56")) return 23;
     e.cancel();
     e.stepWidth(2);
-    if (!expect("55 width 10 50\n","paused 55") || !saveProject(project.ptr,null)) return 24;
+    if (!expect("56 width 10 50\n","paused 56") || !saveProject(project.ptr,null)) return 24;
     if (session.checkFile(project.ptr,baseline,e,false) || e.count != 1 || e.strokes[0].style.width != 84) return 25;
     if (saveProject(project.ptr,e.strokes[0..e.count],&baseline,true)) return 26;
     if (!loadProject(project.ptr,doc) || doc.count != 0) return 27;
