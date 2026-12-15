@@ -17,6 +17,7 @@ import studio.layers;
 import studio.transform;
 import studio.mirror;
 import studio.ink : InkCache;
+import studio.platform.png : BlendCanvas, needsBlend;
 import studio.selection : CoatState;
 import studio.pencil : Stabilizer, PencilGuide;
 
@@ -38,6 +39,7 @@ enum Action
     brush0, brush1, brush2, brush3, brush4, brush5,
     stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
     objects, closeObjects, objectTab, groupTab, layerTab, search, clearQuery,
+    blendNormal, blendMultiply, blendScreen, cycleBlend,
     layerOpacity, layerAdd, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
     transformBox, flipX, flipY, turn
@@ -455,7 +457,7 @@ struct Workspace
         {
             if (!list.opened) return Box(0,0,0,0);
             if ((list.layers && action >= Action.groupName) ||
-                (!list.layers && action >= Action.layerOpacity && action <= Action.layerLower)) return Box(0,0,0,0);
+                (!list.layers && action >= Action.blendNormal && action <= Action.layerLower)) return Box(0,0,0,0);
             if ((list.groups && action >= Action.frame && action <= Action.lower) ||
                 (!list.groups && action >= Action.groupName && action <= Action.byPrefix)) return Box(0,0,0,0);
             const left = cast(float)view.width+14;
@@ -467,6 +469,9 @@ struct Workspace
                 {
                     case Action.search: return Box(left,header+41,left+(list.size ? 86 : 113),header+71);
                     case Action.clearQuery: return list.size ? Box(left+86,header+41,left+113,header+71) : Box(0,0,0,0);
+                    case Action.cycleBlend: return Box(left+218,header+7,w-45,header+39);
+                    case Action.blendNormal: case Action.blendMultiply: case Action.blendScreen:
+                        return Box(0,0,0,0);
                     case Action.layerOpacity: return Box(left+118,header+41,w-14,header+71);
                     case Action.layerAdd: return Box(left,a,left+48,b);
                     case Action.layerRename: return Box(left+51,a,left+104,b);
@@ -484,6 +489,9 @@ struct Workspace
                 case Action.objectTab: return Box(left,header+7,left+72,header+39);
                 case Action.groupTab: return Box(left+73,header+7,left+144,header+39);
                 case Action.layerTab: return Box(left+145,header+7,left+215,header+39);
+                case Action.blendNormal: return Box(left,y-80,left+99,y-47);
+                case Action.blendMultiply: return Box(left+103,y-80,left+205,y-47);
+                case Action.blendScreen: return Box(left+209,y-80,w-14,y-47);
                 case Action.layerOpacity: return Box(left,y-40,w-14,y-7);
                 case Action.layerAdd: return Box(left,y,left+89,y+33);
                 case Action.layerRename: return Box(left+95,y,left+189,y+33);
@@ -597,6 +605,10 @@ struct Workspace
         if (action == Action.objects) return windowWidth >= 1230;
         if (action >= Action.closeObjects && !list.opened) return false;
         if (action == Action.clearQuery) return list.size > 0;
+        if (action >= Action.blendNormal && action <= Action.cycleBlend)
+            return list.layers && (action == Action.cycleBlend) == list.tight(view.height) &&
+                !editor.busy() && !editor.plotting() &&
+                !editor.layers.rows[editor.layers.find(editor.activeLayer)].locked;
         if (action == Action.layerOpacity)
             return list.layers && (!editor.busy() || editor.part == Part.layerOpacity) &&
                 !editor.plotting() && !editor.layers.rows[editor.layers.find(editor.activeLayer)].locked;
@@ -841,6 +853,12 @@ struct Workspace
                 list.reset();
                 focus = Action.none;
                 break;
+            case Action.blendNormal: case Action.blendMultiply: case Action.blendScreen:
+                editor.setLayerMode(cast(Blend)(action-Action.blendNormal));
+                break;
+            case Action.cycleBlend:
+                editor.setLayerMode(cast(Blend)((editor.layerMode()+1)%blendNames.length));
+                break;
             case Action.layerAdd:
                 // The initial name is unique even after arbitrary renames.
                 for (uint n = 1; n <= maxLayers+1; ++n)
@@ -986,6 +1004,7 @@ struct Renderer
     private TextFormat title, caption, buttonFont, keyFont;
     private Pixels size;
     private InkCache paths;
+    private BlendCanvas blended;
 
     bool initialize()
     {
@@ -1002,6 +1021,7 @@ struct Renderer
     {
         paths.trim(0);
         paths.clearTips();
+        blended.clear();
         release(brush);
         release(target);
     }
@@ -1147,7 +1167,10 @@ struct Renderer
         }
         const scene = ui.mirroring && !ui.placingAxis && ui.fitsMirror ?
             ui.editor.mirrorPreview() : ui.editor.scene();
-        const ok = paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
+        const mix = needsBlend(scene);
+        if (!mix) blended.clear();
+        const ok = mix ? blended.draw(factory,target,paths,ui.view,scene) :
+                         paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
         if (ok && !ui.mirroring && !ui.preview && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
             paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
         target.popClip();
@@ -1974,7 +1997,8 @@ struct Renderer
             counter.data[counter.count++] = '/';
             counter.number(list.layers ? ui.editor.layers.count : list.groups ? list.indexByGroup.total : ui.editor.count);
         }
-        label(counter.text(),keyFont,Box(x+230,header,w-44,header+46),muted);
+        if (!list.tight(ui.view.height))
+            label(counter.text(),keyFont,Box(x+230,header,w-44,header+46),muted);
         const field = ui.button(Action.search);
         const tight = list.tight(ui.view.height);
         const search = Box(field.left,field.top,tight ? field.left+113 : w-14,field.bottom);
@@ -2015,13 +2039,24 @@ struct Renderer
                     panel(Box(x+9,t+1,w-15,t+ObjectList.row-1),6,current ? 0x503630 : 0x34353e);
                 if (current) panel(Box(x+9,t+7,x+12,t+ObjectList.row-7),1.5f,accent);
                 const tone = current ? accent : muted;
-                foreach (dy; [0,5])
+                if (layer.blend == Blend.normal)
                 {
-                    line(x+22,cy+dy-2,x+31,cy+dy+2,tone);
-                    line(x+31,cy+dy+2,x+40,cy+dy-2,tone);
+                    foreach (dy; [0,5])
+                    {
+                        line(x+22,cy+dy-2,x+31,cy+dy+2,tone);
+                        line(x+31,cy+dy+2,x+40,cy+dy-2,tone);
+                    }
+                    line(x+22,cy-2,x+31,cy-6,tone);
+                    line(x+31,cy-6,x+40,cy-2,tone);
                 }
-                line(x+22,cy-2,x+31,cy-6,tone);
-                line(x+31,cy-6,x+40,cy-2,tone);
+                else
+                {
+                    const badge = Box(x+21,cy-10,x+41,cy+10);
+                    const shadow = layer.blend == Blend.multiply;
+                    panel(badge,5,shadow ? 0x403657 : 0x254652);
+                    label(shadow ? "M"w : "S"w,keyFont,badge,layer.hidden ? muted :
+                          shadow ? 0xd6c2ff : 0x98e7ec);
+                }
                 const alpha = current ? ui.editor.shownLayerOpacity() : layer.opacity;
                 if (alpha < 100)
                 {
@@ -2100,6 +2135,20 @@ struct Renderer
         rect(Box(x+1,edge,w,edge+1),border);
         if (list.layers)
         {
+            foreach (action; [Action.blendNormal,Action.blendMultiply,Action.blendScreen,Action.cycleBlend])
+            {
+                const tab = ui.button(action);
+                if (tab.right <= tab.left) continue;
+                const current = ui.editor.layerMode();
+                const mode = action == Action.cycleBlend ? current : cast(Blend)(action-Action.blendNormal);
+                const on = current == mode;
+                const ok = ui.enabled(action);
+                const over = hover == action && ok;
+                panel(tab,6,on ? 0x503630 : over ? 0x42434c : 0x303139);
+                if (ui.focus == action) panel(tab,6,accent,true);
+                label(mode == Blend.normal ? "Normal"w : mode == Blend.multiply ? "Multiply"w : "Screen"w,
+                      keyFont,tab,!ok ? 0x9996a3 : on ? 0xffc19b : over ? accent : light);
+            }
             const b = ui.button(Action.layerOpacity);
             const track = ui.layerOpacityTrack();
             const percent = ui.editor.shownLayerOpacity();
@@ -2699,6 +2748,12 @@ struct Renderer
                 "Drafts available   /   File → Recover draft"w :
             hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
             hit == Action.layerTab ? "Layers   /   Shift + F3"w :
+            hit >= Action.blendNormal && hit <= Action.cycleBlend ?
+                (!ui.enabled(hit) ? "Unlock the layer and finish any open path"w :
+                 hit == Action.blendNormal ? "Normal   /   Paint over the layers below"w :
+                 hit == Action.blendMultiply ? "Multiply   /   Darken the artwork underneath"w :
+                 hit == Action.blendScreen ? "Screen   /   Lighten the artwork underneath"w :
+                 "Click to cycle Normal, Multiply and Screen"w) :
             ui.editor.part == Part.layerOpacity || hit == Action.layerOpacity ?
                 (ui.enabled(Action.layerOpacity) ? "Layer opacity   /   Drag, scroll or use arrow keys"w :
                  ui.editor.plotting() ? "Finish the path to adjust this layer"w : "Unlock this layer to adjust opacity"w) :

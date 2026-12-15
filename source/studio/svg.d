@@ -90,7 +90,13 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
     auto w = Writer(block.bytes);
     auto sink = SvgPath(&w);
     w.add("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    w.add("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1600\" height=\"1000\" viewBox=\"0 0 1600 1000\" overflow=\"hidden\">\n");
+    w.add("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1600\" height=\"1000\" viewBox=\"0 0 1600 1000\" overflow=\"hidden\"");
+    foreach (ref s; items) if (!s.invisible() && s.layerBlend != Blend.normal)
+    {
+        w.add(" style=\"isolation:isolate\"");
+        break;
+    }
+    w.add(">\n");
     bool defs;
     foreach (ref s; items)
     {
@@ -109,11 +115,15 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
             if (!i || items[i-1].layer != s.layer)
             {
                 if (fade) w.add("  </g>\n");
-                fade = s.layerOpacity < 100 && !s.layerHidden;
+                fade = (s.layerOpacity < 100 || s.layerBlend != Blend.normal) && !s.layerHidden;
                 if (fade)
                 {
                     w.add("  <g id=\"layer-"); w.number(s.layer); w.put('"');
                     coverage(w,"opacity",s.layerOpacity);
+                    if (s.layerBlend != Blend.normal)
+                    {
+                        w.add(" style=\"mix-blend-mode:"); w.add(blendNames[s.layerBlend]); w.put('"');
+                    }
                     w.add(">\n");
                 }
             }

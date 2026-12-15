@@ -632,10 +632,22 @@ private void runTests()
     edit("layer",obj("action","opacity","layer",2,"percent",42));
     assert(drawing.startsWith("GenesisArtStudio 11\n"));
     assert(call("layers")["layers"][1]["opacity"].integer == 42);
+    assert(call("layers")["layers"][1]["blend"].str == "normal");
+    edit("layer",obj("action","blend","layer",2,"mode","screen"));
+    assert(drawing.startsWith("GenesisArtStudio 12\n"));
+    assert(call("layers")["layers"][1]["blend"].str == "screen");
+    reject("layer",obj("action","blend","layer",2));
+    reject("layer",obj("action","blend","layer",2,"mode","unknown"));
+    reject("layer",obj("action","opacity","layer",2,"mode","normal","percent",42));
     auto paleShape = obj("layer",2,"name","Mist","fill","#BAEAF2","fillOpacity",70,
         "nodes",[obj("anchor",[1100,800]),obj("anchor",[1400,800]),obj("anchor",[1250,900])]);
     auto mistId = cast(int)edit("create_shape",paleShape)["id"].integer;
     assert(get(mistId)["layerOpacity"].integer == 42 && get(mistId)["fill"]["opacity"].integer == 70);
+    assert(get(mistId)["layerBlend"].str == "screen");
+    edit("layer",obj("action","blend","layer",2,"mode","multiply"));
+    assert(get(mistId)["layerBlend"].str == "multiply");
+    edit("layer",obj("action","blend","layer",2,"mode","normal"));
+    assert(drawing.startsWith("GenesisArtStudio 11\n"));
     edit("remove",obj("id",mistId));
     reject("layer",obj("action","opacity","layer",2));
     reject("layer",obj("action","opacity","layer",2,"percent",101));
@@ -666,6 +678,7 @@ private void runTests()
     auto protectedFile = drawing();
     reject("remove",obj("id",below));
     reject("layer",obj("action","unlock","layer",2));
+    reject("layer",obj("action","blend","layer",2,"mode","screen"));
     reject("layer",obj("action","opacity","layer",2,"percent",30));
     reject("layer",obj("action","hide","layer",2));
     reject("layer",obj("action","add","layer",4,"name","Light"));

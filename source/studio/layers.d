@@ -18,6 +18,7 @@ struct Layer
     ObjectName name = layerName("Layer 1"w);
     bool hidden, locked;
     int opacity = 100;
+    Blend blend;
 
     const(wchar)[] label() const
     {
@@ -34,6 +35,7 @@ struct Layer
         s.layerHidden = hidden;
         s.layerLocked = locked;
         s.layerOpacity = opacity;
+        s.layerBlend = blend;
     }
 }
 
@@ -70,7 +72,7 @@ struct LayerStack
         foreach (i; 0 .. count)
         {
             const row = &rows[i];
-            if (row.opacity < 0 || row.opacity > 100) return false;
+            if (row.opacity < 0 || row.opacity > 100 || row.blend > Blend.max) return false;
             if (!row.id || row.id == uint.max || !validName(row.label()) || row.name != layerName(row.label())) return false;
             foreach (j; 0 .. i) if (rows[j].id == row.id || rows[j].name == row.name) return false;
         }
@@ -84,7 +86,7 @@ struct LayerStack
         {
             const i = find(s.layer);
             if (i < prior || rows[i].hidden != s.layerHidden || rows[i].locked != s.layerLocked ||
-                rows[i].opacity != s.layerOpacity) return false;
+                rows[i].opacity != s.layerOpacity || rows[i].blend != s.layerBlend) return false;
             prior = i;
         }
         return true;
@@ -97,6 +99,21 @@ struct LayerStack
         rows[rank].opacity = percent;
         foreach (ref s; items) if (s.layer == id) s.layerOpacity = percent;
         return true;
+    }
+
+    bool setBlend(Stroke[] items, uint id, Blend mode)
+    {
+        const rank = find(id);
+        if (rank < 0 || rows[rank].locked || mode > Blend.max) return false;
+        rows[rank].blend = mode;
+        foreach (ref s; items) if (s.layer == id) s.layerBlend = mode;
+        return true;
+    }
+
+    bool blended() const
+    {
+        foreach (ref row; rows[0..count]) if (row.blend != Blend.normal) return true;
+        return false;
     }
 
     bool translucent() const

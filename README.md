@@ -51,6 +51,10 @@ Press **Shift+F3** to open [Layers](docs/PHASE-031.md). Choose **+ New**, name i
 
 Open **Layers** with **Shift+F3**, select the sketch and drag [Layer opacity](docs/PHASE-032.md) to 30%. Lock the sketch and choose **+ New** to draw over it. One **Ctrl+Z** reverses an entire slider drag. Files with faded layers require Phase 032 or later.
 
+### Add shadows and light
+
+Press **Shift+F3**, add a layer above colored artwork and choose [Multiply or Screen](docs/PHASE-033.md). Use **Multiply** for shadows or **Screen** for highlights. Adjust **Layer opacity** to soften the effect. Files using either mode require Phase 033 or later.
+
 ### Draw a kaleidoscope
 
 Choose **Pencil** (`N`), press **Shift+Y**, then **K** for [Kaleidoscope](docs/PHASE-030.md). Choose an even count from 4 to 16, drag the center and press **Enter**. Draw a curve between two guide lines. Studio mirrors it into the next sector and repeats the pair around the center. Press **Ctrl+Z** to undo the entire stroke.

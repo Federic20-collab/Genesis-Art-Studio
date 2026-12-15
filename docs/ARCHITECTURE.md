@@ -62,6 +62,10 @@ Drawing format 10 follows `objects N` with `layers M` and M records such as `lay
 
 The canvas, raster exports, sampler and Live preview share the [Direct2D renderer](../source/studio/ink.d). It composites each partially transparent layer once around its contiguous run of objects. A second Direct2D resource handles nested coats. The [SVG writer](../source/studio/svg.d) nests coat groups inside the layer group. Fully opaque layers need no extra surface or group.
 
+[Phase 033](PHASE-033.md) adds Normal, Multiply and Screen. When any layer uses a non-default mode, format 12 includes `blend MODE opacity PERCENT` on every row. Formats 1–11 imply Normal. Selection, Undo, recovery and Live share the same stack. Drawings with only Normal layers retain the direct rendering path.
+
+For blended drawings the [renderer](../source/studio/platform/png.d) rasterizes each non-Normal layer separately and batches adjacent Normal layers. Two premultiplied BGRA surfaces suffice regardless of stack depth. The blend operates on encoded RGB. With premultiplied source and destination channels s and d and their respective alphas a and b in the range 0–1, Multiply gives `s(1-b) + d(1-a) + sd`, Screen gives `s + d - sd` and alpha is `a + b - ab`. Paper is applied after compositing. The Windows canvas caches a viewport-sized image until the view or artwork changes. The SVG root isolates its contents and layer groups carry the CSS blend mode.
+
 ## Recovery
 
 On refresh the host compares the current unsaved revision, pending path and path style with the last attempt. Completed gestures trigger synchronous local snapshots. A draft contains a versioned recovery header, unfinished anchors with incoming and outgoing handles and an ordinary native document. Both parts must decode to the same values before publication. Clean revisions, in-progress drags and unchanged pointer events skip writes.

@@ -62,7 +62,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | Request | Meaning |
 | --- | --- |
 | `status` | Read the revision, availability, object count, primary selected ID and accepted update count. ID 0 means no selection. |
-| `layers` | Read `ok REV layers N` followed by N entries of the form `layer ID visible editable "NAME"` in back-to-front order. States can also be `hidden` or `locked`. If any layer is below 100%, all entries include `opacity PERCENT` before the name. The default is 100. See [Phase 031](PHASE-031.md). |
+| `layers` | Read `ok REV layers N` followed by N entries of the form `layer ID visible editable "NAME"` in back-to-front order. States can also be `hidden` or `locked`. If any layer uses Multiply or Screen, every entry includes `blend MODE opacity PERCENT` before the name. Otherwise, when any layer is below 100%, all entries include `opacity PERCENT`. Defaults are `normal` and 100. See [Phase 031](PHASE-031.md). |
+| `REV layer ID blend MODE` | [Change the layer blend mode](PHASE-033.md) to `normal`, `multiply` or `screen`. The layer must be unlocked. Its opacity and object paints are preserved. |
 | `REV layer ID opacity PERCENT` | [Fade an unlocked layer](PHASE-032.md) as a whole. Use an integer from 0 to 100. Object paint values and the layer's visibility are preserved. |
 | `REV layer ID add "NAME"` / `REV layer ID rename "NAME"` | Add an empty top layer with an unused ID, or rename an existing layer. Names must be unique. |
 | `REV layer ID ACTION` | Use `hide`, `show`, `raise`, `lower`, `lock` or `remove`. Removal requires an empty layer and at least one other layer. Only the artist can unlock. |

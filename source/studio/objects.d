@@ -64,9 +64,9 @@ struct ObjectList
     enum footer = 94;
     // On a short canvas share the search row with the opacity control
     // and use one line of actions, keeping at least one layer reachable.
-    bool tight(double height) const { return layers && height < top+row+footer+40; }
+    bool tight(double height) const { return layers && height < top+row+footer+80; }
     int firstY(double height) const { return tight(height) ? 73 : top; }
-    int footerHeight(double height) const { return tight(height) ? 36 : footer+(layers ? 40 : 0); }
+    int footerHeight(double height) const { return tight(height) ? 36 : footer+(layers ? 80 : 0); }
 
     bool opened, typing, groups, layers;
     GroupIndex indexByGroup;

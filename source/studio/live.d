@@ -233,6 +233,12 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
         locked = true;
         return false;
     }
+    if (equal(action,"blend"))
+    {
+        Blend mode;
+        return readBlend(r.token(),mode) && complete(r) &&
+            next.layers.setBlend(next.items[0..next.count],id,mode);
+    }
     if (equal(action,"opacity"))
     {
         const percent = r.number(100);

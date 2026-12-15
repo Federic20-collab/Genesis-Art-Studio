@@ -615,6 +615,89 @@ private int layered()
     return 0;
 }
 
+private int blendModes()
+{
+    enum svg = "phase033-blends.svg"w;
+    enum png = "phase033-blends.png"w;
+    enum crop = "phase033-paper.png"w;
+    foreach (path; [svg,png,crop]) if (GetFileAttributesW(path.ptr) != uint.max) return 131;
+    doc.layers = LayerStack.init;
+    doc.layers.count = 4;
+    doc.layers.rows[1] = Layer(2,layerName("Shade"w));
+    doc.layers.rows[2] = Layer(3,layerName("Light"w));
+    doc.layers.rows[3] = Layer(4,layerName("Top"w));
+    doc.count = 5;
+    // The two overlapping objects on Shade should multiply the base once.
+    static immutable int[5] x = [100,200,300,600,780], right = [900,400,460,800,900];
+    static immutable int[5] index = [0,1,1,2,3];
+    foreach (i; 0 .. doc.count)
+    {
+        auto s = &doc.items[i];
+        *s = Stroke.init;
+        s.id = i+1;
+        s.defaultName();
+        doc.layers.rows[index[i]].bind(*s);
+        s.style.paint.solid = true;
+        s.style.paint.outline = false;
+        s.style.paint.fill = i == 0 ? 0x804020 : i == 4 ? 0x00ff00 : 0x4080ff;
+        s.loop.box(Point(x[i],i ? 200 : 100),Point(right[i],i ? 600 : 400),false);
+    }
+    e.load(doc.content(),doc.layers);
+    if (!e.chooseLayer(2) || !e.setLayerMode(Blend.multiply) || !e.dirty() ||
+        e.setLayerMode(Blend.multiply) || e.setLayerMode(cast(Blend)9)) return 132;
+    e.undo();
+    if (e.dirty() || e.layers.blended() || e.strokes[2].layerBlend != Blend.normal) return 133;
+    e.redo();
+    if (e.strokes[2].layerBlend != Blend.multiply || !e.chooseLayer(3) ||
+        !e.setLayerMode(Blend.screen) || !e.layers.ordered(e.scene())) return 134;
+    auto w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) || scratch[signature.length] != '2' ||
+        !matchesDocument(scratch[0..w.used],e.scene(),e.layers) ||
+        !parse(scratch[0..w.used],doc) || doc.layers != e.layers) return 135;
+    e.load(doc.content(),doc.layers);
+    PixelMap map;
+    scope(exit) map.clear();
+    Pixel p;
+    if (!map.prepare(&renderPixels,e.scene(),false) ||
+        !map.read(Point(150,300),p) || p.rgb != 0x804020 ||
+        !map.read(Point(250,300),p) || p.rgb != 0x202020 ||
+        !map.read(Point(350,300),p) || p.rgb != 0x202020 ||
+        !map.read(Point(650,300),p) || p.rgb != 0xa0a0ff ||
+        !map.read(Point(790,300),p) || p.rgb != 0x00ff00 ||
+        !map.read(Point(650,500),p) || p.rgb != 0x4080ff ||
+        !map.read(Point(250,500),p) || p.rgb != 0x4080ff ||
+        !map.read(Point(950,300),p) || p.alpha) return 136;
+    if (!writeSvg(svg.ptr,e.scene()) || !writePng(png.ptr,e.scene())) return 137;
+    if (!e.chooseLayer(2)) return 138;
+    e.stepLayerOpacity(-50);
+    if (!e.chooseLayer(1)) return 139;
+    e.stepLayerOpacity(-50);
+    map.clear();
+    if (!map.prepare(&renderPixels,e.scene(),false) || !map.read(Point(350,300),p) ||
+        p.alpha < 190 || p.alpha > 193 || (p.rgb>>16) < 72 || (p.rgb>>16) > 77 ||
+        (p.rgb&255) < 103 || (p.rgb&255) > 109) return 140;
+    Block preview;
+    scope(exit) preview.free();
+    auto area = RasterFrame(200,200,400,700,2,true);
+    if (!renderPng(preview,e.scene(),area) || !writeFile(crop.ptr,preview.bytes,false)) return 141;
+    if (!e.changeLayer(LayerOp.visibility,2) || !e.chooseLayer(2) || e.layerMode() != Blend.multiply) return 142;
+    map.clear();
+    if (!map.prepare(&renderPixels,e.scene(),false) || !map.read(Point(350,300),p) ||
+        p.alpha < 127 || p.alpha > 128 || (p.rgb>>16) < 126) return 143;
+    if (!e.changeLayer(LayerOp.visibility,2) || !e.setLayerMode(Blend.normal) ||
+        !e.chooseLayer(3) || !e.setLayerMode(Blend.normal)) return 144;
+    w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) || scratch[signature.length] != '1' ||
+        !parse(scratch[0..w.used],doc) || doc.layers.blended()) return 145;
+    enum head = "GenesisArtStudio 12 canvas 1600 1000 objects 0 layers 1 layer 1 visible editable ";
+    static foreach (bad; ["","blend darken opacity 10 ","blend screen ","opacity 10 ",
+                           "blend multiply opacity 101 ","blend normal blend screen opacity 90 "])
+        if (parse(head ~ bad ~ "\"Ink\" end",doc)) return 146;
+    if (parse("GenesisArtStudio 11 canvas 1600 1000 objects 0 layers 1 layer 1 visible editable blend normal opacity 100 \"A\" end",doc))
+        return 147;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -626,5 +709,6 @@ extern(C) void documentTestEntry()
     if (!status) status = erasedInk();
     if (!status) status = pressureInk();
     if (!status) status = layered();
+    if (!status) status = blendModes();
     ExitProcess(status);
 }

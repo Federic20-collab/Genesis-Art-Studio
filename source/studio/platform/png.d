@@ -34,7 +34,20 @@ private extern(Windows)
         void _palette();
         int converter(Converter*);
         void _scale(); void _clip(); void _flip(); void _newStream(); void _color(); void _transform();
-        int bitmap(uint,uint,const(GUID)*,uint,IUnknown*);
+        int bitmap(uint,uint,const(GUID)*,uint,Bitmap*);
+    }
+
+    interface Bitmap : IUnknown
+    {
+        void _size(); void _format(); void _resolution(); void _palette(); void _copy();
+        int lock(const(void)*,uint,BitmapLock*);
+    }
+
+    interface BitmapLock : IUnknown
+    {
+        void _size();
+        int getStride(uint*);
+        int pointer(uint*,ubyte**);
     }
 
     interface Converter : IUnknown
@@ -66,15 +79,13 @@ private extern(Windows)
 
 private __gshared InkCache ink;
 
-private bool paint(IUnknown bitmap, const(Stroke)[] items, ref const RasterFrame area)
+private bool paintRange(Factory factory, Bitmap bitmap, ref InkCache cache, ref const View page,
+                        const(Stroke)[] items, size_t start, size_t end, bool white)
 {
-    auto factory = createFactory();
-    if (factory is null) return false;
-    scope(exit) release(factory);
     TargetOptions options;
-    options.kind = 1;    // Software target at a fixed 96 DPI.
-    options.format = 87; // DXGI_FORMAT_B8G8R8A8_UNORM.
-    options.alpha = 1;  // Premultiplied.
+    options.kind = 1;
+    options.format = 87; // B8G8R8A8_UNORM, premultiplied, at 96 DPI.
+    options.alpha = 1;
     WindowTarget target;
     if (factory.createBitmapTarget(bitmap,&options,&target) < 0) return false;
     scope(exit) release(target);
@@ -82,16 +93,175 @@ private bool paint(IUnknown bitmap, const(Stroke)[] items, ref const RasterFrame
     auto transparent = Color(0,0,0,0);
     if (target.createSolidBrush(&transparent,null,&brush) < 0) return false;
     scope(exit) release(brush);
-    scope(exit) ink.trim(0);
-    View page;
-    page.resize(area.width,area.height,0,1);
-    page.zoom = area.zoom;
-    page.center = Point(area.x+area.width/(2*area.zoom),area.y+area.height/(2*area.zoom));
+    scope(exit) cache.detachTarget();
     target.begin();
     auto paper = Color(1,1,1,1);
-    target.clear(area.paper ? &paper : &transparent);
-    const ok = ink.draw(factory,target,brush,page,items);
+    target.clear(white ? &paper : &transparent);
+    const ok = cache.draw(factory,target,brush,page,items,start,end);
     return target.end(null,null) >= 0 && ok;
+}
+
+private struct Access
+{
+    BitmapLock handle;
+    uint stride;
+    ubyte* data;
+
+    bool open(Bitmap bitmap, uint flags, uint width, uint height)
+    {
+        uint bytes;
+        return bitmap.lock(null,flags,&handle) >= 0 && handle.getStride(&stride) >= 0 &&
+            handle.pointer(&bytes,&data) >= 0 && data && stride >= width*4UL &&
+            height && bytes >= stride*(height-1UL)+width*4UL;
+    }
+}
+
+private uint rounded(uint n) { return (n+127)/255; }
+
+// Blend premultiplied, encoded RGB. The two uncovered regions keep their
+// original color. Only the overlap uses the blend function. Alpha always
+// follows source-over, independently of the selected mode.
+private void merge(ubyte* dst, const(ubyte)* src, uint width, Blend mode)
+{
+    foreach (i; 0 .. width)
+    {
+        auto s = src+4*i;
+        const uint sa = s[3];
+        if (!sa) continue;
+        auto d = dst+4*i;
+        const uint da = d[3];
+        if (!da || (sa == 255 && mode == Blend.normal))
+        {
+            d[0..4] = s[0..4];
+            continue;
+        }
+        const alpha = sa+rounded(da*(255-sa));
+        foreach (c; 0 .. 3)
+        {
+            const uint a = s[c], b = d[c];
+            uint value;
+            final switch (mode)
+            {
+                case Blend.normal: value = a+rounded(b*(255-sa)); break;
+                case Blend.multiply: value = rounded(a*(255-da)+b*(255-sa)+a*b); break;
+                case Blend.screen: value = a+b-rounded(a*b); break;
+            }
+            d[c] = cast(ubyte)(value > alpha ? alpha : value);
+        }
+        d[3] = cast(ubyte)alpha;
+    }
+}
+
+bool needsBlend(const(Stroke)[] items)
+{
+    foreach (ref s; items)
+        if (!s.invisible() && s.layerOpacity && s.layerBlend != Blend.normal) return true;
+    return false;
+}
+
+// Consecutive normal layers can share one pass. Each other layer paints
+// its complete contents, including coats and opacity, onto clear pixels.
+private bool compose(Imaging imaging, Factory factory, Bitmap output, ref InkCache cache,
+                     ref const View page, const(Stroke)[] items, bool paper)
+{
+    cache.detachTarget();
+    if (!needsBlend(items))
+        return paintRange(factory,output,cache,page,items,0,items.length,paper);
+    const width = cast(uint)page.width, height = cast(uint)page.height;
+    Bitmap temp;
+    scope(exit) release(temp);
+    size_t limit;
+    for (size_t first; first < items.length; first = limit)
+    {
+        const mode = items[first].layerBlend;
+        limit = first+1;
+        while (limit < items.length && (items[limit].layer == items[first].layer ||
+               (mode == Blend.normal && items[limit].layerBlend == Blend.normal))) ++limit;
+        if (!first)
+        {
+            if (!paintRange(factory,output,cache,page,items,first,limit,false)) return false;
+            continue;
+        }
+        if (temp is null && imaging.bitmap(width,height,&pbgra,2,&temp) < 0) return false;
+        if (!paintRange(factory,temp,cache,page,items,first,limit,false)) return false;
+        Access src, dst;
+        scope(exit) { release(src.handle); release(dst.handle); }
+        if (!src.open(temp,1,width,height) || !dst.open(output,3,width,height)) return false;
+        foreach (y; 0 .. height)
+            merge(dst.data+y*dst.stride,src.data+y*src.stride,width,mode);
+    }
+    // Paper, canvas guides and the pasteboard sit outside the isolated artwork.
+    if (paper)
+    {
+        Access pixels;
+        scope(exit) release(pixels.handle);
+        if (!pixels.open(output,3,width,height)) return false;
+        foreach (y; 0 .. height)
+        {
+            auto row = pixels.data+y*pixels.stride;
+            foreach (x; 0 .. width)
+            {
+                auto p = row+4*x;
+                const white = 255-p[3];
+                foreach (c; 0 .. 3) p[c] = cast(ubyte)(p[c]+white);
+                p[3] = 255;
+            }
+        }
+    }
+    return true;
+}
+
+// The interactive bitmap covers the viewport at physical pixel resolution.
+// Hover, selection handles and guides reuse it until the view or ink changes.
+struct BlendCanvas
+{
+    private IUnknown image;
+    private View last;
+    private Stroke[maxCurves] saved;
+    private size_t count;
+
+    void clear() { release(image); }
+
+    private bool matches(ref const View view, const(Stroke)[] items) const
+    {
+        if (image is null || last != view || count != items.length) return false;
+        foreach (i,ref s; items) if (s != saved[i]) return false;
+        return true;
+    }
+
+    bool draw(Factory factory, WindowTarget target, ref InkCache cache,
+              ref const View view, const(Stroke)[] items)
+    {
+        const ratio = view.pixelRatio;
+        const width = cast(uint)(view.width*ratio+0.99999);
+        const height = cast(uint)(view.height*ratio+0.99999);
+        if (!width || !height || items.length > maxCurves) return false;
+        if (!matches(view,items))
+        {
+            clear();
+            if (CoInitializeEx(null,2) < 0) return false;
+            scope(exit) CoUninitialize();
+            Imaging imaging;
+            auto cls = factoryClass, iid = factoryInterface;
+            if (CoCreateInstance(&cls,null,1,&iid,cast(void**)&imaging) < 0) return false;
+            scope(exit) release(imaging);
+            Bitmap output;
+            if (imaging.bitmap(width,height,&pbgra,2,&output) < 0) return false;
+            scope(exit) release(output);
+            View page;
+            page.resize(width,height,0,1);
+            page.zoom = view.zoom;
+            page.center = view.document(Point(width/(2*ratio),view.top+height/(2*ratio)));
+            if (!compose(imaging,factory,output,cache,page,items,false) ||
+                target.createFromWic(output,null,&image) < 0) return false;
+            last = view;
+            count = items.length;
+            foreach (i,ref s; items) saved[i] = s;
+        }
+        auto dest = Box(0,cast(float)view.top,cast(float)(width/ratio),cast(float)(view.top+height/ratio));
+        target.drawBitmap(image,&dest,1,0,null);
+        return true;
+    }
 }
 
 private bool encode(Imaging factory, Converter pixels, IStream stream, uint width, uint height)
@@ -118,10 +288,18 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     auto cls = factoryClass, iid = factoryInterface;
     if (CoCreateInstance(&cls,null,1,&iid,cast(void**)&factory) < 0) return false;
     scope(exit) release(factory);
-    IUnknown bitmap;
+    Bitmap bitmap;
     if (factory.bitmap(area.width,area.height,&pbgra,2,&bitmap) < 0) return false;
     scope(exit) release(bitmap);
-    if (!paint(bitmap,items,area)) return false;
+    auto drawing = createFactory();
+    if (drawing is null) return false;
+    scope(exit) release(drawing);
+    scope(exit) ink.trim(0);
+    View page;
+    page.resize(area.width,area.height,0,1);
+    page.zoom = area.zoom;
+    page.center = Point(area.x+area.width/(2*area.zoom),area.y+area.height/(2*area.zoom));
+    if (!compose(factory,drawing,bitmap,ink,page,items,area.paper)) return false;
     // The eyedropper and the PNG encoder read the same straight-alpha pixels.
     Converter pixels;
     if (factory.converter(&pixels) < 0) return false;

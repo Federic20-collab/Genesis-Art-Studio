@@ -4,7 +4,7 @@ module assistant.tools;
 import assistant.catalog;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
-import studio.curves : Stroke, FillKind;
+import studio.curves : Stroke, FillKind, blendNames;
 import studio.view : Point;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
@@ -67,7 +67,7 @@ private J pair(Point p) { return J([p.x, p.y]); }
 private J describe(ref const Stroke s, bool summary)
 {
     auto item = obj("id", s.id, "type", s.closed ? "shape" : "curve", "name", s.label.toUTF8,
-                    "layer", s.layer, "layerOpacity", s.layerOpacity, "visible", !s.invisible, "locked", s.frozen,
+                    "layer", s.layer, "layerOpacity", s.layerOpacity, "layerBlend", blendNames[s.layerBlend], "visible", !s.invisible, "locked", s.frozen,
                     "objectVisible", !s.hidden, "objectLocked", s.locked, "group",
                     s.groupName.length ? J(s.groupName.toUTF8) : J.init, "coat", nullableID(s.coat));
     if (summary) return item;
@@ -116,7 +116,8 @@ private J layerList(Reply r)
     check(input.pos == input.text.length);
     J[] rows;
     foreach (ref row; stack.rows[0..stack.count])
-        rows ~= obj("id",row.id,"name",row.label.toUTF8,"visible",!row.hidden,"locked",row.locked,"opacity",row.opacity);
+        rows ~= obj("id",row.id,"name",row.label.toUTF8,"visible",!row.hidden,"locked",row.locked,
+                    "opacity",row.opacity,"blend",blendNames[row.blend]);
     return obj("revision",r.revision,"layers",rows,"nextId",stack.freeId);
 }
 
@@ -335,8 +336,10 @@ private string editCommand(string tool, J a)
             const op = val("action");
             check((op == "add" || op == "rename") == a.has("name"),"Supply a name only for add or rename.");
             check((op == "assign") == a.has("ids"),"Supply object IDs only for assign.");
+            check((op == "blend") == a.has("mode"),"Supply mode only for blend.");
             check((op == "opacity") == a.has("percent"),"Supply percent only for opacity.");
             return "layer " ~ val("layer") ~ " " ~ op ~ (a.has("name") ? " " ~ quoted(val("name")) :
+                a.has("mode") ? " " ~ val("mode") :
                 a.has("percent") ? " " ~ val("percent") :
                 a.has("ids") ? " " ~ a["ids"].array.length.to!string ~ " " ~ val("ids") : "");
         case "move": return tool ~ values("id dx dy");

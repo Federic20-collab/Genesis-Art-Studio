@@ -60,6 +60,17 @@ struct Editor
         return true;
     }
 
+    Blend layerMode() const { return layers.rows[layers.find(activeLayer)].blend; }
+
+    bool setLayerMode(Blend mode)
+    {
+        if (busy() || plotting() || mode == layerMode()) return false;
+        auto next = layers;
+        snapshot();
+        return next.setBlend(staged[0..count],activeLayer,mode) &&
+               commitAs(staged[0..count],chosen,&next);
+    }
+
     // Insert at the front of the active layer, below any higher layers.
     private int newRow()
     {

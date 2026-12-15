@@ -118,6 +118,15 @@ struct InkCache
         return true;
     }
 
+    // Geometry belongs to the factory. Only brushes and opacity surfaces
+    // must be released when changing to a different render target.
+    void detachTarget()
+    {
+        foreach (i; 0 .. used) release(paths[i].gradientBrush);
+        release(layer);
+        release(composite);
+    }
+
     void trim(int count)
     {
         while (used > count) paths[--used].clear();
@@ -235,8 +244,11 @@ struct InkCache
     }
 
     bool draw(Factory factory, WindowTarget target, SolidBrush brush,
-              ref const View view, const(Stroke)[] strokes)
+              ref const View view, const(Stroke)[] strokes,
+              size_t from = 0, size_t to = size_t.max)
     {
+        if (to == size_t.max) to = strokes.length;
+        if (from > to || to > strokes.length) return false;
         trim(cast(int)strokes.length);
         used = cast(int)strokes.length;
         const origin = view.screen(Point());
@@ -249,11 +261,11 @@ struct InkCache
             target.transform(&identity);
         }
         size_t limit;
-        for (size_t first; first < strokes.length; first = limit)
+        for (size_t first = from; first < to; first = limit)
         {
             const row = &strokes[first];
             limit = first+1;
-            while (limit < strokes.length && strokes[limit].layer == row.layer) ++limit;
+            while (limit < to && strokes[limit].layer == row.layer) ++limit;
             const fade = row.layerOpacity < 100 && !row.layerHidden;
             if (fade)
             {
@@ -287,6 +299,7 @@ struct InkCache
         // Layer opacity belongs to the enclosing surface. Keep existing
         // geometry and gradient brushes throughout an opacity drag.
         path.stroke.layerOpacity = s.layerOpacity;
+        path.stroke.layerBlend = s.layerBlend;
         // A stop drag or palette change only invalidates a closed shape's brush.
         if (path.geometry is null || path.divisions != n ||
             (s.closed() ? path.stroke.loop != s.loop : path.stroke != s))

@@ -611,6 +611,21 @@ private int runTests()
     if (!expect("125 on 1" ~ lineOnLayer,"ok 126 pencil 1 ",true) ||
         !loadProject(project.ptr,doc) || doc.items[startLayers+1].layerOpacity != 45 ||
         e.strokes[startLayers+2].id != topId || session.updates != beforeUpdates+8) return 174;
+    if (!expect("126 layer 3 blend screen\n","locked 126") ||
+        !expect("125 layer 1 blend multiply\n","stale 126") ||
+        !expect("126 layer 1 blend multiply\n","paused 126",false,true)) return 175;
+    static foreach (bad; ["","1","Screen","darken","normal extra"])
+        if (!expect("126 layer 1 blend " ~ bad ~ "\n","invalid 126") ||
+            !unchanged(project.ptr,baseline) || e.layers.blended()) return 176;
+    if (!expect("126 layer 1 blend multiply\n","ok 127 saved",true) ||
+        !expect("127 layer 1 blend multiply\n","ok 127 unchanged") ||
+        !expect("layers\n","ok 127 layers 2 layer 1 visible editable blend multiply opacity 45 \"Layer 1\"") ||
+        !loadProject(project.ptr,doc) || doc.layers != e.layers || doc.items[startLayers].layerBlend != Blend.multiply ||
+        doc.items[startLayers+2].layerBlend != Blend.normal || e.dirty()) return 177;
+    if (!expect("127 layer 1 blend screen\n","ok 128 saved",true) ||
+        !expect("128 on 1" ~ lineOnLayer,"ok 129 pencil 1 ",true) ||
+        !loadProject(project.ptr,doc) || doc.items[startLayers+2].layerBlend != Blend.screen ||
+        e.strokes[startLayers+3].id != topId || session.updates != beforeUpdates+11) return 178;
     return 0;
 }
 

@@ -161,8 +161,8 @@ function Invoke-ProjectBuild {
     Invoke-Target 'eraser_tests' 'eraserTestEntry' (@('tests/eraser_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
     Invoke-Target 'mirror_tests' 'mirrorTestEntry' (@('tests/mirror_tests.d', 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
     $workspaceTests = @('tests/workspace_tests.d', 'source/studio/workspace.d', $d2d, "$platform/directwrite.d",
-                        'source/studio/ink.d', $objects, $preview, 'source/studio/document.d', "$platform/files.d") + $testInputs
-    Invoke-Target 'workspace_tests' 'workspaceTestEntry' $workspaceTests @('kernel32','d2d1','dwrite')
+                        'source/studio/ink.d', $objects, $preview, 'source/studio/document.d', "$platform/files.d", "$platform/png.d") + $testInputs
+    Invoke-Target 'workspace_tests' 'workspaceTestEntry' $workspaceTests @('kernel32','d2d1','dwrite','ole32')
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32')
     $eyeTests = @('tests/eye_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
@@ -371,14 +371,41 @@ function Test-DocumentExports([string]$exe) {
         try {
             if ($detail.GetPixel(100,100).ToArgb() -ne $overlap.ToArgb()) { throw 'Layer preview mismatch' }
         } finally { $detail.Dispose() }
-        Write-Host 'PASS  Drawing formats 1 to 11, layers, groups, multi-stop gradients, shared opacity, SVG, PNG and preview pixels'
+        $blends = [xml](Get-Content -LiteralPath 'phase033-blends.svg' -Raw -Encoding UTF8)
+        $groups = @($blends.svg.g)
+        if ($blends.svg.style -cne 'isolation:isolate' -or $groups.Count -ne 2 -or
+            $groups[0].style -cne 'mix-blend-mode:multiply' -or $groups[1].style -cne 'mix-blend-mode:screen' -or
+            ($groups[0].path.id -join ',') -cne 'object-2,object-3' -or $groups[1].path.id -cne 'object-4') {
+            throw 'SVG layer isolation or blend mode mismatch'
+        }
+        $scene = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase033-blends.png'))
+        try {
+            $shade = $scene.GetPixel(350,300)
+            $glow = $scene.GetPixel(650,300)
+            if ($shade.R -ne 32 -or $shade.G -ne 32 -or $shade.B -ne 32 -or
+                $glow.R -ne 160 -or $glow.G -ne 160 -or $glow.B -ne 255 -or
+                $scene.GetPixel(250,500).R -ne 64 -or $scene.GetPixel(950,300).A) {
+                throw 'PNG blend color or coverage mismatch'
+            }
+        } finally { $scene.Dispose() }
+        $preview = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase033-paper.png'))
+        try {
+            $shade = $preview.GetPixel(300,200)
+            $clear = $preview.GetPixel(300,600)
+            if ($shade.A -ne 255 -or [Math]::Abs($shade.R - 119) -gt 2 -or
+                [Math]::Abs($shade.B - 143) -gt 2 -or [Math]::Abs($clear.G - 191) -gt 2) {
+                throw "Incorrect cropped white preview $shade $clear"
+            }
+        } finally { $preview.Dispose() }
+        Write-Host 'PASS  Drawing formats 1 to 12, Multiply, Screen, layer opacity, shared coats, gradients, SVG, PNG and previews'
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png',
                           'phase017-gradient.png','phase017-gradient.svg','phase017-crop.png',
                           'phase018-stops.png','phase018-stops.svg','phase018-crop.png',
                           'phase023-coats.svg','phase023-coats.png','phase023-zoom.png',
-                          'phase032-layers.svg','phase032-layers.png','phase032-crop.png') {
+                          'phase032-layers.svg','phase032-layers.png','phase032-crop.png',
+                          'phase033-blends.svg','phase033-blends.png','phase033-paper.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

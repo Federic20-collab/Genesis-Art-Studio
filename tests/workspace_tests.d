@@ -3,6 +3,10 @@ module workspace_tests;
 
 import studio.workspace;
 import studio.editor;
+import studio.curves : Blend;
+import studio.layers : LayerOp;
+import studio.preview : PixelMap, Pixel;
+import studio.platform.png : renderPixels;
 import studio.mirror;
 import studio.view;
 import core.sys.windows.winbase : ExitProcess;
@@ -184,6 +188,17 @@ private int runTests()
         ui.list.sync(ui.editor,ui.view.height);
         if (ui.list.count != 2 || ui.editor.activeLayer != 2 || ui.list.visible(0) != 1 ||
             !reachable(Action.layerRemove) || !reachable(Action.layerLower)) return 52;
+        if (!reachable(Action.blendNormal) || !reachable(Action.blendMultiply) || !reachable(Action.blendScreen) ||
+            ui.enabled(Action.cycleBlend) || ui.button(Action.blendScreen).bottom >= ui.button(Action.layerOpacity).top)
+            return 63;
+        ui.activate(Action.blendScreen);
+        if (ui.editor.layerMode() != Blend.screen) return 64;
+        ui.activate(Action.blendMultiply);
+        ui.editor.undo();
+        if (ui.editor.layerMode() != Blend.screen) return 65;
+        ui.activate(Action.blendNormal);
+        if (ui.editor.layerMode() != Blend.normal || !ui.editor.changeLayer(LayerOp.lock,2) ||
+            ui.enabled(Action.blendScreen) || !ui.editor.changeLayer(LayerOp.lock,2)) return 66;
         if (!reachable(Action.layerOpacity)) return 57;
         const slider = ui.layerOpacityTrack();
         if (ui.rowAt(Point(slider.left,slider.top)) >= 0 ||
@@ -199,12 +214,22 @@ private int runTests()
         ui.activate(Action.layerLower);
         if (!reachable(Action.layerRaise) || ui.editor.layers.rows[0].id != 2) return 53;
         ui.toggleLibrary();
-        foreach (uint h; [440u,510u,559u,560u])
+        foreach (uint h; [440u,510u,559u,560u,599u,600u])
         {
             ui.resize(width*dpi/96,h*dpi/96,dpi);
             ui.list.sync(ui.editor,ui.view.height,true);
             const first = header+ui.list.firstY(ui.view.height);
             const finish = first+ui.list.rows*34;
+            if (ui.list.tight(ui.view.height))
+            {
+                if (!reachable(Action.cycleBlend) || ui.enabled(Action.blendNormal)) return 67;
+                foreach (mode; [Blend.multiply, Blend.screen, Blend.normal])
+                {
+                    ui.activate(Action.cycleBlend);
+                    if (ui.editor.layerMode() != mode) return 68;
+                }
+            }
+            else if (!reachable(Action.blendMultiply) || ui.button(Action.blendNormal).top < finish) return 69;
             const knob = ui.button(Action.layerOpacity);
             if (!reachable(Action.layerOpacity) || !reachable(Action.search) || !reachable(Action.layerRaise) ||
                 !reachable(Action.layerRemove) || ui.button(Action.layerAdd).top < finish ||
@@ -223,6 +248,27 @@ private int runTests()
         ui.activate(Action.groupTab);
         if (ui.list.layers || !ui.list.groups || ui.enabled(Action.layerAdd) || ui.enabled(Action.layerOpacity)) return 56;
     }
+    // Drive the sampler through the same layer controls as the canvas.
+    ui.editor.load(null);
+    ui.showList(true);
+    ui.activate(Action.layerTab);
+    ui.view.resize(1600,1000,0,1);
+    ui.view.actualSize();
+    foreach (rgb; [0x808080u,0xff8000u])
+    {
+        if (ui.editor.count) ui.activate(Action.layerAdd);
+        ui.editor.use(Tool.curve);
+        ui.editor.pen.paint.stroke = rgb;
+        if (!ui.editor.begin(ui.view,Point(100,300),false,true)) return 70;
+        ui.editor.move(ui.view,Point(500,300));
+        ui.editor.finish();
+    }
+    ui.activate(Action.blendMultiply);
+    PixelMap map;
+    scope(exit) map.clear();
+    Pixel p;
+    if (!map.prepare(&renderPixels,ui.editor.scene(),false) || !map.read(Point(300,300),p) ||
+        p.rgb != 0x804000 || p.alpha != 255) return 71;
     return 0;
 }
 

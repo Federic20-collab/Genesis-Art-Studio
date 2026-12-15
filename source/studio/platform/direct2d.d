@@ -108,7 +108,7 @@ extern(Windows) interface WindowTarget : IUnknown
 {
     void _factory();
     void _bitmap();
-    void _wicBitmap();
+    int createFromWic(IUnknown,const(void)*,IUnknown*);
     void _sharedBitmap();
     void _bitmapBrush();
     int createSolidBrush(const(Color)*, const(void)*, SolidBrush*);
@@ -129,7 +129,7 @@ extern(Windows) interface WindowTarget : IUnknown
     void fillGeometry(PathGeometry, IUnknown, void*);
     void _fillMesh();
     void _mask();
-    void _drawBitmap();
+    void drawBitmap(IUnknown,const(Box)*,float,uint,const(Box)*);
     void drawText(const(wchar)*, uint, IUnknown, const(Box)*, SolidBrush, uint, uint);
     void _layout();
     void _glyphs();

@@ -7,6 +7,21 @@ import core.math : sqrt;
 import studio.view : Point, Sheet;
 
 enum Profile { even, start, end, both }
+enum Blend : ubyte { normal, multiply, screen }
+enum string[3] blendNames = ["normal","multiply","screen"];
+
+bool readBlend(const(char)[] token, out Blend mode)
+{
+    foreach (i; 0 .. blendNames.length)
+    {
+        const word = blendNames[i];
+        if (token.length != word.length) continue;
+        size_t k;
+        while (k < word.length && word[k] == token[k]) ++k;
+        if (k == word.length) { mode = cast(Blend)i; return true; }
+    }
+    return false;
+}
 enum minWidth = 1;
 enum maxWidth = 96;
 enum maxCurves = 512;
@@ -320,6 +335,7 @@ struct Stroke
     uint layer = 1;
     bool layerHidden, layerLocked;
     int layerOpacity = 100;
+    Blend layerBlend;
 
     bool invisible() const { return hidden || layerHidden; }
     bool frozen() const { return locked || layerLocked; }
@@ -363,7 +379,7 @@ struct Stroke
     {
         if (pressure != other.pressure || taperFrom != other.taperFrom || taperTo != other.taperTo ||
             layer != other.layer || layerHidden != other.layerHidden || layerLocked != other.layerLocked ||
-            layerOpacity != other.layerOpacity ||
+            layerOpacity != other.layerOpacity || layerBlend != other.layerBlend ||
             id != other.id || coat != other.coat || name != other.name || group != other.group || style != other.style ||
             gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;
