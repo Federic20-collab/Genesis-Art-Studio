@@ -59,6 +59,10 @@ Press **Shift+F3**, add a layer above colored artwork and choose [Multiply or Sc
 
 Draw a filled shape on its own layer. Open **Layers** with **Shift+F3**, choose **+ New** and click [Clip below](docs/PHASE-034.md). Draw a stripe across the shape. The stripe stops at the edge, and you can move it later. Choose **Unclip** to reveal the whole stripe. Clipped drawings require Phase 034 or later.
 
+### Hide part of a layer
+
+Press **Shift+F3**, select the artwork and choose [+ Mask](docs/PHASE-035.md). Use Pencil to paint away part of the layer. **Reveal** switches the effect to show only the painted area. Click **Bypass** to compare the original. The artwork and mask remain separately editable. Attached masks require Phase 035 or later.
+
 ### Draw a kaleidoscope
 
 Choose **Pencil** (`N`), press **Shift+Y**, then **K** for [Kaleidoscope](docs/PHASE-030.md). Choose an even count from 4 to 16, drag the center and press **Enter**. Draw a curve between two guide lines. Studio mirrors it into the next sector and repeats the pair around the center. Press **Ctrl+Z** to undo the entire stroke.

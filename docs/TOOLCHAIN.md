@@ -90,6 +90,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 034](PHASE-034.md) adds format 13 round trips and malformed files, clips on empty layers, shared bases, reordering, Undo, recovery, locked masks and immediately saved Live edits. Rendering checks cover overlapping clipped colors, coverage over transparency and opaque artwork, a cropped white preview, PNG pixels and SVG mask references. Workspace and eraser checks exercise compact controls and contact with masked ink.
 
+[Phase 035](PHASE-035.md) adds mask controls at 96, 144 and 192 DPI, format 14 validation, protected source curves, mask erasing, paired layer ordering, saved Live actions and mask recovery with an unfinished path. The export tests check both mask modes on a clipped stack, shared alpha, SVG filters and PNG colors on clear and white backgrounds.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

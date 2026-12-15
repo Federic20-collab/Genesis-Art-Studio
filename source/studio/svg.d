@@ -4,7 +4,7 @@ module studio.svg;
 import studio.curves;
 import studio.view;
 import studio.document : Writer;
-import studio.ink : trace, coatEnd, layerEnd;
+import studio.ink : trace, coatEnd, layerEnd, skipMasks;
 import studio.platform.files;
 
 // Five decimal places are sufficient for exported outlines. The native
@@ -141,10 +141,36 @@ private void writePaths(ref Writer w, const(Stroke)[] items)
     if (sharedInk) w.add("  </g>\n");
 }
 
+// Keep the editable mask paths in the SVG. A white field with black ink
+// subtracts coverage. White ink on an empty field reveals the artwork.
+private void layerMask(ref Writer w, const(Stroke)[] items, size_t first, size_t end)
+{
+    const art = &items[first];
+    if (art.layerMask == Mask.none) return;
+    const hide = art.layerMask == Mask.hide;
+    w.add("  <defs>\n    <mask maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1600\" height=\"1000\"");
+    w.add(" mask-type=\"luminance\" id=\"mask-"); w.number(art.layer); w.add("\">\n");
+    if (hide) w.add("      <rect width=\"1600\" height=\"1000\" fill=\"white\"/>\n");
+    if (end < items.length && items[end].maskFor == art.layer)
+    {
+        const mask = &items[end];
+        w.add("      <g id=\"layer-"); w.number(mask.layer); w.put('"');
+        coverage(w,"opacity",mask.layerOpacity);
+        w.add(hide ? " filter=\"url(#mask-black)\">\n" : " filter=\"url(#mask-white)\">\n");
+        writePaths(w,items[end..layerEnd(items,end)]);
+        w.add("      </g>\n");
+    }
+    w.add("    </mask>\n  </defs>\n");
+}
+
 private void openLayer(ref Writer w, ref const Stroke s)
 {
     w.add("  <g id=\"layer-"); w.number(s.layer); w.put('"');
     coverage(w,"opacity",s.layerOpacity);
+    if (s.layerMask != Mask.none)
+    {
+        w.add(" mask=\"url(#mask-"); w.number(s.layer); w.add(")\"");
+    }
     if (s.layerBlend != Blend.normal)
     {
         w.add(" style=\"mix-blend-mode:"); w.add(blendNames[s.layerBlend]); w.put('"');
@@ -156,7 +182,7 @@ private void writeLayer(ref Writer w, const(Stroke)[] items)
 {
     const row = &items[0];
     if (row.layerHidden) return;
-    const wrapped = row.clipBase || row.layerOpacity < 100 || row.layerBlend != Blend.normal;
+    const wrapped = row.layerMask != Mask.none || row.clipBase || row.layerOpacity < 100 || row.layerBlend != Blend.normal;
     if (wrapped) openLayer(w,*row);
     writePaths(w,items);
     if (wrapped) w.add("  </g>\n");
@@ -196,6 +222,20 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
         break;
     }
     w.add(">\n");
+    foreach (ref s; items) if (s.layerMask != Mask.none)
+    {
+        w.add("  <defs>\n");
+        foreach (tone; ["black","white"])
+        {
+            w.add("    <filter id=\"mask-"); w.add(tone);
+            w.add("\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1600\" height=\"1000\">\n");
+            w.add("      <feColorMatrix type=\"matrix\" values=\"");
+            foreach (i; 0 .. 3) w.add(tone == "black" ? "0 0 0 0 0 " : "0 0 0 0 1 ");
+            w.add("0 0 0 1 0\"/>\n    </filter>\n");
+        }
+        w.add("  </defs>\n");
+        break;
+    }
     bool defs;
     if (masks)
     {
@@ -214,21 +254,23 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
     size_t limit;
     for (size_t first; first < items.length; first = limit)
     {
-        limit = layerEnd(items,first);
+        const artEnd = layerEnd(items,first);
+        limit = skipMasks(items,artEnd);
         const row = &items[first];
-        // Orphaned stroke runs have an empty or hidden base in the stack.
-        if (row.clipBase || row.layerHidden) continue;
+        if (row.maskFor || row.clipBase || row.layerHidden) continue;
+        layerMask(w,items,first,artEnd);
         if (limit == items.length || items[limit].clipBase != row.layer)
         {
-            writeLayer(w,items[first..limit]);
+            writeLayer(w,items[first..artEnd]);
             continue;
         }
-        openMask(w,items[first..limit]);
+        openMask(w,items[first..artEnd]);
         while (limit < items.length && items[limit].clipBase == row.layer)
         {
             const end = layerEnd(items,limit);
+            if (!items[limit].layerHidden) layerMask(w,items,limit,end);
             writeLayer(w,items[limit..end]);
-            limit = end;
+            limit = skipMasks(items,end);
         }
         w.add("    </g>\n  </g>\n");
     }

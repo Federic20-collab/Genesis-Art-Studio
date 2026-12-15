@@ -4,7 +4,7 @@ module assistant.tools;
 import assistant.catalog;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
-import studio.curves : Stroke, FillKind, blendNames;
+import studio.curves : Stroke, FillKind, blendNames, maskNames;
 import studio.view : Point;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
@@ -68,7 +68,8 @@ private J describe(ref const Stroke s, bool summary)
 {
     auto item = obj("id", s.id, "type", s.closed ? "shape" : "curve", "name", s.label.toUTF8,
                     "layer", s.layer, "layerOpacity", s.layerOpacity, "layerBlend", blendNames[s.layerBlend],
-                    "clipBase", s.clipBase, "visible", !s.invisible, "locked", s.frozen,
+                    "clipBase", s.clipBase, "maskFor", s.maskFor, "layerMask", maskNames[s.layerMask],
+                    "visible", !s.invisible, "locked", s.frozen,
                     "objectVisible", !s.hidden, "objectLocked", s.locked, "group",
                     s.groupName.length ? J(s.groupName.toUTF8) : J.init, "coat", nullableID(s.coat));
     if (summary) return item;
@@ -118,7 +119,8 @@ private J layerList(Reply r)
     J[] rows;
     foreach (i, ref row; stack.rows[0..stack.count])
         rows ~= obj("id",row.id,"name",row.label.toUTF8,"visible",!row.hidden,"locked",row.locked,
-                    "opacity",row.opacity,"blend",blendNames[row.blend],"clipBase",stack.clipBase(cast(int)i));
+                    "opacity",row.opacity,"blend",blendNames[row.blend],"clipBase",stack.clipBase(cast(int)i),
+                    "mask",maskNames[row.mask],"maskFor",stack.maskFor(cast(int)i));
     return obj("revision",r.revision,"layers",rows,"nextId",stack.freeId);
 }
 

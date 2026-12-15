@@ -29,7 +29,7 @@ Choose a visible, unlocked layer to draw or receive a selection. New strokes and
 
 Keep the editable **.genart** file. Studio saves the stack, including empty layers. On reopening, Studio selects the highest visible unlocked layer. If every layer is protected or hidden, choose one and make it editable before drawing.
 
-Older drawings open on **Layer 1**. With the default layer unchanged, Studio keeps using the earliest compatible drawing format. A custom stack without clipping, with all layers at full opacity and Normal blending, uses **format 10**. Use Phase 031 or later to open it. [Layer opacity](PHASE-032.md) below 100% requires Phase 032 or later. [Multiply and Screen](PHASE-033.md) require Phase 033 or later. [Clip below](PHASE-034.md) requires Phase 034 or later. Keep a separate copy for older versions. PNG and SVG exports show the visible result without Studio's layer controls.
+Older drawings open on **Layer 1**. With the default layer unchanged, Studio keeps using the earliest compatible drawing format. A custom stack without masks or clipping, with all layers at full opacity and Normal blending, uses **format 10**. Use Phase 031 or later to open it. [Layer opacity](PHASE-032.md) below 100% requires Phase 032 or later. [Multiply and Screen](PHASE-033.md) require Phase 033 or later. [Clip below](PHASE-034.md) requires Phase 034 or later. [Editable layer masks](PHASE-035.md) require Phase 035 or later. Keep a separate copy for older versions. PNG and SVG exports show the visible result without Studio's layer controls.
 
 ## Direct an assistant
 

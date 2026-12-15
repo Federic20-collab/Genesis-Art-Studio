@@ -20,6 +20,7 @@ struct Layer
     int opacity = 100;
     Blend blend;
     bool clipped;
+    Mask mask;
 
     const(wchar)[] label() const
     {
@@ -41,7 +42,7 @@ struct Layer
     }
 }
 
-enum LayerOp { add, rename, remove, raise, lower, visibility, lock, assign, clip, unclip }
+enum LayerOp { add, rename, remove, raise, lower, visibility, lock, assign, clip, unclip, mask, conceal, reveal, releaseMask }
 
 // A document owns the complete stack, including empty layers. Strokes stay in
 // back-to-front drawing order and cache inherited state for scene-only readers.
@@ -56,12 +57,35 @@ struct LayerStack
         return -1;
     }
 
+    // A mask is a separate editable row immediately above its target. No
+    // stored references can dangle when rows move or the drawing reopens.
+    bool hasMask(int rank) const
+    {
+        return rank >= 0 && rank+1 < count && rows[rank+1].mask != Mask.none;
+    }
+
+    uint maskFor(int rank) const
+    {
+        return rank > 0 && rows[rank].mask != Mask.none ? rows[rank-1].id : 0;
+    }
+
+    Mask effect(int rank) const
+    {
+        return hasMask(rank) && !rows[rank+1].hidden ? rows[rank+1].mask : Mask.none;
+    }
+
+    bool masked() const
+    {
+        foreach (ref row; rows[0..count]) if (row.mask != Mask.none) return true;
+        return false;
+    }
+
     // Consecutive clipped rows use the nearest independent row, even when
     // it has no strokes. Never infer the base from the previous visible item.
     uint clipBase(int rank) const
     {
         if (rank <= 0 || !rows[rank].clipped) return 0;
-        while (rank > 0 && rows[rank].clipped) --rank;
+        while (rank > 0 && (rows[rank].clipped || rows[rank].mask != Mask.none)) --rank;
         return rows[rank].id;
     }
 
@@ -74,12 +98,15 @@ struct LayerStack
     void bind(int rank, ref Stroke s) const
     {
         rows[rank].bind(s,clipBase(rank));
+        s.maskFor = maskFor(rank);
+        s.layerMask = effect(rank);
     }
 
     uint preferred() const
     {
-        foreach_reverse (i; 0 .. count) if (rows[i].writable()) return rows[i].id;
-        return rows[count-1].id;
+        foreach_reverse (i; 0 .. count) if (rows[i].writable() && rows[i].mask == Mask.none) return rows[i].id;
+        foreach_reverse (i; 0 .. count) if (rows[i].mask == Mask.none) return rows[i].id;
+        return 1;
     }
 
     bool writable(uint id) const
@@ -94,6 +121,8 @@ struct LayerStack
         foreach (i; 0 .. count)
         {
             const row = &rows[i];
+            if (row.mask > Mask.max || (row.mask != Mask.none &&
+                (!i || rows[i-1].mask != Mask.none || row.clipped || row.blend != Blend.normal))) return false;
             if (row.opacity < 0 || row.opacity > 100 || row.blend > Blend.max) return false;
             if (!row.id || row.id == uint.max || !validName(row.label()) || row.name != layerName(row.label())) return false;
             foreach (j; 0 .. i) if (rows[j].id == row.id || rows[j].name == row.name) return false;
@@ -109,7 +138,7 @@ struct LayerStack
             const i = find(s.layer);
             if (i < prior || rows[i].hidden != s.layerHidden || rows[i].locked != s.layerLocked ||
                 rows[i].opacity != s.layerOpacity || rows[i].blend != s.layerBlend ||
-                clipBase(i) != s.clipBase) return false;
+                clipBase(i) != s.clipBase || maskFor(i) != s.maskFor || effect(i) != s.layerMask) return false;
             prior = i;
         }
         return true;
@@ -127,7 +156,7 @@ struct LayerStack
     bool setBlend(Stroke[] items, uint id, Blend mode)
     {
         const rank = find(id);
-        if (rank < 0 || rows[rank].locked || mode > Blend.max) return false;
+        if (rank < 0 || rows[rank].locked || rows[rank].mask != Mask.none || mode > Blend.max) return false;
         rows[rank].blend = mode;
         foreach (ref s; items) if (s.layer == id) s.layerBlend = mode;
         return true;
@@ -210,6 +239,44 @@ struct LayerStack
         return true;
     }
 
+    private ObjectName maskName() const
+    {
+        foreach (int i; 1 .. maxLayers+1)
+        {
+            auto name = layerName("Mask 0"w);
+            if (i >= 10) name[5] = '1';
+            name[i >= 10 ? 6 : 5] = cast(wchar)('0'+i%10);
+            bool taken;
+            foreach (ref row; rows[0..count]) if (row.name == name) { taken = true; break; }
+            if (!taken) return name;
+        }
+        return ObjectName.init;
+    }
+
+    // Exchange adjacent artwork rows together with their masks.
+    private bool movePair(int rank, bool up)
+    {
+        if (rows[rank].mask != Mask.none || (hasMask(rank) && rows[rank+1].locked)) return false;
+        int left = rank;
+        if (!up)
+        {
+            if (!rank) return false;
+            left = rank-1;
+            if (rows[left].mask != Mask.none) --left;
+        }
+        const middle = left+(hasMask(left) ? 2 : 1);
+        if (middle >= count) return false;
+        const end = middle+(hasMask(middle) ? 2 : 1);
+        // Fill every used slot below. Avoid a runtime initializer for the
+        // four temporary records in the standalone BetterC build.
+        Layer[4] pair = void;
+        int n;
+        foreach (ref row; rows[middle..end]) pair[n++] = row;
+        foreach (ref row; rows[left..middle]) pair[n++] = row;
+        rows[left..end] = pair[0..n];
+        return true;
+    }
+
     // Apply to a private candidate only. Assignment affects the explicit
     // object IDs, leaving the underlying object names, flags and groups intact.
     bool edit(Stroke[] items, LayerOp op, uint id, ObjectName name, const(uint)[] ids = null)
@@ -228,23 +295,42 @@ struct LayerStack
         {
             case LayerOp.add: return false;
             case LayerOp.rename: row.name = name; break;
+            case LayerOp.mask:
+                if (count == maxLayers || row.mask != Mask.none || hasMask(rank)) return false;
+                const idMask = freeId();
+                const title = maskName();
+                for (int j = count; j > rank+1; --j) rows[j] = rows[j-1];
+                rows[rank+1] = Layer(idMask,title);
+                rows[rank+1].mask = Mask.hide;
+                ++count;
+                break;
+            case LayerOp.conceal: case LayerOp.reveal:
+                if (row.mask == Mask.none) return false;
+                row.mask = op == LayerOp.conceal ? Mask.hide : Mask.reveal;
+                break;
+            case LayerOp.releaseMask:
+                if (row.mask == Mask.none || rows[rank-1].locked) return false;
+                // Keep every path and avoid inserting paint into a clipping stack.
+                auto detached = *row;
+                detached.mask = Mask.none;
+                detached.hidden = true;
+                foreach (i; rank+1 .. count) rows[i-1] = rows[i];
+                rows[count-1] = detached;
+                break;
             case LayerOp.clip: case LayerOp.unclip:
+                if (row.mask != Mask.none) return false;
                 row.clipped = op == LayerOp.clip;
                 break;
             case LayerOp.visibility: row.hidden = !row.hidden; break;
             case LayerOp.lock: row.locked = !row.locked; break;
             case LayerOp.remove:
-                if (count == 1) return false;
+                if (count == 1 || hasMask(rank) || (row.mask != Mask.none && rows[rank-1].locked)) return false;
                 foreach (ref s; items) if (s.layer == id) return false;
                 foreach (i; rank+1 .. count) rows[i-1] = rows[i];
                 rows[--count] = Layer.init;
                 break;
             case LayerOp.raise: case LayerOp.lower:
-                const to = rank+(op == LayerOp.raise ? 1 : -1);
-                if (to < 0 || to >= count) return false;
-                const saved = *row;
-                *row = rows[to];
-                rows[to] = saved;
+                if (!movePair(rank,op == LayerOp.raise)) return false;
                 break;
             case LayerOp.assign:
                 if (!ids.length || !row.writable()) return false;

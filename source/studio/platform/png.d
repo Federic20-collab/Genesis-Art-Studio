@@ -166,8 +166,43 @@ private bool composite(Bitmap dest, Bitmap source, uint width, uint height, Blen
 bool needsBlend(const(Stroke)[] items)
 {
     foreach (ref s; items)
-        if (!s.invisible() && s.layerOpacity && (s.clipBase || s.layerBlend != Blend.normal)) return true;
+        if (s.maskFor || s.layerMask != Mask.none ||
+            (!s.invisible() && s.layerOpacity && (s.clipBase || s.layerBlend != Blend.normal))) return true;
     return false;
+}
+
+// A mask is ordinary vector ink rendered on clear pixels. Use just its
+// coverage after coats and row opacity, regardless of the artist's RGB.
+private bool paintLayer(Imaging imaging, Factory factory, Bitmap output, ref Bitmap mask,
+                        ref InkCache cache, ref const View page, const(Stroke)[] items,
+                        size_t first, size_t end)
+{
+    const row = &items[first];
+    if (row.layerMask == Mask.none) return paintRange(factory,output,cache,page,items,first,end,false);
+    const hide = row.layerMask == Mask.hide;
+    if (end == items.length || items[end].maskFor != row.layer)
+        return paintRange(factory,output,cache,page,items,first,hide ? end : first,false);
+    const width = cast(uint)page.width, height = cast(uint)page.height;
+    if (mask is null && imaging.bitmap(width,height,&pbgra,2,&mask) < 0) return false;
+    if (!paintRange(factory,output,cache,page,items,first,end,false) ||
+        !paintRange(factory,mask,cache,page,items,end,layerEnd(items,end),false)) return false;
+    Access src, dst;
+    scope(exit) { release(src.handle); release(dst.handle); }
+    if (!src.open(mask,1,width,height) || !dst.open(output,3,width,height)) return false;
+    foreach (y; 0 .. height)
+    {
+        auto alpha = src.data+y*src.stride+3;
+        auto pixels = dst.data+y*dst.stride;
+        foreach (x; 0 .. width)
+        {
+            const uint a = alpha[4*x];
+            const factor = hide ? 255-a : a;
+            if (factor == 255) continue;
+            auto p = pixels+4*x;
+            foreach (c; 0 .. 4) p[c] = cast(ubyte)rounded(p[c]*factor);
+        }
+    }
+    return true;
 }
 
 // Consecutive normal layers can share one pass. Each other layer paints
@@ -179,8 +214,8 @@ private bool compose(Imaging imaging, Factory factory, Bitmap output, ref InkCac
     if (!needsBlend(items))
         return paintRange(factory,output,cache,page,items,0,items.length,paper);
     const width = cast(uint)page.width, height = cast(uint)page.height;
-    Bitmap temp, paint;
-    scope(exit) { release(temp); release(paint); }
+    Bitmap temp, paint, mask;
+    scope(exit) { release(temp); release(paint); release(mask); }
     bool started;
     size_t limit;
     for (size_t first; first < items.length; first = limit)
@@ -189,19 +224,21 @@ private bool compose(Imaging imaging, Factory factory, Bitmap output, ref InkCac
         limit = layerEnd(items,first);
         // A missing base is an empty layer. Never fall through to the
         // previous painted row, even when it fills the entire page.
-        if (base.clipBase) continue;
-        if (base.layerBlend == Blend.normal)
+        if (base.clipBase || base.maskFor) continue;
+        if (base.layerBlend == Blend.normal && base.layerMask == Mask.none)
         {
-            while (limit < items.length && !items[limit].clipBase && items[limit].layerBlend == Blend.normal)
+            while (limit < items.length && !items[limit].clipBase && !items[limit].maskFor &&
+                   items[limit].layerMask == Mask.none && items[limit].layerBlend == Blend.normal)
             {
                 const end = layerEnd(items,limit);
-                if (end < items.length && items[end].clipBase == items[limit].layer) break;
+                if (end < items.length && (items[end].maskFor || items[end].clipBase == items[limit].layer)) break;
                 limit = end;
             }
         }
         if (started && temp is null && imaging.bitmap(width,height,&pbgra,2,&temp) < 0) return false;
         auto group = started ? temp : output;
-        if (!paintRange(factory,group,cache,page,items,first,limit,false)) return false;
+        if (!paintLayer(imaging,factory,group,mask,cache,page,items,first,limit)) return false;
+        limit = skipMasks(items,limit);
         while (limit < items.length && items[limit].clipBase == base.layer)
         {
             const end = layerEnd(items,limit);
@@ -209,10 +246,10 @@ private bool compose(Imaging imaging, Factory factory, Bitmap output, ref InkCac
             if (!child.layerHidden && child.layerOpacity && !base.layerHidden && base.layerOpacity)
             {
                 if (paint is null && imaging.bitmap(width,height,&pbgra,2,&paint) < 0) return false;
-                if (!paintRange(factory,paint,cache,page,items,limit,end,false) ||
+                if (!paintLayer(imaging,factory,paint,mask,cache,page,items,limit,end) ||
                     !composite(group,paint,width,height,child.layerBlend,true)) return false;
             }
-            limit = end;
+            limit = skipMasks(items,end);
         }
         if (started && !composite(output,group,width,height,base.layerBlend,false)) return false;
         started = true;

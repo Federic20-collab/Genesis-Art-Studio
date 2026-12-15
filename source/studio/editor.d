@@ -57,7 +57,19 @@ struct Editor
         const next = chosen.remap(strokes[0..count],staged[0..count]);
         if (!commitAs(staged[0..count],next,&stack)) return false;
         if (op == LayerOp.add || op == LayerOp.assign) activeLayer = id;
+        if (op == LayerOp.mask) activeLayer = layers.rows[layers.find(id)+1].id;
+        if (op == LayerOp.releaseMask && activeLayer == id) activeLayer = layers.preferred();
         return true;
+    }
+
+    bool onMask() const { return layers.maskFor(layers.find(activeLayer)) != 0; }
+
+    bool focusMask()
+    {
+        const i = layers.find(activeLayer);
+        if (onMask()) return chooseLayer(layers.rows[i-1].id);
+        if (layers.hasMask(i)) return chooseLayer(layers.rows[i+1].id);
+        return changeLayer(LayerOp.mask,activeLayer);
     }
 
     LayerOp clipAction() const
@@ -129,7 +141,13 @@ struct Editor
     private void eraseTo(Point p)
     {
         const originalScene = strokes[0..count];
-        cuts.sweep(originalScene,lastErase,p,diameter);
+        // Mask editing never cuts the source. Normal erasing leaves mask
+        // paths alone and respects both kinds of coverage.
+        Members targets;
+        const mask = onMask();
+        foreach (i; 0 .. count)
+            if (mask ? strokes[i].layer == activeLayer : !strokes[i].maskFor) targets.add(i);
+        cuts.sweep(originalScene,lastErase,p,diameter,&targets);
         lastErase = p;
         if (cuts.changed) cuts.build(originalScene,staged,nextId,eraseSeed);
     }
@@ -1457,12 +1475,15 @@ struct Editor
     {
         const point = view.document(p);
         if (!inPage(point)) return -1;
+        const mask = onMask();
         uint testedBase;
         bool covered;
         foreach_reverse (i; 0 .. count)
         {
             const s = &strokes[i];
-            if (!s.editable() || !scratch.hit(*s,point,5/view.scale(),view.zoom)) continue;
+            if (mask ? s.layer != activeLayer : s.maskFor != 0) continue;
+            if (!s.editable() || !scratch.hit(*s,point,5/view.scale(),view.zoom) ||
+                !scratch.maskAllows(strokes[0..count],*s,point,view.zoom)) continue;
             if (!s.clipBase) return i;
             // Do not grab an invisible extension of a clipped stroke. Locked
             // bases still supply coverage. Test each base only once per pick.

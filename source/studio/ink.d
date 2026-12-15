@@ -64,6 +64,14 @@ size_t layerEnd(const(Stroke)[] items, size_t first)
     return end;
 }
 
+// An empty target can leave a mask run with no preceding artwork. Skip it
+// without interrupting other clipped layers that share the same base.
+size_t skipMasks(const(Stroke)[] items, size_t at)
+{
+    while (at < items.length && items[at].maskFor) at = layerEnd(items,at);
+    return at;
+}
+
 // Never regroup across an intervening object or override an artist's
 // change of color or opacity. SVG and Direct2D use identical run limits.
 size_t coatEnd(const(Stroke)[] items, size_t start)
@@ -308,6 +316,8 @@ struct InkCache
         path.stroke.layerOpacity = s.layerOpacity;
         path.stroke.layerBlend = s.layerBlend;
         path.stroke.clipBase = s.clipBase;
+        path.stroke.maskFor = s.maskFor;
+        path.stroke.layerMask = s.layerMask;
         // A stop drag or palette change only invalidates a closed shape's brush.
         if (path.geometry is null || path.divisions != n ||
             (s.closed() ? path.stroke.loop != s.loop : path.stroke != s))

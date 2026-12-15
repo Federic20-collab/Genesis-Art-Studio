@@ -640,6 +640,26 @@ private int runTests()
         !expect("133 layer 4 unclip\n","ok 133 unchanged") ||
         !loadProject(project.ptr,doc) || doc.layers.clipping() || doc.items[doc.count-1].clipBase ||
         !doc.items[doc.count-1].equivalent(e.strokes[e.count-1])) return 181;
+    if (!expect("133 layer 3 mask\n","locked 133") || !expect("132 layer 4 mask\n","stale 133") ||
+        !expect("133 layer 4 mask\n","paused 133",false,true) ||
+        !expect("133 layer 4 mask extra\n","invalid 133") || !unchanged(project.ptr,baseline)) return 182;
+    if (!expect("133 layer 4 mask\n","ok 134 saved",true) ||
+        !expect("134 layer 4 mask\n","invalid 134") || !expect("134 layer 2 clip\n","invalid 134") ||
+        !expect("134 layer 2 mask\n","invalid 134") || !expect("134 layer 2 blend normal\n","invalid 134") ||
+        !expect("layers\n","ok 134 layers 4 layer 1 visible editable mask none clip off blend screen") ||
+        !loadProject(project.ptr,doc) || doc.layers.maskFor(3) != 4 || doc.layers.effect(2) != Mask.hide) return 183;
+    if (!expect("134 on 2" ~ lineOnLayer,"ok 135 pencil 1 ",true) ||
+        !expect("135 layer 2 reveal\n","ok 136 saved",true) ||
+        !expect("136 layer 2 reveal\n","ok 136 unchanged") ||
+        !loadProject(project.ptr,doc) || doc.items[doc.count-1].maskFor != 4 ||
+        doc.items[doc.count-2].layerMask != Mask.reveal || e.dirty()) return 184;
+    if (!expect("136 layer 2 hide\n","ok 137 saved",true) ||
+        !loadProject(project.ptr,doc) || doc.items[doc.count-2].layerMask != Mask.none ||
+        !expect("137 layer 2 show\n","ok 138 saved",true) ||
+        !expect("138 layer 2 conceal\n","ok 139 saved",true) ||
+        !expect("139 layer 2 release\n","ok 140 saved",true) ||
+        !loadProject(project.ptr,doc) || doc.layers.masked() || !doc.items[doc.count-1].layerHidden ||
+        doc.items[doc.count-1].maskFor || doc.layers != e.layers || e.dirty()) return 185;
     return 0;
 }
 

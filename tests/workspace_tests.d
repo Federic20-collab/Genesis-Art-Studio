@@ -3,7 +3,7 @@ module workspace_tests;
 
 import studio.workspace;
 import studio.editor;
-import studio.curves : Blend;
+import studio.curves : Blend, Mask;
 import studio.layers : LayerOp;
 import studio.preview : PixelMap, Pixel;
 import studio.platform.png : renderPixels;
@@ -191,6 +191,23 @@ private int runTests()
         if (!reachable(Action.blendNormal) || !reachable(Action.blendMultiply) || !reachable(Action.blendScreen) ||
             ui.enabled(Action.cycleBlend) || ui.button(Action.blendScreen).bottom >= ui.button(Action.layerOpacity).top)
             return 63;
+        if (!reachable(Action.layerMask) || ui.button(Action.layerMask).right >= ui.button(Action.layerClip).left ||
+            ui.button(Action.search).right >= ui.button(Action.layerMask).left) return 76;
+        ui.activate(Action.layerMask);
+        if (!ui.editor.onMask() || !reachable(Action.maskHide) || !reachable(Action.maskReveal) ||
+            !reachable(Action.maskBypass) || ui.enabled(Action.blendScreen) || ui.enabled(Action.layerRaise) ||
+            !reachable(Action.releaseMask)) return 77;
+        ui.activate(Action.maskReveal);
+        if (ui.editor.layers.effect(1) != Mask.reveal) return 78;
+        ui.activate(Action.maskBypass);
+        if (ui.editor.layers.effect(1) != Mask.none) return 79;
+        ui.activate(Action.maskBypass);
+        ui.activate(Action.maskHide);
+        ui.activate(Action.layerMask);
+        if (ui.editor.activeLayer != 2 || ui.editor.layers.effect(1) != Mask.hide) return 80;
+        ui.activate(Action.layerMask);
+        ui.activate(Action.layerRemove);
+        if (ui.editor.layers.masked() || ui.editor.activeLayer != 2) return 81;
         ui.activate(Action.blendScreen);
         if (ui.editor.layerMode() != Blend.screen) return 64;
         ui.activate(Action.blendMultiply);
@@ -228,6 +245,18 @@ private int runTests()
             if (ui.list.tight(ui.view.height))
             {
                 if (!reachable(Action.cycleBlend) || ui.enabled(Action.blendNormal)) return 67;
+                if (!reachable(Action.layerMask) || ui.button(Action.layerMask).right >= ui.button(Action.layerOpacity).left)
+                    return 82;
+                ui.activate(Action.layerMask);
+                if (!reachable(Action.cycleMask) || ui.enabled(Action.cycleBlend) || !reachable(Action.releaseMask))
+                    return 83;
+                ui.activate(Action.cycleMask);
+                if (ui.editor.layers.effect(0) != Mask.reveal) return 84;
+                ui.editor.undo();
+                ui.editor.undo();
+                if (ui.editor.activeLayer != 2 || ui.editor.layers.masked()) return 85;
+                // The window host refreshes the list after an Undo.
+                ui.list.sync(ui.editor,ui.view.height);
                 foreach (mode; [Blend.multiply, Blend.screen, Blend.normal])
                 {
                     ui.activate(Action.cycleBlend);

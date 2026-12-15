@@ -70,9 +70,15 @@ For blended drawings the [renderer](../source/studio/platform/png.d) rasterizes 
 
 [Phase 034](PHASE-034.md) stores `clip on` or `clip off` before `blend` in every format 13 layer record. A stack must start with an independent layer. Each clipped stroke inherits the ID of the nearest independent row below it. The [stack](../source/studio/layers.d) resolves these IDs after changes, including when a base is empty. A missing run of base strokes contributes zero coverage. A locked clipped row must keep its base ID.
 
-The rasterizer isolates the base, then composites each clipped layer onto that surface with source-atop. For the same premultiplied values as above, Normal gives `sb + d(1-a)`, Multiply gives `d(1-a) + sd` and Screen gives `d + s(b-d)`. Alpha stays at `b` through the entire stack. Only the base mode blends the result with earlier layers. The renderer reuses up to three bitmaps independent of the number of clipped layers.
+The rasterizer isolates the base, then composites each clipped layer onto that surface with source-atop. For the same premultiplied values as above, Normal gives `sb + d(1-a)`, Multiply gives `d(1-a) + sd` and Screen gives `d + s(b-d)`. Alpha stays at `b` through the entire stack. Only the base mode blends the result with earlier layers. Without additional layer masks, the renderer reuses up to three bitmaps independent of the number of clipped layers.
 
 SVG uses the base paths twice by reference. An alpha mask provides coverage, and a filtered copy supplies the underlying color for the isolated group. The base opacity wraps the result. The picker tests actual base geometry at the pointer. The vector eraser tests sampled contact spans against the same geometry.
+
+### Editable layer masks
+
+[Phase 035](PHASE-035.md) adds `mask none`, `mask hide` or `mask reveal` before `clip` on each format 14 layer row. A mask immediately follows its artwork in file order. Masks cannot be first, nested, clipped or blended. Raising or lowering the artwork carries the mask with it. Clipping skips mask rows. The stack derives `maskFor` on mask paths and the enabled `layerMask` on artwork. An empty Reveal mask supplies zero coverage even when there are no mask paths. The eye bypasses the mask without changing the saved mode.
+
+The canvas, sampler, raster export and Live preview render the mask into a reusable fourth surface. After mask row opacity and shared paint coats, each premultiplied channel of the target, including alpha, is multiplied by mask coverage for Reveal or its complement for Hide. This happens before the clipped layer combines with its base. The SVG writer uses luminance masks and color matrices to preserve the same paths and coverage independently of RGB. Undo, recovery and Live use the same validated layer stack and document parser.
 
 ## Recovery
 

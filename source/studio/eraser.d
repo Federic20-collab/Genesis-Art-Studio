@@ -211,9 +211,9 @@ struct Eraser
                 previous = part.source;
                 const n = s.divisions(16);
                 check = (!targets || targets.has(previous)) && erasable(*s) && brush.near(*s) &&
-                        samples.sample(*s,s.clipBase && n < 256 ? 256 : n);
+                        samples.sample(*s,(s.clipBase || s.layerMask != Mask.none) && n < 256 ? 256 : n);
             }
-            if (!(check ? cut(*s,part,brush,next,items[0..part.source]) : next.add(part)))
+            if (!(check ? cut(*s,part,brush,next,items) : next.add(part)))
             {
                 error = EraseError.capacity;
                 return;
@@ -224,7 +224,7 @@ struct Eraser
     }
 
     private bool cut(ref const Stroke s, Piece part, ref const Sweep brush, ref Kept next,
-                     const(Stroke)[] below)
+                     const(Stroke)[] scene)
     {
         const n = samples.count;
         const total = samples.distance[n];
@@ -237,13 +237,14 @@ struct Eraser
             if (hit.hi <= hit.lo) continue;
             const lo = (i+hit.lo)/n, hi = (i+hit.hi)/n;
             if (hi <= part.a || lo >= part.b) continue;
-            if (s.clipBase)
+            if (s.clipBase || s.layerMask != Mask.none)
             {
                 // Check the contacted span before cutting it. An empty or
                 // hidden base protects the entire clipped curve.
                 const t = (hit.lo+hit.hi)*0.5;
                 const p = mix(samples.points[i],samples.points[i+1],t);
-                if (!mask.coveredBy(below,s.clipBase,p,s.radius(from+(to-from)*t),16)) continue;
+                if (!mask.maskAllows(scene,s,p,16) ||
+                    (s.clipBase && !mask.coveredBy(scene,s.clipBase,p,s.radius(from+(to-from)*t),16))) continue;
             }
             changed = true;
             const left = from+(to-from)*hit.lo, right = from+(to-from)*hit.hi;

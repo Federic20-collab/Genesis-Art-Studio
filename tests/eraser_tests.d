@@ -184,6 +184,35 @@ private int clippedInk()
     return 0;
 }
 
+private int maskInk()
+{
+    LayerStack stack;
+    stack.count = 2;
+    stack.rows[1] = Layer(2,layerName("Mask"w));
+    stack.rows[1].mask = Mask.hide;
+    line(0);
+    stack.bind(0,drawing[0]);
+    line(1);
+    drawing[1].span(Point(200,300),Point(400,300));
+    stack.bind(1,drawing[1]);
+    e.load(drawing[0..2],stack);
+    e.use(Tool.eraser);
+    e.stepWidth(20-e.shownWidth());
+    e.begin(view,Point(300,300));
+    e.finish();
+    if (e.dirty() || e.count != 2 || !e.focusMask()) return 34;
+    e.begin(view,Point(300,300));
+    e.finish();
+    if (!e.dirty() || e.count != 3 || e.strokes[0] != drawing[0] ||
+        e.strokes[1].maskFor != 1 || e.strokes[2].maskFor != 1) return 35;
+    e.undo();
+    if (e.count != 2 || !e.focusMask()) return 36;
+    e.begin(view,Point(140,300));
+    e.finish();
+    if (e.count != 3 || e.strokes[2] != drawing[1] || !e.layers.ordered(e.scene())) return 37;
+    return 0;
+}
+
 private int capacity()
 {
     foreach (i; 0 .. maxCurves)
@@ -209,5 +238,6 @@ extern(C) void eraserTestEntry()
     if (!code) code = taper();
     if (!code) code = capacity();
     if (!code) code = clippedInk();
+    if (!code) code = maskInk();
     ExitProcess(code);
 }

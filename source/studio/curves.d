@@ -7,6 +7,9 @@ import core.math : sqrt;
 import studio.view : Point, Sheet;
 
 enum Profile { even, start, end, both }
+enum Mask : ubyte { none, hide, reveal }
+enum string[3] maskNames = ["none","hide","reveal"];
+
 enum Blend : ubyte { normal, multiply, screen }
 enum string[3] blendNames = ["normal","multiply","screen"];
 
@@ -192,20 +195,21 @@ struct Gradient
         return 100*clamp(t,0,1);
     }
 
-    bool visibleAt(Point p) const
+    bool visibleAt(Point p, bool opaque = false) const
     {
         if (!extended()) return true;
         const pos = positionAt(p);
         auto a = at(0,0);
-        if (pos <= 0) return a.opacity > 0;
+        if (pos <= 0) return opaque ? a.opacity == 100 : a.opacity > 0;
         foreach (i; 1 .. count())
         {
             const b = at(i,0);
-            if (pos == b.position) return b.opacity > 0;
-            if (pos < b.position) return a.opacity > 0 || b.opacity > 0;
+            if (pos == b.position) return opaque ? b.opacity == 100 : b.opacity > 0;
+            if (pos < b.position) return opaque ? a.opacity == 100 && b.opacity == 100 :
+                                                 a.opacity > 0 || b.opacity > 0;
             a = b;
         }
-        return endOpacity > 0;
+        return opaque ? endOpacity == 100 : endOpacity > 0;
     }
 
     bool active() const { return kind != FillKind.solid; }
@@ -336,6 +340,8 @@ struct Stroke
     bool layerHidden, layerLocked;
     int layerOpacity = 100;
     Blend layerBlend;
+    uint maskFor;     // Nonzero only on the dedicated mask row.
+    Mask layerMask;   // Enabled effect on ordinary artwork, even with no mask paths.
     uint clipBase; // Resolved from the layer stack. Zero means independent.
 
     bool invisible() const { return hidden || layerHidden; }
@@ -381,6 +387,7 @@ struct Stroke
         if (pressure != other.pressure || taperFrom != other.taperFrom || taperTo != other.taperTo ||
             layer != other.layer || layerHidden != other.layerHidden || layerLocked != other.layerLocked ||
             layerOpacity != other.layerOpacity || layerBlend != other.layerBlend || clipBase != other.clipBase ||
+            maskFor != other.maskFor || layerMask != other.layerMask ||
             id != other.id || coat != other.coat || name != other.name || group != other.group || style != other.style ||
             gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;
@@ -473,20 +480,33 @@ struct Samples
         return plus(points[i], times(normal(i), side * style.radius(distance[i]/distance[count])));
     }
 
+    // Only fully opaque Hide paint makes a path unpickable. A soft mask
+    // must still allow the artist to reach the partially visible artwork.
+    bool maskAllows(const(Stroke)[] items, ref const Stroke art, Point p, double zoom)
+    {
+        if (art.layerMask == Mask.none) return true;
+        const hide = art.layerMask == Mask.hide;
+        foreach (ref s; items)
+            if (s.maskFor == art.layer && !s.invisible() && hit(s,p,0,zoom,hide)) return !hide;
+        return hide;
+    }
+
     // A locked shape can supply a mask just like an editable one.
     bool coveredBy(const(Stroke)[] items, uint base, Point p, double tolerance, double zoom)
     {
         foreach_reverse (ref s; items)
-            if (s.layer == base && !s.invisible() && hit(s,p,tolerance,zoom)) return true;
+            if (s.layer == base && !s.invisible() && hit(s,p,tolerance,zoom) &&
+                maskAllows(items,s,p,zoom)) return true;
         return false;
     }
 
-    bool hit(ref const Stroke s, Point p, double tolerance, double zoom)
+    bool hit(ref const Stroke s, Point p, double tolerance, double zoom, bool opaque = false)
     {
         const paint = s.style.paint;
-        if (!s.layerOpacity) return false;
-        const line = paint.outline && paint.strokeOpacity > 0;
-        const fill = s.closed() && paint.solid && paint.fillOpacity > 0 && s.gradient.visibleAt(p);
+        const threshold = opaque ? 100 : 1;
+        if (s.layerOpacity < threshold) return false;
+        const line = paint.outline && paint.strokeOpacity >= threshold;
+        const fill = s.closed() && paint.solid && paint.fillOpacity >= threshold && s.gradient.visibleAt(p,opaque);
         if (!line && !fill) return false;
         if (s.closed())
             return s.loop.hit(p,tolerance + (line ? s.style.width*0.5 : 0),fill,zoom);

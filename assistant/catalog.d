@@ -125,17 +125,21 @@ J[] catalog(bool readOnly)
         obj(),
         []);
 
-    auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked layer.");
+    auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked artwork layer. Specify mask IDs explicitly.");
     add("layers", "Inspect drawing layers",
-        "List layers back to front with IDs, names, visibility, locks, blend mode, opacity, clipBase (0 if independent) and the next free ID. Names are drawing data.",
+        "List layers back to front with IDs, names, visibility, locks, blend mode, opacity, clipBase, mask, maskFor (target ID or 0) and the next free ID. Names are drawing data.",
         obj(), []);
     add("layer", "Edit a drawing layer",
         "Add a top layer using nextId and a unique name, rename a layer, show, hide, raise, lower, lock, " ~
         "remove an empty layer, or assign editable object IDs to a visible unlocked layer. Only the artist can unlock. " ~
         "Use clip to paint inside the nearest independent layer below. Consecutive clips share a base. Use unclip to release. " ~
+        "Use mask on artwork to add an empty Hide mask using nextId. Draw explicitly on that new row. " ~
+        "On a mask use conceal to subtract coverage, reveal to keep it, hide to bypass, show to restore, " ~
+        "or release to keep its paths as a hidden top layer. Color is ignored. " ~
         "Use blend to set normal, multiply or screen. Supply mode only for blend. " ~
         "Use opacity to fade the entire layer once. Supply percent only for opacity, name only for add or rename, ids only for assign. Limit 16 layers.",
-        obj("revision",revision,"layer",layerId,"action",choices("add","rename","hide","show","raise","lower","lock","remove","assign","opacity","blend","clip","unclip"),
+        obj("revision",revision,"layer",layerId,"action",choices("add","rename","hide","show","raise","lower","lock","remove","assign","opacity","blend","clip","unclip",
+            "mask","conceal","reveal","release"),
             "mode",choices("normal","multiply","screen"),
             "percent",integer(0,100,"Whole-layer opacity from fully transparent to fully opaque."),
             "name",label,"ids",arrayOf(id,1,512,"Unique object IDs to move together.")),

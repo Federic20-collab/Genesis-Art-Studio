@@ -266,6 +266,10 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
         if (next.layers.rows[rank].hidden == equal(action,"hide")) return true;
         op = LayerOp.visibility;
     }
+    else if (equal(action,"mask")) op = LayerOp.mask;
+    else if (equal(action,"conceal")) op = LayerOp.conceal;
+    else if (equal(action,"reveal")) op = LayerOp.reveal;
+    else if (equal(action,"release")) op = LayerOp.releaseMask;
     else if (equal(action,"clip")) op = LayerOp.clip;
     else if (equal(action,"unclip")) op = LayerOp.unclip;
     else if (equal(action,"raise")) op = LayerOp.raise;
@@ -653,7 +657,8 @@ struct Session
             int size;
             foreach (ref s; next.content()) if (s.layer == row.id) ++size;
             if (j < 0 || next.layers.rows[j] != row || size != e.layerSize(row.id) ||
-                next.layers.clipBase(j) != e.layers.clipBase(e.layers.find(row.id)))
+                next.layers.clipBase(j) != e.layers.clipBase(e.layers.find(row.id)) ||
+                next.layers.maskFor(j) != e.layers.maskFor(e.layers.find(row.id)))
             {
                 bytes.free();
                 disk = Disk.locked;

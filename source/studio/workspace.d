@@ -40,6 +40,7 @@ enum Action
     stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
     objects, closeObjects, objectTab, groupTab, layerTab, search, clearQuery,
     blendNormal, blendMultiply, blendScreen, cycleBlend,
+    layerMask, maskHide, maskReveal, maskBypass, cycleMask, releaseMask,
     layerClip, layerOpacity, layerAdd, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
     transformBox, flipX, flipY, turn
@@ -460,6 +461,10 @@ struct Workspace
                 (!list.layers && action >= Action.blendNormal && action <= Action.layerLower)) return Box(0,0,0,0);
             if ((list.groups && action >= Action.frame && action <= Action.lower) ||
                 (!list.groups && action >= Action.groupName && action <= Action.byPrefix)) return Box(0,0,0,0);
+            const mask = list.layers && editor.onMask();
+            if ((action >= Action.blendNormal && action <= Action.cycleBlend && mask) ||
+                (action >= Action.maskHide && action <= Action.releaseMask && !mask) ||
+                (action == Action.layerClip && mask)) return Box(0,0,0,0);
             const left = cast(float)view.width+14;
             const bottom = cast(float)(view.height+header);
             if (list.tight(view.height))
@@ -467,23 +472,25 @@ struct Workspace
                 const a = bottom-32, b = bottom-3;
                 switch (action)
                 {
-                    case Action.search: return Box(left,header+41,left+(list.size ? 86 : 113),header+71);
-                    case Action.clearQuery: return list.size ? Box(left+86,header+41,left+113,header+71) : Box(0,0,0,0);
-                    case Action.cycleBlend: return Box(left+218,header+7,w-45,header+39);
+                    case Action.search: return Box(left,header+41,left+(list.size ? 68 : 95),header+71);
+                    case Action.clearQuery: return list.size ? Box(left+68,header+41,left+95,header+71) : Box(0,0,0,0);
+                    case Action.layerMask: return Box(left+99,header+41,left+156,header+71);
+                    case Action.cycleMask: case Action.cycleBlend: return Box(left+218,header+7,w-45,header+39);
+                    case Action.maskHide: case Action.maskReveal: case Action.maskBypass:
                     case Action.blendNormal: case Action.blendMultiply: case Action.blendScreen:
                         return Box(0,0,0,0);
-                    case Action.layerOpacity: return Box(left+118,header+41,w-14,header+71);
+                    case Action.layerOpacity: return Box(left+160,header+41,w-14,header+71);
                     case Action.layerAdd: return Box(left,a,left+45,b);
                     case Action.layerRename: return Box(left+48,a,left+91,b);
                     case Action.layerRemove: return Box(left+94,a,left+125,b);
                     case Action.layerMove: return Box(left+128,a,left+171,b);
-                    case Action.layerClip: return Box(left+174,a,left+223,b);
+                    case Action.releaseMask: case Action.layerClip: return Box(left+174,a,left+223,b);
                     case Action.layerRaise: return Box(left+226,a,left+257,b);
                     case Action.layerLower: return Box(left+260,a,w-14,b);
                     default: break;
                 }
             }
-            const searchEnd = w-(list.layers ? 129 : 14);
+            const searchEnd = w-(list.layers ? 186 : 14);
             const y = bottom-ObjectList.footer+10;
             switch (action)
             {
@@ -491,9 +498,9 @@ struct Workspace
                 case Action.objectTab: return Box(left,header+7,left+72,header+39);
                 case Action.groupTab: return Box(left+73,header+7,left+144,header+39);
                 case Action.layerTab: return Box(left+145,header+7,left+215,header+39);
-                case Action.blendNormal: return Box(left,y-80,left+99,y-47);
-                case Action.blendMultiply: return Box(left+103,y-80,left+205,y-47);
-                case Action.blendScreen: return Box(left+209,y-80,w-14,y-47);
+                case Action.maskHide: case Action.blendNormal: return Box(left,y-80,left+99,y-47);
+                case Action.maskReveal: case Action.blendMultiply: return Box(left+103,y-80,left+205,y-47);
+                case Action.maskBypass: case Action.blendScreen: return Box(left+209,y-80,w-14,y-47);
                 case Action.layerOpacity: return Box(left,y-40,w-14,y-7);
                 case Action.layerAdd: return Box(left,y,left+89,y+33);
                 case Action.layerRename: return Box(left+95,y,left+189,y+33);
@@ -506,7 +513,8 @@ struct Workspace
                 case Action.byPrefix: return Box(left+202,y,w-14,y+33);
                 case Action.search: return Box(left,header+46,searchEnd-(list.size ? 32 : 0),header+83);
                 case Action.clearQuery: return list.size ? Box(searchEnd-32,header+46,searchEnd,header+83) : Box(0,0,0,0);
-                case Action.layerClip: return Box(searchEnd+6,header+46,w-14,header+83);
+                case Action.layerMask: return Box(searchEnd+5,header+46,w-109,header+83);
+                case Action.releaseMask: case Action.layerClip: return Box(w-104,header+46,w-14,header+83);
                 case Action.frame: return Box(left,y,left+62,y+33);
                 case Action.duplicate: return Box(left+68,y,left+148,y+33);
                 case Action.mirror: return Box(left+154,y,left+222,y+33);
@@ -609,11 +617,21 @@ struct Workspace
         if (action >= Action.closeObjects && !list.opened) return false;
         if (action == Action.clearQuery) return list.size > 0;
         if (action >= Action.blendNormal && action <= Action.cycleBlend)
-            return list.layers && (action == Action.cycleBlend) == list.tight(view.height) &&
+            return list.layers && !editor.onMask() && (action == Action.cycleBlend) == list.tight(view.height) &&
                 !editor.busy() && !editor.plotting() &&
                 !editor.layers.rows[editor.layers.find(editor.activeLayer)].locked;
+        if (action == Action.layerMask)
+            return list.layers && !editor.busy() && !editor.plotting() &&
+                (editor.onMask() || editor.layers.hasMask(editor.layers.find(editor.activeLayer)) ||
+                 editor.canArrange(LayerOp.mask));
+        if (action >= Action.maskHide && action <= Action.cycleMask)
+            return list.layers && editor.onMask() && (action == Action.cycleMask) == list.tight(view.height) &&
+                !editor.busy() && !editor.plotting() &&
+                (action == Action.maskBypass || !editor.layers.rows[editor.layers.find(editor.activeLayer)].locked);
+        if (action == Action.releaseMask)
+            return list.layers && editor.onMask() && editor.canArrange(LayerOp.releaseMask);
         if (action == Action.layerClip)
-            return list.layers && editor.layers.find(editor.activeLayer) > 0 && editor.canArrange(editor.clipAction());
+            return list.layers && !editor.onMask() && editor.layers.find(editor.activeLayer) > 0 && editor.canArrange(editor.clipAction());
         if (action == Action.layerOpacity)
             return list.layers && (!editor.busy() || editor.part == Part.layerOpacity) &&
                 !editor.plotting() && !editor.layers.rows[editor.layers.find(editor.activeLayer)].locked;
@@ -880,6 +898,17 @@ struct Workspace
                 }
                 list.reset();
                 break;
+            case Action.layerMask:
+                if (editor.focusMask()) list.reset();
+                break;
+            case Action.maskHide: editor.changeLayer(LayerOp.conceal,editor.activeLayer); break;
+            case Action.maskReveal: editor.changeLayer(LayerOp.reveal,editor.activeLayer); break;
+            case Action.maskBypass: editor.changeLayer(LayerOp.visibility,editor.activeLayer); break;
+            case Action.cycleMask:
+                editor.changeLayer(editor.layers.rows[editor.layers.find(editor.activeLayer)].mask == Mask.hide ?
+                                   LayerOp.reveal : LayerOp.conceal,editor.activeLayer);
+                break;
+            case Action.releaseMask: editor.changeLayer(LayerOp.releaseMask,editor.activeLayer); break;
             case Action.layerClip: editor.changeLayer(editor.clipAction(),editor.activeLayer); break;
             case Action.layerRemove: editor.changeLayer(LayerOp.remove,editor.activeLayer); break;
             case Action.layerMove: editor.changeLayer(LayerOp.assign,editor.activeLayer); break;
@@ -2045,7 +2074,15 @@ struct Renderer
                     panel(Box(x+9,t+1,w-15,t+ObjectList.row-1),6,current ? 0x503630 : 0x34353e);
                 if (current) panel(Box(x+9,t+7,x+12,t+ObjectList.row-7),1.5f,accent);
                 const tone = current ? accent : muted;
-                if (layer.blend == Blend.normal)
+                if (layer.mask != Mask.none)
+                {
+                    const badge = Box(x+21,cy-10,x+41,cy+10);
+                    panel(badge,5,0x35384c);
+                    label(layer.mask == Mask.hide ? "H"w : "R"w,keyFont,badge,layer.hidden ? muted : 0xb7caff);
+                    line(x+48,cy,x+48,cy+15,muted);
+                    line(x+48,cy+15,x+43,cy+15,muted);
+                }
+                else if (layer.blend == Blend.normal)
                 {
                     foreach (dy; [0,5])
                     {
@@ -2079,7 +2116,7 @@ struct Renderer
                     line(x+46,cy+2,x+50,cy+6,mark,1.5f);
                     line(x+54,cy+2,x+50,cy+6,mark,1.5f);
                 }
-                label(layer.label(),caption,Box(x+(layer.clipped ? 63 : 49),t,w-(alpha < 100 ? 151 : 114),t+ObjectList.row),
+                label(layer.label(),caption,Box(x+(layer.clipped ? 63 : layer.mask != Mask.none ? 56 : 49),t,w-(alpha < 100 ? 151 : 114),t+ObjectList.row),
                       layer.hidden ? 0x9799a5 : current ? 0xffc19b : light);
                 Label n;
                 n.number(ui.editor.layerSize(layer.id));
@@ -2149,14 +2186,43 @@ struct Renderer
         rect(Box(x+1,edge,w,edge+1),border);
         if (list.layers)
         {
-            const toggle = ui.button(Action.layerClip);
+            const rank = ui.editor.layers.find(ui.editor.activeLayer);
+            const activeRow = &ui.editor.layers.rows[rank];
+            const mask = ui.editor.onMask();
+            const linked = ui.editor.layers.hasMask(rank);
+            const maskButton = ui.button(Action.layerMask);
+            const canMask = ui.enabled(Action.layerMask);
+            panel(maskButton,6,mask || linked ? 0x35384c : !canMask ? 0x2d2e35 :
+                  hover == Action.layerMask ? 0x4a4040 : 0x393a43);
+            if (ui.focus == Action.layerMask) panel(maskButton,6,accent,true);
+            label(mask ? "Artwork"w : linked ? "Mask"w : "+ Mask"w,keyFont,maskButton,
+                  !canMask ? muted : mask || linked ? 0xb7caff : hover == Action.layerMask ? accent : light);
+            const toggleAction = mask ? Action.releaseMask : Action.layerClip;
+            const toggle = ui.button(toggleAction);
             const clipped = ui.editor.clipAction() == LayerOp.unclip;
-            const canClip = ui.enabled(Action.layerClip);
-            panel(toggle,6,clipped ? 0x254652 : !canClip ? 0x2d2e35 : hover == Action.layerClip ? 0x4a4040 : 0x393a43);
-            if (ui.focus == Action.layerClip) panel(toggle,6,accent,true);
-            label(clipped ? "Unclip"w : tight ? "Clip"w : "Clip below"w,keyFont,toggle,
-                  !canClip ? muted : clipped ? 0x99dbd9 : hover == Action.layerClip ? accent : light);
-            foreach (action; [Action.blendNormal,Action.blendMultiply,Action.blendScreen,Action.cycleBlend])
+            const canClip = ui.enabled(toggleAction);
+            panel(toggle,6,clipped ? 0x254652 : !canClip ? 0x2d2e35 : hover == toggleAction ? 0x4a4040 : 0x393a43);
+            if (ui.focus == toggleAction) panel(toggle,6,accent,true);
+            label(mask ? "Release"w : clipped ? "Unclip"w : tight ? "Clip"w : "Clip below"w,keyFont,toggle,
+                  !canClip ? muted : clipped ? 0x99dbd9 : hover == toggleAction ? accent : light);
+            if (mask)
+            {
+                foreach (action; [Action.maskHide,Action.maskReveal,Action.maskBypass,Action.cycleMask])
+                {
+                    const tab = ui.button(action);
+                    if (tab.right <= tab.left) continue;
+                    const hide = activeRow.mask == Mask.hide;
+                    const on = action == Action.maskBypass ? activeRow.hidden :
+                               !activeRow.hidden && (action == Action.cycleMask || (action == Action.maskHide) == hide);
+                    const ok = ui.enabled(action);
+                    panel(tab,6,on ? 0x3e4565 : hover == action && ok ? 0x42434c : 0x303139);
+                    if (ui.focus == action) panel(tab,6,accent,true);
+                    label(action == Action.maskBypass ? (activeRow.hidden ? "Enable"w : "Bypass"w) :
+                          action == Action.maskHide || (action == Action.cycleMask && hide) ? "Hide"w : "Reveal"w,
+                          keyFont,tab,!ok ? muted : on ? 0xcad4ff : hover == action ? accent : light);
+                }
+            }
+            else foreach (action; [Action.blendNormal,Action.blendMultiply,Action.blendScreen,Action.cycleBlend])
             {
                 const tab = ui.button(action);
                 if (tab.right <= tab.left) continue;
@@ -2178,7 +2244,7 @@ struct Renderer
             const hot = enabled && (hover == Action.layerOpacity || ui.editor.part == Part.layerOpacity);
             panel(b,6,hot ? 0x393a43 : 0x1e1f25);
             if (ui.focus == Action.layerOpacity) panel(b,6,accent,true);
-            label(tight ? "Opacity"w : "Layer opacity"w,caption,
+            label(tight ? "Opacity"w : mask ? "Mask opacity"w : "Layer opacity"w,caption,
                   Box(b.left+(tight ? 5 : 10),b.top,track.left,b.bottom),enabled ? light : muted);
             panel(track,2,0x53535f);
             if (value > track.left) rect(Box(track.left,track.top,value,track.bottom),enabled ? accent : 0x777784);
@@ -2769,6 +2835,16 @@ struct Renderer
                 "Drafts available   /   File → Recover draft"w :
             hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
             hit == Action.layerTab ? "Layers   /   Shift + F3"w :
+            hit == Action.layerMask ?
+                (ui.editor.onMask() ? "Return to the artwork below this mask"w :
+                 ui.editor.layers.hasMask(ui.editor.layers.find(ui.editor.activeLayer)) ? "Edit the attached mask"w :
+                 !ui.enabled(Action.layerMask) ? "Use an unlocked layer and leave one layer slot free"w :
+                 "Add a mask   /   Draw on it to hide part of this layer"w) :
+            hit == Action.maskHide ? "Hide where the mask is painted   /   Any color works"w :
+            hit == Action.maskReveal ? "Reveal only where the mask is painted"w :
+            hit == Action.maskBypass ? "Toggle the mask without changing its strokes"w :
+            hit == Action.cycleMask ? "Click to switch Hide and Reveal"w :
+            hit == Action.releaseMask ? "Detach mask   /   Keep its paths in a hidden top layer"w :
             hit == Action.layerClip ?
                 (ui.editor.layers.find(ui.editor.activeLayer) == 0 ? "Choose a layer above the bottom layer"w :
                  ui.editor.plotting() ? "Finish the open path before changing the mask"w :

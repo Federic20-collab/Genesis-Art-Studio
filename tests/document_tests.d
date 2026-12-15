@@ -804,6 +804,110 @@ private int clippingMasks()
     return 0;
 }
 
+private int layerMasks()
+{
+    enum svg = "phase035-masks.svg"w;
+    enum png = "phase035-masks.png"w;
+    enum crop = "phase035-paper.png"w;
+    foreach (path; [svg,png,crop]) if (GetFileAttributesW(path.ptr) != uint.max) return 182;
+    doc.layers = LayerStack.init;
+    doc.layers.count = 2;
+    doc.layers.rows[1] = Layer(7,layerName("Mask 1"w));
+    doc.layers.rows[1].clipped = true;
+    doc.count = 2;
+    static immutable int[5] x = [100,300,200,400,350], right = [900,1000,500,650,590];
+    static immutable uint[5] colors = [0xff0000,0x0000ff,0xffff00,0x28107a,0xff8822];
+    foreach (i; 0 .. 5)
+    {
+        auto s = &doc.items[i];
+        *s = Stroke.init;
+        s.id = i+1;
+        s.defaultName();
+        s.style.paint.solid = true;
+        s.style.paint.outline = false;
+        s.style.paint.fill = colors[i];
+        s.loop.box(Point(x[i],i == 1 ? 250 : 100),Point(right[i],500),false);
+        if (i < 2) doc.layers.bind(i,*s);
+    }
+    const original = doc.items[0];
+    e.load(doc.content(),doc.layers);
+    if (!e.chooseLayer(1) || !e.focusMask() || !e.onMask() || e.activeLayer != 2 ||
+        e.layers.rows[1].name != layerName("Mask 2"w) || e.layers.clipBase(2) != 1 ||
+        e.layers.preferred() != 7 || e.changeLayer(LayerOp.mask,2) || e.changeLayer(LayerOp.mask,1) ||
+        e.changeLayer(LayerOp.raise,2) || e.setLayerMode(Blend.screen) || e.changeLayer(LayerOp.clip,2)) return 183;
+    e.undo();
+    if (e.dirty() || e.layers.masked() || e.strokes[0] != original || e.activeLayer != 1) return 184;
+    e.redo();
+    if (!e.onMask() || !e.changeLayer(LayerOp.reveal,2)) return 185;
+    PixelMap map;
+    scope(exit) map.clear();
+    Pixel p;
+    // An empty Reveal mask has zero coverage, including clipped ink.
+    if (!map.prepare(&renderPixels,e.scene(),false) || !map.read(Point(450,320),p) || p.alpha) return 186;
+    if (!e.changeLayer(LayerOp.conceal,2) || !e.changeLayer(LayerOp.mask,7) || e.activeLayer != 3 ||
+        !e.changeLayer(LayerOp.reveal,3)) return 187;
+    doc.layers = e.layers;
+    doc.layers.bind(1,doc.items[2]);
+    doc.layers.bind(1,doc.items[3]);
+    doc.layers.bind(3,doc.items[4]);
+    doc.count = 5;
+    if (!doc.layers.regroup(doc.items[0..doc.count])) return 188;
+    e.load(doc.content(),doc.layers);
+    auto w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) || scratch[signature.length] != '4' ||
+        !matchesDocument(scratch[0..w.used],e.scene(),e.layers) ||
+        !parse(scratch[0..w.used],doc) || doc.layers != e.layers ||
+        doc.items[1].maskFor != 1 || doc.items[3].layerMask != Mask.reveal ||
+        doc.items[4].maskFor != 7 || doc.items[3].clipBase != 1) return 189;
+    v.resize(1600,1000,0,1);
+    v.actualSize();
+    if (e.pick(v,Point(440,320)) != -1 || e.pick(v,Point(730,320)) != 0 ||
+        !e.chooseLayer(2) || e.pick(v,Point(440,320)) != 2 || e.pick(v,Point(730,320)) != -1) return 190;
+    e.stepLayerOpacity(-50);
+    map.clear();
+    if (!writeSvg(svg.ptr,e.scene()) || !writePng(png.ptr,e.scene())) return 192;
+    if (!map.prepare(&renderPixels,e.scene(),false)) return 191;
+    // WIC can truncate a saturated channel to 254 when unpremultiplying
+    // an alpha of 127. Require both unused channels to stay exactly zero.
+    if (!map.read(Point(230,320),p) || (p.rgb != 0xfe0000 && p.rgb != 0xff0000) ||
+        p.alpha < 127 || p.alpha > 128) return 201;
+    if (!map.read(Point(440,320),p) || (p.rgb != 0x0000fe && p.rgb != 0x0000ff) ||
+        p.alpha < 127 || p.alpha > 128) return 202;
+    if (!map.read(Point(730,320),p) || p.rgb != 0xff0000 || p.alpha != 255) return 203;
+    if (!map.read(Point(930,320),p) || p.alpha) return 204;
+    Block preview;
+    scope(exit) preview.free();
+    auto area = RasterFrame(400,200,400,400,2,true);
+    if (!renderPng(preview,e.scene(),area) || !writeFile(crop.ptr,preview.bytes,false)) return 193;
+    if (!e.changeLayer(LayerOp.visibility,2) || e.strokes[0] != original ||
+        !e.focusMask() || e.activeLayer != 1 || e.pick(v,Point(440,320)) != 3) return 194;
+    map.clear();
+    if (!map.prepare(&renderPixels,e.scene(),false) || !map.read(Point(440,320),p) ||
+        p.rgb != 0x0000ff || p.alpha != 255) return 195;
+    if (!e.changeLayer(LayerOp.visibility,2) || !e.changeLayer(LayerOp.lock,2) ||
+        e.changeLayer(LayerOp.reveal,2) || e.changeLayer(LayerOp.releaseMask,2) ||
+        !e.changeLayer(LayerOp.lock,2) || !e.changeLayer(LayerOp.unclip,7) ||
+        !e.changeLayer(LayerOp.raise,1) || e.layers.maskFor(1) != 7 || e.layers.maskFor(3) != 1 ||
+        !e.changeLayer(LayerOp.lower,1) || e.layers.maskFor(1) != 1 || e.layers.maskFor(3) != 7 ||
+        !e.layers.ordered(e.scene())) return 196;
+    if (!e.changeLayer(LayerOp.releaseMask,2) || !e.layers.rows[3].hidden || e.strokes[0] != original ||
+        e.strokes[4].id != 4 || e.strokes[4].maskFor || e.count != 5 || !e.changeLayer(LayerOp.releaseMask,3))
+        return 197;
+    w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) || scratch[signature.length] != '1' || e.layers.masked()) return 198;
+    enum head = "GenesisArtStudio 14 canvas 1600 1000 objects 0 layers ";
+    enum first = "layer 1 visible editable mask none clip off blend normal opacity 100 \"A\" ";
+    enum second = "layer 2 visible editable mask ";
+    enum tail = " opacity 100 \"B\" end";
+    static foreach (bad; ["bad clip off blend normal","none blend normal","hide clip on blend normal",
+                          "reveal clip off blend screen","hide clip off blend unknown"])
+        if (parse(head ~ "2 " ~ first ~ second ~ bad ~ tail,doc)) return 199;
+    if (parse(head ~ "1 " ~ second ~ "hide clip off blend normal" ~ tail,doc) ||
+        parse(head ~ "3 " ~ first ~ second ~ "hide clip off blend normal opacity 100 \"B\" " ~
+              "layer 3 visible editable mask reveal clip off blend normal opacity 100 \"C\" end",doc)) return 200;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -817,5 +921,6 @@ extern(C) void documentTestEntry()
     if (!status) status = layered();
     if (!status) status = blendModes();
     if (!status) status = clippingMasks();
+    if (!status) status = layerMasks();
     ExitProcess(status);
 }
