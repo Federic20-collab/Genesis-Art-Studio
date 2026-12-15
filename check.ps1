@@ -445,7 +445,7 @@ function Test-DocumentExports([string]$exe) {
             if ($inside.A -ne 255 -or $inside.B -ne 255 -or [Math]::Abs($inside.G - 127) -gt 1 -or
                 $inside.R -ne $inside.G) { throw 'Masked crop on paper mismatch' }
         } finally { $preview.Dispose() }
-        Write-Host 'PASS  Drawing formats 1 to 15, layer folders, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
+        Write-Host 'PASS  Drawing formats 1 to 16, folder visibility and movement, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png',

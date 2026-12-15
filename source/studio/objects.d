@@ -144,8 +144,13 @@ struct ObjectList
     }
 
     // A folder header encodes its bottom artwork rank outside the real
-    // layer range. It has no document ID or visibility and lock columns.
+    // layer range. The header has its own eye and no layer ID or lock.
     bool isFolder(int index) const { return layers && index >= maxLayers; }
+
+    bool foldedActive(ref const Editor e) const
+    {
+        return layers && !size && e.layers.rows[e.folderOwner()].collapsed;
+    }
 
     private int layerIndex(ref const Editor e, int rank) const
     {

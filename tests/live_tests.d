@@ -679,6 +679,32 @@ private int runTests()
         !expect("146 layer 4 dissolve\n","ok 147 saved",true) ||
         !loadProject(project.ptr,doc) || doc.layers.folders() || doc.layers != e.layers ||
         !unchanged(project.ptr,baseline) || e.dirty()) return 188;
+    if (!expect("147 layer 1 hide-folder\n","invalid 147") ||
+        !expect("147 layer 4 folder \"Study\"\n","ok 148 saved",true) ||
+        !expect("148 layer 2 folder \"Study\"\n","ok 149 saved",true) ||
+        !expect("148 layer 4 hide-folder\n","stale 149") ||
+        !expect("149 layer 4 hide-folder\n","paused 149",false,true) ||
+        !expect("149 layer 2 lower-folder\n","invalid 149") ||
+        !expect("149 layer 4 raise-folder\n","invalid 149") ||
+        !expect("149 layer 4 hide-folder on\n","invalid 149") || !unchanged(project.ptr,baseline)) return 189;
+    if (!expect("149 layer 4 hide-folder\n","ok 150 saved",true) ||
+        !expect("150 layer 2 hide-folder\n","ok 150 unchanged") ||
+        !expect("layers\n","ok 150 layers 4 layer 1 visible editable folder-hidden off folder none") ||
+        !expect("150 on 4" ~ lineOnLayer,"invalid 150") || !loadProject(project.ptr,doc) ||
+        doc.layers != e.layers || doc.layers.writable(4) || !doc.layers.rows[3].hidden ||
+        doc.layers.rows[2].hidden || !doc.items[doc.count-2].layerHidden || e.dirty()) return 190;
+    if (!expect("150 layer 5 add \"Above\"\n","ok 151 saved",true) ||
+        !expect("151 layer 2 raise-folder\n","ok 152 saved",true) ||
+        !loadProject(project.ptr,doc) || doc.layers.rows[2].id != 5 || !doc.layers.rows[3].folderHidden ||
+        !expect("152 layer 4 lower-folder\n","ok 153 saved",true) ||
+        !expect("153 layer 2 show-folder\n","ok 154 saved",true) ||
+        !expect("154 layer 4 show-folder\n","ok 154 unchanged") ||
+        !loadProject(project.ptr,doc) || doc.layers.rows[4].id != 5 || !doc.layers.writable(4) ||
+        doc.layers.writable(2) || doc.layers.hiddenFolders() || doc.layers != e.layers || e.dirty()) return 191;
+    if (!expect("154 layer 2 lock\n","ok 155 saved",true) ||
+        !expect("155 layer 4 hide-folder\n","locked 155") ||
+        !expect("155 layer 4 raise-folder\n","locked 155") ||
+        !unchanged(project.ptr,baseline) || e.dirty()) return 192;
     return 0;
 }
 

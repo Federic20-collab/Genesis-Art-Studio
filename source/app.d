@@ -187,7 +187,7 @@ private struct Studio
         auto menu = CreatePopupMenu();
         if (!menu) return;
         scope(exit) DestroyMenu(menu);
-        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve }
+        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve, eye, raise, lower }
         const rank = ui.editor.folderOwner();
         const owner = &ui.editor.layers.rows[rank];
         const id = owner.id;
@@ -196,6 +196,10 @@ private struct Studio
         else
         {
             AppendMenuW(menu,0,Choice.toggle,owner.collapsed ? "&Expand folder"w.ptr : "&Collapse folder"w.ptr);
+            AppendMenuW(menu,0,Choice.eye,owner.folderHidden ? "&Show folder"w.ptr : "&Hide folder"w.ptr);
+            AppendMenuW(menu,MF_SEPARATOR,0,null);
+            AppendMenuW(menu,ui.editor.canArrange(LayerOp.raiseFolder) ? 0 : MF_GRAYED,Choice.raise,"Ra&ise folder"w.ptr);
+            AppendMenuW(menu,ui.editor.canArrange(LayerOp.lowerFolder) ? 0 : MF_GRAYED,Choice.lower,"Lo&wer folder"w.ptr);
             AppendMenuW(menu,MF_SEPARATOR,0,null);
             AppendMenuW(menu,ui.editor.folderNeighbor(true) < 0 ? MF_GRAYED : 0,Choice.above,"Include layer &above"w.ptr);
             AppendMenuW(menu,ui.editor.folderNeighbor(false) < 0 ? MF_GRAYED : 0,Choice.below,"Include layer &below"w.ptr);
@@ -219,6 +223,8 @@ private struct Studio
             case Choice.cancel: return;
             case Choice.create: case Choice.rename: beginRename(false,false,true); return;
             case Choice.above: case Choice.below: ui.editor.includeNeighbor(choice == Choice.above); break;
+            case Choice.eye: ui.editor.toggleFolderEye(rank); break;
+            case Choice.raise: case Choice.lower: ui.editor.moveActiveFolder(choice == Choice.raise); break;
             case Choice.unfile: ui.editor.changeLayer(LayerOp.unfile,id); break;
             case Choice.dissolve: ui.editor.changeLayer(LayerOp.dissolve,id); break;
             case Choice.toggle: ui.editor.changeLayer(owner.collapsed ? LayerOp.expand : LayerOp.collapse,id); break;
@@ -684,7 +690,8 @@ private struct Studio
             if (ui.editor.plotting()) ui.report = "Finish the current path before changing objects"w;
             else if (ui.stateColumn(p) != Column.name)
             {
-                if (ui.list.layers)
+                if (ui.list.isFolder(index)) ui.editor.toggleFolderEye(index-maxLayers);
+                else if (ui.list.layers)
                     ui.editor.changeLayer(ui.stateColumn(p) == Column.lock ? LayerOp.lock : LayerOp.visibility,
                                           ui.editor.layers.rows[index].id);
                 else if (ui.list.groups) ui.editor.toggleGroupState(index,ui.stateColumn(p) == Column.lock);

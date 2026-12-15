@@ -268,6 +268,10 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
         if (next.layers.rows[rank].hidden == equal(action,"hide")) return true;
         op = LayerOp.visibility;
     }
+    else if (equal(action,"hide-folder")) op = LayerOp.hideFolder;
+    else if (equal(action,"show-folder")) op = LayerOp.showFolder;
+    else if (equal(action,"raise-folder")) op = LayerOp.raiseFolder;
+    else if (equal(action,"lower-folder")) op = LayerOp.lowerFolder;
     else if (equal(action,"unfile")) op = LayerOp.unfile;
     else if (equal(action,"collapse")) op = LayerOp.collapse;
     else if (equal(action,"expand")) op = LayerOp.expand;
@@ -283,7 +287,25 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
     else if (equal(action,"remove")) op = LayerOp.remove;
     else if (equal(action,"lock")) op = LayerOp.lock;
     else return false;
-    return complete(r) && next.layers.edit(next.items[0..next.count],op,id,name,ids[0..n]);
+    if (!complete(r)) return false;
+    if (op == LayerOp.hideFolder || op == LayerOp.showFolder ||
+        op == LayerOp.raiseFolder || op == LayerOp.lowerFolder)
+    {
+        if (rank < 0 || !next.layers.rows[rank].folder[0]) return false;
+        foreach (i; next.layers.folderBottom(rank) .. next.layers.folderTop(rank)+1)
+            if (next.layers.rows[i].locked) { locked = true; return false; }
+    }
+    if (!next.layers.edit(next.items[0..next.count],op,id,name,ids[0..n])) return false;
+    // A locked mask also inherits its owner's folder eye. Check membership
+    // edits as well as direct visibility requests, even for empty masks.
+    foreach (i; 0 .. e.layers.count) if (e.layers.rows[i].locked)
+    {
+        const j = next.layers.find(e.layers.rows[i].id);
+        if (j < 0 || next.layers.rows[next.layers.artwork(j)].folderHidden !=
+                     e.layers.rows[e.layers.artwork(i)].folderHidden)
+        { locked = true; return false; }
+    }
+    return true;
 }
 
 // Commands operate on a private candidate. Only valid, saved changes reach
@@ -667,6 +689,7 @@ struct Session
             auto expected = row;
             if (j >= 0) expected.collapsed = next.layers.rows[j].collapsed;
             if (j < 0 || next.layers.rows[j] != expected || size != e.layerSize(row.id) ||
+                next.layers.rows[next.layers.artwork(j)].folderHidden != e.layers.rows[e.layers.artwork(e.layers.find(row.id))].folderHidden ||
                 next.layers.clipBase(j) != e.layers.clipBase(e.layers.find(row.id)) ||
                 next.layers.maskFor(j) != e.layers.maskFor(e.layers.find(row.id)))
             {

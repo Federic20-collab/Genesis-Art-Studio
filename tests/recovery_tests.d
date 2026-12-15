@@ -168,6 +168,9 @@ private int runTests()
     if (!e.changeLayer(LayerOp.mask,4) || e.activeLayer != 2 || !e.changeLayer(LayerOp.reveal,2)) return 53;
     if (!e.changeLayer(LayerOp.folder,4,"Paint"w) || !e.includeNeighbor(true) ||
         !e.changeLayer(LayerOp.collapse,9)) return 54;
+    if (!e.changeLayer(LayerOp.add,10,"Guides"w) || !e.changeLayer(LayerOp.folder,10,"Drafts"w) ||
+        !e.changeLayer(LayerOp.hideFolder,10) || !e.changeLayer(LayerOp.add,11,"Notes"w) ||
+        !e.changeLayer(LayerOp.raiseFolder,10) || !e.chooseLayer(2)) return 56;
     e.use(Tool.path);
     if (!e.begin(v,Point(30,40))) return 48;
     e.finish();
@@ -175,7 +178,7 @@ private int runTests()
     if (a.failed || !capture(a.current(),path)) return 49;
     a.close(false);
     e.load(null);
-    if (!b.read(path.ptr,draft) || !b.install(draft,e) || e.activeLayer != 2 || e.layers.count != 4 ||
+    if (!b.read(path.ptr,draft) || !b.install(draft,e) || e.activeLayer != 2 || e.layers.count != 6 ||
         e.draft.count != 1 || e.layers.rows[1].name != layerName("Sketch"w) ||
         e.layers.rows[1].opacity != 37 || e.shownLayerOpacity() != 100 ||
         e.layers.rows[1].blend != Blend.multiply || e.layerMode() != Blend.normal ||
@@ -183,6 +186,8 @@ private int runTests()
         e.layers.maskFor(2) != 4 || e.layers.effect(1) != Mask.reveal) return 50;
     if (!e.layers.rows[1].collapsed || !e.layers.rows[3].collapsed || e.folderOwner() != 1 ||
         e.layers.rows[1].folder != layerName("Paint"w) || e.layers.folderTop(2) != 3) return 55;
+    if (e.layers.rows[4].id != 11 || e.layers.rows[5].id != 10 || e.layers.rows[5].hidden ||
+        !e.layers.rows[5].folderHidden || e.layers.writable(10) || !e.layers.writable(2)) return 57;
     b.close(true);
     if (b.find() || exists(path.ptr)) return 51;
     return 0;

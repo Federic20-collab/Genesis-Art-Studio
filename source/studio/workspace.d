@@ -261,7 +261,9 @@ struct Workspace
     Column stateColumn(Point p) const
     {
         const row = rowAt(p);
-        if (row < 0 || list.isFolder(row)) return Column.name;
+        if (row < 0) return Column.name;
+        if (list.isFolder(row))
+            return p.x >= windowWidth-71 && p.x < windowWidth-43 ? Column.visibility : Column.name;
         if (p.x >= windowWidth-43) return Column.lock;
         if (p.x >= windowWidth-71) return Column.visibility;
         return Column.name;
@@ -650,8 +652,8 @@ struct Workspace
             const rank = editor.layers.find(editor.activeLayer);
             if (rank < 0 || editor.layers.rows[rank].locked) return false;
             if (action == Action.layerRemove) return editor.canArrange(LayerOp.remove);
-            if (action == Action.layerRaise) return editor.canArrange(LayerOp.raise);
-            if (action == Action.layerLower) return editor.canArrange(LayerOp.lower);
+            if (action == Action.layerRaise) return editor.canArrange(list.foldedActive(editor) ? LayerOp.raiseFolder : LayerOp.raise);
+            if (action == Action.layerLower) return editor.canArrange(list.foldedActive(editor) ? LayerOp.lowerFolder : LayerOp.lower);
             if (action == Action.layerMove)
             {
                 if (!editor.layers.writable(editor.activeLayer) || editor.protectedSelection()) return false;
@@ -920,8 +922,10 @@ struct Workspace
             case Action.layerClip: editor.changeLayer(editor.clipAction(),editor.activeLayer); break;
             case Action.layerRemove: editor.changeLayer(LayerOp.remove,editor.activeLayer); break;
             case Action.layerMove: editor.changeLayer(LayerOp.assign,editor.activeLayer); break;
-            case Action.layerRaise: editor.changeLayer(LayerOp.raise,editor.activeLayer); break;
-            case Action.layerLower: editor.changeLayer(LayerOp.lower,editor.activeLayer); break;
+            case Action.layerRaise: case Action.layerLower:
+                if (list.foldedActive(editor)) editor.moveActiveFolder(action == Action.layerRaise);
+                else editor.changeLayer(action == Action.layerRaise ? LayerOp.raise : LayerOp.lower,editor.activeLayer);
+                break;
             case Action.ungroup: editor.setGroup(null); list.reset(); break;
             case Action.byPrefix: editor.groupByPrefix(); list.reset(); break;
             case Action.frame: frameSelection(editor,view); break;
@@ -1984,20 +1988,24 @@ struct Renderer
         target.popClip();
     }
 
-    private void objectState(float w, float y, ref const Stroke s, Column hover)
+    private void visibilityEye(float w, float y, bool hidden, Column hover)
     {
         const eye = w-57;
-        const eyeColor = hover == Column.visibility ? accent : s.invisible() ? 0x8e8f9b : muted;
+        const eyeColor = hover == Column.visibility ? accent : hidden ? 0x8e8f9b : muted;
         if (hover == Column.visibility) panel(Box(eye-13,y-13,eye+13,y+13),5,0x45464f);
         auto rim = Oval(XY(eye,y),8,5);
         target.ellipse(&rim,ink(eyeColor),1.3f,null);
-        if (s.invisible()) line(eye-7,y+7,eye+7,y-7,eyeColor,1.8f);
+        if (hidden) line(eye-7,y+7,eye+7,y-7,eyeColor,1.8f);
         else
         {
             auto pupil = Oval(XY(eye,y),2.5f,2.5f);
             target.fillEllipse(&pupil,ink(eyeColor));
         }
+    }
 
+    private void objectState(float w, float y, ref const Stroke s, Column hover)
+    {
+        visibilityEye(w,y,s.invisible(),hover);
         const x = w-29;
         const fg = s.frozen() || hover == Column.lock ? accent : 0x90929e;
         if (hover == Column.lock) panel(Box(x-13,y-13,x+13,y+13),5,0x45464f);
@@ -2091,7 +2099,7 @@ struct Renderer
                     const folder = &ui.editor.layers.rows[first];
                     const active = ui.editor.layers.find(ui.editor.activeLayer);
                     const current = folder.collapsed && first <= active && active <= top;
-                    const tone = current ? accent : 0x99dbd9;
+                    const tone = folder.folderHidden ? 0x999ba7 : current ? accent : 0x99dbd9;
                     panel(Box(x+9,t+1,w-15,t+ObjectList.row-1),6,
                           current ? 0x503630 : hoveredRow == index ? 0x384651 : 0x29343b);
                     if (folder.collapsed)
@@ -2106,15 +2114,17 @@ struct Renderer
                     }
                     panel(Box(x+34,cy-7,x+42,cy-3),1.5f,tone);
                     panel(Box(x+34,cy-5,x+51,cy+7),2,tone);
-                    label(folder.folderLabel(),caption,Box(x+60,t,current ? w-149 : w-56,t+ObjectList.row),tone);
+                    label(folder.folderLabel(),caption,Box(x+60,t,current ? w-166 : w-74,t+ObjectList.row),tone);
                     if (current) label(ui.editor.layers.rows[active].label(),caption,
-                                       Box(w-142,t,w-55,t+ObjectList.row),light);
+                                       Box(w-161,t,w-73,t+ObjectList.row),folder.folderHidden ? muted : light);
+                    visibilityEye(w,cy,folder.folderHidden,hoveredRow == index ? ui.stateColumn(ui.pointer) : Column.name);
                     Label total;
                     total.number(top-first+1);
-                    label(total.text(),keyFont,Box(w-55,t,w-17,t+ObjectList.row),tone);
+                    label(total.text(),keyFont,Box(w-43,t,w-15,t+ObjectList.row),tone);
                     continue;
                 }
                 const layer = &ui.editor.layers.rows[index];
+                const dim = ui.editor.layers.hiddenAt(index);
                 const current = ui.editor.activeLayer == layer.id;
                 if (current || hoveredRow == index)
                     panel(Box(x+9,t+1,w-15,t+ObjectList.row-1),6,current ? 0x503630 : 0x34353e);
@@ -2126,7 +2136,7 @@ struct Renderer
                 {
                     const badge = Box(x+21,cy-10,x+41,cy+10);
                     panel(badge,5,0x35384c);
-                    label(layer.mask == Mask.hide ? "H"w : "R"w,keyFont,badge,layer.hidden ? muted : 0xb7caff);
+                    label(layer.mask == Mask.hide ? "H"w : "R"w,keyFont,badge,dim ? muted : 0xb7caff);
                     line(x+48,cy,x+48,cy+15,muted);
                     line(x+48,cy+15,x+43,cy+15,muted);
                 }
@@ -2145,7 +2155,7 @@ struct Renderer
                     const badge = Box(x+21,cy-10,x+41,cy+10);
                     const shadow = layer.blend == Blend.multiply;
                     panel(badge,5,shadow ? 0x403657 : 0x254652);
-                    label(shadow ? "M"w : "S"w,keyFont,badge,layer.hidden ? muted :
+                    label(shadow ? "M"w : "S"w,keyFont,badge,dim ? muted :
                           shadow ? 0xd6c2ff : 0x98e7ec);
                 }
                 const alpha = current ? ui.editor.shownLayerOpacity() : layer.opacity;
@@ -2158,14 +2168,14 @@ struct Renderer
                 }
                 if (layer.clipped)
                 {
-                    const mark = layer.hidden ? muted : 0x99dbd9;
+                    const mark = dim ? muted : 0x99dbd9;
                     line(x+57,cy-5,x+50,cy-5,mark,1.5f);
                     line(x+50,cy-5,x+50,cy+6,mark,1.5f);
                     line(x+46,cy+2,x+50,cy+6,mark,1.5f);
                     line(x+54,cy+2,x+50,cy+6,mark,1.5f);
                 }
                 label(layer.label(),caption,Box(x+(layer.clipped ? 63 : layer.mask != Mask.none ? 56 : 49),t,w-(alpha < 100 ? 151 : 114),t+ObjectList.row),
-                      layer.hidden ? 0x9799a5 : current ? 0xffc19b : light);
+                      dim ? 0x9799a5 : current ? 0xffc19b : light);
                 Label n;
                 n.number(ui.editor.layerSize(layer.id));
                 label(n.text(),keyFont,Box(w-114,t,w-71,t+ObjectList.row),tone);
@@ -2316,7 +2326,10 @@ struct Renderer
             const fg = !ok ? 0x81828e : (hot || active ? accent : light);
             panel(b,6,active ? 0x503630 : (hot ? 0x4a4040 : (ok ? 0x393a43 : 0x2d2e35)));
             if (ui.focus == action) panel(b,6,accent,true);
-            if (tight && action >= Action.layerAdd && action <= Action.layerLower)
+            if ((action == Action.layerRaise || action == Action.layerLower) && list.foldedActive(ui.editor))
+                label(action == Action.layerRaise ? (tight ? "F ↑"w : "Folder ↑"w) :
+                                                    (tight ? "F ↓"w : "Folder ↓"w),keyFont,b,fg);
+            else if (tight && action >= Action.layerAdd && action <= Action.layerLower)
                 label(action == Action.layerAdd ? "+ New"w : action == Action.layerRename ? "Name"w :
                       action == Action.layerRemove ? "Del"w : action == Action.layerMove ? "Move"w :
                       action == Action.layerRaise ? "Up"w : "Down"w,keyFont,b,fg);
@@ -2882,7 +2895,7 @@ struct Renderer
             ui.hasDraft && !ui.named && !ui.editor.dirty() && !ui.editor.count && hit == Action.none ?
                 "Drafts available   /   File → Recover draft"w :
             hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
-            hit == Action.folders ? (ui.enabled(hit) ? "Organize adjacent layers into folders"w :
+            hit == Action.folders ? (ui.enabled(hit) ? "Organize, move or hide a folder"w :
                                      "Unlock the artwork and finish any open path"w) :
             hit == Action.layerTab ? "Layers   /   Shift + F3"w :
             hit == Action.layerMask ?
@@ -2914,8 +2927,12 @@ struct Renderer
             hit == Action.layerRename ? "Rename the active layer   /   F2"w :
             hit == Action.layerRemove ? "Delete an empty, unlocked layer"w :
             hit == Action.layerMove ? "Select objects, then choose a destination layer"w :
-            hit == Action.layerRaise || hit == Action.layerLower ? "Move the active layer in the stack"w :
-            ui.inside && ui.list.isFolder(ui.rowAt(ui.pointer)) ? "Expand or collapse the folder   /   Paint stays visible"w :
+            hit == Action.layerRaise || hit == Action.layerLower ?
+                (ui.list.foldedActive(ui.editor) ? (ui.enabled(hit) ? "Move the entire folder one step"w :
+                  "At the edge or blocked by a lock or clipping"w) : "Move the active layer in the stack"w) :
+            ui.inside && ui.list.isFolder(ui.rowAt(ui.pointer)) ?
+                (ui.stateColumn(ui.pointer) == Column.visibility ? "Show or hide folder   /   Keep each layer's eye setting"w :
+                 "Expand or collapse the folder   /   Keep visibility"w) :
             ui.list.layers && ui.inside && ui.rowAt(ui.pointer) >= 0 ? (ui.stateColumn(ui.pointer) == Column.visibility ?
                 "Show or hide the entire layer"w : ui.stateColumn(ui.pointer) == Column.lock ?
                 "Lock or unlock the entire layer"w : "Choose where new objects are drawn"w) :
@@ -3037,6 +3054,8 @@ struct Renderer
             ui.editor.tool == Tool.eraser ? "Drag to erase   /   [ ] for size   /   Ctrl + Z to undo"w :
             ui.pressureMode() ? (ui.editor.selected >= 0 ? "Adjust this curve   /   W to finish"w :
                 "Adjust the next Pencil stroke   /   W to finish"w) :
+            ui.editor.layers.rows[ui.editor.folderOwner()].folderHidden && ui.editor.tool != Tool.pan ?
+                "Folder hidden   /   Shift + F3 to show its eye"w :
             ui.editor.layers.writable(ui.editor.activeLayer) && !ui.editor.shownLayerOpacity() &&
                 ui.editor.tool != Tool.edit && ui.editor.tool != Tool.pan ?
                 "Layer at 0%   /   Shift + F3 to adjust opacity"w :

@@ -138,7 +138,8 @@ struct Writer
 
 void writeLayers(ref Writer w, ref const LayerStack layers)
 {
-    const includeFolder = layers.folders();
+    const includeEyes = layers.hiddenFolders();
+    const includeFolder = includeEyes || layers.folders();
     const includeMask = includeFolder || layers.masked();
     const includeClip = includeMask || layers.clipping();
     const includeBlend = includeClip || layers.blended();
@@ -149,6 +150,7 @@ void writeLayers(ref Writer w, ref const LayerStack layers)
         w.add("layer "); w.number(row.id);
         w.add(row.hidden ? " hidden " : " visible ");
         w.add(row.locked ? "locked" : "editable");
+        if (includeEyes) w.add(row.folderHidden ? " folder-hidden on" : " folder-hidden off");
         if (includeFolder)
         {
             if (!row.folder[0]) w.add(" folder none");
@@ -187,7 +189,8 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         if (s.coat) states = groups = opacity = gradients = stops = coats = true;
     }
     if (layered) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
-    w.add(layers.folders() ? "GenesisArtStudio 15" : layers.masked() ? "GenesisArtStudio 14" : layers.clipping() ? "GenesisArtStudio 13" :
+    w.add(layers.hiddenFolders() ? "GenesisArtStudio 16" :
+          layers.folders() ? "GenesisArtStudio 15" : layers.masked() ? "GenesisArtStudio 14" : layers.clipping() ? "GenesisArtStudio 13" :
           layers.blended() ? "GenesisArtStudio 12" : layers.translucent() ? "GenesisArtStudio 11" :
           layered ? "GenesisArtStudio 10" : pressures ? "GenesisArtStudio 9" : ranges ? "GenesisArtStudio 8" :
           coats ? "GenesisArtStudio 7" : stops ? "GenesisArtStudio 6" :
@@ -622,8 +625,17 @@ bool readLayers(ref Reader r, out LayerStack layers, int format = 0)
         {
             r.skip();
             if (r.pos >= r.text.length) return false;
-            format = r.text[r.pos] == 'f' ? 15 : r.text[r.pos] == '"' ? 10 : r.text[r.pos] == 'm' ? 14 :
+            start = r.pos;
+            format = r.text[r.pos] == 'f' ? (r.take("folder-hidden") ? 16 : 15) : r.text[r.pos] == '"' ? 10 : r.text[r.pos] == 'm' ? 14 :
                      r.text[r.pos] == 'c' ? 13 : r.text[r.pos] == 'b' ? 12 : 11;
+            r.pos = start;
+        }
+        if (format >= 16)
+        {
+            if (!r.take("folder-hidden")) return false;
+            start = r.pos;
+            row.folderHidden = r.take("on");
+            if (!row.folderHidden) { r.pos = start; if (!r.take("off")) return false; }
         }
         if (format >= 15)
         {
@@ -676,7 +688,7 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '5';
+    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '6';
     if (!layered && (n.length != 1 || n[0] < '1' || n[0] > '9')) return false;
     const form = layered ? RecordForm.pressures : cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))

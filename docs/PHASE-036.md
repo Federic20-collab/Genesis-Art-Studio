@@ -17,11 +17,11 @@ Choose a member or its mask, then open **Folders**. **Rename folder…** changes
 
 Folders have one level. A layer belongs to at most one folder. **Raise** and **Lower** can reorder members inside a folder. A move that would split a folder is disabled. Remove an edge member or dissolve the folder first. To join a layer that's already in another folder, remove it from that folder first. Locked artwork must be unlocked before changing its membership or renaming or dissolving its folder. You can still fold it.
 
-Folders organize the panel. Use a layer's eye to hide its paint. [Clipping](PHASE-034.md) can cross a folder boundary, and [object groups](PHASE-015.md) can span layers.
+Use a layer's eye to hide its paint. [Phase 037](PHASE-037.md) adds a separate eye and order controls for the entire folder. [Clipping](PHASE-034.md) can cross a folder boundary, and [object groups](PHASE-015.md) can span layers.
 
 ## Save and reopen
 
-Drawings with folders use **format 15** and need Phase 036 or later. To share with an earlier version, save a copy and dissolve all folders in the copy. Studio selects the earliest format that supports the remaining features. PNG and SVG exports keep the same visible result. Recovery keeps the folder state and any unfinished path on its original layer.
+Drawings with folders use **format 15** and need Phase 036 or later while all folder eyes are on. Hidden folders require format 16. To share with an earlier version, save a copy and dissolve all folders in the copy. Studio selects the earliest format that supports the remaining features. PNG and SVG exports keep the same visible result. Recovery keeps the folder state and any unfinished path on its original layer.
 
 ## Use a Live assistant
 
@@ -47,4 +47,4 @@ Use `expand`, `rename-folder` with a new `name`, `unfile` or `dissolve` to chang
 
 The focused check groups a clipped layer, its base and their two masks. It checks stroke identity, Undo, Redo, reopening, picking and export pixels. The local Amber Orbit check replayed 125 saved edits to reconstruct 110 objects on eight layers. Full-size transparent PNG previews matched byte for byte before grouping, while collapsed and after expanding and removing a member. Dissolving the last folder restored the original format 13 file byte for byte.
 
-Folder-wide movement and visibility controls remain future work. For now, rearranging an entire block requires working with individual layers. Revisit this when whole-folder actions can preserve clipping bases, mask pairs and locks in one Undo step.
+See [Move and show whole folders](PHASE-037.md) for whole-folder actions that preserve clipping bases, mask pairs and locks in one Undo step.

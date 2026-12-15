@@ -16,12 +16,12 @@ Select objects on the canvas or in the **Objects** tab. Switch to **Layers**, cl
 | Control | Effect |
 | --- | --- |
 | Click a row or use **Page Up** and **Page Down** in the list | Choose the active layer for new work. Choosing a row alone leaves the drawing unchanged. |
-| **Folders** | [Organize adjacent layers](PHASE-036.md). Collapse a folder to shorten the list. Its artwork stays visible. |
+| **Folders** | [Organize adjacent layers](PHASE-036.md). Collapse a folder to shorten the list. Use the [folder eye and order controls](PHASE-037.md) to change visibility or stacking. |
 | **+ New** | Add an empty layer on top. A drawing can have up to 16 layers and 512 objects in total. |
 | **Rename…** or **F2** | Give the active layer a unique name of up to 48 UTF-16 code units. Avoid double quotes, control characters and spaces at either end. |
 | Eye | Hide or show the layer. Hidden artwork is omitted from the canvas, color samples, previews and exports. |
 | Lock | Protect the layer from editing. You can still change its visibility. Click the lock again in Studio to unlock. |
-| **Raise** or **Lower** | Move the active layer one place. Objects travel with it. Ordinary object ordering stays within a layer. |
+| **Raise** or **Lower** | Move the active layer one place. When its folder is collapsed, the folder arrows move the entire folder. Ordinary object ordering stays within a layer. |
 | **Delete empty** | Remove an empty, unlocked layer. Leave at least one layer in the drawing. |
 
 Choose a visible, unlocked layer to draw or receive a selection. New strokes and shapes go in front of existing artwork on that layer and behind any higher layers. Duplicates and [Mirror Copy](PHASE-021.md) stay on their source layers. Hiding or locking a layer preserves each object's individual visibility and lock settings. Showing the layer again keeps individually hidden objects hidden.
@@ -30,7 +30,7 @@ Choose a visible, unlocked layer to draw or receive a selection. New strokes and
 
 Keep the editable **.genart** file. Studio saves the stack, including empty layers. On reopening, Studio selects the highest visible unlocked layer. If every layer is protected or hidden, choose one and make it editable before drawing.
 
-Older drawings open on **Layer 1**. With the default layer unchanged, Studio keeps using the earliest compatible drawing format. A custom stack without folders, masks or clipping, with all layers at full opacity and Normal blending, uses **format 10**. Use Phase 031 or later to open it. [Layer opacity](PHASE-032.md) below 100% requires Phase 032 or later. [Multiply and Screen](PHASE-033.md) require Phase 033 or later. [Clip below](PHASE-034.md) requires Phase 034 or later. [Editable layer masks](PHASE-035.md) require Phase 035 or later. [Layer folders](PHASE-036.md) require Phase 036 or later. Keep a separate copy for older versions. PNG and SVG exports show the visible result without Studio's layer controls.
+Older drawings open on **Layer 1**. With the default layer unchanged, Studio keeps using the earliest compatible drawing format. A custom stack without folders, masks or clipping, with all layers at full opacity and Normal blending, uses **format 10**. Use Phase 031 or later to open it. [Layer opacity](PHASE-032.md) below 100% requires Phase 032 or later. [Multiply and Screen](PHASE-033.md) require Phase 033 or later. [Clip below](PHASE-034.md) requires Phase 034 or later. [Editable layer masks](PHASE-035.md) require Phase 035 or later. [Layer folders](PHASE-036.md) require Phase 036 or later. Saving a hidden folder requires Phase 037 or later. Keep a separate copy for older versions. PNG and SVG exports show the visible result without Studio's layer controls.
 
 ## Direct an assistant
 

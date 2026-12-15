@@ -49,7 +49,7 @@ Press **Shift+F3** to open [Layers](docs/PHASE-031.md). Choose **+ New**, name i
 
 ### Fold a stack of related layers
 
-Select a layer and choose **Folders → New folder from layer…**. Name it, then use **Include layer above** or **Include layer below**. Click the [folder header](docs/PHASE-036.md) to collapse or expand the list. The artwork stays visible. Drawings with folders require Phase 036 or later.
+Select a layer and choose **Folders → New folder from layer…**. Name it, then use **Include layer above** or **Include layer below**. Click the [folder header](docs/PHASE-036.md) to collapse or expand the list. Use the [folder eye](docs/PHASE-037.md) to hide or show all members while keeping individual eye settings. Choose **Folders → Raise folder** or **Lower folder** to move the whole stack. Folders require Phase 036 or later. Hidden folders require Phase 037 or later.
 
 ### Fade a sketch for tracing
 

@@ -65,6 +65,19 @@ struct Editor
     // The Folders menu follows the active layer, even while editing its mask.
     int folderOwner() const { return layers.artwork(layers.find(activeLayer)); }
 
+    bool moveActiveFolder(bool above)
+    {
+        const owner = layers.rows[folderOwner()].id;
+        return changeLayer(above ? LayerOp.raiseFolder : LayerOp.lowerFolder,owner);
+    }
+
+    bool toggleFolderEye(int rank)
+    {
+        if (rank < 0 || rank >= layers.count) return false;
+        const row = &layers.rows[layers.artwork(rank)];
+        return changeLayer(row.folderHidden ? LayerOp.showFolder : LayerOp.hideFolder,row.id);
+    }
+
     int folderNeighbor(bool above) const
     {
         const owner = folderOwner();
@@ -101,7 +114,8 @@ struct Editor
     {
         if (busy() || plotting() || (op == LayerOp.remove && layerSize(activeLayer))) return false;
         LayerStack trial = layers;
-        return trial.edit(null,op,activeLayer,ObjectName.init);
+        const id = op == LayerOp.raiseFolder || op == LayerOp.lowerFolder ? layers.rows[folderOwner()].id : activeLayer;
+        return trial.edit(null,op,id,ObjectName.init);
     }
 
     Blend layerMode() const { return layers.rows[layers.find(activeLayer)].blend; }

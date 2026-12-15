@@ -123,7 +123,8 @@ private J layerList(Reply r)
         rows ~= obj("id",row.id,"name",row.label.toUTF8,"visible",!row.hidden,"locked",row.locked,
                     "opacity",row.opacity,"blend",blendNames[row.blend],"clipBase",stack.clipBase(cast(int)i),
                     "mask",maskNames[row.mask],"maskFor",stack.maskFor(cast(int)i),
-                    "folder",owner.folderLabel.toUTF8,"collapsed",owner.collapsed);
+                    "folder",owner.folderLabel.toUTF8,"collapsed",owner.collapsed,
+                    "folderHidden",owner.folderHidden,"effectiveVisible",!stack.hiddenAt(cast(int)i));
     }
     return obj("revision",r.revision,"layers",rows,"nextId",stack.freeId);
 }

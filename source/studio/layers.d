@@ -22,7 +22,7 @@ struct Layer
     bool clipped;
     Mask mask;
     ObjectName folder = 0;
-    bool collapsed;
+    bool collapsed, folderHidden;
 
     const(wchar)[] folderLabel() const
     {
@@ -38,12 +38,9 @@ struct Layer
         return name[0..n];
     }
 
-    bool writable() const { return !hidden && !locked; }
-
     private void bind(ref Stroke s, uint base) const
     {
         s.layer = id;
-        s.layerHidden = hidden;
         s.layerLocked = locked;
         s.layerOpacity = opacity;
         s.layerBlend = blend;
@@ -52,7 +49,8 @@ struct Layer
 }
 
 enum LayerOp { add, rename, remove, raise, lower, visibility, lock, assign, clip, unclip, mask, conceal, reveal, releaseMask,
-               folder, unfile, renameFolder, dissolve, collapse, expand }
+               folder, unfile, renameFolder, dissolve, collapse, expand,
+               hideFolder, showFolder, raiseFolder, lowerFolder }
 
 // A document owns the complete stack, including empty layers. Strokes stay in
 // back-to-front drawing order and cache inherited state for scene-only readers.
@@ -78,6 +76,24 @@ struct LayerStack
     {
         foreach (ref row; rows[0..count]) if (row.folder[0]) return true;
         return false;
+    }
+
+    bool hiddenFolders() const
+    {
+        foreach (ref row; rows[0..count]) if (row.folderHidden) return true;
+        return false;
+    }
+
+    // Keep each eye independent. A mask inherits its owner's folder eye,
+    // while its own eye continues to enable or bypass the mask.
+    bool hiddenAt(int rank) const
+    {
+        return rows[rank].hidden || rows[artwork(rank)].folderHidden;
+    }
+
+    private bool writableAt(int rank) const
+    {
+        return !rows[rank].locked && !hiddenAt(rank);
     }
 
     int folderIndex(const ref ObjectName name) const
@@ -143,13 +159,14 @@ struct LayerStack
     void bind(int rank, ref Stroke s) const
     {
         rows[rank].bind(s,clipBase(rank));
+        s.layerHidden = hiddenAt(rank);
         s.maskFor = maskFor(rank);
         s.layerMask = effect(rank);
     }
 
     uint preferred() const
     {
-        foreach_reverse (i; 0 .. count) if (rows[i].writable() && rows[i].mask == Mask.none) return rows[i].id;
+        foreach_reverse (i; 0 .. count) if (writableAt(i) && rows[i].mask == Mask.none) return rows[i].id;
         foreach_reverse (i; 0 .. count) if (rows[i].mask == Mask.none) return rows[i].id;
         return 1;
     }
@@ -157,7 +174,7 @@ struct LayerStack
     bool writable(uint id) const
     {
         const i = find(id);
-        return i >= 0 && rows[i].writable();
+        return i >= 0 && writableAt(i);
     }
 
     bool valid() const
@@ -173,9 +190,10 @@ struct LayerStack
                 if (row.mask != Mask.none || layerName(row.folderLabel()) != row.folder) return false;
                 const first = folderIndex(row.folder);
                 if (first < i && (rows[artwork(i-1)].folder != row.folder ||
-                                  rows[first].collapsed != row.collapsed)) return false;
+                                  rows[first].collapsed != row.collapsed ||
+                                  rows[first].folderHidden != row.folderHidden)) return false;
             }
-            else if (row.collapsed || row.folder != layerName(null)) return false;
+            else if (row.collapsed || row.folderHidden || row.folder != layerName(null)) return false;
             if (row.opacity < 0 || row.opacity > 100 || row.blend > Blend.max) return false;
             if (!row.id || row.id == uint.max || !validName(row.label()) || row.name != layerName(row.label())) return false;
             foreach (j; 0 .. i) if (rows[j].id == row.id || rows[j].name == row.name) return false;
@@ -189,7 +207,7 @@ struct LayerStack
         foreach (ref s; items)
         {
             const i = find(s.layer);
-            if (i < prior || rows[i].hidden != s.layerHidden || rows[i].locked != s.layerLocked ||
+            if (i < prior || hiddenAt(i) != s.layerHidden || rows[i].locked != s.layerLocked ||
                 rows[i].opacity != s.layerOpacity || rows[i].blend != s.layerBlend ||
                 clipBase(i) != s.clipBase || maskFor(i) != s.maskFor || effect(i) != s.layerMask) return false;
             prior = i;
@@ -230,7 +248,7 @@ struct LayerStack
     int insertion(const(Stroke)[] items, uint id) const
     {
         const rank = find(id);
-        if (rank < 0 || !rows[rank].writable()) return -1;
+        if (rank < 0 || !writableAt(rank)) return -1;
         int n = cast(int)items.length;
         while (n && find(items[n-1].layer) > rank) --n;
         return n;
@@ -320,13 +338,30 @@ struct LayerStack
         const middle = left+(hasMask(left) ? 2 : 1);
         if (middle >= count) return false;
         const end = middle+(hasMask(middle) ? 2 : 1);
-        // Fill every used slot below. Avoid a runtime initializer for the
-        // four temporary records in the standalone BetterC build.
-        Layer[4] pair = void;
+        exchange(left,middle,end);
+        return true;
+    }
+
+    // Swap two contiguous blocks without reversing the order inside either.
+    private void exchange(int left, int middle, int end)
+    {
+        Layer[maxLayers] pair = void;
         int n;
         foreach (ref row; rows[middle..end]) pair[n++] = row;
         foreach (ref row; rows[left..middle]) pair[n++] = row;
         rows[left..end] = pair[0..n];
+    }
+
+    private bool moveFolder(int rank, bool up)
+    {
+        if (rows[rank].mask != Mask.none || !rows[rank].folder[0]) return false;
+        const first = folderBottom(rank), after = folderTop(rank)+1;
+        if (up ? after == count : !first) return false;
+        const left = up ? first : folderBottom(first-1);
+        const middle = up ? after : first;
+        const end = up ? folderTop(after)+1 : after;
+        foreach (ref member; rows[left..end]) if (member.locked) return false;
+        exchange(left,middle,end);
         return true;
     }
 
@@ -340,6 +375,7 @@ struct LayerStack
             const first = folderIndex(name);
             row.folder = name;
             row.collapsed = first >= 0 && rows[first].collapsed;
+            row.folderHidden = first >= 0 && rows[first].folderHidden;
             return valid(); // Reject a gap between members.
         }
         if (!row.folder[0]) return false;
@@ -347,7 +383,7 @@ struct LayerStack
         {
             if (row.locked) return false;
             row.folder[] = 0;
-            row.collapsed = false;
+            row.collapsed = row.folderHidden = false;
             return valid();
         }
         if (op == LayerOp.renameFolder && (!name[0] || folderIndex(name) >= 0)) return false;
@@ -358,12 +394,14 @@ struct LayerStack
             if (member.mask != Mask.none) continue;
             if (op == LayerOp.collapse || op == LayerOp.expand)
                 member.collapsed = op == LayerOp.collapse;
+            else if (op == LayerOp.hideFolder || op == LayerOp.showFolder)
+                member.folderHidden = op == LayerOp.hideFolder;
             else if (member.locked) return false;
             else if (op == LayerOp.renameFolder) member.folder = name;
             else
             {
                 member.folder[] = 0;
-                member.collapsed = false;
+                member.collapsed = member.folderHidden = false;
             }
         }
         return valid();
@@ -382,7 +420,8 @@ struct LayerStack
         }
         if (rank < 0) return false;
         if (rows[rank].locked && op != LayerOp.lock && op != LayerOp.visibility &&
-            op != LayerOp.collapse && op != LayerOp.expand) return false;
+            op != LayerOp.collapse && op != LayerOp.expand &&
+            op != LayerOp.hideFolder && op != LayerOp.showFolder) return false;
         const before = this;
         auto row = &rows[rank];
         final switch (op)
@@ -390,7 +429,20 @@ struct LayerStack
             case LayerOp.add: return false;
             case LayerOp.folder: case LayerOp.unfile: case LayerOp.renameFolder:
             case LayerOp.dissolve: case LayerOp.collapse: case LayerOp.expand:
-                return organize(rank,op,name);
+            case LayerOp.hideFolder: case LayerOp.showFolder:
+                if (!organize(rank,op,name)) return false;
+                if (op == LayerOp.collapse || op == LayerOp.expand || op == LayerOp.renameFolder) return true;
+                // Joining or leaving a hidden folder also changes inherited visibility.
+                foreach (ref s; items)
+                {
+                    const i = find(s.layer);
+                    if (i < 0) return false;
+                    s.layerHidden = hiddenAt(i);
+                }
+                return true;
+            case LayerOp.raiseFolder: case LayerOp.lowerFolder:
+                if (!moveFolder(rank,op == LayerOp.raiseFolder)) return false;
+                break;
             case LayerOp.rename: row.name = name; break;
             case LayerOp.mask:
                 if (count == maxLayers || row.mask != Mask.none || hasMask(rank)) return false;
@@ -430,7 +482,7 @@ struct LayerStack
                 if (!movePair(rank,op == LayerOp.raise)) return false;
                 break;
             case LayerOp.assign:
-                if (!ids.length || !row.writable()) return false;
+                if (!ids.length || !writableAt(rank)) return false;
                 foreach (k,key; ids)
                 {
                     foreach (prior; ids[0..k]) if (key == prior) return false;
@@ -447,9 +499,11 @@ struct LayerStack
                 break;
         }
         if (!valid()) return false;
-        // A reordering or a change to a lower layer may redirect masks above.
+        // A folder move must preserve every clipping base, including those
+        // outside both blocks. Ordinary layer moves still protect locked clips.
+        const whole = op == LayerOp.raiseFolder || op == LayerOp.lowerFolder;
         foreach (i; 0 .. count)
-            if (rows[i].locked && rows[i].clipped && clipBase(i) != before.clipBase(before.find(rows[i].id)))
+            if ((whole || rows[i].locked) && rows[i].clipped && clipBase(i) != before.clipBase(before.find(rows[i].id)))
                 return false;
         return regroup(items);
     }

@@ -216,7 +216,24 @@ private int runTests()
         ui.list.sync(ui.editor,ui.view.height);
         if (ui.list.count != 1 || ui.list.visible(0) != folder || ui.editor.activeLayer != 2 ||
             !ui.list.step(ui.editor,1) || !ui.editor.layers.rows[1].collapsed) return 88;
+        const eyePoint = Point(ui.windowWidth-57,rowPoint.y);
+        if (ui.stateColumn(eyePoint) != Column.visibility || !ui.editor.toggleFolderEye(0) ||
+            ui.editor.layers.writable(2) || ui.editor.layers.writable(3) ||
+            !ui.editor.layers.rows[1].collapsed || !ui.editor.toggleFolderEye(2) ||
+            !ui.editor.layers.writable(3)) return 94;
+        if (!ui.editor.changeLayer(LayerOp.add,4,"Above"w) || !ui.editor.chooseLayer(3)) return 95;
+        ui.list.sync(ui.editor,ui.view.height,true);
+        if (ui.list.count != 2 || !ui.list.foldedActive(ui.editor) || !reachable(Action.layerRaise) ||
+            ui.enabled(Action.layerLower)) return 96;
+        ui.activate(Action.layerRaise);
+        ui.list.sync(ui.editor,ui.view.height);
+        if (ui.editor.layers.rows[0].id != 4 || ui.editor.layers.maskFor(3) != 2 ||
+            ui.editor.activeLayer != 3 || ui.enabled(Action.layerRaise) || !reachable(Action.layerLower)) return 97;
+        ui.activate(Action.layerLower);
+        if (ui.editor.layers.rows[3].id != 4 || ui.editor.layers.maskFor(2) != 2 ||
+            !ui.editor.changeLayer(LayerOp.remove,4) || !ui.editor.chooseLayer(2)) return 98;
         ui.list.setQuery("study"w);
+        if (ui.list.foldedActive(ui.editor)) return 99;
         ui.list.sync(ui.editor,ui.view.height);
         if (ui.list.count != 3 || ui.list.visible(0) != 2 || !ui.list.choose(ui.editor,2) ||
             ui.editor.folderOwner() != 1 || !ui.editor.onMask()) return 89;

@@ -84,7 +84,11 @@ The canvas, sampler, raster export and Live preview render the mask into a reusa
 
 [Phase 036](PHASE-036.md) stores a folder name and collapsed flag on each participating artwork row. Format 15 places `folder none`, `folder open "NAME"` or `folder closed "NAME"` before the format 14 mask field on every row. Mask rows store `folder none` and inherit membership from the artwork immediately below. The stack rejects separated runs of the same name, inconsistent fold states and explicit membership on masks. Dissolving the last folder restores the earliest compatible representation.
 
-The [list](../source/studio/objects.d) inserts a header before the frontmost row of each folder. Its index is the bottom artwork rank plus the layer limit, outside the range of actual rows. Search lists matching layers and mask rows directly. Keyboard navigation skips open headers and visits a closed folder as one unit. The active paint target remains a layer ID. Folder operations change the saved stack through history and Live without rebinding strokes or changing compositing.
+The [list](../source/studio/objects.d) inserts a header before the frontmost row of each folder. Its index is the bottom artwork rank plus the layer limit, outside the range of actual rows. Search lists matching layers and mask rows directly. Keyboard navigation skips open headers and visits a closed folder as one unit. The active paint target remains a layer ID. Folding changes the saved stack through history and Live without rebinding strokes or changing compositing.
+
+[Phase 037](PHASE-037.md) stores a separate folder eye. Format 16 adds `folder-hidden on` or `folder-hidden off` before the format 15 folder field on every row. Each artwork member of a folder must agree. Masks and unfiled rows store `off`. A mask inherits its owner's folder eye. The stack combines this with the row's hidden flag when binding strokes, selecting a paint destination and validating object order. The original eye and mask bypass settings are independent. If no folder is hidden, the writer uses the earlier format.
+
+A folder move exchanges adjacent runs on a private stack. Both runs include attached masks. The editor checks locks and compares each clipped layer's base ID before and after the exchange. A stable permutation regroups the paths by layer. One history entry holds the result. Live uses the same candidate checks, protects locked masks and writes the file before acknowledging a changed edit.
 
 ## Recovery
 

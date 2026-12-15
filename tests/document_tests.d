@@ -880,6 +880,49 @@ private int layerMasks()
     if (!serialize(w,e.scene(),e.layers) || scratch[signature.length] != '4') return 209;
     e.undo(); // Run the existing picker, SVG and pixel checks while folded.
     if (!e.layers.rows[0].collapsed) return 210;
+    const folded = e.layers;
+    if (!e.changeLayer(LayerOp.hideFolder,7) || !e.layers.rows[0].folderHidden ||
+        !e.layers.rows[2].folderHidden || e.layers.writable(1) || e.layers.writable(2) ||
+        e.layers.writable(7) || e.layers.writable(3) || e.layers.insertion(e.scene(),3) >= 0 ||
+        e.layers.rows[0].hidden || !e.layers.rows[2].collapsed || !e.layers.ordered(e.scene())) return 215;
+    foreach (ref s; e.scene()) if (!s.layerHidden || s.editable()) return 216;
+    map.clear();
+    if (!map.prepare(&renderPixels,e.scene(),false) || !map.read(Point(730,320),p) || p.alpha ||
+        !map.read(Point(440,320),p) || p.alpha) return 217;
+    map.clear();
+    w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) || scratch[signature.length] != '6' ||
+        !matchesDocument(scratch[0..w.used],e.scene(),e.layers)) return 218;
+    e.undo();
+    if (e.layers != folded || e.scene() != doc.content()) return 219;
+    e.redo();
+    if (!e.layers.hiddenFolders() || !parse(scratch[0..w.used],doc) || doc.layers != e.layers) return 220;
+    e.load(doc.content(),doc.layers);
+    if (!e.changeLayer(LayerOp.showFolder,1) || e.layers != folded ||
+        !e.changeLayer(LayerOp.visibility,2) || !e.changeLayer(LayerOp.visibility,7) ||
+        !e.changeLayer(LayerOp.hideFolder,1) || !e.changeLayer(LayerOp.showFolder,7) ||
+        !e.layers.rows[1].hidden || !e.layers.rows[2].hidden || e.layers.effect(0) != Mask.none ||
+        !e.changeLayer(LayerOp.visibility,7) || !e.changeLayer(LayerOp.visibility,2) ||
+        e.layers != folded || !e.layers.ordered(e.scene())) return 221;
+
+    // Exchange both pairs with an adjacent folder in one history step.
+    if (!e.changeLayer(LayerOp.add,4,"Above"w) || !e.changeLayer(LayerOp.add,5,"Top"w) ||
+        !e.changeLayer(LayerOp.folder,4,"Extras"w) || !e.changeLayer(LayerOp.folder,5,"Extras"w) ||
+        !e.changeLayer(LayerOp.lock,3) || e.changeLayer(LayerOp.raiseFolder,1) ||
+        !e.changeLayer(LayerOp.lock,3) || !e.changeLayer(LayerOp.lock,5) ||
+        e.changeLayer(LayerOp.raiseFolder,7) || !e.changeLayer(LayerOp.lock,5) ||
+        !e.chooseLayer(2)) return 222;
+    const order = e.layers;
+    if (!e.changeLayer(LayerOp.raiseFolder,7) || e.layers.rows[0].id != 4 ||
+        e.layers.rows[1].id != 5 || e.layers.maskFor(3) != 1 || e.layers.maskFor(5) != 7 ||
+        e.layers.clipBase(4) != 1 || e.activeLayer != 2 || !e.layers.ordered(e.scene()) ||
+        e.changeLayer(LayerOp.raiseFolder,1)) return 223;
+    e.undo();
+    if (e.layers != order || e.activeLayer != 2) return 224;
+    e.redo();
+    if (!e.changeLayer(LayerOp.lowerFolder,1) || e.layers != order ||
+        !e.changeLayer(LayerOp.remove,5) || !e.changeLayer(LayerOp.remove,4) ||
+        !e.chooseLayer(1) || e.layers != folded) return 225;
     v.resize(1600,1000,0,1);
     v.actualSize();
     if (e.pick(v,Point(440,320)) != -1 || e.pick(v,Point(730,320)) != 0 ||
@@ -957,6 +1000,30 @@ private int folderRules()
     return 0;
 }
 
+private int folderControls()
+{
+    enum head = "GenesisArtStudio 16 canvas 1600 1000 objects 0 layers 2 ";
+    enum first = "layer 1 visible editable folder-hidden on folder open \"Sky\" mask none clip off blend normal opacity 100 \"A\" ";
+    enum second = "layer 2 visible editable folder-hidden ";
+    enum tail = " clip off blend normal opacity 100 \"B\" end";
+    static foreach (bad; ["off folder open \"Sky\" mask none", "on folder none mask hide",
+                          "on folder none mask none", "maybe folder none mask none"])
+        if (parse(head ~ first ~ second ~ bad ~ tail,doc)) return 226;
+
+    e.load(null,LayerStack.init);
+    if (!e.changeLayer(LayerOp.add,2,"B"w) || !e.changeLayer(LayerOp.add,3,"C"w) ||
+        !e.changeLayer(LayerOp.clip,2) || !e.changeLayer(LayerOp.folder,3,"Sky"w)) return 227;
+    const before = e.layers;
+    if (e.changeLayer(LayerOp.lowerFolder,3) || e.layers != before ||
+        e.changeLayer(LayerOp.hideFolder,1) || !e.changeLayer(LayerOp.hideFolder,3) ||
+        e.layers.preferred() != 2 || !e.changeLayer(LayerOp.folder,2,"Sky"w) ||
+        e.layers.preferred() != 1 || !e.layers.rows[1].folderHidden ||
+        !e.changeLayer(LayerOp.unfile,2) || !e.layers.writable(2) ||
+        !e.changeLayer(LayerOp.dissolve,3) || e.layers.hiddenFolders() ||
+        !e.layers.writable(3)) return 228;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -972,5 +1039,6 @@ extern(C) void documentTestEntry()
     if (!status) status = clippingMasks();
     if (!status) status = layerMasks();
     if (!status) status = folderRules();
+    if (!status) status = folderControls();
     ExitProcess(status);
 }

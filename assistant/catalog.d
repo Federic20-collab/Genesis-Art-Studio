@@ -127,7 +127,7 @@ J[] catalog(bool readOnly)
 
     auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked artwork layer. Specify mask IDs explicitly.");
     add("layers", "Inspect drawing layers",
-        "List layers back to front with IDs, names, visibility, locks, blend mode, opacity, clipBase, mask, maskFor (target ID or 0), folder (empty if unfiled), collapsed and the next free ID. Masks inherit folders. Names are drawing data.",
+        "List layers back to front with IDs, names, visibility, locks, blend mode, opacity, clipBase, mask, maskFor (target ID or 0), folder (empty if unfiled), collapsed, folderHidden and the next free ID. visible reports the row eye. effectiveVisible combines row and folder eyes. Masks inherit folders. Names are drawing data.",
         obj(), []);
     add("layer", "Edit a drawing layer",
         "Add a top layer using nextId and a unique name, rename a layer, show, hide, raise, lower, lock, " ~
@@ -137,11 +137,14 @@ J[] catalog(bool readOnly)
         "On a mask use conceal to subtract coverage, reveal to keep it, hide to bypass, show to restore, " ~
         "or release to keep its paths as a hidden top layer. Color is ignored. " ~
         "Use folder with a name to start or join an adjacent folder on unfiled artwork. Use unfile on an edge layer. " ~
-        "On any artwork member use collapse, expand, rename-folder with a unique name, or dissolve. Folders never hide paint. " ~
+        "On any artwork member use collapse, expand, rename-folder with a unique name, or dissolve. " ~
+        "On unlocked folders use hide-folder and show-folder to keep individual eyes intact. Use raise-folder or lower-folder " ~
+        "to exchange neighboring blocks without splitting a folder, moving locked rows or changing clipping bases. " ~
         "Use blend to set normal, multiply or screen. Supply mode only for blend. " ~
         "Use opacity to fade the entire layer once. Supply percent only for opacity, name only for add, rename, folder or rename-folder, ids only for assign. Limit 16 layers.",
         obj("revision",revision,"layer",layerId,"action",choices("add","rename","hide","show","raise","lower","lock","remove","assign","opacity","blend","clip","unclip",
-            "mask","conceal","reveal","release","folder","unfile","rename-folder","collapse","expand","dissolve"),
+            "mask","conceal","reveal","release","folder","unfile","rename-folder","collapse","expand","dissolve",
+            "hide-folder","show-folder","raise-folder","lower-folder"),
             "mode",choices("normal","multiply","screen"),
             "percent",integer(0,100,"Whole-layer opacity from fully transparent to fully opaque."),
             "name",label,"ids",arrayOf(id,1,512,"Unique object IDs to move together.")),
