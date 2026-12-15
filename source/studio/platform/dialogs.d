@@ -223,7 +223,7 @@ struct Projects
             if (!choose(owner,Command.saveAs,target,path.ptr,afterRecovery)) return false;
         }
         else target = path;
-        if (!saveProject(target.ptr,e.strokes[0..e.count],&baseline,existing))
+        if (!saveProject(target.ptr,e.strokes[0..e.count],&baseline,existing,e.layers))
         {
             error(owner,"Could not save this drawing. Check the folder and available space, or try Save as."w);
             return false;
@@ -302,7 +302,7 @@ struct Projects
                 error(owner,"Could not open this drawing. Check the file, format version and size. Your current canvas is unchanged."w);
                 return false;
             }
-            e.load(incoming.content());
+            e.load(incoming.content(),incoming.layers);
             path = target;
             initialized = false;
             return true;

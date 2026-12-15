@@ -61,10 +61,10 @@ struct GroupIndex
             representative[i] = first;
             auto row = &rows[first];
             ++row.count;
-            if (s.hidden) ++row.hidden;
-            if (s.locked) ++row.locked;
+            if (s.invisible()) ++row.hidden;
+            if (s.frozen()) ++row.locked;
             if (selected.has(i)) ++row.selected;
-            if (!s.group[0] && !s.locked && namePrefix(*s).length) prefixes = true;
+            if (!s.group[0] && !s.frozen() && namePrefix(*s).length) prefixes = true;
         }
     }
 

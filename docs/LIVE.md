@@ -62,13 +62,18 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | Request | Meaning |
 | --- | --- |
 | `status` | Read the revision, availability, object count, primary selected ID and accepted update count. ID 0 means no selection. |
+| `layers` | Read `ok REV layers N` followed by N entries of the form `layer ID visible editable "NAME"` in back-to-front order. States can also be `hidden` or `locked`. See [Phase 031](PHASE-031.md). |
+| `REV layer ID add "NAME"` / `REV layer ID rename "NAME"` | Add an empty top layer with an unused ID, or rename an existing layer. Names must be unique. |
+| `REV layer ID ACTION` | Use `hide`, `show`, `raise`, `lower`, `lock` or `remove`. Removal requires an empty layer and at least one other layer. Only the artist can unlock. |
+| `REV layer ID assign N IDS…` | Move N distinct, editable objects to a visible unlocked layer, retaining their relative order. |
+| `REV on ID COMMAND` | Target a visible unlocked layer for a new `put`, `pencil` or `brush-stroke`. Omit the prefix to use the highest visible unlocked layer. |
 | `selection` | Read `ok REV selection PRIMARY COUNT IDS…` with all selected IDs in back-to-front order. The read-only MCP tool is `studio_selection`. Selection alone leaves the drawing revision unchanged. See [Phase 014](PHASE-014.md). |
 | `get ID` / `at INDEX` | Return one object as a single-line native drawing. INDEX is zero-based in back-to-front order. |
 | `sample X Y BACKGROUND` | Read `ok REV pixel #RRGGBB ALPHA` or `ok REV pixel none 0`. Use integer document pixels and `transparent` or `white`. Alpha is 0–255. |
 | `REV pick ID TARGET [SLOT] X Y BACKGROUND` | Apply sampled RGB to `stroke`, `fill` or `stop`. Only `stop` takes a one-based slot. See [Phase 020](PHASE-020.md). |
 | `preview X Y WIDTH HEIGHT SCALE BACKGROUND` | Read a PNG of a document region. SCALE is 50, 100, 200 or 400 percent. BACKGROUND is `white` or `transparent`. |
 | `preview-next REV OFFSET` | Read the next block on the same connection. See [Phase 010](PHASE-010.md) for limits and framing. |
-| `REV put RECORD` | Append a new ID at the front of the picture or replace an existing ID in place. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |
+| `REV put RECORD` | Insert a new ID at the front of its layer or replace an existing ID in place on its original layer. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |
 | `REV transform ID SX SY DEGREES [PX PY]` | Scale, then rotate clockwise around the curve bounds center or an optional pivot. Negative scale flips an axis. See [Phase 011](PHASE-011.md). |
 | `REV erase DIAMETER N IDS… M X1 Y1 … XM YM` | [Erase](PHASE-025.md) with a 1–96 px disk. List N distinct visible, unlocked open strokes with nonzero opacity, then M page points (1–128). A single point makes a tap. |
 | `REV pressure ID P0 P1 P2 P3 P4 P5 P6 P7 P8` | Set [nine pressure levels](PHASE-026.md) on one visible, unlocked open curve. Each integer from 1 to 100 is a percentage of the stroke width before taper. Nine 100s reset the profile. |

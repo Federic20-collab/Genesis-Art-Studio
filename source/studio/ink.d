@@ -63,9 +63,9 @@ size_t coatEnd(const(Stroke)[] items, size_t start)
 {
     auto s = &items[start];
     size_t end = start+1;
-    if (!s.coat || s.hidden || !s.style.paint.strokeOpacity || s.style.paint.strokeOpacity == 100)
+    if (!s.coat || s.invisible() || !s.style.paint.strokeOpacity || s.style.paint.strokeOpacity == 100)
         return end;
-    while (end < items.length && !items[end].hidden && items[end].coat == s.coat &&
+    while (end < items.length && !items[end].invisible() && items[end].layer == s.layer && items[end].coat == s.coat &&
            s.sameInk(items[end])) ++end;
     return end;
 }
@@ -262,7 +262,7 @@ struct InkCache
                             double zoom, size_t i, ref const Stroke s, bool sharedInk)
     {
         auto path = &paths[i];
-        if (s.hidden) { path.clear(); return true; }
+        if (s.invisible()) { path.clear(); return true; }
         const n = s.closed() ? 0 : s.divisions(zoom);
         // A stop drag or palette change only invalidates a closed shape's brush.
         if (path.geometry is null || path.divisions != n ||

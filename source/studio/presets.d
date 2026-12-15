@@ -52,7 +52,7 @@ struct Preset
 
     bool apply(ref Stroke s) const
     {
-        if (!valid() || !s.closed() || !s.style.paint.solid || s.locked) return false;
+        if (!valid() || !s.closed() || !s.style.paint.solid || s.frozen()) return false;
         Gradient next = gradient;
         if (s.gradient.kind == next.kind)
         {

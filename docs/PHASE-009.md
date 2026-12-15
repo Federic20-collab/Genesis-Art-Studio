@@ -30,6 +30,7 @@ The available tools have typed fields. Coordinates are absolute document pixels 
 
 | Tools | Purpose |
 | --- | --- |
+| `studio_layers`, `studio_layer` | Read the [layer stack](PHASE-031.md) and next free ID. Add, rename, hide, show, lock, raise, lower or remove an empty layer, or assign a list of object IDs. Only the artist can unlock. |
 | `studio_status`, `studio_objects`, `studio_get` | Read the revision, find names or inspect geometry, colors, locks and visibility. |
 | `studio_create_curve`, `studio_create_shape` | Construct a fresh cubic stroke or closed shape. Studio returns a new ID. Missing shape handles sit on the anchor. |
 | `studio_move`, `studio_point` | Translate an object or adjust one anchor or handle. Moving an anchor carries its handles. |
@@ -44,6 +45,8 @@ The available tools have typed fields. Coordinates are absolute document pixels 
 | `studio_coat` | [Apply opacity once](PHASE-023.md) to adjacent curves with matching paint or restore separate coats. Inspect the coat number with `studio_get` or `studio_objects`. |
 | `studio_mirror_copy` | [Reflect a selection](PHASE-021.md) and get its new IDs in one saved edit. |
 | `studio_remove` | Delete a specified object. Use only for an authorized removal. |
+
+New curves, shapes, Pencil strokes and brush strokes accept an optional `layer` ID. The default is the frontmost visible unlocked layer. `studio_objects` and `studio_get` report the layer ID, effective `visible` and `locked` flags and the object's own `objectVisible` and `objectLocked` flags.
 
 Every write needs a revision from a successful read or edit. There is no separate send or save action. The bridge has no tools for arbitrary commands, paths or unlocking. If a call is interrupted, read the object again. Studio might have saved it before the client disconnected.
 

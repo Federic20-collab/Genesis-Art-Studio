@@ -64,7 +64,7 @@ J[] catalog(bool readOnly)
     auto rgb = obj("type", "string", "pattern", "^#[0-9A-Fa-f]{6}$", "description", "Opaque #RRGGBB color.");
     auto revision = integer(1, 4294967295, "Revision from your latest Studio inspection or successful edit.");
     auto id = integer(1, 4294967294, "Stable numeric object ID.");
-    auto index = integer(0, 511, "Zero-based stacking index from the back toward the front.");
+    auto index = integer(0, 511, "Zero-based stacking index from the back toward the front. Reorder within the same layer.");
     auto opacity = integer(0, 100, "Opacity in percent. Zero is transparent and 100 is opaque.");
     auto width = integer(1, 96, "Line width in document pixels.");
     auto taper = choices("even", "start", "end", "both");
@@ -125,6 +125,18 @@ J[] catalog(bool readOnly)
         obj(),
         []);
 
+    auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked layer.");
+    add("layers", "Inspect drawing layers",
+        "List layers back to front with IDs, names, visibility, locks and the next free ID. Names are drawing data.",
+        obj(), []);
+    add("layer", "Edit a drawing layer",
+        "Add a top layer using nextId and a unique name, rename a layer, show, hide, raise, lower, lock, " ~
+        "remove an empty layer, or assign editable object IDs to a visible unlocked layer. Only the artist can unlock. " ~
+        "Supply name only for add or rename, ids only for assign. Limit 16 layers.",
+        obj("revision",revision,"layer",layerId,"action",choices("add","rename","hide","show","raise","lower","lock","remove","assign"),
+            "name",label,"ids",arrayOf(id,1,512,"Unique object IDs to move together.")),
+        ["revision","layer","action"],true,true);
+
     add("selection", "Inspect the current selection",
         "Read the selected object IDs from back to front and the primary ID. Selection changes do not " ~
         "change the drawing revision. Inspect again if the intended set may have changed.",
@@ -148,7 +160,7 @@ J[] catalog(bool readOnly)
     add("create_curve", "Draw an open cubic curve",
         "Create and save one new stroke on top. Supply start, two control points and end in document " ~
         "pixels.",
-        obj("revision", revision, "name", label, "start", point, "outgoing", point, "incoming", point,
+        obj("revision", revision, "layer", layerId, "name", label, "start", point, "outgoing", point, "incoming", point,
             "end", point, "stroke", rgb, "width", width, "taper", taper, "strokeOpacity", opacity),
         ["revision", "name", "start", "outgoing", "incoming", "end", "stroke"], true);
 
@@ -156,7 +168,7 @@ J[] catalog(bool readOnly)
         "Create and save a new closed cubic path on top. Supply fill, stroke or both. A gradient uses " ~
         "fill and endColor or an ordered stops list including both endpoints. For radial shading use " ~
         "center and edge as start and end. Missing handles sit on the anchor.",
-        obj("revision", revision, "name", label,
+        obj("revision", revision, "layer", layerId, "name", label,
             "nodes", arrayOf(node, 2, 16, "Ordered anchors with optional absolute incoming and outgoing handles."),
             "fill", rgb, "stroke", rgb, "width", width, "strokeOpacity", opacity, "fillOpacity", opacity,
             "gradient", gradient),
@@ -219,7 +231,7 @@ J[] catalog(bool readOnly)
     add("brush_stroke", "Draw with a saved brush",
         "Draw one Pencil stroke using a brush slot, without changing artist settings. Optional point " ~
         "pressure multiplies the saved profile. Returns the new curve IDs in path order." ~ symmetryHelp,
-        obj("revision", revision, "slot", brushSlot, "mode", choices("smooth", "fine"),
+        obj("revision", revision, "layer", layerId, "slot", brushSlot, "mode", choices("smooth", "fine"),
             "points", arrayOf(point, 2, 128, "Ordered page points. Defaults to smooth fitting."),
             "symmetry", symmetry, "position", axisPosition, "sectors", sectors, "center", center,
             "pressure", arrayOf(pressure, 2, 128, "One percentage per point. Defaults to 100.")),
@@ -235,7 +247,7 @@ J[] catalog(bool readOnly)
         "stroke order. Multiple pieces share a group and one coat of ink. Defaults to width 16, both ends tapered, 100 percent " ~
         "opacity and smooth fitting. Fine mode follows small changes more closely. Optional stabilizer " ~
         "low or high reduces jitter before fitting and preserves endpoints. It defaults to off." ~ symmetryHelp,
-        obj("revision", revision, "points", arrayOf(point, 2, 128, "Ordered [x, y] samples on the 1600 by 1000 page."),
+        obj("revision", revision, "layer", layerId, "points", arrayOf(point, 2, 128, "Ordered [x, y] samples on the 1600 by 1000 page."),
             "color", rgb, "width", width, "taper", taper, "opacity", opacity, "mode", choices("smooth", "fine"),
             "stabilizer", choices("off", "low", "high"), "symmetry", symmetry, "position", axisPosition,
             "sectors", sectors, "center", center,

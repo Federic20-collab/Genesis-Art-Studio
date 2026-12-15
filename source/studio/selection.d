@@ -98,7 +98,7 @@ struct Selection
         foreach (k; 0 .. n)
         {
             const i = direction > 0 ? n-k-1 : k, j = i+direction;
-            if (!mask.has(i) || j < 0 || j >= n || mask.has(j)) continue;
+            if (!mask.has(i) || j < 0 || j >= n || mask.has(j) || items[i].layer != items[j].layer) continue;
             const temp = dest[j];
             dest[j] = dest[i];
             dest[i] = temp;

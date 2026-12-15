@@ -3,6 +3,7 @@ module studio.document;
 
 import core.sys.windows.winnls : MultiByteToWideChar, WideCharToMultiByte, CP_UTF8, MB_ERR_INVALID_CHARS;
 import studio.curves;
+import studio.layers;
 import studio.view;
 import studio.contour;
 import studio.platform.files;
@@ -13,6 +14,7 @@ enum string[4] profiles = ["even","start","end","both"];
 
 struct Document
 {
+    LayerStack layers;
     Stroke[maxCurves] items;
     int count;
     const(Stroke)[] content() const { return items[0..count]; }
@@ -134,9 +136,22 @@ struct Writer
     }
 }
 
-bool serialize(ref Writer w, const(Stroke)[] items)
+void writeLayers(ref Writer w, ref const LayerStack layers)
 {
-    if (items.length > maxCurves) return false;
+    w.add("layers "); w.number(layers.count); w.put('\n');
+    foreach (ref row; layers.rows[0..layers.count])
+    {
+        w.add("layer "); w.number(row.id);
+        w.add(row.hidden ? " hidden " : " visible ");
+        w.add(row.locked ? "locked \"" : "editable \"");
+        w.name(row.label()); w.add("\"\n");
+    }
+}
+
+bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerStack.init)
+{
+    if (items.length > maxCurves || !layers.valid() || !layers.ordered(items)) return false;
+    const layered = layers != LayerStack.init;
     bool states, groups, opacity, gradients, stops, coats, ranges, pressures;
     foreach (ref s; items)
     {
@@ -152,15 +167,18 @@ bool serialize(ref Writer w, const(Stroke)[] items)
         if (s.clippedTaper()) states = groups = opacity = gradients = stops = coats = ranges = true;
         if (s.coat) states = groups = opacity = gradients = stops = coats = true;
     }
-    w.add(pressures ? "GenesisArtStudio 9" : ranges ? "GenesisArtStudio 8" :
+    if (layered) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
+    w.add(layered ? "GenesisArtStudio 10" : pressures ? "GenesisArtStudio 9" : ranges ? "GenesisArtStudio 8" :
           coats ? "GenesisArtStudio 7" : stops ? "GenesisArtStudio 6" :
           gradients ? "GenesisArtStudio 5" : opacity ? "GenesisArtStudio 4" :
           groups ? "GenesisArtStudio 3" : states ? "GenesisArtStudio 2" : signature);
     w.add("\ncanvas 1600 1000\nobjects ");
     w.number(cast(uint)items.length);
     w.put('\n');
+    if (layered) writeLayers(w,layers);
     foreach (ref s; items)
     {
+        if (layered) { w.add("\non "); w.number(s.layer); }
         w.add(s.closed() ? "\nshape " : "\ncurve ");
         w.number(s.id);
         w.add(" \""); w.name(s.label()); w.add("\"\n  ");
@@ -562,6 +580,27 @@ struct Reader
     }
 }
 
+bool readLayers(ref Reader r, out LayerStack layers)
+{
+    if (!r.take("layers")) return false;
+    layers.count = r.number(maxLayers);
+    if (!layers.count || r.failed) return false;
+    foreach (ref row; layers.rows[0..layers.count])
+    {
+        if (!r.take("layer")) return false;
+        row.id = r.number(uint.max-1);
+        auto start = r.pos;
+        row.hidden = r.take("hidden");
+        if (!row.hidden) { r.pos = start; if (!r.take("visible")) return false; }
+        start = r.pos;
+        row.locked = r.take("locked");
+        if (!row.locked) { r.pos = start; if (!r.take("editable")) return false; }
+        row.name[] = 0;
+        if (!r.name(row.name)) return false;
+    }
+    return !r.failed && layers.valid();
+}
+
 // Decode into separate storage. Only install it in the editor on full success.
 bool parse(const(char)[] bytes, ref Document doc)
 {
@@ -570,14 +609,26 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    if (n.length != 1 || n[0] < '1' || n[0] > '9') return false;
-    const form = cast(RecordForm)(n[0]-'1');
+    const layered = n.length == 2 && n[0] == '1' && n[1] == '0';
+    if (!layered && (n.length != 1 || n[0] < '1' || n[0] > '9')) return false;
+    const form = layered ? RecordForm.pressures : cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))
         return false;
     const count = r.number(maxCurves);
+    doc.layers = LayerStack.init;
+    if (layered && !readLayers(r,doc.layers)) return false;
+    int rank;
     foreach (i; 0 .. count)
     {
+        if (layered)
+        {
+            if (!r.take("on")) return false;
+            const next = doc.layers.find(r.number(uint.max-1));
+            if (next < rank) return false;
+            rank = next;
+        }
         if (!r.item(doc.items[i],form)) return false;
+        doc.layers.rows[rank].bind(doc.items[i]);
         foreach (j; 0 .. i) if (doc.items[j].id == doc.items[i].id) return false;
     }
     if (r.failed || !r.take("end")) return false;
@@ -599,20 +650,21 @@ bool loadProject(const(wchar)* path, ref Document doc, Block* baseline = null)
 
 private __gshared Document verification;
 
-bool matchesDocument(const(char)[] bytes, const(Stroke)[] items)
+bool matchesDocument(const(char)[] bytes, const(Stroke)[] items, LayerStack layers = LayerStack.init)
 {
-    if (!parse(bytes,verification) || verification.count != items.length) return false;
+    if (!parse(bytes,verification) || verification.layers != layers || verification.count != items.length) return false;
     foreach (i, ref s; items) if (!s.equivalent(verification.items[i])) return false;
     return true;
 }
 
-bool saveProject(const(wchar)* path, const(Stroke)[] items, Block* baseline = null, bool guarded = false)
+bool saveProject(const(wchar)* path, const(Stroke)[] items, Block* baseline = null, bool guarded = false,
+                 LayerStack layers = LayerStack.init)
 {
     Block output;
     if (!output.allocate(maxInput)) return false;
     auto w = Writer(output.bytes);
     // Require a lossless readback before replacing any existing drawing.
-    if (!serialize(w,items) || !matchesDocument(output.bytes[0..w.used],items) ||
+    if (!serialize(w,items,layers) || !matchesDocument(output.bytes[0..w.used],items,layers) ||
         !writeFile(path,output.bytes[0..w.used],true,guarded ? baseline : null))
     {
         output.free();

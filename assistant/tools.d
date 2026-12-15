@@ -2,7 +2,8 @@
 module assistant.tools;
 
 import assistant.catalog;
-import studio.document : Document, parse, profiles;
+import studio.document : Document, parse, profiles, Reader, readLayers;
+import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind;
 import studio.view : Point;
 import std.algorithm : canFind, min, max;
@@ -66,7 +67,8 @@ private J pair(Point p) { return J([p.x, p.y]); }
 private J describe(ref const Stroke s, bool summary)
 {
     auto item = obj("id", s.id, "type", s.closed ? "shape" : "curve", "name", s.label.toUTF8,
-                    "visible", !s.hidden, "locked", s.locked, "group",
+                    "layer", s.layer, "visible", !s.invisible, "locked", s.frozen,
+                    "objectVisible", !s.hidden, "objectLocked", s.locked, "group",
                     s.groupName.length ? J(s.groupName.toUTF8) : J.init, "coat", nullableID(s.coat));
     if (summary) return item;
     auto p = s.style.paint;
@@ -103,6 +105,19 @@ private J describe(ref const Stroke s, bool summary)
                  obj("incoming", pair(s.h2), "anchor", pair(s.b))];
     item["nodes"] = nodes;
     return item;
+}
+
+private J layerList(Reply r)
+{
+    auto input = Reader(r.body ~ "\n");
+    LayerStack stack;
+    check(readLayers(input,stack));
+    input.skip();
+    check(input.pos == input.text.length);
+    J[] rows;
+    foreach (ref row; stack.rows[0..stack.count])
+        rows ~= obj("id",row.id,"name",row.label.toUTF8,"visible",!row.hidden,"locked",row.locked);
+    return obj("revision",r.revision,"layers",rows,"nextId",stack.freeId);
 }
 
 private J selection(Reply r)
@@ -316,6 +331,12 @@ private string editCommand(string tool, J a)
     auto id = a.has("id") ? val("id") : null;
     switch (tool)
     {
+        case "layer":
+            const op = val("action");
+            check((op == "add" || op == "rename") == a.has("name"),"Supply a name only for add or rename.");
+            check((op == "assign") == a.has("ids"),"Supply object IDs only for assign.");
+            return "layer " ~ val("layer") ~ " " ~ op ~ (a.has("name") ? " " ~ quoted(val("name")) :
+                a.has("ids") ? " " ~ a["ids"].array.length.to!string ~ " " ~ val("ids") : "");
         case "move": return tool ~ values("id dx dy");
         case "apply_brush": return "apply-brush" ~ values("id slot");
         case "brush_stroke":
@@ -554,6 +575,7 @@ J callTool(Send send, J tool, J args)
     switch (name)
     {
         case "status": return client.status();
+        case "layers": return layerList(client.request("layers"));
         case "selection": return selection(client.request("selection"));
         case "brushes": return brushes(client.request("brushes"));
         case "palette":
@@ -588,6 +610,7 @@ J callTool(Send send, J tool, J args)
         command = (shape ? "put shape " : "put curve ") ~ token(target) ~ " " ~ body;
     }
     else command = editCommand(name, args);
+    if (args.has("layer") && name != "layer") command = "on " ~ token(args["layer"]) ~ " " ~ command;
 
     auto saved = client.request(revision.to!string ~ " " ~ command);
     if (name == "pencil" || name == "brush_stroke" || (name == "erase" && saved.body != "unchanged"))
@@ -631,8 +654,9 @@ J callTool(Send send, J tool, J args)
     }
     check(saved.body == "saved" || saved.body == "unchanged");
     auto result = obj("revision", saved.revision, "result", saved.body);
+    if (args.has("layer")) result["layer"] = args["layer"];
     if (args.has("ids")) result["ids"] = args["ids"];
-    else result["id"] = target;
+    else if (name != "layer") result["id"] = target;
     if (name == "group") result["group"] = args["group"].str.length ? args["group"] : J.init;
     return result;
 }

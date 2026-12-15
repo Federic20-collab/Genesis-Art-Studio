@@ -6,6 +6,7 @@ import studio.platform.recovery;
 import studio.document;
 import studio.curves;
 import studio.editor;
+import studio.layers;
 import studio.view;
 import studio.palette : Channel;
 import core.sys.windows.winbase : ExitProcess, GetCurrentDirectoryW, GetFileAttributesW, DeleteFileW;
@@ -159,6 +160,20 @@ private int runTests()
     if (!b.read(path.ptr,draft) || !b.install(draft,e) || e.draft.count != 1 || e.count) return 39;
     b.close(true);
     if (b.find() || exists(path.ptr)) return 40;
+    e.load(null);
+    if (!e.changeLayer(LayerOp.add,4,"Sketch"w) || !e.changeLayer(LayerOp.add,9,"Highlights"w) ||
+        !e.chooseLayer(4)) return 47;
+    e.use(Tool.path);
+    if (!e.begin(v,Point(30,40))) return 48;
+    e.finish();
+    a.sync(e,empty.ptr);
+    if (a.failed || !capture(a.current(),path)) return 49;
+    a.close(false);
+    e.load(null);
+    if (!b.read(path.ptr,draft) || !b.install(draft,e) || e.activeLayer != 4 || e.layers.count != 3 ||
+        e.draft.count != 1 || e.layers.rows[1].name != layerName("Sketch"w)) return 50;
+    b.close(true);
+    if (b.find() || exists(path.ptr)) return 51;
     return 0;
 }
 

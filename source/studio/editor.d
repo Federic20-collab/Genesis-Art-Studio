@@ -11,6 +11,7 @@ import studio.transform;
 import studio.nodes;
 import studio.selection;
 import studio.groups;
+import studio.layers;
 import studio.mirror;
 import studio.pencil;
 import studio.eraser;
@@ -26,6 +27,53 @@ struct Editor
     enum historyLimit = History.limit;
     Stroke[maxCurves] strokes;
     int count;
+    LayerStack layers;
+    uint activeLayer = 1;
+
+    bool chooseLayer(uint id)
+    {
+        if (busy() || plotting() || layers.find(id) < 0) return false;
+        activeLayer = id;
+        return true;
+    }
+
+    int layerSize(uint id) const
+    {
+        int n;
+        foreach (ref s; strokes[0..count]) if (s.layer == id) ++n;
+        return n;
+    }
+
+    bool changeLayer(LayerOp op, uint id, const(wchar)[] name = null)
+    {
+        if (busy() || plotting()) return false;
+        auto stack = layers;
+        snapshot();
+        uint[maxCurves] ids = void;
+        int n;
+        if (op == LayerOp.assign)
+            foreach (i; 0 .. count) if (selectedAt(i)) ids[n++] = strokes[i].id;
+        if (!stack.edit(staged[0..count],op,id,layerName(name),ids[0..n])) return false;
+        const next = chosen.remap(strokes[0..count],staged[0..count]);
+        if (!commitAs(staged[0..count],next,&stack)) return false;
+        if (op == LayerOp.add || op == LayerOp.assign) activeLayer = id;
+        return true;
+    }
+
+    // Insert at the front of the active layer, below any higher layers.
+    private int newRow()
+    {
+        if (count == maxCurves) { full = true; return -1; }
+        const at = layers.insertion(strokes[0..count],activeLayer);
+        if (at < 0) return -1;
+        prepareId();
+        for (int j = count; j > at; --j) strokes[j] = strokes[j-1];
+        ++count;
+        strokes[at] = Stroke.init;
+        strokes[at].layer = activeLayer;
+        return at;
+    }
+
     private Selection chosen;
     private Stroke[maxCurves] staged;
     private Eraser cuts;
@@ -168,7 +216,7 @@ struct Editor
 
     private bool beginPencil(ref const View view, Point p, bool fine, ubyte level)
     {
-        if (!inPage(p)) return false;
+        if (!inPage(p) || !layers.writable(activeLayer)) return false;
         if (count == maxCurves) { full = true; return false; }
         snapshot();
         pieces = 0;
@@ -232,9 +280,16 @@ struct Editor
         foreach (i; 0 .. count) staged[i] = strokes[i];
     }
 
-    private bool commitAs(const(Stroke)[] items, ref const Selection next)
+    private bool commitAs(const(Stroke)[] items, ref const Selection next, const(LayerStack)* stack = null)
     {
-        if (!history.group(strokes[0..count],items,chosen,next)) return false;
+        const changed = stack && *stack != layers;
+        if (!(changed ? stack : &layers).ordered(items)) return false;
+        if (!history.group(strokes[0..count],items,chosen,next,changed ? &layers : null,activeLayer)) return false;
+        if (changed)
+        {
+            layers = *stack;
+            if (layers.find(activeLayer) < 0) activeLayer = layers.preferred();
+        }
         pendingRedo = full = false;
         count = cast(int)items.length;
         foreach (i; 0 .. count) strokes[i] = items[i];
@@ -244,15 +299,29 @@ struct Editor
 
     bool stepPossible(int direction) const
     {
-        return !protectedSelection() && chosen.canStep(direction,count);
+        if (protectedSelection()) return false;
+        foreach (i; 0 .. count)
+        {
+            const j = i+direction;
+            if (selectedAt(i) && j >= 0 && j < count && !selectedAt(j) &&
+                strokes[i].layer == strokes[j].layer) return true;
+        }
+        return false;
     }
 
     bool stepOrder(int direction, bool all = false)
     {
         if (busy() || plotting() || (direction != 1 && direction != -1) || !stepPossible(direction))
             return false;
-        if (!multiple()) return arrange(all ? (direction > 0 ? count-1 : 0) : selected+direction);
+        if (!multiple())
+        {
+            int target = selected+direction;
+            if (all) while (target+direction >= 0 && target+direction < count &&
+                strokes[target+direction].layer == strokes[selected].layer) target += direction;
+            return arrange(target);
+        }
         chosen.reorder(strokes[0..count],staged[0..count],direction,all);
+        if (all && !layers.regroup(staged[0..count])) return false;
         return commitMany(staged[0..count]);
     }
 
@@ -306,7 +375,7 @@ struct Editor
         foreach (i; 0 .. count)
         {
             const s = &strokes[i];
-            if (s.locked || s.group[0]) continue;
+            if (s.frozen() || s.group[0]) continue;
             const key = namePrefix(*s);
             if (key.length) staged[i].setGroup(key);
         }
@@ -318,12 +387,12 @@ struct Editor
         if (busy() || plotting() || index < 0 || index >= count) return false;
         const key = strokes[index].group;
         bool set;
-        foreach (i; 0 .. count) if (strokes[i].group == key)
+        foreach (i; 0 .. count) if (strokes[i].group == key && !strokes[i].layerLocked)
         {
             if (lock ? !strokes[i].locked : !strokes[i].hidden) { set = true; break; }
         }
         snapshot();
-        foreach (i; 0 .. count) if (staged[i].group == key)
+        foreach (i; 0 .. count) if (staged[i].group == key && !staged[i].layerLocked)
         {
             if (lock) staged[i].locked = set;
             else staged[i].hidden = set;
@@ -339,9 +408,10 @@ struct Editor
         Selection copies;
         uint seed;
         if (!reflectCopies(strokes[0..count],staged,chosen.parts,axis,nextId,copies,seed)) return false;
-        if (previewOnly) return true;
         copies.primary = copies.primary - copies.parts.count + 1;
         foreach (i; 0 .. selected) if (selectedAt(i)) ++copies.primary;
+        if (!orderCopies(copies)) return false;
+        if (previewOnly) return true;
         if (!commitAs(staged[0..count+copies.parts.count],copies)) return false;
         nextId = seed;
         tool = Tool.edit;
@@ -354,6 +424,20 @@ struct Editor
     }
 
     uint copySeed() const { return nextId; }
+
+    private bool orderCopies(ref Selection copies)
+    {
+        auto items = staged[0..count+copies.parts.count];
+        if (layers.ordered(items)) return true;
+        const main = items[copies.primary].id;
+        if (!layers.regroup(items)) return false;
+        Selection sorted;
+        foreach (i, ref s; items) if (find(s.id) < 0) sorted.add(cast(int)i);
+        foreach (i, ref s; items) if (s.id == main) sorted.primary = cast(int)i;
+        if (sorted.parts.count != copies.parts.count) return false;
+        copies = sorted;
+        return true;
+    }
 
     private bool duplicateSet()
     {
@@ -375,7 +459,7 @@ struct Editor
         copyCoats(strokes[0..count],staged[pos..n]);
         foreach (i; pos .. count) staged[n++] = strokes[i];
         tool = Tool.edit;
-        return commitAs(staged[0..n],copies);
+        return orderCopies(copies) && commitAs(staged[0..n],copies);
     }
 
     Tool tool;
@@ -440,9 +524,9 @@ struct Editor
     bool dirty() const { return plotting() || history.current != saved; }
     ulong revision() const { return history.current; }
 
-    void recover(const(Stroke)[] items, ref const Contour unfinished, Style style)
+    void recover(const(Stroke)[] items, ref const Contour unfinished, Style style, LayerStack stack = LayerStack.init)
     {
-        load(items);
+        load(items,stack);
         // Recovered work has no on-disk project baseline, even after Undo.
         saved = ulong.max;
         draft = unfinished;
@@ -456,8 +540,10 @@ struct Editor
     bool protectRedo() const { return pendingRedo && canRedo(); }
     void markSaved() { saved = history.current; pendingRedo = false; }
 
-    void load(const(Stroke)[] items)
+    void load(const(Stroke)[] items, LayerStack stack = LayerStack.init)
     {
+        layers = stack;
+        activeLayer = layers.preferred();
         gradientId = 0;
         count = cast(int)items.length;
         selected = -1;
@@ -516,9 +602,16 @@ struct Editor
         return commitAs(items,next);
     }
 
-    void accept(const(Stroke)[] items, bool groupUndo = false)
+    void accept(const(Stroke)[] items, bool groupUndo = false, const(LayerStack)* stack = null)
     {
         const previous = chosen.remap(strokes[0..count],items);
+        if (stack && layers != *stack)
+        {
+            const styleBefore = pen;
+            if (commitAs(items,previous,stack)) markSaved();
+            pen = styleBefore;
+            return;
+        }
         const oldTool = tool;
         const oldPen = pen;
         int n = cast(int)items.length;
@@ -581,6 +674,7 @@ struct Editor
     bool toggleState(int index, bool lock)
     {
         if (busy() || plotting() || index < 0 || index >= count) return false;
+        if (strokes[index].layerLocked) return false;
         if (multiple() && selectedAt(index)) chosen.toggle(index);
         if (selected >= 0) pen = strokes[selected].style;
         const before = strokes[index];
@@ -595,6 +689,7 @@ struct Editor
     {
         if (multiple() || busy() || plotting() || selected < 0 || protectedSelection() || to < 0 || to >= count || to == selected)
             return false;
+        if (strokes[selected].layer != strokes[to].layer) return false;
         record(selected,strokes[selected],strokes[selected],to);
         reorder(selected,to);
         return true;
@@ -704,12 +799,11 @@ struct Editor
         if (busy() || !canClose()) return;
         if (plotting())
         {
-            if (count == maxCurves) { full = true; return; }
+            const index = newRow();
+            if (index < 0) return;
             draft.finishCorners();
-            prepareId();
-            selected = count++;
+            selected = index;
             auto s = &strokes[selected];
-            *s = Stroke.init;
             s.id = nextId++;
             s.style = pen;
             s.loop = draft;
@@ -732,6 +826,7 @@ struct Editor
 
     private bool place(ref const View view, Point p)
     {
+        if (!layers.writable(activeLayer)) return false;
         if (count == maxCurves) { full = true; return false; }
         if (draft.count >= 3 && length(minus(view.screen(draft.nodes[0].anchor),p)) <= 10)
         {
@@ -877,7 +972,7 @@ struct Editor
 
     private void travel(bool forward)
     {
-        if (!history.travel(strokes,count,chosen,forward)) return;
+        if (!history.travel(strokes,count,chosen,forward,&layers,&activeLayer)) return;
         if ((tool == Tool.eraser || tool == Tool.pencil) && selected >= 0) tool = Tool.edit;
         if (selected >= 0) pen = strokes[selected].style;
         full = false;
@@ -1126,7 +1221,7 @@ struct Editor
     // choosing a swatch. Stop numbers in this helper are one-based, or zero for paint.
     static bool pickColor(ref Stroke s, Channel channel, int stop, uint rgb)
     {
-        if (s.locked || rgb > 0xffffff || (channel == Channel.fill && !s.closed())) return false;
+        if (s.frozen() || rgb > 0xffffff || (channel == Channel.fill && !s.closed())) return false;
         if (!stop) s.style.paint.set(channel,rgb);
         else
         {
@@ -1375,17 +1470,12 @@ struct Editor
             {
                 if (tool == Tool.transformBox) tool = Tool.edit;
                 if (tool == Tool.edit || !inPage(origin)) return false;
-                if (count == maxCurves)
-                {
-                    full = true;
-                    return false;
-                }
-                prepareId();
-                selected = count++;
+                const index = newRow();
+                if (index < 0) return false;
+                selected = index;
                 part = Part.draw;
                 original = Stroke.init;
                 auto s = &strokes[selected];
-                *s = Stroke.init;
                 s.id = nextId;
                 oldPen = pen;
                 s.style = pen;
@@ -1419,8 +1509,12 @@ struct Editor
         if (part == Part.pencil)
         {
             if (pencil.append(onPage(pos),level) || pendingSamples)
+            {
+                if (layers.count > 1) snapshot();
                 pieces = pencil.fit(staged,count,pen,tolerance,nextId,pencilSeed,brush,
                                     symmetric ? &pencilGuide : null);
+                if (pieces > 0 && layers.place(staged[0..count+pieces],count,activeLayer) < 0) pieces = -1;
+            }
             pendingSamples = false;
             return;
         }
@@ -1520,6 +1614,7 @@ struct Editor
             part == Part.fillEnd || part == Part.fillAxis) stopChoice = oldChoice;
         if (part == Part.draw)
         {
+            foreach (i; selected+1 .. count) strokes[i-1] = strokes[i];
             --count;
             selected = prior;
         }

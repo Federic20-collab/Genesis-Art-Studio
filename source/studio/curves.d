@@ -317,6 +317,11 @@ struct Stroke
     Gradient gradient;
     Contour loop;
     bool hidden, locked;
+    uint layer = 1;
+    bool layerHidden, layerLocked;
+
+    bool invisible() const { return hidden || layerHidden; }
+    bool frozen() const { return locked || layerLocked; }
 
     // A surviving part of a tapered stroke keeps its original width profile.
     double taperFrom = 0, taperTo = 1;
@@ -342,7 +347,7 @@ struct Stroke
     }
 
     bool closed() const { return loop.count != 0; }
-    bool editable() const { return !hidden && !locked; }
+    bool editable() const { return !invisible() && !frozen(); }
 
     bool sameInk(ref const Stroke other) const
     {
@@ -356,6 +361,7 @@ struct Stroke
     bool equivalent(ref const Stroke other) const
     {
         if (pressure != other.pressure || taperFrom != other.taperFrom || taperTo != other.taperTo ||
+            layer != other.layer || layerHidden != other.layerHidden || layerLocked != other.layerLocked ||
             id != other.id || coat != other.coat || name != other.name || group != other.group || style != other.style ||
             gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;

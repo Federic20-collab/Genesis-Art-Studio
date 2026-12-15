@@ -50,6 +50,14 @@ The object list indexes the editor's array from front to back. Search, scrolling
 
 The toolbar and bottom palette use the full client width. The view and its input region shrink by the width of the dock. A fitted canvas refits on this change. A custom view keeps its zoom and document center. The frame command includes the Bézier control hull and outline width, bounded by the usual zoom limits.
 
+## Drawing layers
+
+[Phase 031](PHASE-031.md) stores up to 16 named layers in [LayerStack](../source/studio/layers.d). Layers and strokes run back to front. Stable layer IDs associate objects with rows even after reordering. The panel displays rows in reverse order. A stable permutation regroups objects after a move. Cached layer visibility and lock flags combine with individual object flags for rendering and editing. A shared paint coat ends at a layer boundary.
+
+The editor tracks an active layer separately from the saved stack. History records structural layer changes even if the drawing is empty. Recovery retains an unfinished contour's destination. Live validates the complete candidate and writes it before applying it to the editor.
+
+Drawing format 10 follows `objects N` with `layers M` and M records such as `layer 1 visible editable "Background"`. Each version 9 object record gains a preceding `on ID` line. The reader rejects unknown layer references, duplicate IDs or names and out-of-order membership. Formats 1–9 use the default layer.
+
 ## Recovery
 
 On refresh the host compares the current unsaved revision, pending path and path style with the last attempt. Completed gestures trigger synchronous local snapshots. A draft contains a versioned recovery header, unfinished anchors with incoming and outgoing handles and an ordinary native document. Both parts must decode to the same values before publication. Clean revisions, in-progress drags and unchanged pointer events skip writes.

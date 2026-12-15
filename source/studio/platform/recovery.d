@@ -16,12 +16,15 @@ private enum suffix = ".gasdraft"w;
 
 // A draft wraps an ordinary native drawing. An optional leading section
 // preserves the open Path without inventing closing edges in the drawing.
-private bool decode(ref Reader r, ref Contour draft, ref Style style)
+private bool decode(ref Reader r, ref Contour draft, ref Style style, out uint active)
 {
     if (!r.take("GenesisArtStudioRecovery")) return false;
     const start = r.pos;
     const alpha = r.take("2");
     if (!alpha) { r.pos = start; if (!r.take("1")) return false; }
+    const pos = r.pos;
+    if (r.take("active")) { active = r.number(uint.max-1); if (!active) return false; }
+    else r.pos = pos;
     if (!r.take("pending")) return false;
     draft.count = r.number(maxNodes);
     if (r.failed) return false;
@@ -57,7 +60,12 @@ private bool decode(ref Reader r, ref Contour draft, ref Style style)
 private bool encode(ref Writer w, ref const Editor e)
 {
     const alpha = e.plotting() && e.pen.paint.translucent();
-    w.add(alpha ? "GenesisArtStudioRecovery 2\npending " : "GenesisArtStudioRecovery 1\npending ");
+    w.add(alpha ? "GenesisArtStudioRecovery 2\n" : "GenesisArtStudioRecovery 1\n");
+    if (e.activeLayer != 1 || e.layers.count > 1)
+    {
+        w.add("active "); w.number(e.activeLayer); w.put('\n');
+    }
+    w.add("pending ");
     w.number(e.draft.count);
     w.put('\n');
     if (e.plotting())
@@ -88,15 +96,16 @@ private bool encode(ref Writer w, ref const Editor e)
         }
     }
     const items = e.strokes[0..e.count];
-    if (!serialize(w,items)) return false;
+    if (!serialize(w,items,e.layers)) return false;
 
     auto r = Reader(w.buffer[0..w.used]);
     Contour test;
     Style pen;
-    if (!decode(r,test,pen) || test.count != e.draft.count) return false;
+    uint active;
+    if (!decode(r,test,pen,active) || (active && active != e.activeLayer) || test.count != e.draft.count) return false;
     if (test.count && e.pen != pen) return false;
     foreach (i; 0 .. test.count) if (test.nodes[i] != e.draft.nodes[i]) return false;
-    return matchesDocument(r.text[r.pos..$],items);
+    return matchesDocument(r.text[r.pos..$],items,e.layers);
 }
 
 private size_t length(const(wchar)* s)
@@ -242,6 +251,7 @@ struct Pending
 {
     private Slot slot;
     private Document drawing;
+    private uint activeLayer;
     private Contour draft;
     private Style pen;
 
@@ -380,8 +390,10 @@ struct Recovery
         if (readProject(path,slot.baseline))
         {
             auto r = Reader(slot.baseline.bytes);
-            if (decode(r,candidate.draft,candidate.pen) &&
+            if (decode(r,candidate.draft,candidate.pen,candidate.activeLayer) &&
                 parse(r.text[r.pos..$],candidate.drawing) &&
+                (!candidate.activeLayer || candidate.drawing.layers.find(candidate.activeLayer) >= 0) &&
+                (!candidate.draft.count || candidate.drawing.layers.writable(candidate.activeLayer ? candidate.activeLayer : 1)) &&
                 (!candidate.draft.count || candidate.drawing.count < maxCurves)) return true;
         }
         candidate.cancel();
@@ -397,7 +409,8 @@ struct Recovery
         candidate.slot.baseline.bytes = null;
         rotate = attempted = true;
         failed = false;
-        e.recover(candidate.drawing.content(),candidate.draft,candidate.pen);
+        e.recover(candidate.drawing.content(),candidate.draft,candidate.pen,candidate.drawing.layers);
+        if (candidate.activeLayer) e.activeLayer = candidate.activeLayer;
         lastRevision = e.revision();
         lastPath = e.draft;
         lastPen = e.pen;

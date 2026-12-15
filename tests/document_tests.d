@@ -5,6 +5,7 @@ import studio.curves;
 import studio.view;
 import studio.preview : RasterFrame, PixelMap, Pixel;
 import studio.editor;
+import studio.layers;
 import studio.document;
 import studio.svg;
 import studio.platform.png;
@@ -446,6 +447,90 @@ private int capacity()
     return 0;
 }
 
+private int layered()
+{
+    e.load(null);
+    v.resize(Sheet.width,Sheet.height,0,1);
+    v.actualSize();
+    if (e.activeLayer != 1 || e.changeLayer(LayerOp.remove,1) ||
+        e.changeLayer(LayerOp.add,2,"Layer 1"w) || e.changeLayer(LayerOp.add,1,"New"w) || e.dirty()) return 80;
+    if (!e.changeLayer(LayerOp.add,8,"Ink é"w) || e.activeLayer != 8 || !e.dirty()) return 81;
+    auto w = Writer(scratch[]);
+    if (!serialize(w,null,e.layers) || !matchesDocument(scratch[0..w.used],null,e.layers)) return 82;
+    e.undo();
+    if (e.dirty() || e.layers != LayerStack.init || e.activeLayer != 1) return 83;
+    e.redo();
+    if (e.activeLayer != 8 || e.layers.count != 2) return 84;
+    e.pen.paint.stroke = 0xff2255;
+    e.pen.profile = Profile.even;
+    if (!drag(100,300,450,300) || !e.setGroup("Keep this"w)) return 85;
+    const red = e.strokes[0];
+    if (red.layer != 8 || !e.chooseLayer(1)) return 86;
+    e.use(Tool.curve);
+    e.pen.paint.stroke = 0x1166cc;
+    if (!e.begin(v,Point(40,40),false,true)) return 87;
+    e.cancel();
+    if (e.count != 1 || e.strokes[0] != red || !drag(100,300,450,300) || e.strokes[1] != red) return 88;
+    const blue = e.strokes[0];
+    if (blue.layer != 1 || e.arrange(1) || e.stepOrder(1) || e.changeLayer(LayerOp.remove,8)) return 89;
+    PixelMap map;
+    scope(exit) map.clear();
+    Pixel p;
+    if (!map.prepare(&renderPixels,e.scene(),false) || !map.read(Point(250,300),p) || p.rgb != 0xff2255) return 90;
+    map.clear();
+    if (!e.changeLayer(LayerOp.raise,1) || e.strokes[1] != blue || e.strokes[0] != red ||
+        !map.prepare(&renderPixels,e.scene(),false) || !map.read(Point(250,300),p) || p.rgb != 0x1166cc) return 91;
+    map.clear();
+    e.undo();
+    if (e.strokes[0] != blue || e.strokes[1] != red || !e.changeLayer(LayerOp.visibility,8) ||
+        e.strokes[1].hidden || !e.strokes[1].invisible() ||
+        !map.prepare(&renderPixels,e.scene(),false) || !map.read(Point(250,300),p) || p.rgb != 0x1166cc) return 92;
+    if (!e.chooseLayer(8) || drag(20,25,90,90) || !e.changeLayer(LayerOp.visibility,8) ||
+        !e.changeLayer(LayerOp.lock,8) || !e.selectId(red.id) || !e.protectedSelection() ||
+        e.toggleState(1,true) || e.duplicate() || e.nudge(Point(3,3)) || e.changeLayer(LayerOp.assign,1)) return 93;
+    e.erase();
+    if (e.count != 2 || !e.changeLayer(LayerOp.lock,8) || e.strokes[1] != red) return 94;
+    if (!e.toggleState(1,false) || !e.toggleState(1,true) || !e.changeLayer(LayerOp.visibility,8) ||
+        !e.changeLayer(LayerOp.lock,8)) return 95;
+    w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) || !matchesDocument(scratch[0..w.used],e.scene(),e.layers) ||
+        !parse(scratch[0..w.used],doc) || doc.layers != e.layers || doc.count != 2) return 96;
+    e.load(doc.content(),doc.layers);
+    if (!e.changeLayer(LayerOp.lock,8) || !e.changeLayer(LayerOp.visibility,8) ||
+        !e.strokes[1].locked || !e.strokes[1].hidden || !e.toggleState(1,true) || !e.toggleState(1,false) ||
+        !e.strokes[1].equivalent(red)) return 97;
+    if (!e.selectId(red.id) || !e.changeLayer(LayerOp.assign,1) || e.strokes[1].layer != 1 ||
+        e.strokes[1].group != red.group || !e.changeLayer(LayerOp.remove,8)) return 98;
+    e.undo();
+    e.undo();
+    if (e.layers.count != 2 || e.strokes[1].layer != 8 || e.selected != 1) return 99;
+    if (!e.chooseLayer(1)) return 100;
+    e.use(Tool.pencil);
+    if (!e.begin(v,Point(100,100))) return 101;
+    e.move(v,Point(230,110));
+    if (e.scene().length != 3 || e.scene()[1].layer != 1 || e.scene()[2].id != red.id) return 102;
+    e.move(v,Point(220,210));
+    e.finish();
+    if (e.count != 4 || e.strokes[3].id != red.id || !e.layers.ordered(e.scene())) return 103;
+    e.undo();
+    if (!e.selectAll() || !e.duplicate() || e.count != 4 || !e.layers.ordered(e.scene()) ||
+        !e.selectedAt(1) || !e.selectedAt(3)) return 104;
+    e.undo();
+    if (!e.changeLayer(LayerOp.rename,1,"Paper"w)) return 105;
+    for (uint id = 9; id < 23; ++id)
+    {
+        wchar[2] name = ['L',cast(wchar)('A'+id)];
+        if (!e.changeLayer(LayerOp.add,id,name[])) return 106;
+    }
+    if (e.layers.count != maxLayers || e.changeLayer(LayerOp.add,52,"Extra"w)) return 107;
+    enum head = "GenesisArtStudio 10 canvas 1600 1000 objects 0 layers ";
+    static foreach (bad; ["0 end","17 end","1 layer 0 visible editable \"X\" end",
+        "2 layer 1 visible editable \"A\" layer 1 hidden locked \"B\" end",
+        "2 layer 1 visible editable \"A\" layer 2 hidden locked \"A\" end"])
+        if (parse(head ~ bad,doc)) return 108;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -456,5 +541,6 @@ extern(C) void documentTestEntry()
     if (!status) status = capacity();
     if (!status) status = erasedInk();
     if (!status) status = pressureInk();
+    if (!status) status = layered();
     ExitProcess(status);
 }

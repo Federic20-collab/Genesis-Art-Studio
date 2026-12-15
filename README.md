@@ -43,6 +43,10 @@ Choose **Pencil** (`N`) and press **Y** to turn on [symmetry](docs/PHASE-028.md)
 
 Choose **Pencil** (`N`), press **Shift+Y**, then **R** for [Radial](docs/PHASE-029.md). Drag the center and use the minus and plus buttons to choose 2–16 sectors. Press **Enter** and draw one stroke. The other strokes appear around the center as you draw. **Ctrl+Z** removes the whole set and **Y** toggles symmetry.
 
+### Organize a drawing with layers
+
+Press **Shift+F3** to open [Layers](docs/PHASE-031.md). Choose **+ New**, name it with **F2** and start drawing. Use the eye to hide a layer or the lock to protect it. To move existing artwork, select it, choose a destination layer and click **Move selection here**. Use **Raise** or **Lower** to change the stacking order.
+
 ### Draw a kaleidoscope
 
 Choose **Pencil** (`N`), press **Shift+Y**, then **K** for [Kaleidoscope](docs/PHASE-030.md). Choose an even count from 4 to 16, drag the center and press **Enter**. Draw a curve between two guide lines. Studio mirrors it into the next sector and repeats the pair around the center. Press **Ctrl+Z** to undo the entire stroke.
@@ -160,7 +164,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 35 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 37 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 

@@ -26,6 +26,7 @@ import studio.nodes;
 import studio.contour : maxNodes;
 import studio.workspace;
 import studio.objects;
+import studio.layers;
 import studio.groups : suggestGroup;
 
 private extern(Windows)
@@ -179,13 +180,15 @@ private struct Studio
         refresh();
     }
 
-    bool namingGroup;
+    bool namingGroup, namingLayer;
 
-    void beginRename(bool group = false)
+    void beginRename(bool group = false, bool layer = false)
     {
-        if (nameBox || (!group && ui.editor.multiple()) || ui.editor.selected < 0 ||
-            ui.editor.plotting() || ui.editor.protectedSelection()) return;
+        if (nameBox || ui.editor.plotting() || ui.editor.busy()) return;
+        if (layer ? !ui.enabled(Action.layerRename) :
+            (!group && ui.editor.multiple()) || ui.editor.selected < 0 || ui.editor.protectedSelection()) return;
         namingGroup = group;
+        namingLayer = layer;
         ObjectName value = 0;
         if (group)
         {
@@ -194,16 +197,17 @@ private struct Studio
             ui.list.showGroups(true);
             ui.list.reset();
         }
-        const s = &ui.editor.strokes[ui.editor.selected];
+        if (layer) value = ui.editor.layers.rows[ui.editor.layers.find(ui.editor.activeLayer)].name;
+        else if (!group) value = ui.editor.strokes[ui.editor.selected].name;
         const left = ui.windowWidth >= 980 ? 417 : 56;
-        const width = ui.windowWidth >= 980 ? ui.button(Action.rename).right-left : ui.windowWidth-80;
-        nameBox = CreateWindowExW(WS_EX_CLIENTEDGE,"EDIT"w.ptr,group ? value.ptr : s.name.ptr,
+        const width = ui.windowWidth >= 980 ? ui.button(Action.undo).left-12-left : ui.windowWidth-80;
+        nameBox = CreateWindowExW(WS_EX_CLIENTEDGE,"EDIT"w.ptr,value.ptr,
             WS_VISIBLE | WS_CHILD | ES_AUTOHSCROLL,
             cast(int)(left*dpi/96),14*dpi/96,cast(int)(width*dpi/96),34*dpi/96,
             window,null,GetModuleHandleW(null),null);
         if (!nameBox) return;
         styleField(nameBox);
-        ui.report = group ? "Name the group. Enter applies. Esc cancels."w :
+        ui.report = layer ? "Name the layer. Enter applies. Esc cancels."w : group ? "Name the group. Enter applies. Esc cancels."w :
             "Enter to rename   /   Escape to cancel"w;
         refresh();
     }
@@ -215,10 +219,15 @@ private struct Studio
         {
             ObjectName name = 0;
             const n = GetWindowTextW(nameBox,name.ptr,name.length);
-            const ok = namingGroup ? n > 0 && ui.editor.setGroup(name[0..n]) : ui.editor.rename(name[0..n]);
+            const ok = namingLayer ?
+                (name == ui.editor.layers.rows[ui.editor.layers.find(ui.editor.activeLayer)].name ||
+                 ui.editor.changeLayer(LayerOp.rename,ui.editor.activeLayer,name[0..n])) :
+                namingGroup ? n > 0 && ui.editor.setGroup(name[0..n]) : ui.editor.rename(name[0..n]);
+            if (namingLayer && ok) ui.list.reset();
             if (!ok)
             {
-                MessageBoxW(window,"Enter a name without double quotes or spaces at the beginning or end."w.ptr,
+                MessageBoxW(window,namingLayer ? "Use a unique layer name without quotes or leading or trailing spaces."w.ptr :
+                            "Enter a name without double quotes or spaces at the beginning or end."w.ptr,
                             appName.ptr,MB_OK | MB_ICONWARNING);
                 SetFocus(nameBox);
                 return false;
@@ -226,7 +235,7 @@ private struct Studio
         }
         DestroyWindow(nameBox);
         nameBox = null;
-        namingGroup = false;
+        namingGroup = namingLayer = false;
         ui.report = null;
         SetFocus(window);
         refresh();
@@ -375,6 +384,7 @@ private struct Studio
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
         else if (action == Action.groupName) beginRename(true);
+        else if (action == Action.layerRename) beginRename(false,true);
         else if (action == Action.rename) command(Command.rename);
         else if (action == Action.live) command(Command.live);
         else if (action == Action.custom)
@@ -610,7 +620,10 @@ private struct Studio
             if (ui.editor.plotting()) ui.report = "Finish the current path before changing objects"w;
             else if (ui.stateColumn(p) != Column.name)
             {
-                if (ui.list.groups) ui.editor.toggleGroupState(index,ui.stateColumn(p) == Column.lock);
+                if (ui.list.layers)
+                    ui.editor.changeLayer(ui.stateColumn(p) == Column.lock ? LayerOp.lock : LayerOp.visibility,
+                                          ui.editor.layers.rows[index].id);
+                else if (ui.list.groups) ui.editor.toggleGroupState(index,ui.stateColumn(p) == Column.lock);
                 else ui.editor.toggleState(index,ui.stateColumn(p) == Column.lock);
             }
             else ui.list.choose(ui.editor,index,GetKeyState(VK_CONTROL) < 0,GetKeyState(VK_SHIFT) < 0);
@@ -833,8 +846,20 @@ private struct Studio
             refineAt(ui.pointer,true);
             return true;
         }
+        if (!held && code == VK_F3 && GetKeyState(VK_SHIFT) < 0)
+        {
+            ui.showList(true);
+            ui.activate(Action.layerTab);
+            refresh();
+            return true;
+        }
         if (!held && code == VK_F3) { command(Command.objects); return true; }
-        if (!held && code == VK_F2) { command(Command.rename); return true; }
+        if (!held && code == VK_F2)
+        {
+            if (ui.list.opened && ui.list.layers) beginRename(false,true);
+            else command(Command.rename);
+            return true;
+        }
         if (!held && GetKeyState(VK_CONTROL) < 0)
         {
             const shift = GetKeyState(VK_SHIFT) < 0;

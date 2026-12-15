@@ -570,6 +570,33 @@ private int runTests()
     if (!expect("119 pencil 20 even #0C3242 65 smooth 2 800 500 800 250 steady low symmetry kaleidoscope 8\n",
                 "ok 120 pencil 4 ",true) || !loadProject(project.ptr,doc) || doc.count != beforeFold+12 ||
         doc.items[beforeFold+9].b != Point(1050,500) || session.updates != beforeUpdates+2) return 164;
+
+    // Layer edits save even when the new layer is still empty. An explicit
+    // drawing target must leave the artist's active layer alone.
+    if (!expect("layers\n","ok 120 layers 1 layer 1 visible editable \"Layer 1\"") ||
+        !expect("119 layer 3 add \"Ink\"\n","stale 120") ||
+        !expect("120 layer 3 add \"Ink\"\n","paused 120",false,true) ||
+        !expect("120 layer 3 add \"Ink\"\n","ok 121 saved",true) ||
+        e.layers.count != 2 || e.activeLayer != 1 || !loadProject(project.ptr,doc) ||
+        doc.layers != e.layers) return 165;
+    enum lineOnLayer = " pencil 20 even #0C3242 65 smooth 2 110 110 260 360\n";
+    const startLayers = e.count;
+    if (!expect("121 on 3" ~ lineOnLayer,"ok 122 pencil 1 ",true) ||
+        e.count != startLayers+1 || e.strokes[startLayers].layer != 3 || e.activeLayer != 1) return 166;
+    const topId = e.strokes[startLayers].id;
+    if (!expect("122 on 1" ~ lineOnLayer,"ok 123 pencil 1 ",true) ||
+        e.count != startLayers+2 || e.strokes[startLayers].layer != 1 ||
+        e.strokes[startLayers+1].id != topId || !loadProject(project.ptr,doc) ||
+        !doc.items[startLayers+1].equivalent(e.strokes[startLayers+1])) return 167;
+    if (!expect("123 layer 3 lock\n","ok 124 saved",true) ||
+        !expect("124 layer 3 hide\n","locked 124") ||
+        !expect("124 on 3" ~ lineOnLayer,"locked 124") ||
+        !e.strokes[startLayers+1].layerLocked || e.strokes[startLayers].layerLocked ||
+        !unchanged(project.ptr,baseline) || e.dirty() || session.updates != beforeUpdates+6) return 168;
+    e.undo();
+    if (e.strokes[startLayers+1].layerLocked || !e.dirty()) return 169;
+    e.redo();
+    if (!e.strokes[startLayers+1].layerLocked || e.dirty()) return 170;
     return 0;
 }
 

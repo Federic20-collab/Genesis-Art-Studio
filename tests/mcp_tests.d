@@ -74,12 +74,12 @@ private void protocol()
     assert(replies.length == 11);
     assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
     auto tools = replies[1]["result"]["tools"].array;
-    assert(tools.length == 8);
+    assert(tools.length == 9);
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
         assert(["studio_preview","studio_status","studio_selection","studio_objects","studio_get",
-                "studio_palette","studio_sample","studio_brushes"].canFind(tool["name"].str));
+                "studio_palette","studio_sample","studio_brushes","studio_layers"].canFind(tool["name"].str));
     }
     error(replies[2], -32602);
     assert(replies[3]["result"]["supportedVersions"][0].str == "2026-07-28");
@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 35);
+    assert(tools.length == 37);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -620,6 +620,41 @@ private void runTests()
     auto longLine = edit("pencil",obj("points",zigzag,"mode","fine","symmetry","vertical",
         "color","#1030AF"))["ids"].array;
     assert(longLine.length == 254);
+    // Start a fresh client against the same saved drawing for the layer workflow.
+    server.finish();
+    server = new Server(false, execute, emit);
+    auto stack = call("layers");
+    assert(stack["layers"].array.length == 1 && stack["nextId"].integer == 2);
+    edit("layer",obj("action","add","layer",2,"name","Highlights É"));
+    assert(drawing.startsWith("GenesisArtStudio 10\n"));
+    edit("layer",obj("action","rename","layer",2,"name","Light"));
+    auto layerInk = edit("pencil",obj("layer",2,"color","#E63173","points",[[60,30],[160,45]]))["ids"];
+    int lastInk = cast(int)layerInk[0].integer;
+    assert(get(lastInk)["layer"].integer == 2);
+    auto under = edit("brush_stroke",obj("layer",1,"slot",2,"points",[[60,30],[160,45]]))["ids"];
+    auto below = cast(int)under[0].integer;
+    assert(get(below)["layer"].integer == 1);
+    edit("layer",obj("action","assign","layer",2,"ids",[below]));
+    assert(get(below)["layer"].integer == 2);
+    edit("layer",obj("action","lower","layer",2));
+    assert(call("layers")["layers"][0]["name"].str == "Light");
+    edit("layer",obj("action","raise","layer",2));
+    edit("layer",obj("action","hide","layer",2));
+    auto concealed = get(below);
+    assert(!concealed["visible"].boolean && concealed["objectVisible"].boolean);
+    edit("layer",obj("action","show","layer",2));
+    edit("layer",obj("action","add","layer",3,"name","Trial"));
+    edit("layer",obj("action","remove","layer",3));
+    edit("layer",obj("action","lock","layer",2));
+    assert(get(below)["locked"].boolean && !get(below)["objectLocked"].boolean);
+    auto protectedFile = drawing();
+    reject("remove",obj("id",below));
+    reject("layer",obj("action","unlock","layer",2));
+    reject("layer",obj("action","hide","layer",2));
+    reject("layer",obj("action","add","layer",4,"name","Light"));
+    reject("layer",obj("action","assign","layer",1,"ids",[below]));
+    reject("pencil",obj("layer",2,"color","#CC1111","points",[[60,30],[160,45]]));
+    assert(protectedFile == drawing());
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

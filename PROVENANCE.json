@@ -140,7 +140,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ]
     },
     {
@@ -184,7 +185,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ]
     },
     {
@@ -233,7 +235,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ]
     },
     {
@@ -314,7 +317,8 @@
         "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure",
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "tests/workspace_tests.d",
-        "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit"
+        "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ]
     },
     {
@@ -395,7 +399,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ]
     },
     {
@@ -445,7 +450,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ]
     },
     {
@@ -502,7 +508,8 @@
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
         "Phase 025 vector eraser with editable cubic fragments and retained taper",
-        "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure"
+        "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -542,7 +549,8 @@
         "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure",
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
-        "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes"
+        "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -567,7 +575,8 @@
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
         "Phase 025 vector eraser with editable cubic fragments and retained taper",
         "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure",
-        "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing"
+        "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -667,7 +676,8 @@
         "Phase 019 reusable color palettes and gradient presets",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
         "Phase 025 vector eraser with editable cubic fragments and retained taper",
-        "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure"
+        "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -686,7 +696,8 @@
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -739,7 +750,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -763,7 +775,8 @@
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
         "Phase 025 vector eraser with editable cubic fragments and retained taper",
-        "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure"
+        "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -924,7 +937,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -952,7 +966,8 @@
         "source/studio/live.d",
         "Windows .NET named pipe APIs",
         "Phase 020 pixel, palette and selection queries over Live",
-        "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing"
+        "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -987,7 +1002,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1025,7 +1041,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1056,7 +1073,8 @@
         "Phase 008 visibility and locking for drawing objects",
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 015 saved object groups and shared visibility controls"
+        "Phase 015 saved object groups and shared visibility controls",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1095,7 +1113,8 @@
         "Studio document reader and writer",
         "Editor state",
         "Windows local file services",
-        "Phase 016 independent fill and stroke opacity"
+        "Phase 016 independent fill and stroke opacity",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1111,7 +1130,8 @@
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 016 independent fill and stroke opacity",
         "Phase 017 editable linear and radial fills",
-        "Phase 018 multi-stop gradients with individual color and opacity"
+        "Phase 018 multi-stop gradients with individual color and opacity",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1167,7 +1187,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1189,7 +1210,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1224,7 +1246,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1269,7 +1292,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1282,7 +1306,8 @@
         "source/studio/live.d",
         "Windows standard input and output",
         "Phase 010 clean viewing and in-memory assistant previews",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1305,7 +1330,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1343,7 +1369,8 @@
         "Phase 013 multi-object history and atomic Live transforms",
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 017 editable linear and radial fills",
-        "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes"
+        "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1408,7 +1435,8 @@
       "source": "Original bounded change history for editing and undoing complete revisions",
       "inputs": [
         "source/studio/curves.d",
-        "Phase 014 interactive multi-selection, marquee and set operations"
+        "Phase 014 interactive multi-selection, marquee and set operations",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1443,7 +1471,8 @@
         "source/studio/curves.d",
         "source/studio/transform.d",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1476,7 +1505,8 @@
       "source": "Original named collection indexing and search for editable geometry",
       "inputs": [
         "source/studio/curves.d",
-        "source/studio/selection.d"
+        "source/studio/selection.d",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1686,7 +1716,8 @@
         "source/studio/transform.d",
         "source/studio/curves.d",
         "art/eye-001/Lagoon-Prism.genart",
-        "Original Studio and Ember color studies"
+        "Original Studio and Ember color studies",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ]
     },
     {
@@ -2051,7 +2082,8 @@
         "source/studio/editor.d",
         "source/studio/mirror.d",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
       ]
     },
     {
@@ -2102,6 +2134,34 @@
         "assistant/catalog.d",
         "tests/workspace_tests.d",
         "tests/pencil_tests.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d"
+      ]
+    },
+    {
+      "path": "source/studio/layers.d",
+      "created": "2026-12-15",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Layer stack, inherited state, stable ordering and assignment",
+      "inputs": [
+        "source/studio/curves.d",
+        "Phase 031 named drawing layers"
+      ]
+    },
+    {
+      "path": "docs/PHASE-031.md",
+      "created": "2026-12-15",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Drawing layers, visibility, locking, ordering, format 10 and Live assistant examples",
+      "inputs": [
+        "source/studio/layers.d",
+        "source/studio/workspace.d",
+        "source/studio/live.d",
+        "assistant/catalog.d",
+        "tests/workspace_tests.d",
+        "tests/document_tests.d",
         "tests/live_tests.d",
         "tests/mcp_tests.d"
       ]
@@ -2225,7 +2285,8 @@
             "source/studio/pencil.d",
             "source/studio/eraser.d",
             "source/studio/platform/pen.d",
-            "source/studio/brushes.d"
+            "source/studio/brushes.d",
+            "source/studio/layers.d"
           ],
           "windows_imports": [
             "kernel32.dll",
@@ -2463,6 +2524,7 @@
             "source/studio/palette.d",
             "source/studio/contour.d",
             "source/studio/platform/files.d",
+            "source/studio/layers.d",
             "D runtime, Phobos and Windows import libraries supplied with DMD"
           ],
           "original_work_spdx": "0BSD"
@@ -2591,6 +2653,18 @@
             "source/studio/live.d"
           ],
           "source": "Local verification builds, editor backup and original editable kaleidoscope samples with Studio previews",
+          "spdx": "0BSD AND CC0-1.0"
+        },
+        {
+          "path": "build/phase031-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "tests/document_tests.d",
+            "tests/workspace_tests.d",
+            "tests/bridge_fixture.d",
+            "source/studio/live.d"
+          ],
+          "source": "Local layer checks and editor backup under 0BSD, original Dawn Lake drawing and Studio previews under CC0-1.0",
           "spdx": "0BSD AND CC0-1.0"
         }
       ]

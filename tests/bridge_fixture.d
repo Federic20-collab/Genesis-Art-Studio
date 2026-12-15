@@ -24,7 +24,7 @@ private bool exchange(HANDLE sink, size_t length)
     session.request(input[0..length],w,project.ptr,baseline,editor,false);
     w.put('\n');
     if (w.failed || !unchanged(project.ptr,baseline) || !loadProject(project.ptr,verify) ||
-        verify.count != editor.count || editor.dirty()) return false;
+        verify.count != editor.count || verify.layers != editor.layers || editor.dirty()) return false;
     foreach (i; 0 .. editor.count)
         if (!editor.strokes[i].equivalent(verify.items[i])) return false;
     DWORD wrote;

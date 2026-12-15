@@ -3,6 +3,7 @@ module studio.live;
 
 import studio.curves;
 import studio.editor;
+import studio.layers;
 import studio.view;
 import studio.transform;
 import studio.mirror;
@@ -50,7 +51,8 @@ private bool readSet(ref Reader r, ref const Editor e, out Members parts, out bo
         const id = r.number(uint.max-1);
         const index = e.find(id);
         if (!id || r.failed || !parts.add(index)) return false;
-        if (e.strokes[index].locked) { locked = true; return false; }
+        if (e.strokes[index].frozen()) { locked = true; return false; }
+        if (e.strokes[index].layerHidden) return false;
     }
     return true;
 }
@@ -220,22 +222,81 @@ private bool eraseStroke(ref Reader r, ref Document next, ref const Editor e,
     return true;
 }
 
+private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref bool locked)
+{
+    const id = r.number(uint.max-1);
+    const action = r.token();
+    if (r.failed || !id) return false;
+    const rank = next.layers.find(id);
+    if (rank >= 0 && next.layers.rows[rank].locked)
+    {
+        locked = true;
+        return false;
+    }
+    LayerOp op;
+    ObjectName name = 0;
+    uint[maxCurves] ids = void;
+    int n;
+    if (equal(action,"add") || equal(action,"rename"))
+    {
+        op = equal(action,"add") ? LayerOp.add : LayerOp.rename;
+        if (!r.name(name)) return false;
+    }
+    else if (equal(action,"assign"))
+    {
+        op = LayerOp.assign;
+        Members parts;
+        if (!readSet(r,e,parts,locked)) return false;
+        foreach (i; 0 .. e.count) if (parts.has(i)) ids[n++] = e.strokes[i].id;
+    }
+    else if (equal(action,"hide") || equal(action,"show"))
+    {
+        if (rank < 0 || !complete(r)) return false;
+        if (next.layers.rows[rank].hidden == equal(action,"hide")) return true;
+        op = LayerOp.visibility;
+    }
+    else if (equal(action,"raise")) op = LayerOp.raise;
+    else if (equal(action,"lower")) op = LayerOp.lower;
+    else if (equal(action,"remove")) op = LayerOp.remove;
+    else if (equal(action,"lock")) op = LayerOp.lock;
+    else return false;
+    return complete(r) && next.layers.edit(next.items[0..next.count],op,id,name,ids[0..n]);
+}
+
 // Commands operate on a private candidate. Only valid, saved changes reach
 // the canvas. No client command takes a filename or invokes an external tool.
 private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Session session,
-                    out string error, out Members mirrored, out int penciled, out EraseResult erased)
+                    out string error, out Members mirrored, out int penciled, out EraseResult erased, out int insertion)
 {
     bool locked;
     scope(exit) if (locked) error = "locked";
     auto op = r.token();
-    if (equal(op,"erase")) return eraseStroke(r,next,e,erased,locked);
-    if (equal(op,"brush-stroke"))
+    if (equal(op,"layer")) return editLayer(r,next,e,locked);
+    const explicitLayer = equal(op,"on");
+    uint layer = next.layers.preferred();
+    if (explicitLayer)
     {
-        const slot = r.number(brushCount);
-        if (!slot || r.failed) return false;
-        return drawPencil(r,next,e.copySeed(),penciled,&e.brushes.slots[slot-1]);
+        layer = r.number(uint.max-1);
+        op = r.token();
+        if (r.failed || !(equal(op,"put") || equal(op,"pencil") || equal(op,"brush-stroke"))) return false;
     }
-    if (equal(op,"pencil")) return drawPencil(r,next,e.copySeed(),penciled);
+    if (explicitLayer || equal(op,"pencil") || equal(op,"brush-stroke"))
+    {
+        const rank = next.layers.find(layer);
+        if (rank < 0) return false;
+        if (next.layers.rows[rank].locked) { locked = true; return false; }
+        if (!next.layers.writable(layer)) return false;
+    }
+    if (equal(op,"erase")) return eraseStroke(r,next,e,erased,locked);
+    if (equal(op,"brush-stroke") || equal(op,"pencil"))
+    {
+        const preset = equal(op,"brush-stroke");
+        const slot = preset ? r.number(brushCount) : 0;
+        if ((preset && !slot) || r.failed) return false;
+        if (!drawPencil(r,next,e.copySeed(),penciled,preset ? &e.brushes.slots[slot-1] : null)) return false;
+        insertion = next.layers.place(next.items[0..next.count],e.count,layer);
+        return insertion >= 0;
+    }
     if (equal(op,"mirror-copy"))
     {
         if (!readSet(r,e,mirrored,locked)) return false;
@@ -284,13 +345,15 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         int target = e.find(item.id);
         // Only the person in the app can remove a lock. A replacement
         // changes content in place without accidentally revealing a part.
-        if (item.locked || (target >= 0 && e.strokes[target].locked))
+        if (item.locked || (target >= 0 && e.strokes[target].frozen()))
         {
             locked = true;
             return false;
         }
         if (target >= 0)
         {
+            if (explicitLayer || e.strokes[target].layerHidden) return false;
+            item.layer = e.strokes[target].layer;
             item.hidden = e.strokes[target].hidden;
             item.group = e.strokes[target].group;
             if (!item.closed()) item.coat = e.strokes[target].coat;
@@ -298,7 +361,11 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         if (target < 0)
         {
             if (next.count == maxCurves || item.coat) return false;
-            target = next.count++;
+            target = next.layers.insertion(next.content(),layer);
+            if (target < 0) return false;
+            for (int i = next.count; i > target; --i) next.items[i] = next.items[i-1];
+            ++next.count;
+            item.layer = layer;
         }
         next.items[target] = item;
         return true;
@@ -307,7 +374,8 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     const index = e.find(id);
     if (!id || index < 0) return false;
     auto s = &next.items[index];
-    if (s.locked) { locked = true; return false; }
+    if (s.frozen()) { locked = true; return false; }
+    if (s.layerHidden) return false;
     if (equal(op,"visible"))
     {
         const value = r.token();
@@ -323,7 +391,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     else if (equal(op,"order"))
     {
         const to = r.number(next.count-1);
-        if (r.failed) return false;
+        if (r.failed || next.items[to].layer != s.layer) return false;
         moveTo(next.items[0..next.count],index,to);
     }
     else if (equal(op,"rename"))
@@ -565,11 +633,23 @@ struct Session
         }
         // A filesystem writer can already change the file outside the
         // editor. Hold the in-memory drawing if it touched a locked object.
+        foreach (ref row; e.layers.rows[0..e.layers.count]) if (row.locked)
+        {
+            const j = next.layers.find(row.id);
+            int size;
+            foreach (ref s; next.content()) if (s.layer == row.id) ++size;
+            if (j < 0 || next.layers.rows[j] != row || size != e.layerSize(row.id))
+            {
+                bytes.free();
+                disk = Disk.locked;
+                return false;
+            }
+        }
         int lastLocked = -1;
         foreach (i; 0 .. e.count)
         {
             const s = &e.strokes[i];
-            if (!s.locked) continue;
+            if (!s.frozen()) continue;
             int k = lastLocked+1;
             while (k < next.count && s.id != next.items[k].id) ++k;
             if (k == next.count || !s.equivalent(next.items[k]))
@@ -587,7 +667,7 @@ struct Session
             const k = e.find(next.items[i].id);
             if (k >= 0 && e.strokes[k].equivalent(next.items[i])) next.items[i] = e.strokes[k];
         }
-        e.accept(next.content());
+        e.accept(next.content(),false,&next.layers);
         baseline.free();
         baseline = bytes;
         advance();
@@ -632,6 +712,15 @@ struct Session
             w.put(' '); w.number(pixel.alpha);
             return false;
         }
+        if (equal(word,"layers") && complete(r))
+        {
+            answer(w,"ok"); w.put(' ');
+            writeLayers(w,e.layers);
+            // The wire carries one line per reply.
+            --w.used;
+            foreach (ref c; w.buffer[0..w.used]) if (c == '\n') c = ' ';
+            return false;
+        }
         if (equal(word,"brushes") && complete(r))
         {
             answer(w,"ok"); w.put(' ');
@@ -669,7 +758,7 @@ struct Session
             if (index < 0 || !complete(r)) { answer(w,"invalid"); return false; }
             answer(w,"ok"); w.put(' ');
             auto start = w.used;
-            serialize(w,e.strokes[index..index+1]);
+            serialize(w,e.strokes[index..index+1],e.layers);
             foreach (ref c; w.buffer[start..w.used]) if (c == '\n') c = ' ';
             return false;
         }
@@ -678,19 +767,34 @@ struct Session
         if (r.failed) { answer(w,"invalid"); return false; }
         if (expected != revision) { answer(w,"stale"); return false; }
         next.count = e.count;
+        next.layers = e.layers;
         foreach (j; 0 .. e.count) next.items[j] = e.strokes[j];
         string error;
         Members mirrored;
         int penciled;
         EraseResult erased;
-        if (!modify(r,next,e,this,error,mirrored,penciled,erased)) { answer(w,error.length ? error : "invalid"); return false; }
+        int insertion;
+        if (!modify(r,next,e,this,error,mirrored,penciled,erased,insertion))
+        { answer(w,error.length ? error : "invalid"); return false; }
+        uint[maxCurves] copyIds = void;
+        if (mirrored.count)
+        {
+            int pos = e.count;
+            while (pos && !mirrored.has(pos-1)) --pos;
+            foreach (k; 0 .. mirrored.count) copyIds[k] = next.items[pos+k].id;
+            if (!next.layers.regroup(next.items[0..next.count])) { answer(w,"invalid"); return false; }
+        }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
-        bool changed = next.count != e.count;
+        bool changed = next.count != e.count || next.layers != e.layers;
         if (!changed) foreach (i; 0 .. e.count)
             if (next.items[i] != e.strokes[i]) { changed = true; break; }
         if (!changed) { answer(w,"ok"); w.add(" unchanged"); return false; }
-        if (!saveProject(path,next.content(),&baseline,true)) { answer(w,"write-failed"); return false; }
-        e.accept(next.content(),mirrored.count != 0 || penciled != 0 || erased.applied);
+        if (!saveProject(path,next.content(),&baseline,true,next.layers)) { answer(w,"write-failed"); return false; }
+        uint[maxCurves] sourceIds = void;
+        int sourceCount;
+        if (mirrored.count) foreach (i; 0 .. e.count)
+            if (mirrored.has(i)) sourceIds[sourceCount++] = e.strokes[i].id;
+        e.accept(next.content(),mirrored.count != 0 || penciled != 0 || erased.applied,&next.layers);
         advance();
         ++updates;
         disk = Disk.current;
@@ -706,22 +810,18 @@ struct Session
         if (penciled)
         {
             w.add(" pencil "); w.number(penciled);
-            foreach (i; next.count-penciled .. next.count)
+            foreach (i; insertion .. insertion+penciled)
             {
                 w.put(' '); w.number(next.items[i].id);
             }
         }
         if (mirrored.count)
         {
-            // The original rows through the last source keep their indices.
-            int pos = next.count-mirrored.count;
-            while (pos && !mirrored.has(pos-1)) --pos;
-            int k = pos;
             w.add(" copies "); w.number(mirrored.count);
-            foreach (i; 0 .. pos) if (mirrored.has(i))
+            foreach (k; 0 .. sourceCount)
             {
-                w.put(' '); w.number(next.items[i].id);
-                w.put(' '); w.number(next.items[k++].id);
+                w.put(' '); w.number(sourceIds[k]);
+                w.put(' '); w.number(copyIds[k]);
             }
         }
         w.add(" saved");

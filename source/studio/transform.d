@@ -130,7 +130,7 @@ struct Mapping
     // Validate the entire candidate before modifying any object in place.
     bool apply(ref const Stroke source, ref Stroke dest) const
     {
-        if (source.locked || !(magnitude(sx) >= 0.001 && magnitude(sx) <= 64 &&
+        if (source.frozen() || !(magnitude(sx) >= 0.001 && magnitude(sx) <= 64 &&
                                magnitude(sy) >= 0.001 && magnitude(sy) <= 64)) return false;
         Stroke item = source;
         if (item.closed())

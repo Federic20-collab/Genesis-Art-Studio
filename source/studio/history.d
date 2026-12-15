@@ -2,6 +2,7 @@
 module studio.history;
 
 import studio.curves;
+import studio.layers;
 import studio.selection : Selection;
 
 // Draw order increases from the back to the front of the picture.
@@ -35,6 +36,9 @@ private struct Step
     int destination;
     int otherCount;
     Selection oldSelection, newSelection;
+    bool stackChanged;
+    LayerStack otherStack;
+    uint otherActive;
 }
 
 struct History
@@ -98,15 +102,22 @@ struct History
     // A group stores only the slots that differ. A whole drawing
     // replacement always fits, even when both drawings are full.
     bool group(const(Stroke)[] before, const(Stroke)[] after,
-               ref const Selection oldSelection, ref const Selection newSelection)
+               ref const Selection oldSelection, ref const Selection newSelection,
+               const(LayerStack)* prior = null, uint active = 1)
     {
         if (before.length > maxCurves || after.length > maxCurves) return false;
         const span = cast(int)(before.length > after.length ? before.length : after.length);
         const sharedCount = cast(int)(before.length < after.length ? before.length : after.length);
         int size = span-sharedCount;
         foreach (i; 0 .. sharedCount) if (before[i] != after[i]) ++size;
-        if (!size) return false;
+        if (!size && !prior) return false;
         auto step = &begin(Kind.group,size);
+        if (prior)
+        {
+            step.stackChanged = true;
+            step.otherStack = *prior;
+            step.otherActive = active;
+        }
         step.oldSelection = oldSelection;
         step.newSelection = newSelection;
         step.otherCount = cast(int)before.length;
@@ -121,7 +132,8 @@ struct History
         return true;
     }
 
-    bool travel(ref Stroke[maxCurves] items, ref int count, ref Selection selected, bool forward)
+    bool travel(ref Stroke[maxCurves] items, ref int count, ref Selection selected, bool forward,
+                LayerStack* layers = null, uint* active = null)
     {
         if (forward ? !canRedo() : !canUndo()) return false;
         auto step = &steps[forward ? cursor++ : --cursor];
@@ -158,6 +170,15 @@ struct History
                 selected.single(i);
                 break;
             case Kind.group:
+                if (step.stackChanged)
+                {
+                    const old = *layers;
+                    *layers = step.otherStack;
+                    step.otherStack = old;
+                    const id = *active;
+                    *active = step.otherActive;
+                    step.otherActive = id;
+                }
                 foreach (k; 0 .. step.length)
                 {
                     auto slot = &at(step.start+k);

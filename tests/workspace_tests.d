@@ -171,6 +171,30 @@ private int runTests()
     if (!ui.editor.symmetryOn() || ui.editor.symmetryGuide() != folded) return 48;
     ui.editor.load(null);
     if (ui.editor.symmetryOn() || ui.editor.symmetryGuide().kaleidoscope) return 49;
+    ui.showList(true);
+    foreach (uint dpi; [96u,144u,192u])
+    foreach (uint width; [618u,790u,900u,1190u,1264u])
+    {
+        ui.resize(width*dpi/96,640*dpi/96,dpi);
+        if (!reachable(Action.layerTab) || !reachable(Action.groupTab) || !reachable(Action.objectTab)) return 50;
+        ui.activate(Action.layerTab);
+        if (!ui.list.layers || !reachable(Action.layerAdd) || !reachable(Action.layerRename) ||
+            ui.enabled(Action.layerRemove) || ui.enabled(Action.layerMove)) return 51;
+        ui.activate(Action.layerAdd);
+        ui.list.sync(ui.editor,ui.view.height);
+        if (ui.list.count != 2 || ui.editor.activeLayer != 2 || ui.list.visible(0) != 1 ||
+            !reachable(Action.layerRemove) || !reachable(Action.layerLower)) return 52;
+        ui.activate(Action.layerLower);
+        if (!reachable(Action.layerRaise) || ui.editor.layers.rows[0].id != 2) return 53;
+        ui.list.setQuery("layer 2"w);
+        ui.list.sync(ui.editor,ui.view.height);
+        if (ui.list.count != 1 || ui.list.visible(0) != 0) return 54;
+        ui.activate(Action.clearQuery);
+        ui.activate(Action.layerRemove);
+        if (ui.editor.activeLayer != 1 || ui.editor.layers.count != 1) return 55;
+        ui.activate(Action.groupTab);
+        if (ui.list.layers || !ui.list.groups || ui.enabled(Action.layerAdd)) return 56;
+    }
     return 0;
 }
 

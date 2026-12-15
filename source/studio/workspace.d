@@ -13,6 +13,7 @@ import studio.presets;
 import studio.brushes;
 import studio.editor;
 import studio.objects;
+import studio.layers;
 import studio.transform;
 import studio.mirror;
 import studio.ink : InkCache;
@@ -36,7 +37,8 @@ enum Action
     ramp0, ramp1, ramp2, ramp3, ramp4, ramp5,
     brush0, brush1, brush2, brush3, brush4, brush5,
     stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
-    objects, closeObjects, objectTab, groupTab, search, clearQuery, groupName, ungroup, byPrefix,
+    objects, closeObjects, objectTab, groupTab, layerTab, search, clearQuery,
+    layerAdd, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
     transformBox, flipX, flipY, turn
 }
@@ -452,6 +454,8 @@ struct Workspace
         if (action >= Action.closeObjects)
         {
             if (!list.opened) return Box(0,0,0,0);
+            if ((list.layers && action >= Action.groupName) ||
+                (!list.layers && action >= Action.layerAdd && action <= Action.layerLower)) return Box(0,0,0,0);
             if ((list.groups && action >= Action.frame && action <= Action.lower) ||
                 (!list.groups && action >= Action.groupName && action <= Action.byPrefix)) return Box(0,0,0,0);
             const left = cast(float)view.width+14;
@@ -459,8 +463,15 @@ struct Workspace
             switch (action)
             {
                 case Action.closeObjects: return Box(w-44,header+8,w-12,header+38);
-                case Action.objectTab: return Box(left,header+7,left+86,header+39);
-                case Action.groupTab: return Box(left+87,header+7,left+172,header+39);
+                case Action.objectTab: return Box(left,header+7,left+72,header+39);
+                case Action.groupTab: return Box(left+73,header+7,left+144,header+39);
+                case Action.layerTab: return Box(left+145,header+7,left+215,header+39);
+                case Action.layerAdd: return Box(left,y,left+89,y+33);
+                case Action.layerRename: return Box(left+95,y,left+189,y+33);
+                case Action.layerRemove: return Box(left+195,y,w-14,y+33);
+                case Action.layerMove: return Box(left,y+40,left+142,y+73);
+                case Action.layerRaise: return Box(left+148,y+40,left+225,y+73);
+                case Action.layerLower: return Box(left+231,y+40,w-14,y+73);
                 case Action.groupName: return Box(left,y,left+96,y+33);
                 case Action.ungroup: return Box(left+102,y,left+196,y+33);
                 case Action.byPrefix: return Box(left+202,y,w-14,y+33);
@@ -557,7 +568,7 @@ struct Workspace
                 (action >= Action.even && action <= Action.painted) ||
                 (action >= Action.clearPaint && action <= Action.closePath) || action >= Action.duplicate)
                 return false;
-            if (action == Action.frame && editor.strokes[editor.selected].hidden) return false;
+            if (action == Action.frame && editor.strokes[editor.selected].invisible()) return false;
         }
         if (action == Action.preview) return windowWidth >= 1200;
         if (action == Action.live) return windowWidth >= 910;
@@ -567,6 +578,24 @@ struct Workspace
         if (action == Action.objects) return windowWidth >= 1230;
         if (action >= Action.closeObjects && !list.opened) return false;
         if (action == Action.clearQuery) return list.size > 0;
+        if (action >= Action.layerAdd && action <= Action.layerLower)
+        {
+            if (!list.layers || editor.busy() || editor.plotting()) return false;
+            if (action == Action.layerAdd) return editor.layers.count < maxLayers;
+            const rank = editor.layers.find(editor.activeLayer);
+            if (rank < 0 || editor.layers.rows[rank].locked) return false;
+            if (action == Action.layerRemove) return editor.layers.count > 1 && !editor.layerSize(editor.activeLayer);
+            if (action == Action.layerRaise) return rank+1 < editor.layers.count;
+            if (action == Action.layerLower) return rank > 0;
+            if (action == Action.layerMove)
+            {
+                if (!editor.layers.writable(editor.activeLayer) || editor.protectedSelection()) return false;
+                foreach (i; 0 .. editor.count)
+                    if (editor.selectedAt(i) && editor.strokes[i].layer != editor.activeLayer) return true;
+                return false;
+            }
+            return true;
+        }
         if (action == Action.byPrefix)
             return list.groups && list.indexByGroup.prefixes && !editor.plotting() && !list.size;
         if (action == Action.groupName || action == Action.ungroup)
@@ -770,10 +799,32 @@ struct Workspace
             case Action.objects: showList(!list.opened); break;
             case Action.closeObjects: showList(false); break;
             case Action.clearQuery: list.reset(); break;
-            case Action.objectTab: case Action.groupTab:
+            case Action.objectTab: case Action.groupTab: case Action.layerTab:
                 list.showGroups(action == Action.groupTab);
+                list.layers = action == Action.layerTab;
+                list.reset();
                 focus = Action.none;
                 break;
+            case Action.layerAdd:
+                // The initial name is unique even after arbitrary renames.
+                for (uint n = 1; n <= maxLayers+1; ++n)
+                {
+                    Label name;
+                    foreach (c; "Layer "w) name.data[name.count++] = c;
+                    name.number(n);
+                    bool taken;
+                    foreach (ref row; editor.layers.rows[0..editor.layers.count])
+                        if (row.name == layerName(name.text())) { taken = true; break; }
+                    if (taken) continue;
+                    editor.changeLayer(LayerOp.add,editor.layers.freeId(),name.text());
+                    break;
+                }
+                list.reset();
+                break;
+            case Action.layerRemove: editor.changeLayer(LayerOp.remove,editor.activeLayer); break;
+            case Action.layerMove: editor.changeLayer(LayerOp.assign,editor.activeLayer); break;
+            case Action.layerRaise: editor.changeLayer(LayerOp.raise,editor.activeLayer); break;
+            case Action.layerLower: editor.changeLayer(LayerOp.lower,editor.activeLayer); break;
             case Action.ungroup: editor.setGroup(null); list.reset(); break;
             case Action.byPrefix: editor.groupByPrefix(); list.reset(); break;
             case Action.frame: frameSelection(editor,view); break;
@@ -1834,11 +1885,11 @@ struct Renderer
     private void objectState(float w, float y, ref const Stroke s, Column hover)
     {
         const eye = w-57;
-        const eyeColor = hover == Column.visibility ? accent : s.hidden ? 0x8e8f9b : muted;
+        const eyeColor = hover == Column.visibility ? accent : s.invisible() ? 0x8e8f9b : muted;
         if (hover == Column.visibility) panel(Box(eye-13,y-13,eye+13,y+13),5,0x45464f);
         auto rim = Oval(XY(eye,y),8,5);
         target.ellipse(&rim,ink(eyeColor),1.3f,null);
-        if (s.hidden) line(eye-7,y+7,eye+7,y-7,eyeColor,1.8f);
+        if (s.invisible()) line(eye-7,y+7,eye+7,y-7,eyeColor,1.8f);
         else
         {
             auto pupil = Oval(XY(eye,y),2.5f,2.5f);
@@ -1846,13 +1897,13 @@ struct Renderer
         }
 
         const x = w-29;
-        const fg = s.locked || hover == Column.lock ? accent : 0x90929e;
+        const fg = s.frozen() || hover == Column.lock ? accent : 0x90929e;
         if (hover == Column.lock) panel(Box(x-13,y-13,x+13,y+13),5,0x45464f);
-        const offset = s.locked ? 0.0f : 3.0f;
+        const offset = s.frozen() ? 0.0f : 3.0f;
         panel(Box(x-3.5f+offset,y-8,x+3.5f+offset,y+1),3.5f,fg,true);
         const body = Box(x-6,y-2,x+6,y+7);
-        panel(body,2,s.locked ? fg : 0x303139);
-        if (!s.locked)
+        panel(body,2,s.frozen() ? fg : 0x303139);
+        if (!s.frozen())
         {
             panel(body,2,fg,true);
             line(x+6.5f,y-4,x+6.5f,y-1,hover == Column.lock ? 0x45464f : 0x303139,2);
@@ -1871,22 +1922,23 @@ struct Renderer
         target.pushClip(&clip,1);
         rect(clip,0x222329);
         rect(Box(x,header,x+1,bottom),border);
-        foreach (tab; [Action.objectTab,Action.groupTab])
+        foreach (tab; [Action.objectTab,Action.groupTab,Action.layerTab])
         {
             const b = ui.button(tab);
-            const active = list.groups == (tab == Action.groupTab);
+            const active = tab == (list.layers ? Action.layerTab : list.groups ? Action.groupTab : Action.objectTab);
             if (active || hover == tab) panel(b,6,active ? 0x503630 : 0x34353e);
             if (ui.focus == tab) panel(b,6,accent,true);
-            label(tab == Action.objectTab ? "Objects"w : "Groups"w,buttonFont,b,active ? accent : light);
+            label(tab == Action.objectTab ? "Objects"w : tab == Action.layerTab ? "Layers"w : "Groups"w,
+                  buttonFont,b,active ? accent : light);
         }
         Label counter;
         counter.number(list.count);
         if (list.size)
         {
             counter.data[counter.count++] = '/';
-            counter.number(list.groups ? list.indexByGroup.total : ui.editor.count);
+            counter.number(list.layers ? ui.editor.layers.count : list.groups ? list.indexByGroup.total : ui.editor.count);
         }
-        label(counter.text(),caption,Box(x+195,header,w-48,header+46),muted);
+        label(counter.text(),keyFont,Box(x+230,header,w-44,header+46),muted);
         const field = ui.button(Action.search);
         const search = Box(field.left,field.top,w-14,field.bottom);
         panel(search,7,pad);
@@ -1897,7 +1949,7 @@ struct Renderer
         target.ellipse(&glass,ink(muted),1.5f,null);
         line(sx+4,sy+4,sx+9,sy+9,muted);
         if (!list.typing)
-            label(list.size ? list.query() : list.groups ? "Search groups"w : "Search name, group or #ID"w,caption,
+            label(list.size ? list.query() : list.layers ? "Search layers"w : list.groups ? "Search groups"w : "Search name, group or #ID"w,caption,
                   Box(x+51,field.top,field.right-5,field.bottom),list.size ? light : muted);
         foreach (action; [Action.closeObjects,Action.clearQuery])
         {
@@ -1911,13 +1963,39 @@ struct Renderer
         }
 
         if (!list.count)
-            label(ui.editor.count ? "No objects match"w : "Your drawing is empty"w,buttonFont,
+            label(list.layers ? "No layers match"w : ui.editor.count ? "No objects match"w : "Your drawing is empty"w,buttonFont,
                 Box(x+14,header+ObjectList.top,w-14,bottom-ObjectList.footer),muted);
         foreach (i; 0 .. list.rows)
         {
             const index = list.visible(i);
             if (index < 0) break;
             const t = cast(float)(header+ObjectList.top+i*ObjectList.row), cy = t+ObjectList.row/2;
+            if (list.layers)
+            {
+                const layer = &ui.editor.layers.rows[index];
+                const current = ui.editor.activeLayer == layer.id;
+                if (current || hoveredRow == index)
+                    panel(Box(x+9,t+1,w-15,t+ObjectList.row-1),6,current ? 0x503630 : 0x34353e);
+                if (current) panel(Box(x+9,t+7,x+12,t+ObjectList.row-7),1.5f,accent);
+                const tone = current ? accent : muted;
+                foreach (dy; [0,5])
+                {
+                    line(x+22,cy+dy-2,x+31,cy+dy+2,tone);
+                    line(x+31,cy+dy+2,x+40,cy+dy-2,tone);
+                }
+                line(x+22,cy-2,x+31,cy-6,tone);
+                line(x+31,cy-6,x+40,cy-2,tone);
+                label(layer.label(),caption,Box(x+49,t,w-114,t+ObjectList.row),
+                      layer.hidden ? 0x9799a5 : current ? 0xffc19b : light);
+                Label n;
+                n.number(ui.editor.layerSize(layer.id));
+                label(n.text(),keyFont,Box(w-114,t,w-71,t+ObjectList.row),tone);
+                Stroke flags;
+                flags.hidden = layer.hidden;
+                flags.locked = layer.locked;
+                objectState(w,cy,flags,hoveredRow == index ? ui.stateColumn(ui.pointer) : Column.name);
+                continue;
+            }
             const s = &ui.editor.strokes[index];
             const active = list.groups ? list.indexByGroup.rows[index].selected != 0 : ui.editor.selectedAt(index);
             if (active || hoveredRow == index)
@@ -1967,7 +2045,7 @@ struct Renderer
             id.number(s.id);
             const left = w-(id.count > 6 ? 163 : 124);
             label(s.label(),caption,Box(x+50,t,left,t+ObjectList.row),
-                  s.hidden ? 0x9799a5 : active ? 0xffc19b : light);
+                  s.invisible() ? 0x9799a5 : active ? 0xffc19b : light);
             label(id.text(),keyFont,Box(left,t,w-71,t+ObjectList.row),active ? accent : 0xa2a3ae);
             objectState(w,cy,*s,hoveredRow == index ? ui.stateColumn(ui.pointer) : Column.name);
         }
@@ -1975,7 +2053,8 @@ struct Renderer
         const edge = bottom-ObjectList.footer;
         rect(Box(x+1,edge,w,bottom),chrome);
         rect(Box(x+1,edge,w,edge+1),border);
-        foreach (action; [Action.frame,Action.duplicate,Action.mirror,Action.raise,Action.lower,
+        foreach (action; [Action.layerAdd,Action.layerRename,Action.layerRemove,Action.layerMove,
+                          Action.layerRaise,Action.layerLower,Action.frame,Action.duplicate,Action.mirror,Action.raise,Action.lower,
                           Action.groupName,Action.ungroup,Action.byPrefix,
                           Action.transformBox,Action.flipX,Action.flipY,Action.turn])
         {
@@ -1987,7 +2066,11 @@ struct Renderer
             const fg = !ok ? 0x81828e : (hot || active ? accent : light);
             panel(b,6,active ? 0x503630 : (hot ? 0x4a4040 : (ok ? 0x393a43 : 0x2d2e35)));
             if (ui.focus == action) panel(b,6,accent,true);
-            if (action >= Action.groupName && action <= Action.byPrefix)
+            if (action >= Action.layerAdd && action <= Action.layerLower)
+                label(action == Action.layerAdd ? "+ New"w : action == Action.layerRename ? "Rename…"w :
+                      action == Action.layerRemove ? "Delete empty"w : action == Action.layerMove ? "Move selection here"w :
+                      action == Action.layerRaise ? "Raise"w : "Lower"w,keyFont,b,fg);
+            else if (action >= Action.groupName && action <= Action.byPrefix)
                 label(action == Action.groupName ? "Group…"w : action == Action.ungroup ?
                       "Ungroup"w : "By prefix"w,keyFont,b,fg);
             else if (action >= Action.transformBox)
@@ -2545,6 +2628,15 @@ struct Renderer
             ui.hasDraft && !ui.named && !ui.editor.dirty() && !ui.editor.count && hit == Action.none ?
                 "Drafts available   /   File → Recover draft"w :
             hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
+            hit == Action.layerTab ? "Layers   /   Shift + F3"w :
+            hit == Action.layerAdd ? "Add an empty layer on top   /   Up to 16 layers"w :
+            hit == Action.layerRename ? "Rename the active layer   /   F2"w :
+            hit == Action.layerRemove ? "Delete an empty, unlocked layer"w :
+            hit == Action.layerMove ? "Select objects, then choose a destination layer"w :
+            hit == Action.layerRaise || hit == Action.layerLower ? "Move the active layer in the stack"w :
+            ui.list.layers && ui.inside && ui.rowAt(ui.pointer) >= 0 ? (ui.stateColumn(ui.pointer) == Column.visibility ?
+                "Show or hide the entire layer"w : ui.stateColumn(ui.pointer) == Column.lock ?
+                "Lock or unlock the entire layer"w : "Choose where new objects are drawn"w) :
             hit == Action.objectTab ? "List individual drawing objects"w :
             hit == Action.groupTab ? "Select, hide or lock named groups"w :
             hit == Action.groupName ? "Assign a group name   /   Ctrl + G"w :
@@ -2599,7 +2691,9 @@ struct Renderer
             hit == Action.rename ? "Rename the selected object   /   F2"w :
             ui.report.length && hit == Action.none ? ui.report :
             ui.editor.protectedSelection() && (hit == Action.none || !ui.enabled(hit)) ?
-                (ui.editor.strokes[ui.editor.selected].hidden ? "Hidden   /   Ctrl + H to show this object"w :
+                (ui.editor.strokes[ui.editor.selected].layerHidden ? "Hidden layer   /   Shift + F3 to show it"w :
+                 ui.editor.strokes[ui.editor.selected].layerLocked ? "Layer locked   /   Shift + F3 to unlock"w :
+                 ui.editor.strokes[ui.editor.selected].hidden ? "Hidden   /   Ctrl + H to show this object"w :
                 "Locked   /   Ctrl + Shift + L to unlock"w) :
             ui.editor.transformRejected() ? "Limit reached. Keeping the last valid position."w :
             ui.editor.transforming() && hit == Action.none ?
@@ -2661,6 +2755,9 @@ struct Renderer
             ui.editor.tool == Tool.eraser ? "Drag to erase   /   [ ] for size   /   Ctrl + Z to undo"w :
             ui.pressureMode() ? (ui.editor.selected >= 0 ? "Adjust this curve   /   W to finish"w :
                 "Adjust the next Pencil stroke   /   W to finish"w) :
+            !ui.editor.layers.writable(ui.editor.activeLayer) && ui.editor.tool != Tool.edit &&
+                ui.editor.tool != Tool.eraser && ui.editor.tool != Tool.pan ?
+                "Choose a visible, unlocked layer   /   Shift + F3"w :
             ui.showSymmetry() && ui.editor.symmetryOn() ?
                 (ui.editor.symmetryGuide().kaleidoscope ? "Kaleidoscope   /   Shift + Y for settings"w :
                  ui.editor.symmetryGuide().sectors ? "Radial symmetry   /   Shift + Y for settings"w :

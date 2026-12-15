@@ -63,13 +63,14 @@ struct ObjectList
     enum row = 34;
     enum footer = 94;
 
-    bool opened, typing, groups;
+    bool opened, typing, groups, layers;
     GroupIndex indexByGroup;
 
     void showGroups(bool show)
     {
-        if (groups == show) return;
+        if (groups == show && !layers) return;
         reset();
+        layers = false;
         groups = show;
     }
     int first, count, rows = 1;
@@ -142,6 +143,17 @@ struct ObjectList
         const n = cast(int)(height-top-footer)/row;
         rows = n > 0 ? n : 1;
         count = 0;
+        if (layers)
+        {
+            foreach_reverse (i; 0 .. e.layers.count)
+                if (!size || contains(e.layers.rows[i].label(),query())) indices[count++] = i;
+            scrollTo(first);
+            const current = e.layers.find(e.activeLayer);
+            if (force || previousId != e.activeLayer || previousIndex != current) reveal(position(current));
+            previousId = e.activeLayer;
+            previousIndex = current;
+            return;
+        }
         if (groups) indexByGroup.rebuild(e.strokes[0..e.count],e.selectedMask());
         foreach_reverse (i; 0 .. e.count)
         {
@@ -179,12 +191,22 @@ struct ObjectList
 
     bool selectMatches(ref Editor e)
     {
+        if (layers)
+        {
+            if (e.busy() || e.plotting()) return false;
+            int[maxCurves] matches = void;
+            int n;
+            foreach (i; 0 .. e.count)
+                if (position(e.layers.find(e.strokes[i].layer)) >= 0 && e.strokes[i].editable()) matches[n++] = i;
+            return n && e.selectRows(matches[0..n],matches[n-1]);
+        }
         if (groups) return chooseGroups(e,0,count,count ? indices[0] : -1,false);
         return e.selectRows(indices[0..count],count ? indices[0] : -1);
     }
 
     bool choose(ref Editor e, int index, bool toggle = false, bool extend = false)
     {
+        if (layers) return index >= 0 && index < e.layers.count && e.chooseLayer(e.layers.rows[index].id);
         if (index < 0 || index >= e.count || e.busy() || e.plotting()) return false;
         if (groups)
         {
@@ -211,7 +233,7 @@ struct ObjectList
     bool step(ref Editor e, int direction)
     {
         if (!count) return false;
-        const current = position(e.selected);
+        const current = position(layers ? e.layers.find(e.activeLayer) : e.selected);
         int next = current < 0 ? (direction < 0 ? count-1 : 0) : (current+direction+count)%count;
         return choose(e,indices[next]);
     }
@@ -220,7 +242,7 @@ struct ObjectList
 // Include both controls in the frame, even when they extend beyond the page.
 bool frameSelection(ref const Editor e, ref View v)
 {
-    if (e.selected < 0 || e.strokes[e.selected].hidden || v.width <= 0 || v.height <= 0) return false;
+    if (e.selected < 0 || e.strokes[e.selected].invisible() || v.width <= 0 || v.height <= 0) return false;
     const b = e.selectionBounds(true);
     const width = e.selectionWidth();
     const pad = width > 0 ? width : 1;

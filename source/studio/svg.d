@@ -94,7 +94,7 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
     bool defs;
     foreach (ref s; items)
     {
-        if (s.hidden || !s.closed() || !s.style.paint.solid || !s.gradient.active()) continue;
+        if (s.invisible() || !s.closed() || !s.style.paint.solid || !s.gradient.active()) continue;
         if (!defs) { w.add("  <defs>\n"); defs = true; }
         definition(w,s);
     }
@@ -115,7 +115,7 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
                 w.add(">\n");
             }
         }
-        if (s.hidden) continue;
+        if (s.invisible()) continue;
         if (!s.closed() && !samples.sample(s,s.divisions(1))) continue;
         const p = s.style.paint;
         if (sharedInk) w.add("  ");
