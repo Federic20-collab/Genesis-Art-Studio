@@ -152,6 +152,12 @@ The [fitter](../source/studio/pencil.d) validates the reflected samples, stabili
 
 Live requests can supply a private axis. The editor's Pencil switch and the assistant's request never override each other. A new or opened document starts with symmetry off and the vertical guide centered.
 
+### Radial symmetry
+
+[Phase 029](PHASE-029.md) stores the mirror axis, sector count and pivot in a `PencilGuide`. Zero sectors selects reflection internally. A radial guide has 2–16 sectors. The workspace stages the guide while the artist moves it. Confirming applies the settings to future Pencil strokes. An assistant can supply a separate guide per edit.
+
+Sector zero is the fitted original. The fitter maps each other sector directly from the original by rotating its anchors and handles clockwise through `360 × index / sectors` degrees. This avoids accumulating rounding errors. The cursor and fitter use the same page test as the final anchors. The fitter checks samples in every sector, checks the combined curve count and assigns IDs only after every transform succeeds. A full set shares a coat, group and history entry. Sector count and guide coordinates stay outside the drawing format.
+
 ## Pencil stabilization
 
 The [optional stabilizer](PHASE-024.md) runs before the cubic fit. Two cursors advance along the original sampled polyline. Each integrates position over distance up to one boundary of a centered window. Their difference divided by the window length gives the average position, with fractional segments included at either end. The filter makes a linear pass over the captured points and remeasures the filtered path for the fitter. Off bypasses filtering.

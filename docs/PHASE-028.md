@@ -11,7 +11,7 @@
 
 ## Place a guide
 
-Click **Axis...** or the coordinate beside **Symmetry**, or press **Shift+Y**. The settings use the existing mirror guide controls.
+Click **Setup...** or the setting beside **Symmetry**, or press **Shift+Y**. Choose Vertical or Horizontal for a reflection, or [Radial](PHASE-029.md) for a repeating pattern around a center.
 
 | Control | Effect |
 | --- | --- |
@@ -35,7 +35,7 @@ Use **Ctrl+S** to save manual changes. The drawing contains the curves. The swit
 
 ## Assistants
 
-Both `studio_pencil` and `studio_brush_stroke` accept `symmetry` with the value `vertical` or `horizontal`. Optional `position` is a whole page coordinate in pixels. Vertical uses X from 0 to 1600 and defaults to 800. Horizontal uses Y from 0 to 1000 and defaults to 500. Omitting `symmetry` draws a regular stroke even when the artist's switch is on.
+For mirror symmetry, both `studio_pencil` and `studio_brush_stroke` accept `symmetry` with the value `vertical` or `horizontal`. Optional `position` is a whole page coordinate in pixels. Vertical uses X from 0 to 1600 and defaults to 800. Horizontal uses Y from 0 to 1000 and defaults to 500. Omitting `symmetry` draws a regular stroke even when the artist's switch is on.
 
 For a brush stroke, pass the current revision from `studio_brushes` in place of 42.
 

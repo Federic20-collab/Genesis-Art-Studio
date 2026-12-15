@@ -3,10 +3,38 @@ module studio.pencil;
 
 import studio.curves;
 import studio.selection : labelWithId, freshCoat;
-import studio.view : Point;
+import studio.view : Point, Sheet;
+import studio.transform : Mapping;
 import studio.mirror : MirrorAxis;
 
 enum Stabilizer { off, low, high }
+
+// A zero sector count selects reflection. All copies derive from the
+// original geometry, so rounding cannot accumulate around the circle.
+struct PencilGuide
+{
+    enum minSectors = 2, maxSectors = 16, defaultSectors = 6;
+    MirrorAxis axis;
+    int sectors;
+    Point pivot = Sheet.middle;
+
+    bool valid() const
+    {
+        if (!sectors) return axis.position >= 0 && axis.position <= axis.extent();
+        return sectors >= minSectors && sectors <= maxSectors && inPage(pivot);
+    }
+
+    int instances() const { return sectors ? sectors : 2; }
+
+    Mapping mapping(int index) const
+    {
+        if (!sectors) return axis.reflection();
+        Mapping m;
+        m.pivot = pivot;
+        m.angle(360.0*index/sectors);
+        return m;
+    }
+}
 
 // Integrate the polyline by distance, including the fractional edge at the
 // window boundary. Each cursor advances only forward, even near the ends.
@@ -115,10 +143,10 @@ struct PencilTrace
     }
 
     // Only the unused end of a private candidate is written. Return the
-    // total pieces, zero for a tap, -1 for a limit or -2 for a reflection
+    // total pieces, zero for a tap, -1 for a limit or -2 for a copy
     // outside the page. A failed preview never consumes an ID.
     int fit(Stroke[] drawing, int base, Style pen, double tolerance, uint seed, out uint nextId,
-            Pressure brush = Pressure.init, const(MirrorAxis)* symmetry = null) const
+            Pressure brush = Pressure.init, const(PencilGuide)* symmetry = null) const
     {
         nextId = seed;
         if (count < 2) return 0;
@@ -126,10 +154,13 @@ struct PencilTrace
             !inPage(samples[0]) || !(tolerance > 0 && tolerance <= 100)) return -1;
         if (symmetry)
         {
-            if (symmetry.position < 0 || symmetry.position > symmetry.extent()) return outsideGuide;
-            const mapping = symmetry.reflection();
-            foreach (p; samples[0..count])
-                if (!inPage(mapping.map(p))) return outsideGuide;
+            if (!symmetry.valid()) return outsideGuide;
+            foreach (index; 1 .. symmetry.instances())
+            {
+                const mapping = symmetry.mapping(index);
+                foreach (p; samples[0..count])
+                    if (!mapping.fits(p)) return outsideGuide;
+            }
         }
         Fitter f;
         if (!force[0] || force[0] > 100 || !brush.valid(false)) return -1;
@@ -150,26 +181,32 @@ struct PencilTrace
         if (!f.fitSpan(0,count-1,0)) return -1;
         if (!f.used) return 0;
 
-        // Reflect fitted geometry, never fit a second trace. Keep the two
-        // halves in one coat so crossings don't double the ink opacity.
+        // Fit once. Every sector shares one coat, even across the center.
         int total = f.used;
         if (symmetry)
         {
-            const mapping = symmetry.reflection();
-            bool distinct;
-            foreach (ref s; f.output[0..f.used])
+            bool distinct = symmetry.sectors != 0;
+            if (!distinct)
             {
-                foreach (p; [s.a,s.h1,s.h2,s.b])
-                    if (length(minus(mapping.map(p),p)) > 1e-8) distinct = true;
-                if (distinct) break;
+                // A line entirely on a mirror axis needs only its original pieces.
+                const reflection = symmetry.axis.reflection();
+                foreach (ref s; f.output[0..f.used])
+                {
+                    foreach (p; [s.a,s.h1,s.h2,s.b])
+                        if (length(minus(reflection.map(p),p)) > 1e-8) distinct = true;
+                    if (distinct) break;
+                }
             }
-            // A line entirely on the guide needs only the original pieces.
             if (distinct)
             {
-                total += f.used;
+                total = f.used*symmetry.instances();
                 if (total > f.output.length) return -1;
-                foreach (i; 0 .. f.used)
-                    if (!mapping.apply(f.output[i],f.output[i+f.used])) return outsideGuide;
+                foreach (index; 1 .. symmetry.instances())
+                {
+                    const mapping = symmetry.mapping(index);
+                    foreach (i; 0 .. f.used)
+                        if (!mapping.apply(f.output[i],f.output[index*f.used+i])) return outsideGuide;
+                }
             }
         }
         ObjectName group = 0;

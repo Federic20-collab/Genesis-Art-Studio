@@ -78,6 +78,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 028](PHASE-028.md) adds `workspace_tests` for symmetry controls, hit testing, guide placement and mirror copy across window sizes and DPI settings. It runs without opening a window. Pencil tests check the preview, geometry, pressure, history and page limits. Live and MCP tests verify saved pairs, crossing opacity and a 254-curve reply. The bridge tests use two successive clients on one private drawing to keep each suite within the normal call limit.
 
+[Phase 029](PHASE-029.md) extends the same tests to radial control layout, custom centers, clockwise copies, pressure, Undo, shared opacity at the center, the 512-object boundary and saved radial edits. It uses the two existing assistant drawing tools and the editor's existing Windows imports.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

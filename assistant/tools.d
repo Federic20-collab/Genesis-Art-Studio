@@ -318,6 +318,14 @@ private string editCommand(string tool, J a)
                     "Supply exactly one pressure percentage per point.");
                 line ~= " pressure " ~ val("pressure");
             }
+            if (a.has("symmetry") && val("symmetry") == "radial")
+            {
+                check(!a.has("position"), "Use center for radial symmetry.");
+                line ~= " symmetry radial " ~ token(a.field("sectors",J(6)));
+                if (a.has("center")) line ~= " " ~ coord(a["center"]);
+                return line;
+            }
+            check(!a.has("center") && !a.has("sectors"), "Choose radial symmetry to set center or sectors.");
             check(!a.has("position") || a.has("symmetry"), "Choose a symmetry axis before setting its position.");
             if (a.has("symmetry"))
             {
@@ -572,7 +580,13 @@ J callTool(Send send, J tool, J args)
     {
         check(take(saved.body) == (name == "erase" ? "erased" : "pencil"));
         const n = number(saved.body);
-        check(name == "erase" ? n <= 512 : n && n <= (args.has("symmetry") ? 256 : 128));
+        if (name == "erase") check(n <= 512);
+        else if (args.has("symmetry") && args["symmetry"].str == "radial")
+        {
+            const sectors = asUint(args.field("sectors",J(6)));
+            check(n && n <= 512 && n % sectors == 0 && n / sectors <= 128);
+        }
+        else check(n && n <= (args.has("symmetry") ? 256 : 128));
         uint[] ids;
         foreach (i; 0 .. n)
         {

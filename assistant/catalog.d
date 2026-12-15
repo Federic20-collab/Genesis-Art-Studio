@@ -208,17 +208,19 @@ J[] catalog(bool readOnly)
     add("brushes", "Inspect Pencil brushes",
         "List all six brushes in this Studio window with width, color, opacity, taper, stabilization " ~
         "and nine pressure percentages. The artist manages the saved slots.", obj(), []);
-    auto symmetry = choices("vertical", "horizontal");
-    auto axisPosition = integer(0, 1600, "Requires symmetry. X for vertical or Y up to 1000 for horizontal. Defaults to page center.");
-    enum symmetryHelp = " Optional symmetry reflects across a vertical or horizontal axis in the same edit. " ~
-        "The whole stroke and its reflection must fit. IDs list originals first, then matching reflections. " ~
-        "A line on the guide is drawn once.";
+    auto symmetry = choices("vertical", "horizontal", "radial");
+    auto sectors = integer(2, 16, "Radial only. Total strokes including the original. Defaults to six.");
+    auto center = arrayOf(delta, 2, 2, "Radial only. Page center [x,y], X from 0 to 1600, Y from 0 to 1000. Defaults to [800,500].");
+    auto axisPosition = integer(0, 1600, "Mirror only. X for vertical or Y up to 1000 for horizontal. Defaults to page center.");
+    enum symmetryHelp = " Optional symmetry reflects across a vertical or horizontal axis, or rotates around " ~
+        "a radial center. Supply position for a mirror or sectors and center for radial symmetry. " ~
+        "All copies must fit. IDs list the original first, then the reflection or clockwise sectors in path order.";
     add("brush_stroke", "Draw with a saved brush",
         "Draw one Pencil stroke using a brush slot, without changing artist settings. Optional point " ~
         "pressure multiplies the saved profile. Returns the new curve IDs in path order." ~ symmetryHelp,
         obj("revision", revision, "slot", brushSlot, "mode", choices("smooth", "fine"),
             "points", arrayOf(point, 2, 128, "Ordered page points. Defaults to smooth fitting."),
-            "symmetry", symmetry, "position", axisPosition,
+            "symmetry", symmetry, "position", axisPosition, "sectors", sectors, "center", center,
             "pressure", arrayOf(pressure, 2, 128, "One percentage per point. Defaults to 100.")),
         ["revision", "slot", "points"], true);
     add("apply_brush", "Apply brush to a curve",
@@ -235,6 +237,7 @@ J[] catalog(bool readOnly)
         obj("revision", revision, "points", arrayOf(point, 2, 128, "Ordered [x, y] samples on the 1600 by 1000 page."),
             "color", rgb, "width", width, "taper", taper, "opacity", opacity, "mode", choices("smooth", "fine"),
             "stabilizer", choices("off", "low", "high"), "symmetry", symmetry, "position", axisPosition,
+            "sectors", sectors, "center", center,
             "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);
 

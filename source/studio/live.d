@@ -145,17 +145,28 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
         else r.pos = start;
     }
     // Symmetry belongs to this request only, independent of the UI toggle.
-    MirrorAxis axis;
+    PencilGuide guide;
     r.skip();
-    const reflect = r.pos < r.text.length;
-    if (reflect)
+    const symmetric = r.pos < r.text.length;
+    if (symmetric)
     {
         if (!r.take("symmetry")) return false;
         const direction = r.token();
-        axis.center(equal(direction,"horizontal"));
-        if (!axis.horizontal && !equal(direction,"vertical")) return false;
-        r.skip();
-        if (r.pos < r.text.length) axis.position = r.number(axis.extent());
+        if (equal(direction,"radial"))
+        {
+            guide.sectors = r.number(PencilGuide.maxSectors);
+            if (guide.sectors < PencilGuide.minSectors) return false;
+            r.skip();
+            if (r.pos < r.text.length) guide.pivot = r.point();
+        }
+        else
+        {
+            guide.axis.center(equal(direction,"horizontal"));
+            if (!guide.axis.horizontal && !equal(direction,"vertical")) return false;
+            r.skip();
+            if (r.pos < r.text.length) guide.axis.position = r.number(guide.axis.extent());
+        }
+        if (!guide.valid()) return false;
     }
     if (!complete(r)) return false;
     PencilTrace trace;
@@ -163,7 +174,7 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
     foreach (i; 1 .. n) trace.append(points[i],force[i]);
     uint nextId;
     added = trace.fit(next.items,next.count,pen,fine ? 0.65 : 2.25,seed,nextId,profile,
-                      reflect ? &axis : null);
+                      symmetric ? &guide : null);
     if (added <= 0) return false;
     next.count += added;
     return true;

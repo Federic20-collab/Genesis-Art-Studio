@@ -39,6 +39,10 @@ Choose **Pencil** (`N`) and drag. Hold **Shift** when you start to capture finer
 
 Choose **Pencil** (`N`) and press **Y** to turn on [symmetry](docs/PHASE-028.md). Draw on either side of the teal guide. **Shift+Y** lets you drag the guide or choose a horizontal axis. Press **Enter** to use it. Both sides appear while you draw and share one Undo step. Press **Y** again to turn symmetry off.
 
+### Draw a radial pattern
+
+Choose **Pencil** (`N`), press **Shift+Y**, then **R** for [Radial](docs/PHASE-029.md). Drag the center and use the minus and plus buttons to choose 2–16 sectors. Press **Enter** and draw one stroke. The other strokes appear around the center as you draw. **Ctrl+Z** removes the whole set and **Y** toggles symmetry.
+
 ### Save and reuse a brush
 
 Open **Library → Brushes** (`Shift+B`). Click a sample to draw with it. Adjust the width, color, opacity, taper, [pressure](docs/PHASE-026.md) or stabilization, then **Shift-click** a slot to save your brush for other drawings. To restyle an existing line, select it with **Edit** (`V`) and **Ctrl-click** a brush. The [brush guide](docs/PHASE-027.md) covers the six starter settings, replacing slots and assistant tools.

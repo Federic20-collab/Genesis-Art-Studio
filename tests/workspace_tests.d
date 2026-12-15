@@ -41,7 +41,25 @@ private int runTests()
             foreach (action; [Action.verticalAxis,Action.horizontalAxis,Action.centerAxis,
                              Action.applyMirror,Action.cancelMirror])
                 if (!reachable(action)) return 4;
+            if (!reachable(Action.radialAxis) || ui.enabled(Action.fewerSectors)) return 21;
+            ui.activate(Action.radialAxis);
+            if (!ui.placingRadial() || ui.sectors != 6 || !reachable(Action.fewerSectors) ||
+                !reachable(Action.moreSectors) || !reachable(Action.centerAxis) ||
+                !reachable(Action.cancelMirror) || !reachable(Action.applyMirror)) return 22;
+            ui.moveGuide(Point(350.3,224.7));
+            ui.nudgeGuide(10);
+            ui.nudgeGuide(-1,true);
+            if (ui.radialCenter != Point(360,224)) return 23;
+            ui.moveGuide(Point(-7,1100));
+            if (ui.radialCenter != Point(0,1000)) return 24;
+            ui.activate(Action.centerAxis);
+            if (ui.radialCenter != Sheet.middle) return 25;
+            foreach (i; 0 .. 20) ui.activate(Action.moreSectors);
+            if (ui.sectors != 16 || ui.enabled(Action.moreSectors)) return 26;
+            foreach (i; 0 .. 20) ui.activate(Action.fewerSectors);
+            if (ui.sectors != 2 || ui.enabled(Action.fewerSectors)) return 27;
             ui.activate(Action.horizontalAxis);
+            if (ui.placingRadial() || ui.enabled(Action.moreSectors)) return 28;
             ui.moveGuide(Point(128,327.6));
             ui.nudgeGuide(10);
             if (ui.guide != MirrorAxis(true,338)) return 5;
@@ -85,6 +103,33 @@ private int runTests()
     if (ui.editor.count != 2) return 18;
     ui.activate(Action.undo);
     if (ui.editor.count || ui.editor.dirty()) return 19;
+    ui.activate(Action.pencil);
+    ui.activate(Action.symmetryGuide);
+    ui.activate(Action.radialAxis);
+    ui.activate(Action.moreSectors);
+    ui.moveGuide(Point(725,425));
+    ui.activate(Action.applyMirror);
+    const chosen = ui.editor.symmetryGuide();
+    if (!ui.editor.symmetryOn() || chosen.sectors != 7 || chosen.pivot != Point(725,425) ||
+        ui.placingAxis || ui.mirroring || ui.editor.dirty()) return 29;
+    ui.activate(Action.symmetryGuide);
+    ui.moveGuide(Point(600,600));
+    ui.activate(Action.fewerSectors);
+    ui.activate(Action.cancelMirror);
+    ui.activate(Action.symmetry);
+    if (ui.editor.symmetryOn()) return 30;
+    ui.activate(Action.symmetry);
+    if (!ui.editor.symmetryOn() || ui.editor.symmetryGuide() != chosen) return 31;
+    if (!ui.editor.begin(v,v.screen(Point(725,425)))) return 32;
+    ui.editor.move(v,v.screen(Point(745,225)));
+    ui.editor.finish();
+    if (ui.editor.count != 7) return 33;
+    ui.activate(Action.edit);
+    if (!ui.editor.selectId(ui.editor.strokes[0].id)) return 34;
+    ui.startMirror(false);
+    if (ui.placingRadial() || ui.enabled(Action.radialAxis) || ui.enabled(Action.moreSectors) ||
+        !reachable(Action.centerAxis)) return 35;
+    ui.finishMirror(false);
     return 0;
 }
 

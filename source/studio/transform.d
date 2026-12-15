@@ -109,6 +109,9 @@ struct Mapping
         return Point(pivot.x+offset.x+(x*cosine-y*sine),pivot.y+offset.y+(x*sine+y*cosine));
     }
 
+    // Use identical edge tolerance for cursor previews and final anchors.
+    bool fits(Point p) const { return anchor(p); }
+
     private bool anchor(ref Point p) const
     {
         p = map(p);

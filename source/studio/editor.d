@@ -112,16 +112,21 @@ struct Editor
     }
 
     private PencilTrace pencil;
-    private MirrorAxis pencilAxis;
+    private PencilGuide pencilGuide;
     private bool symmetric;
     bool symmetryOn() const { return symmetric; }
-    MirrorAxis symmetryAxis() const { return pencilAxis; }
+    MirrorAxis symmetryAxis() const { return pencilGuide.axis; }
+    PencilGuide symmetryGuide() const { return pencilGuide; }
 
     bool setSymmetry(bool on, MirrorAxis axis)
     {
-        if (tool != Tool.pencil || busy() || plotting() ||
-            axis.position < 0 || axis.position > axis.extent()) return false;
-        pencilAxis = axis;
+        return setSymmetry(on,PencilGuide(axis));
+    }
+
+    bool setSymmetry(bool on, PencilGuide guide)
+    {
+        if (tool != Tool.pencil || busy() || plotting() || !guide.valid()) return false;
+        pencilGuide = guide;
         symmetric = on;
         return true;
     }
@@ -129,6 +134,9 @@ struct Editor
     wstring pencilFailure() const
     {
         if (!pencilRejected()) return null;
+        if (symmetric && pencilGuide.sectors)
+            return pieces == PencilTrace.outsideGuide ? "Copy off page. Draw closer to the center."w :
+                   "Try fewer sectors or a shorter stroke."w;
         return pieces == PencilTrace.outsideGuide ? "Reflection outside page. Move the axis or draw closer."w :
                symmetric ? "Both sides must fit. Try a shorter stroke."w :
                "Line too complex. Try a shorter stroke."w;
@@ -460,7 +468,7 @@ struct Editor
         nextId = 1;
         pen = Style.init;
         symmetric = false;
-        pencilAxis = MirrorAxis.init;
+        pencilGuide = PencilGuide.init;
         tool = count ? Tool.edit : Tool.curve;
         part = Part.none;
         full = false;
@@ -1412,7 +1420,7 @@ struct Editor
         {
             if (pencil.append(onPage(pos),level) || pendingSamples)
                 pieces = pencil.fit(staged,count,pen,tolerance,nextId,pencilSeed,brush,
-                                    symmetric ? &pencilAxis : null);
+                                    symmetric ? &pencilGuide : null);
             pendingSamples = false;
             return;
         }

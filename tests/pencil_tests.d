@@ -360,6 +360,88 @@ private int symmetry()
     return 0;
 }
 
+private int radial()
+{
+    View v;
+    v.resize(1600,1000,0,1);
+    v.actualSize();
+    e.load(null);
+    if (!e.chooseBrush(2)) return 110;
+    auto guide = PencilGuide(MirrorAxis.init,4,Point(650,450));
+    if (e.setSymmetry(true,PencilGuide(MirrorAxis.init,1)) ||
+        e.setSymmetry(true,PencilGuide(MirrorAxis.init,17)) ||
+        e.setSymmetry(true,PencilGuide(MirrorAxis.init,6,Point(-1,500))) ||
+        !e.setSymmetry(true,guide)) return 111;
+    e.pen.profile = Profile.both;
+    e.pen.paint.strokeOpacity = 45;
+    if (!e.begin(v,Point(650,350),true,false,25) || e.setSymmetry(false,guide)) return 112;
+    e.move(v,Point(650,200),false,false,80);
+    if (e.scene().length != 4 || e.scene()[1].b != Point(900,450) ||
+        e.scene()[2].b != Point(650,700) || e.scene()[3].b != Point(400,450)) return 113;
+    e.cancel();
+    if (e.count || e.canUndo() || e.dirty() || e.copySeed() != 1) return 114;
+    if (!e.begin(v,Point(650,350),true,false,25)) return 115;
+    e.move(v,Point(650,200),false,false,80);
+    e.move(v,Point(825,200),false,false,30);
+    if (e.scene().length != 8 || e.count || e.dirty()) return 116;
+    foreach (i; 0 .. 8) drawing[i] = e.scene()[i];
+    e.finish();
+    if (e.count != 8 || e.copySeed() != 9 || !e.strokes[0].coat || !e.strokes[0].group[0]) return 117;
+    foreach (i; 0 .. 8)
+    {
+        const s = &e.strokes[i];
+        if (*s != drawing[i] || s.id != i+1 || s.coat != drawing[0].coat || s.group != drawing[0].group ||
+            s.style.profile != (i%2 ? Profile.end : Profile.start) ||
+            s.pressure != drawing[i%2].pressure || s.style.paint.strokeOpacity != 45) return 118;
+        foreach (j; 0 .. 11)
+        {
+            const expected = guide.mapping(i/2).map(drawing[i%2].at(j/10.0));
+            if (length(minus(expected,s.at(j/10.0))) > 1e-7) return 119;
+        }
+    }
+    auto w = Writer(bytes[]);
+    if (!serialize(w,e.scene()) || !parse(bytes[0..w.used],doc) || doc.count != 8) return 120;
+    foreach (i; 0 .. 8) if (!doc.items[i].equivalent(drawing[i])) return 121;
+    e.undo();
+    if (e.count || e.dirty() || e.canUndo() || !e.canRedo()) return 122;
+    const seed = e.copySeed();
+    if (!e.begin(v,Point(650,450))) return 123;
+    e.move(v,Point(1300,450));
+    if (!e.pencilRejected() || !e.pencilFailure().length || e.scene().length) return 124;
+    e.finish();
+    if (e.count || e.copySeed() != seed || e.dirty() || !e.canRedo()) return 125;
+    e.redo();
+    if (e.count != 8 || e.symmetryGuide() != guide) return 126;
+    foreach (i; 0 .. 8) if (e.strokes[i] != drawing[i]) return 127;
+
+    // At a non-integer angle the last endpoint must stay on the same circle.
+    e.load(null);
+    e.use(Tool.pencil);
+    guide = PencilGuide(MirrorAxis.init,7);
+    v.zoomAt(v.midpoint(),2);
+    v.pan(18,-35);
+    if (!e.setSymmetry(true,guide) || !e.begin(v,v.screen(Point(800,500)))) return 128;
+    e.move(v,v.screen(Point(800,325)));
+    if (e.scene().length != 7 || e.scene()[1].b.x < 800 || e.scene()[6].b.x > 800) return 129;
+    foreach (ref s; e.scene())
+    {
+        const distance = length(minus(s.b,Sheet.middle));
+        if (s.a != Sheet.middle || distance < 174.999999 || distance > 175.000001) return 130;
+    }
+    e.cancel();
+    // Exactly 32 pieces per sector fill the page. A 33rd rejects all 16 sectors.
+    v.actualSize();
+    guide.sectors = 16;
+    if (!e.setSymmetry(true,guide) || !e.begin(v,Point(650,450),true)) return 131;
+    foreach (i; 1 .. 33) e.move(v,Point(650+8*i,i%2 ? 550 : 450));
+    if (e.scene().length != maxCurves) return 132;
+    e.move(v,Point(914,550));
+    if (!e.pencilRejected() || e.scene().length) return 133;
+    e.finish();
+    if (e.count || e.dirty() || e.copySeed() != 1 || e.canUndo()) return 134;
+    return 0;
+}
+
 private int capacity()
 {
     View v;
@@ -407,6 +489,7 @@ extern(C) void pencilTestEntry()
     if (!code) code = coats();
     if (!code) code = stabilization();
     if (!code) code = symmetry();
+    if (!code) code = radial();
     if (!code) code = capacity();
     ExitProcess(code);
 }

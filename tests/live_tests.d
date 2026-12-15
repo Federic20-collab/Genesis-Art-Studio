@@ -520,6 +520,32 @@ private int runTests()
         !expect("115 pencil 9 both #113355 90 smooth 2 100 180 400 180 steady low symmetry vertical\n",
                 "ok 116 pencil 2 ",true) || e.strokes[e.count-1].a != Point(1500,180) ||
         e.count != originalCount+5 || !e.symmetryOn() || e.symmetryAxis() != artistAxis) return 149;
+    const radialStart = e.count;
+    const radialUpdates = session.updates;
+    enum spoke = "brush-stroke 3 fine 2 510 350 510 150 pressure 25 90 symmetry radial ";
+    if (!expect("115 " ~ spoke ~ "4 510 350\n","stale 116") ||
+        !expect("116 " ~ spoke ~ "4 510 350\n","paused 116",false,true)) return 150;
+    static foreach (bad; ["","0","1","17","4 510","6 1601 300","6 400 1001","4 510 350 extra","8 100 50"])
+        if (!expect("116 " ~ spoke ~ bad ~ "\n","invalid 116") || e.count != radialStart ||
+            !unchanged(project.ptr,baseline) || session.updates != radialUpdates) return 151;
+    if (!expect("116 " ~ spoke ~ "4 510 350\n","ok 117 pencil 4 ",true) ||
+        e.count != radialStart+4 || e.dirty() || !loadProject(project.ptr,doc) || doc.count != e.count ||
+        session.updates != radialUpdates+1 || e.symmetryAxis() != artistAxis ||
+        e.symmetryGuide().sectors || e.pen != activeStyle || e.stabilizer() != activeSteady) return 152;
+    static immutable Point[4] endpoints = [Point(510,150),Point(710,350),Point(510,550),Point(310,350)];
+    foreach (i; 0 .. 4)
+    {
+        const s = &doc.items[radialStart+i];
+        if (s.a != Point(510,350) || s.b != endpoints[i] ||
+            s.pressure != doc.items[radialStart].pressure || !s.equivalent(e.strokes[radialStart+i])) return 153;
+    }
+    e.undo();
+    if (e.count != radialStart || !e.dirty()) return 154;
+    e.redo();
+    if (e.count != radialStart+4 || e.dirty()) return 155;
+    if (!expect("117 pencil 20 even #0C3242 65 smooth 2 800 500 800 250 steady low symmetry radial 7\n",
+                "ok 118 pencil 7 ",true) || !loadProject(project.ptr,doc) || doc.count != radialStart+11 ||
+        !doc.items[radialStart+10].equivalent(e.strokes[radialStart+10])) return 156;
     return 0;
 }
 

@@ -17,7 +17,7 @@ import studio.transform;
 import studio.mirror;
 import studio.ink : InkCache;
 import studio.selection : CoatState;
-import studio.pencil : Stabilizer;
+import studio.pencil : Stabilizer, PencilGuide;
 
 enum Column { name, visibility, lock }
 
@@ -29,7 +29,8 @@ enum Action
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
     library, eyedropper, custom, opacity, steady, closePath, file, rename, live, recover, preview,
-    symmetry, symmetryGuide, verticalAxis, horizontalAxis, centerAxis, cancelMirror, applyMirror,
+    symmetry, symmetryGuide, verticalAxis, horizontalAxis, radialAxis, centerAxis,
+    fewerSectors, moreSectors, cancelMirror, applyMirror,
     setTransform, setFrame, setDuplicate, setMirror, setCoat, setHide, setLock, setClear,
     studioTab, lagoonTab, emberTab, personalTab, brushesTab, dismissLibrary,
     ramp0, ramp1, ramp2, ramp3, ramp4, ramp5,
@@ -82,6 +83,10 @@ struct Workspace
     PixelMap dropper;
     MirrorAxis guide;
     bool mirroring, fitsMirror, placingAxis;
+    int sectors;
+    Point radialCenter = Sheet.middle;
+
+    bool placingRadial() const { return placingAxis && sectors > 0; }
 
     bool showSymmetry() const
     {
@@ -93,7 +98,10 @@ struct Workspace
         if (!showSymmetry() || editor.busy() || editor.plotting()) return;
         focus = Action.none;
         dropper.clear();
-        guide = editor.symmetryAxis();
+        const previous = editor.symmetryGuide();
+        guide = previous.axis;
+        sectors = previous.sectors;
+        radialCenter = previous.pivot;
         mirroring = placingAxis = fitsMirror = true;
     }
 
@@ -101,6 +109,7 @@ struct Workspace
     {
         if (placingAxis)
         {
+            sectors = 0;
             guide.center(horizontal);
             return;
         }
@@ -124,13 +133,24 @@ struct Workspace
 
     void moveGuide(Point p)
     {
+        if (placingRadial())
+        {
+            const bounded = onPage(p);
+            radialCenter = Point(cast(int)(bounded.x+0.5),cast(int)(bounded.y+0.5));
+            return;
+        }
         const previous = guide.position;
         guide.place(p);
         if (!placingAxis && guide.position != previous) fitsMirror = editor.mirrorCopy(guide,true);
     }
 
-    void nudgeGuide(int amount)
+    void nudgeGuide(int amount, bool vertical = false)
     {
+        if (placingRadial())
+        {
+            moveGuide(plus(radialCenter,vertical ? Point(0,amount) : Point(amount,0)));
+            return;
+        }
         const value = guide.position+amount;
         moveGuide(Point(value,value));
     }
@@ -139,7 +159,7 @@ struct Workspace
     {
         if (placingAxis)
         {
-            if (apply && !editor.setSymmetry(true,guide)) return;
+            if (apply && !editor.setSymmetry(true,PencilGuide(guide,sectors,radialCenter))) return;
             focus = Action.none;
             mirroring = placingAxis = fitsMirror = false;
             report = apply ? "Symmetry on   /   Y to turn off"w : null;
@@ -288,12 +308,19 @@ struct Workspace
         }
         if (action >= Action.verticalAxis && action <= Action.applyMirror)
         {
-            if (!mirroring) return Box(0,0,0,0);
+            if (!mirroring || (action == Action.radialAxis && !placingAxis)) return Box(0,0,0,0);
+            if (action == Action.fewerSectors || action == Action.moreSectors)
+            {
+                if (!placingRadial()) return Box(0,0,0,0);
+                const x = (compact() ? 10.0f : 20.0f)+(action == Action.fewerSectors ? 184 : 321);
+                return Box(x,71,x+35,104);
+            }
             const top = paintTop()+10;
             const margin = compact() ? 10.0f : 20.0f;
-            const step = narrow() ? 82.0f : 106.0f;
+            const step = narrow() ? 78.0f : (compact() ? 90.0f : 106.0f);
+            const offset = cast(int)action-Action.verticalAxis-(!placingAxis && action == Action.centerAxis ? 1 : 0);
             const x = action <= Action.centerAxis ?
-                margin+(narrow() ? 94 : 155)+(cast(int)action-Action.verticalAxis)*step :
+                margin+(narrow() ? 94 : 155)+offset*step :
                 w-margin-(Action.applyMirror-action+1)*step+6;
             return Box(x,top,x+step-6,top+36);
         }
@@ -486,6 +513,9 @@ struct Workspace
 
     bool enabled(Action action) const
     {
+        if (action == Action.radialAxis) return placingAxis;
+        if (action == Action.fewerSectors) return placingRadial() && sectors > PencilGuide.minSectors;
+        if (action == Action.moreSectors) return placingRadial() && sectors < PencilGuide.maxSectors;
         if (action >= Action.verticalAxis && action <= Action.applyMirror)
             return mirroring && (action != Action.applyMirror || fitsMirror);
         if (mirroring && !(action >= Action.grid && action <= Action.fit)) return false;
@@ -694,8 +724,17 @@ struct Workspace
             case Action.setFrame: frameSelection(editor,view); break;
             case Action.setDuplicate: editor.duplicate(); break;
             case Action.mirror: case Action.setMirror: startMirror(false); break;
-            case Action.verticalAxis: case Action.horizontalAxis: case Action.centerAxis:
-                startMirror(action == Action.centerAxis ? guide.horizontal : action == Action.horizontalAxis);
+            case Action.radialAxis:
+                if (!sectors) sectors = PencilGuide.defaultSectors;
+                break;
+            case Action.fewerSectors: --sectors; break;
+            case Action.moreSectors: ++sectors; break;
+            case Action.centerAxis:
+                if (placingRadial()) radialCenter = Sheet.middle;
+                else startMirror(guide.horizontal);
+                break;
+            case Action.verticalAxis: case Action.horizontalAxis:
+                startMirror(action == Action.horizontalAxis);
                 break;
             case Action.cancelMirror: case Action.applyMirror:
                 finishMirror(action == Action.applyMirror);
@@ -739,8 +778,8 @@ struct Workspace
             case Action.graph: break;
             case Action.steady: editor.cycleStabilizer(); break;
             case Action.symmetry:
-                if (editor.setSymmetry(!editor.symmetryOn(),editor.symmetryAxis()))
-                    report = editor.symmetryOn() ? "Symmetry on   /   Shift + Y to position the axis"w :
+                if (editor.setSymmetry(!editor.symmetryOn(),editor.symmetryGuide()))
+                    report = editor.symmetryOn() ? "Symmetry on   /   Shift + Y for settings"w :
                                                   "Symmetry off"w;
                 break;
             case Action.symmetryGuide: editSymmetryAxis(); break;
@@ -993,14 +1032,25 @@ struct Renderer
         target.pushClip(&page,1);
         // Draw the working guide below ink. It never enters exports or Live previews.
         const paired = ui.showSymmetry() && ui.editor.symmetryOn() && !ui.picking();
-        if (paired) mirrorGuide(ui,clip,true);
+        const layout = ui.editor.symmetryGuide();
+        if (paired)
+        {
+            if (layout.sectors) radialGuide(ui,layout,true);
+            else mirrorGuide(ui,clip,true);
+        }
         const scene = ui.mirroring && !ui.placingAxis && ui.fitsMirror ?
             ui.editor.mirrorPreview() : ui.editor.scene();
         const ok = paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
         if (ok && !ui.mirroring && !ui.preview && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
             paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
         target.popClip();
-        if (ui.mirroring) mirrorGuide(ui,clip);
+        if (ui.placingRadial())
+        {
+            target.pushClip(&page,1);
+            radialGuide(ui,PencilGuide(ui.guide,ui.sectors,ui.radialCenter),false);
+            target.popClip();
+        }
+        else if (ui.mirroring) mirrorGuide(ui,clip);
         else if (ui.picking())
         {
             if (ui.inside && view.contains(ui.pointer) && !ui.isPan() && !ui.dragging) loupe(ui);
@@ -1019,16 +1069,23 @@ struct Renderer
             const r = cast(float)(ui.editor.pen.width*view.scale()/2);
             if (paired)
             {
-                const point = ui.editor.symmetryAxis().reflection().map(view.document(ui.pointer));
-                const valid = inPage(point);
-                const ghost = valid ? view.screen(point) : ui.pointer;
+                const p = view.document(ui.pointer);
                 const radius = r < 3 ? 3.0f : r;
-                const echo = Oval(XY(cast(float)ghost.x,cast(float)ghost.y),radius,radius);
-                target.ellipse(&echo,ink(0xffffff,0.9f),3,null);
-                target.ellipse(&echo,ink(valid ? 0x00867c : 0xe34942),1.6f,null);
+                bool valid = true;
+                foreach (i; 1 .. layout.instances())
+                {
+                    const mapping = layout.mapping(i);
+                    if (!mapping.fits(p)) { valid = false; continue; }
+                    const ghost = view.screen(mapping.map(p));
+                    const echo = Oval(XY(cast(float)ghost.x,cast(float)ghost.y),radius,radius);
+                    target.ellipse(&echo,ink(0xffffff,0.9f),3,null);
+                    target.ellipse(&echo,ink(0x00867c),1.6f,null);
+                }
                 if (!valid)
                 {
-                    const x = cast(float)ghost.x, y = cast(float)ghost.y;
+                    const x = cast(float)ui.pointer.x, y = cast(float)ui.pointer.y;
+                    const warning = Oval(XY(x,y),radius+3,radius+3);
+                    target.ellipse(&warning,ink(0xe34942),1.8f,null);
                     line(x-5,y+5,x+5,y-5,0xe34942,2);
                 }
             }
@@ -1068,6 +1125,29 @@ struct Renderer
         }
         target.popClip();
         return ok;
+    }
+
+    private void radialGuide(ref const Workspace ui, PencilGuide layout, bool drawing)
+    {
+        const center = ui.view.screen(layout.pivot);
+        const x = cast(float)center.x, y = cast(float)center.y;
+        const tint = ui.editor.pencilRejected() ? 0xe34942 : 0x00867c;
+        const start = minus(layout.pivot,Point(0,2000));
+        foreach (sector; 0 .. layout.sectors)
+        {
+            const far = ui.view.screen(layout.mapping(sector).map(start));
+            target.line(XY(x,y),XY(cast(float)far.x,cast(float)far.y),
+                        ink(tint,drawing ? 0.30f : 0.70f),drawing ? 1.0f : 1.4f,null);
+        }
+        const r = drawing ? 4.0f : 10.0f;
+        const hub = Oval(XY(x,y),r,r);
+        target.fillEllipse(&hub,ink(0xffffff,0.95f));
+        target.ellipse(&hub,ink(tint),2,null);
+        if (!drawing)
+        {
+            line(x-5,y,x+5,y,tint);
+            line(x,y-5,x,y+5,tint);
+        }
     }
 
     private void mirrorGuide(ref const Workspace ui, Box clip, bool drawing = false)
@@ -1460,16 +1540,27 @@ struct Renderer
         const edge = ui.button(Action.verticalAxis).left;
         label(ui.placingAxis ? "Symmetry"w : "Mirror copy"w,buttonFont,Box(x,top+3,edge-8,top+29),light);
         Label coordinate;
-        coordinate.data[coordinate.count++] = ui.guide.horizontal ? 'Y' : 'X';
-        coordinate.data[coordinate.count++] = ' ';
-        coordinate.number(ui.guide.position);
-        foreach (c; " px"w) coordinate.data[coordinate.count++] = c;
+        if (ui.placingRadial())
+        {
+            coordinate.number(cast(uint)ui.radialCenter.x);
+            foreach (c; ", "w) coordinate.data[coordinate.count++] = c;
+            coordinate.number(cast(uint)ui.radialCenter.y);
+        }
+        else
+        {
+            coordinate.data[coordinate.count++] = ui.guide.horizontal ? 'Y' : 'X';
+            coordinate.data[coordinate.count++] = ' ';
+            coordinate.number(ui.guide.position);
+            foreach (c; " px"w) coordinate.data[coordinate.count++] = c;
+        }
         label(coordinate.text(),keyFont,Box(x,top+25,edge-8,top+50),ui.fitsMirror ? 0x72e0cb : 0xff807b);
         foreach (i; cast(int)Action.verticalAxis .. cast(int)Action.applyMirror+1)
         {
             const action = cast(Action)i;
             const b = ui.button(action);
-            const on = action == (ui.guide.horizontal ? Action.horizontalAxis : Action.verticalAxis);
+            if (b.right <= b.left || action == Action.fewerSectors || action == Action.moreSectors) continue;
+            const on = action == (ui.placingRadial() ? Action.radialAxis :
+                ui.guide.horizontal ? Action.horizontalAxis : Action.verticalAxis);
             const enabled = ui.enabled(action);
             const hot = enabled && action == hover;
             const apply = action == Action.applyMirror && enabled;
@@ -1477,8 +1568,10 @@ struct Renderer
             if (on) panel(b,6,0x55c6b4,true);
             const text = action == Action.verticalAxis ? "Vertical"w :
                          action == Action.horizontalAxis ? "Horizontal"w :
+                         action == Action.radialAxis ? "Radial"w :
                          action == Action.centerAxis ? "Center"w :
-                         action == Action.cancelMirror ? "Cancel"w : ui.placingAxis ? "Use axis"w : "Copy"w;
+                         action == Action.cancelMirror ? "Cancel"w : ui.placingRadial() ? "Apply"w :
+                         ui.placingAxis ? "Use axis"w : "Copy"w;
             label(text,narrow ? keyFont : buttonFont,b,apply ? pad : !enabled ? muted : on ? 0x99f4e3 : light);
         }
         const left = ui.button(Action.centerAxis).right+18;
@@ -2107,6 +2200,26 @@ struct Renderer
                 line(cx+side*4,81,cx+side*4,93,tone);
                 line(cx+side*4,93,cx+side*10,93,tone);
             }
+            if (ui.placingRadial())
+            {
+                label("Radial"w,buttonFont,Box(x+36,71,x+160,104),tone);
+                const less = ui.button(Action.fewerSectors), more = ui.button(Action.moreSectors);
+                Label sectors;
+                sectors.number(ui.sectors);
+                foreach (c; " sectors"w) sectors.data[sectors.count++] = c;
+                label(sectors.text(),buttonFont,Box(less.right,71,more.left,104),light);
+                foreach (action; [Action.fewerSectors,Action.moreSectors])
+                {
+                    const b = ui.button(action);
+                    const enabled = ui.enabled(action);
+                    panel(b,6,enabled && hover == action ? 0x484953 : 0x363741);
+                    label(action == Action.fewerSectors ? "−"w : "+"w,buttonFont,b,enabled ? light : muted);
+                }
+                label(ui.narrow() ? "Drag center   /   Enter to apply"w :
+                      "Drag the center   /   [ ] for sectors   /   Enter to apply"w,
+                      caption,Box(x+375,70,w-10,105),muted);
+                return;
+            }
             label(ui.placingAxis ? "Pencil axis"w : "Mirror preview"w,buttonFont,Box(x+36,71,x+160,104),tone);
             if (ui.placingAxis)
             {
@@ -2382,7 +2495,8 @@ struct Renderer
         const coat = ui.editor.selectedCoat();
         const hint =
             ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
-            ui.placingAxis ? "M vertical   /   Shift + M horizontal   /   C center"w :
+            ui.placingRadial() ? "Arrows move center   /   C recenter   /   Esc cancel"w :
+            ui.placingAxis ? "M vertical   /   Shift + M horizontal   /   R radial"w :
             ui.mirroring && !ui.fitsMirror ? "Outside the page. Move the guide or choose Center."w :
             ui.mirroring ? "Drag the guide   /   Enter to copy   /   Esc to cancel"w :
             hit == Action.mirror || hit == Action.setMirror ? "Mirror copy   /   M vertical, Shift + M horizontal"w :
@@ -2453,8 +2567,8 @@ struct Renderer
             ui.editor.part == Part.eraser ? "Release to erase   /   Esc to cancel"w :
             ui.editor.pencilRejected() ? ui.editor.pencilFailure() :
             ui.editor.part == Part.pencil ? "Release to finish the stroke   /   Esc to cancel"w :
-            hit == Action.symmetry ? "Y   /   Toggle mirrored Pencil strokes"w :
-            hit == Action.symmetryGuide ? "Shift + Y   /   Move or turn the symmetry axis"w :
+            hit == Action.symmetry ? "Y   /   Toggle Pencil symmetry"w :
+            hit == Action.symmetryGuide ? "Shift + Y   /   Mirror or radial symmetry"w :
             ui.editor.part == Part.marquee ? "Drag around the parts to select. Esc cancels."w :
             hit == Action.rename && ui.editor.protectedSelection() ? "Show and unlock this object to rename it"w :
             hit == Action.rename ? "Rename the selected object   /   F2"w :
@@ -2523,7 +2637,8 @@ struct Renderer
             ui.pressureMode() ? (ui.editor.selected >= 0 ? "Adjust this curve   /   W to finish"w :
                 "Adjust the next Pencil stroke   /   W to finish"w) :
             ui.showSymmetry() && ui.editor.symmetryOn() ?
-                "Drawing both sides   /   Shift + Y to move the axis"w :
+                (ui.editor.symmetryGuide().sectors ? "Radial symmetry   /   Shift + Y for settings"w :
+                 "Drawing both sides   /   Shift + Y to move the axis"w) :
             ui.editor.tool == Tool.pencil ? "Pencil   /   W pressure   /   S steady   /   Shift detail"w :
             ui.editor.refining() ? "Right-click an edge or anchor to refine the path"w :
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
@@ -2542,10 +2657,19 @@ struct Renderer
             panel(guide,5,hit == Action.symmetryGuide ? 0x484953 : 0x35363f);
             if (ui.focus == Action.symmetryGuide) panel(guide,5,light,true);
             Label value;
-            value.data[value.count++] = axis.horizontal ? 'Y' : 'X';
-            value.data[value.count++] = ' ';
-            value.number(axis.position);
-            label(on ? value.text() : "Axis..."w,keyFont,guide,tint);
+            const sectors = ui.editor.symmetryGuide().sectors;
+            if (sectors)
+            {
+                value.number(sectors);
+                foreach (c; "× Radial"w) value.data[value.count++] = c;
+            }
+            else
+            {
+                value.data[value.count++] = axis.horizontal ? 'Y' : 'X';
+                value.data[value.count++] = ' ';
+                value.number(axis.position);
+            }
+            label(on ? value.text() : "Setup..."w,keyFont,guide,tint);
             if (w >= 890) label("0  Fit"w,caption,Box(609,t,658,t+strip),muted);
         }
         else if (w >= 890)

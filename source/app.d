@@ -744,9 +744,12 @@ private struct Studio
             {
                 case VK_RETURN: ui.finishMirror(true); break;
                 case 'M': ui.startMirror(shift); break;
-                case 'C': ui.startMirror(ui.guide.horizontal); break;
-                case VK_LEFT: case VK_UP: ui.nudgeGuide(shift ? -10 : -1); break;
-                case VK_RIGHT: case VK_DOWN: ui.nudgeGuide(shift ? 10 : 1); break;
+                case 'C': ui.activate(Action.centerAxis); break;
+                case 'R': ui.activate(Action.radialAxis); break;
+                case 0xdb: ui.activate(Action.fewerSectors); break;
+                case 0xdd: ui.activate(Action.moreSectors); break;
+                case VK_LEFT: case VK_UP: ui.nudgeGuide(shift ? -10 : -1,code == VK_UP); break;
+                case VK_RIGHT: case VK_DOWN: ui.nudgeGuide(shift ? 10 : 1,code == VK_DOWN); break;
                 case VK_SPACE: ui.space = true; break;
                 case 'G': ui.activate(Action.grid); break;
                 case 'F': case '0': case VK_NUMPAD0: case VK_HOME: ui.activate(Action.fit); break;

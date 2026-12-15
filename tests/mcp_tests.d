@@ -573,6 +573,28 @@ private void runTests()
     auto centerLine = edit("pencil",obj("points",[[800,100],[800,180]],"symmetry","vertical",
         "color","#1030AF"))["ids"].array;
     assert(centerLine.length == 1);
+    auto beforeRadial = drawing();
+    reject("brush_stroke",obj("slot",3,"points",[[510,350],[510,150]],"symmetry","radial","position",550));
+    reject("brush_stroke",obj("slot",3,"points",[[510,350],[510,150]],"symmetry","radial","sectors",17));
+    reject("brush_stroke",obj("slot",3,"points",[[510,350],[510,150]],"sectors",5));
+    reject("pencil",obj("points",[[510,350],[510,150]],"color","#1030AF","symmetry","vertical","center",[300,400]));
+    reject("pencil",obj("points",[[510,350],[510,150]],"color","#1030AF","symmetry","radial","center",[0,0]));
+    assert(beforeRadial == drawing());
+    auto spokes = edit("brush_stroke",obj("slot",3,"points",[[510,350],[510,150]],"symmetry","radial",
+        "sectors",4,"center",[510,350],"pressure",[30,80]))["ids"].array;
+    assert(spokes.length == 4);
+    auto east = get(cast(int)spokes[1].integer);
+    point(east["nodes"][1]["anchor"],710,350);
+    auto west = get(cast(int)spokes[3].integer);
+    point(west["nodes"][1]["anchor"],310,350);
+    assert(east["group"] == west["group"] && east["coat"] == west["coat"] && east["pressure"] == west["pressure"]);
+    assert(call("sample",obj("x",800,"y",500))["alpha"].integer == 0);
+    auto wheel = edit("pencil",obj("points",[[800,500],[800,380]],"symmetry","radial",
+        "color","#1675AE","width",22,"opacity",50,"taper","even","stabilizer","high"))["ids"].array;
+    assert(wheel.length == 6);
+    point(get(cast(int)wheel[3].integer)["nodes"][1]["anchor"],800,620);
+    auto hubAlpha = call("sample",obj("x",800,"y",500))["alpha"].integer;
+    assert(hubAlpha >= 127 && hubAlpha <= 129);
     // A symmetrical 128-point zigzag can return more than 128 IDs.
     int[][] zigzag;
     foreach (int i; 0 .. 128) zigzag ~= [55+5*i,i%2 ? 750 : 650];
