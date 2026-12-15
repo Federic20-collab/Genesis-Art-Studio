@@ -59,6 +59,22 @@ private int test()
         v.resize(0, 0, 0, 0);
         if (!near(v.width, 372) || !near(v.pixelRatio, 1)) return 25;
     }
+    if (pageEdge("1"w) != 1 || pageEdge("0032"w) != 32 || pageEdge("3200"w) != 3200 ||
+        pageEdge(""w) || pageEdge("0"w) || pageEdge("3201"w) || pageEdge("99999999999"w) ||
+        pageEdge("90.5"w) || pageEdge("8px"w) || pageEdge("-1"w) || pageEdge(" 24"w)) return 28;
+    if (Page(0,200).valid() || Page(1,3201).valid() || Page(-1,500).valid() ||
+        !Page(1,1).valid() || !Page(3200,3200).valid() || Page(1537,911).preset()) return 29;
+    foreach (page; [Page(1,1),Page(1,3200),Page(3200,1),Page(1537,911),Page(3200,3200)])
+    {
+        View custom;
+        custom.page = page;
+        custom.resize(900,680,52,1.5);
+        const pixel = Point(page.width-0.5,page.height-0.5);
+        if (!same(custom.center,page.middle()) || !same(custom.document(custom.screen(pixel)),pixel)) return 30;
+        const mark = custom.screen(pixel);
+        custom.wheel(mark,120);
+        if (!same(custom.document(mark),pixel)) return 31;
+    }
     foreach (page; pagePresets)
     {
         View canvas;

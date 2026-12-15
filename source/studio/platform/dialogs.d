@@ -4,10 +4,10 @@ module studio.platform.dialogs;
 import core.sys.windows.windef;
 import core.sys.windows.winuser;
 import core.sys.windows.commdlg;
-import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW;
+import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW, GetModuleHandleW;
 import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
-import studio.view : pagePresets;
+import studio.view : Page, pagePresets, pageEdge, maxPageEdge;
 import studio.editor;
 import studio.nodes;
 import studio.contour : maxNodes;
@@ -18,11 +18,11 @@ import studio.platform.png;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait }
+               portrait, square, hd, large, largePortrait, custom }
 
 bool newCanvas(Command cmd)
 {
-    return cmd == Command.blank || (cmd >= Command.portrait && cmd <= Command.largePortrait);
+    return cmd == Command.blank || (cmd >= Command.portrait && cmd <= Command.custom);
 }
 private enum title = "Genesis Art Studio"w;
 
@@ -41,6 +41,8 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
         AppendMenuW(sizes,0,Command.hd,"&Full HD  1920 × 1080"w.ptr);
         AppendMenuW(sizes,0,Command.large,"Large &landscape  3200 × 2000"w.ptr);
         AppendMenuW(sizes,0,Command.largePortrait,"Lar&ge portrait  2000 × 3200"w.ptr);
+        AppendMenuW(sizes,MF_SEPARATOR,0,null);
+        AppendMenuW(sizes,0,Command.custom,"&Custom…"w.ptr);
         if (!AppendMenuW(menu,MF_POPUP,cast(UINT_PTR)sizes,"New &canvas size"w.ptr))
             DestroyMenu(sizes);
     }
@@ -91,6 +93,113 @@ NodeOp nodeMenu(HWND owner, int x, int y, bool vertex, int count)
 private void error(HWND owner, wstring message)
 {
     MessageBoxW(owner,message.ptr,title.ptr,MB_OK | MB_ICONWARNING);
+}
+
+// A standard Win32 dialog template built at compile time. Dialog units scale
+// with the system font. This keeps the standalone D build free of resource files.
+private struct CanvasDialog
+{
+    enum widthEdit = 101, heightEdit = 102, swapButton = 103;
+    enum button = 0x80, edit = 0x81, label = 0x82;
+    align(4) ushort[384] words;
+    size_t used;
+
+    void word(uint n) { words[used++] = cast(ushort)n; }
+    void dword(uint n) { word(n); word(n >> 16); }
+    void text(wstring value) { foreach (c; value) word(c); word(0); }
+
+    void control(uint kind, uint id, uint style, uint x, uint y, uint w, uint h, wstring title)
+    {
+        if (used & 1) word(0);
+        dword(WS_CHILD | WS_VISIBLE | style);
+        dword(kind == edit ? WS_EX_CLIENTEDGE : 0);
+        word(x); word(y); word(w); word(h); word(id);
+        word(0xffff); word(kind);
+        text(title);
+        word(0);
+        ++words[4];
+    }
+
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.dword(WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT);
+        d.dword(0);
+        d.word(0); // Control count, incremented in control().
+        d.word(0); d.word(0); d.word(231); d.word(110);
+        d.word(0); d.word(0);
+        d.text("New custom canvas"w);
+        d.word(9); d.text("Segoe UI"w);
+        static assert(maxPageEdge == 3200);
+        d.control(label,0xffff,SS_LEFT,12,10,208,14,"Enter whole numbers from 1 to 3200 pixels."w);
+        d.control(label,0xffff,SS_LEFT,12,31,64,12,"&Width (px)"w);
+        d.control(edit,widthEdit,WS_TABSTOP | ES_AUTOHSCROLL,77,28,69,16,""w);
+        d.control(label,0xffff,SS_LEFT,12,54,64,12,"&Height (px)"w);
+        d.control(edit,heightEdit,WS_TABSTOP | ES_AUTOHSCROLL,77,51,69,16,""w);
+        d.control(button,swapButton,WS_TABSTOP,157,39,62,17,"&Swap"w);
+        d.control(button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,81,62,18,"&Create"w);
+        d.control(button,IDCANCEL,WS_TABSTOP,157,81,62,18,"Cancel"w);
+        return d;
+    }
+
+    static int edge(HWND window, int id) nothrow
+    {
+        wchar[16] input = void;
+        const n = GetDlgItemTextW(window,id,input.ptr,input.length);
+        return pageEdge(input[0..n]);
+    }
+
+    static void fill(HWND window, int width, int height) nothrow
+    {
+        SetDlgItemInt(window,widthEdit,width,false);
+        SetDlgItemInt(window,heightEdit,height,false);
+        SetFocus(GetDlgItem(window,widthEdit));
+        SendDlgItemMessageW(window,widthEdit,EM_SETSEL,0,-1);
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        if (msg == WM_INITDIALOG)
+        {
+            const start = cast(const(Page)*)lp;
+            foreach (id; [widthEdit,heightEdit])
+                SendDlgItemMessageW(window,id,EM_SETLIMITTEXT,12,0);
+            fill(window,start.width,start.height);
+            return 0; // Focus is already on the selected width.
+        }
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && (wp & 0xffff) == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        if (msg != WM_COMMAND) return 0;
+        const id = wp & 0xffff;
+        const p = Page(edge(window,widthEdit),edge(window,heightEdit));
+        if ((id == widthEdit || id == heightEdit) && (wp >> 16) == EN_CHANGE)
+        {
+            EnableWindow(GetDlgItem(window,IDOK),p.valid());
+            EnableWindow(GetDlgItem(window,swapButton),p.valid());
+            return 1;
+        }
+        if (id != IDOK && id != swapButton) return 0;
+        if (p.valid())
+        {
+            if (id == swapButton) fill(window,p.height,p.width);
+            else EndDialog(window,(p.width << 16) | p.height);
+        }
+        return 1;
+    }
+
+    static bool chooseSize(HWND owner, ref Page page)
+    {
+        static immutable layout = build();
+        const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
+            cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&respond,cast(LPARAM)&page);
+        if (result == -1) error(owner,"Windows could not open the canvas size dialog."w);
+        if (result <= 0) return false;
+        page = Page(cast(int)(result >> 16),cast(int)(result & 0xffff));
+        return page.valid();
+    }
 }
 
 private size_t length(const(wchar)* p)
@@ -304,7 +413,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 041\r\nWindows x64   ·   Version 0.41.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 042\r\nWindows x64   ·   Version 0.42.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
@@ -316,12 +425,17 @@ struct Projects
             return save(owner,e,cmd == Command.saveAs);
         if (newCanvas(cmd))
         {
+            typeof(e.layers) stack;
+            if (cmd == Command.custom)
+            {
+                stack.page = e.layers.page;
+                if (!CanvasDialog.chooseSize(owner,stack.page)) return false;
+            }
+            else if (cmd != Command.blank) stack.page = pagePresets[1+cmd-Command.portrait];
             if (!canLeave(owner,e)) return false;
             baseline.free();
             path[0] = 0;
             initialized = false;
-            typeof(e.layers) stack;
-            if (cmd != Command.blank) stack.page = pagePresets[1+cmd-Command.portrait];
             e.load(null,stack);
             return true;
         }

@@ -104,6 +104,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 041](PHASE-041.md) checks drawing format 17, all six canvas sizes and the original format restrictions. A portrait test checks SVG bounds, transparent PNG pixels and the eyedropper at Y = 1500. Recovery restores a path below Y = 1000. The bridge changes an empty drawing to portrait, previews it, saves a stroke and rejects resizing that would affect artwork.
 
+[Phase 042](PHASE-042.md) tests format 18 from 1 × 1 through 3200 × 3200, rejects custom dimensions in format 17 and checks an odd-sized portrait draft. For 1537 × 911 the tests check the last PNG pixel, the SVG viewBox, half-pixel guide centers, the 769 × 456 default assistant preview and a one-pixel crop.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

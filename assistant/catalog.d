@@ -126,10 +126,10 @@ J[] catalog(bool readOnly)
         []);
 
     add("canvas", "Choose a size for an empty canvas",
-        "Choose a width and height in pixels before drawing. Supported sizes are 1600x1000, 1000x1600, " ~
-        "1600x1600, 1920x1080, 3200x2000 and 2000x3200. Requires no objects or locked layers. Saves immediately.",
-        obj("revision", revision, "width", integer(1000, 3200, "Preset width in pixels."),
-            "height", integer(1000, 3200, "Preset height in pixels.")),
+        "Choose whole pixel dimensions before drawing. Each side can be 1 to 3200 pixels. " ~
+        "Requires no objects or locked layers. Saves immediately. Custom sizes need Studio 0.42.0 or newer.",
+        obj("revision", revision, "width", integer(1, 3200, "Canvas width in pixels."),
+            "height", integer(1, 3200, "Canvas height in pixels.")),
         ["revision", "width", "height"], true, true);
 
     auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked artwork layer. Specify mask IDs explicitly.");

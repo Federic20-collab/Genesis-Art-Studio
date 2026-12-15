@@ -342,7 +342,7 @@ private string editCommand(string tool, J a)
     {
         case "canvas":
             check(Page(cast(int)asUint(a["width"]),cast(int)asUint(a["height"])).valid(),
-                  "Choose one of the supported canvas sizes.");
+                  "Choose a width and height of 1 to 3200 pixels each.");
             return "canvas" ~ values("width height");
         case "layer":
             const op = val("action");

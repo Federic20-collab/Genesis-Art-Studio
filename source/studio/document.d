@@ -189,7 +189,8 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         if (s.coat) states = groups = opacity = gradients = stops = coats = true;
     }
     if (layered) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
-    w.add(layers.page != Page.init ? "GenesisArtStudio 17" : layers.hiddenFolders() ? "GenesisArtStudio 16" :
+    w.add(!layers.page.preset() ? "GenesisArtStudio 18" : layers.page != Page.init ? "GenesisArtStudio 17" :
+          layers.hiddenFolders() ? "GenesisArtStudio 16" :
           layers.folders() ? "GenesisArtStudio 15" : layers.masked() ? "GenesisArtStudio 14" : layers.clipping() ? "GenesisArtStudio 13" :
           layers.blended() ? "GenesisArtStudio 12" : layers.translucent() ? "GenesisArtStudio 11" :
           layered ? "GenesisArtStudio 10" : pressures ? "GenesisArtStudio 9" : ranges ? "GenesisArtStudio 8" :
@@ -689,16 +690,16 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '7';
+    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '8';
     if (!layered && (n.length != 1 || n[0] < '1' || n[0] > '9')) return false;
     const form = layered ? RecordForm.pressures : cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas")) return false;
     Page page;
-    if (layered && n[1] == '7')
+    if (layered && n[1] >= '7')
     {
         page.width = r.number(maxPageEdge);
         page.height = r.number(maxPageEdge);
-        if (r.failed || !page.valid()) return false;
+        if (r.failed || !page.valid() || (n[1] == '7' && !page.preset())) return false;
     }
     else if (!r.take("1600") || !r.take("1000")) return false;
     if (!r.take("objects")) return false;

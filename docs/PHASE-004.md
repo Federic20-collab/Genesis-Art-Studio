@@ -14,7 +14,7 @@
 | File command | Shortcut | Result |
 | --- | --- | --- |
 | New | Ctrl+N | Start with a blank 1600 × 1000 page. |
-| New canvas size | File menu | Choose one of five additional [canvas sizes](PHASE-041.md). |
+| New canvas size | File menu | Choose a [preset](PHASE-041.md) or enter [custom dimensions](PHASE-042.md) before drawing. |
 | Open | Ctrl+O | Read and validate a local `.genart` document. |
 | Save | Ctrl+S | Write the current project. The first save asks for a filename. |
 | Save as | Ctrl+Shift+S | Choose a destination and continue editing that file. |

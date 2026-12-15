@@ -4,7 +4,7 @@ module workspace_tests;
 import studio.workspace;
 import studio.editor;
 import studio.curves : Blend, Mask;
-import studio.layers : LayerOp, Placement;
+import studio.layers : LayerOp, Placement, LayerStack;
 import studio.preview : PixelMap, Pixel;
 import studio.platform.png : renderPixels;
 import studio.mirror;
@@ -448,6 +448,22 @@ private int runTests()
     if (!ui.preview || ui.view.page != ui.editor.layers.page || ui.view.center != Point(1000,1600)) return 72;
     ui.togglePreview();
     if (ui.preview || !ui.view.fitted || ui.view.page != ui.editor.layers.page || ui.view.center != Point(1000,1600)) return 73;
+    LayerStack odd;
+    odd.page = Page(1537,911);
+    ui.editor.load(null,odd);
+    ui.syncPage();
+    ui.editor.use(Tool.pencil);
+    ui.editSymmetryAxis();
+    if (ui.guide.position != 768.5 || ui.view.center != Point(768.5,455.5)) return 74;
+    ui.nudgeGuide(1);
+    if (ui.guide.position != 769.5) return 75;
+    ui.activate(Action.horizontalAxis);
+    if (ui.guide.position != 455.5) return 76;
+    ui.activate(Action.radialAxis);
+    ui.activate(Action.centerAxis);
+    ui.nudgeGuide(-1,true);
+    if (ui.radialCenter != Point(768.5,454.5)) return 77;
+    ui.activate(Action.cancelMirror);
     return 0;
 }
 

@@ -198,10 +198,10 @@ private int runTests()
     if (b.find() || exists(path.ptr)) return 51;
 
     LayerStack portrait;
-    portrait.page = Page(1000,1600);
+    portrait.page = Page(997,1501);
     e.load(null,portrait);
     v.page = portrait.page;
-    v.resize(1000,1600,0,1);
+    v.resize(portrait.page.width,portrait.page.height,0,1);
     v.actualSize();
     e.use(Tool.path);
     if (!e.begin(v,Point(650,1480))) return 61;

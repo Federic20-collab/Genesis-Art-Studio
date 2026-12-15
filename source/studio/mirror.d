@@ -9,7 +9,8 @@ import studio.view : Point, Sheet, Page;
 struct MirrorAxis
 {
     bool horizontal;
-    int position = Sheet.width/2;
+    // An odd number of pixels puts the middle through a pixel center.
+    double position = Sheet.width/2.0;
 
     Page page;
     int extent() const { return horizontal ? page.height : page.width; }
@@ -17,7 +18,7 @@ struct MirrorAxis
     void center(bool across)
     {
         horizontal = across;
-        position = extent()/2;
+        position = extent()/2.0;
     }
 
     void place(Point p)

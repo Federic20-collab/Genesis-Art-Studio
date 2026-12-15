@@ -1184,6 +1184,47 @@ private int canvasSizes()
     return 0;
 }
 
+private int customSizes()
+{
+    foreach (size; [Page(1,1),Page(1,3200),Page(3200,1),Page(3200,3200),Page(1537,911)])
+    {
+        LayerStack stack;
+        stack.page = size;
+        auto w = Writer(scratch[]);
+        if (!serialize(w,null,stack) || scratch[signature.length] != '8' ||
+            !matchesDocument(scratch[0..w.used],null,stack)) return 260;
+        scratch[signature.length] = '7';
+        if (parse(scratch[0..w.used],doc)) return 261;
+        scratch[signature.length] = '8';
+        scratch["GenesisArtStudio 18\ncanvas ".length] = '0';
+        if (size.width == 1 && parse(scratch[0..w.used],doc)) return 262;
+    }
+    LayerStack odd;
+    odd.page = Page(1537,911);
+    e.load(null,odd);
+    v.page = odd.page;
+    v.resize(v.page.width,v.page.height,0,1);
+    v.actualSize();
+    e.use(Tool.box);
+    if (!drag(1410,820,1537,911)) return 263;
+    e.appearance(false,true);
+    e.strokes[0].style.paint.fill = 0x184b92;
+    auto w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) || !parse(scratch[0..w.used],doc) ||
+        doc.layers != odd || doc.count != 1 || !doc.items[0].equivalent(e.strokes[0])) return 264;
+    // Closed shapes store their loop. Unused open-curve drag fields are temporary.
+    e.load(doc.content(),doc.layers);
+    auto again = Writer(scratch[w.used..$]);
+    if (!serialize(again,e.scene(),e.layers) || again.used != w.used ||
+        scratch[0..w.used] != scratch[w.used..w.used+again.used]) return 267;
+    // A valid but narrower header must still reject an anchor beyond its edge.
+    scratch["GenesisArtStudio 18\ncanvas 153".length] = '6';
+    if (parse(scratch[0..w.used],doc)) return 265;
+    if (!writePng("phase042-edge.png"w.ptr,e.scene(),v.page) ||
+        !writeSvg("phase042-edge.svg"w.ptr,e.scene(),v.page)) return 266;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -1203,5 +1244,6 @@ extern(C) void documentTestEntry()
     if (!status) status = directOrdering();
     if (!status) status = copyLimits();
     if (!status) status = canvasSizes();
+    if (!status) status = customSizes();
     ExitProcess(status);
 }

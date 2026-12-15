@@ -57,7 +57,10 @@ private int runTests()
     session.revision = 42;
     if (!expect("status\n","ok 42 ready objects 0")) return 3;
     if (!expect("42 canvas 1600 1000\n","ok 42 unchanged") ||
-        !expect("42 canvas 1600 1601\n","invalid 42") ||
+        !expect("42 canvas 1600 0\n","invalid 42") ||
+        !expect("42 canvas 3201 1601\n","invalid 42") ||
+        !expect("42 canvas -1 10\n","invalid 42") ||
+        !expect("42 canvas 2.5 10\n","invalid 42") ||
         !expect("42 canvas 3200 2000 extra\n","invalid 42") ||
         !expect("41 canvas 1000 1600\n","stale 42")) return 201;
     if (!expect("42 put curve 10 \"Line\" width 8 taper both stroke #234567 on fill #ffaa88 off cubic 100 200 200 80 300 400 500 200\n","ok 43 saved",true)) return 4;
@@ -762,7 +765,17 @@ private int runTests()
     e.redo();
     if (e.layers.page != doc.layers.page || e.dirty() || e.symmetryGuide().pivot != Point(1000,1600) ||
         !expect("168 layer 1 lock\n","ok 169 saved",true) ||
-        !expect("169 canvas 1600 1600\n","locked 169") || !unchanged(project.ptr,baseline)) return 204;
+        !expect("169 canvas 1537 911\n","locked 169") || !unchanged(project.ptr,baseline)) return 204;
+    e.load(null);
+    if (!saveProject(project.ptr,null,&baseline,true) ||
+        !expect("169 canvas 1537 911\n","ok 170 saved",true) ||
+        !expect("170 canvas 1537 911\n","ok 170 unchanged") ||
+        !loadProject(project.ptr,doc) || doc.layers != e.layers || doc.layers.page != Page(1537,911)) return 205;
+    e.undo();
+    if (!e.dirty() || e.layers.page != Page.init) return 206;
+    e.redo();
+    if (e.dirty() || e.layers.page != doc.layers.page || e.symmetryAxis().position != 768.5 ||
+        e.symmetryGuide().pivot != Point(768.5,455.5) || !unchanged(project.ptr,baseline)) return 207;
     return 0;
 }
 

@@ -23,11 +23,30 @@ struct Page
 
     Point middle() const { return Point(width/2.0,height/2.0); }
 
-    bool valid() const
+    bool valid() const nothrow
+    {
+        return width >= 1 && height >= 1 && width <= maxPageEdge && height <= maxPageEdge;
+    }
+
+    // Format 17 readers know only the original six sizes.
+    bool preset() const
     {
         foreach (p; pagePresets) if (p == this) return true;
         return false;
     }
+}
+
+// Zero signals an empty, malformed or out-of-range entry in the new canvas dialog.
+int pageEdge(const(wchar)[] input) nothrow
+{
+    int n;
+    foreach (c; input)
+    {
+        if (c < '0' || c > '9') return 0;
+        n = n*10 + c-'0';
+        if (n > maxPageEdge) return 0;
+    }
+    return n;
 }
 
 immutable Page[6] pagePresets = [Page.init, Page(1000,1600), Page(1600,1600), Page(1920,1080),

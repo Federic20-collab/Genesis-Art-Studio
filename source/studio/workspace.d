@@ -183,11 +183,13 @@ struct Workspace
     {
         if (placingRadial())
         {
-            moveGuide(plus(radialCenter,vertical ? Point(0,amount) : Point(amount,0)));
+            const step = vertical ? Point(0,amount) : Point(amount,0);
+            radialCenter = onPage(plus(radialCenter,step),editor.layers.page);
             return;
         }
-        const value = guide.position+amount;
-        moveGuide(Point(value,value));
+        const previous = guide.position;
+        guide.position = clamp(previous+amount,0,guide.extent());
+        if (!placingAxis && guide.position != previous) fitsMirror = editor.mirrorCopy(guide,true);
     }
 
     void finishMirror(bool apply)
@@ -1161,6 +1163,17 @@ private struct Label
         data[count++] = cast(wchar)('0' + n % 10);
     }
 
+    void guidePosition(double value)
+    {
+        const whole = cast(uint)value;
+        number(whole);
+        if (value != whole)
+        {
+            data[count++] = '.';
+            data[count++] = '5';
+        }
+    }
+
     void hexColor(uint rgb)
     {
         data[count++] = '#';
@@ -1862,15 +1875,15 @@ struct Renderer
         Label coordinate;
         if (ui.placingRadial())
         {
-            coordinate.number(cast(uint)ui.radialCenter.x);
+            coordinate.guidePosition(ui.radialCenter.x);
             foreach (c; ", "w) coordinate.data[coordinate.count++] = c;
-            coordinate.number(cast(uint)ui.radialCenter.y);
+            coordinate.guidePosition(ui.radialCenter.y);
         }
         else
         {
             coordinate.data[coordinate.count++] = ui.guide.horizontal ? 'Y' : 'X';
             coordinate.data[coordinate.count++] = ' ';
-            coordinate.number(ui.guide.position);
+            coordinate.guidePosition(ui.guide.position);
             foreach (c; " px"w) coordinate.data[coordinate.count++] = c;
         }
         label(coordinate.text(),keyFont,Box(x,top+25,edge-8,top+50),ui.fitsMirror ? 0x72e0cb : 0xff807b);
@@ -3267,7 +3280,7 @@ struct Renderer
             {
                 value.data[value.count++] = axis.horizontal ? 'Y' : 'X';
                 value.data[value.count++] = ' ';
-                value.number(axis.position);
+                value.guidePosition(axis.position);
             }
             label(on ? value.text() : "Setup..."w,keyFont,guide,tint);
             if (w >= 890) label("0  Fit"w,caption,Box(609,t,658,t+strip),muted);

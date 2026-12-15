@@ -25,7 +25,9 @@ Open a saved working copy and press **Ctrl+L**. Studio applies, saves and redraw
 
 ## Choosing a canvas size
 
-In Phase 041 or newer, use **File → New canvas size** for portrait, square, Full HD or either large canvas. **Ctrl+N** keeps the original 1600 × 1000 page. Choose a size before drawing. The new sizes use drawing format 17 and need Phase 041 or newer to reopen. See [Canvas sizes](docs/PHASE-041.md) for all six dimensions and Live commands.
+Choose **File → New canvas size → Custom…** to start a new drawing with a width and height from 1 to 3200 pixels each. **Swap** exchanges the two numbers. **Ctrl+N** keeps the original 1600 × 1000 page.
+
+[Custom dimensions](docs/PHASE-042.md) use drawing format 18 and need Phase 042 or newer. The five additional [presets](docs/PHASE-041.md) use format 17 and need Phase 041 or newer. Check **File → About Genesis Art Studio** to see which version you have.
 
 ## Viewing the artwork
 
