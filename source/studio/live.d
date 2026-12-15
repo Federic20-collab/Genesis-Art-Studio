@@ -266,6 +266,8 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
         if (next.layers.rows[rank].hidden == equal(action,"hide")) return true;
         op = LayerOp.visibility;
     }
+    else if (equal(action,"clip")) op = LayerOp.clip;
+    else if (equal(action,"unclip")) op = LayerOp.unclip;
     else if (equal(action,"raise")) op = LayerOp.raise;
     else if (equal(action,"lower")) op = LayerOp.lower;
     else if (equal(action,"remove")) op = LayerOp.remove;
@@ -378,7 +380,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
             ++next.count;
             item.layer = layer;
         }
-        next.layers.rows[next.layers.find(item.layer)].bind(item);
+        next.layers.bind(next.layers.find(item.layer),item);
         next.items[target] = item;
         return true;
     }
@@ -650,7 +652,8 @@ struct Session
             const j = next.layers.find(row.id);
             int size;
             foreach (ref s; next.content()) if (s.layer == row.id) ++size;
-            if (j < 0 || next.layers.rows[j] != row || size != e.layerSize(row.id))
+            if (j < 0 || next.layers.rows[j] != row || size != e.layerSize(row.id) ||
+                next.layers.clipBase(j) != e.layers.clipBase(e.layers.find(row.id)))
             {
                 bytes.free();
                 disk = Disk.locked;

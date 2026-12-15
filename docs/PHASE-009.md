@@ -30,7 +30,7 @@ The available tools have typed fields. Coordinates are absolute document pixels 
 
 | Tools | Purpose |
 | --- | --- |
-| `studio_layers`, `studio_layer` | Read the [layer stack](PHASE-031.md) and next free ID. Add, rename, hide, show, lock, raise, lower or remove an empty layer, or assign a list of object IDs. Use `action` set to `opacity` and `percent` from 0 to 100 to [fade a layer](PHASE-032.md). Use `action` set to `blend` with `mode` set to `normal`, `multiply` or `screen` for [layer blending](PHASE-033.md). Only the artist can unlock. |
+| `studio_layers`, `studio_layer` | Read the [layer stack](PHASE-031.md) and next free ID. Add, rename, hide, show, lock, raise, lower or remove an empty layer, or assign a list of object IDs. Use `action` set to `opacity` and `percent` from 0 to 100 to [fade a layer](PHASE-032.md). Use `action` set to `blend` with `mode` set to `normal`, `multiply` or `screen` for [layer blending](PHASE-033.md). Choose `clip` or `unclip` for [clipping masks](PHASE-034.md). Only the artist can unlock. |
 | `studio_status`, `studio_objects`, `studio_get` | Read the revision, find names or inspect geometry, colors, locks and visibility. |
 | `studio_create_curve`, `studio_create_shape` | Construct a fresh cubic stroke or closed shape. Studio returns a new ID. Missing shape handles sit on the anchor. |
 | `studio_move`, `studio_point` | Translate an object or adjust one anchor or handle. Moving an anchor carries its handles. |
@@ -46,7 +46,7 @@ The available tools have typed fields. Coordinates are absolute document pixels 
 | `studio_mirror_copy` | [Reflect a selection](PHASE-021.md) and get its new IDs in one saved edit. |
 | `studio_remove` | Delete a specified object. Use only for an authorized removal. |
 
-New curves, shapes, Pencil strokes and brush strokes accept an optional `layer` ID. The default is the frontmost visible unlocked layer. `studio_objects` and `studio_get` report the layer ID, `layerOpacity`, `layerBlend`, effective `visible` and `locked` flags and the object's own `objectVisible` and `objectLocked` flags.
+New curves, shapes, Pencil strokes and brush strokes accept an optional `layer` ID. The default is the frontmost visible unlocked layer. `studio_objects` and `studio_get` report the layer ID, `layerOpacity`, `layerBlend`, `clipBase` (0 for an independent layer), effective `visible` and `locked` flags and the object's own `objectVisible` and `objectLocked` flags.
 
 Every write needs a revision from a successful read or edit. There is no separate send or save action. The bridge has no tools for arbitrary commands, paths or unlocking. If a call is interrupted, read the object again. Studio might have saved it before the client disconnected.
 

@@ -180,7 +180,7 @@ enum EraseError { none, capacity, boundary }
 struct Eraser
 {
     private Kept kept;
-    private Samples samples;
+    private Samples samples, mask;
     EraseError error;
     bool changed;
 
@@ -209,10 +209,11 @@ struct Eraser
             if (previous != part.source)
             {
                 previous = part.source;
+                const n = s.divisions(16);
                 check = (!targets || targets.has(previous)) && erasable(*s) && brush.near(*s) &&
-                        samples.sample(*s,s.divisions(16));
+                        samples.sample(*s,s.clipBase && n < 256 ? 256 : n);
             }
-            if (!(check ? cut(*s,part,brush,next) : next.add(part)))
+            if (!(check ? cut(*s,part,brush,next,items[0..part.source]) : next.add(part)))
             {
                 error = EraseError.capacity;
                 return;
@@ -222,7 +223,8 @@ struct Eraser
         foreach (i; 0 .. next.count) kept.pieces[i] = next.pieces[i];
     }
 
-    private bool cut(ref const Stroke s, Piece part, ref const Sweep brush, ref Kept next)
+    private bool cut(ref const Stroke s, Piece part, ref const Sweep brush, ref Kept next,
+                     const(Stroke)[] below)
     {
         const n = samples.count;
         const total = samples.distance[n];
@@ -235,6 +237,14 @@ struct Eraser
             if (hit.hi <= hit.lo) continue;
             const lo = (i+hit.lo)/n, hi = (i+hit.hi)/n;
             if (hi <= part.a || lo >= part.b) continue;
+            if (s.clipBase)
+            {
+                // Check the contacted span before cutting it. An empty or
+                // hidden base protects the entire clipped curve.
+                const t = (hit.lo+hit.hi)*0.5;
+                const p = mix(samples.points[i],samples.points[i+1],t);
+                if (!mask.coveredBy(below,s.clipBase,p,s.radius(from+(to-from)*t),16)) continue;
+            }
             changed = true;
             const left = from+(to-from)*hit.lo, right = from+(to-from)*hit.hi;
             if (lo > part.a && (left-part.from)*total > 1e-6 &&

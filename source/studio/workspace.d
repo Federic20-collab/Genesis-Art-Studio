@@ -40,7 +40,7 @@ enum Action
     stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
     objects, closeObjects, objectTab, groupTab, layerTab, search, clearQuery,
     blendNormal, blendMultiply, blendScreen, cycleBlend,
-    layerOpacity, layerAdd, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
+    layerClip, layerOpacity, layerAdd, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
     transformBox, flipX, flipY, turn
 }
@@ -473,15 +473,17 @@ struct Workspace
                     case Action.blendNormal: case Action.blendMultiply: case Action.blendScreen:
                         return Box(0,0,0,0);
                     case Action.layerOpacity: return Box(left+118,header+41,w-14,header+71);
-                    case Action.layerAdd: return Box(left,a,left+48,b);
-                    case Action.layerRename: return Box(left+51,a,left+104,b);
-                    case Action.layerRemove: return Box(left+107,a,left+143,b);
-                    case Action.layerMove: return Box(left+146,a,left+215,b);
-                    case Action.layerRaise: return Box(left+218,a,left+255,b);
-                    case Action.layerLower: return Box(left+258,a,w-14,b);
+                    case Action.layerAdd: return Box(left,a,left+45,b);
+                    case Action.layerRename: return Box(left+48,a,left+91,b);
+                    case Action.layerRemove: return Box(left+94,a,left+125,b);
+                    case Action.layerMove: return Box(left+128,a,left+171,b);
+                    case Action.layerClip: return Box(left+174,a,left+223,b);
+                    case Action.layerRaise: return Box(left+226,a,left+257,b);
+                    case Action.layerLower: return Box(left+260,a,w-14,b);
                     default: break;
                 }
             }
+            const searchEnd = w-(list.layers ? 129 : 14);
             const y = bottom-ObjectList.footer+10;
             switch (action)
             {
@@ -502,8 +504,9 @@ struct Workspace
                 case Action.groupName: return Box(left,y,left+96,y+33);
                 case Action.ungroup: return Box(left+102,y,left+196,y+33);
                 case Action.byPrefix: return Box(left+202,y,w-14,y+33);
-                case Action.search: return Box(left,header+46,w-(list.size ? 46 : 14),header+83);
-                case Action.clearQuery: return list.size ? Box(w-46,header+46,w-14,header+83) : Box(0,0,0,0);
+                case Action.search: return Box(left,header+46,searchEnd-(list.size ? 32 : 0),header+83);
+                case Action.clearQuery: return list.size ? Box(searchEnd-32,header+46,searchEnd,header+83) : Box(0,0,0,0);
+                case Action.layerClip: return Box(searchEnd+6,header+46,w-14,header+83);
                 case Action.frame: return Box(left,y,left+62,y+33);
                 case Action.duplicate: return Box(left+68,y,left+148,y+33);
                 case Action.mirror: return Box(left+154,y,left+222,y+33);
@@ -609,6 +612,8 @@ struct Workspace
             return list.layers && (action == Action.cycleBlend) == list.tight(view.height) &&
                 !editor.busy() && !editor.plotting() &&
                 !editor.layers.rows[editor.layers.find(editor.activeLayer)].locked;
+        if (action == Action.layerClip)
+            return list.layers && editor.layers.find(editor.activeLayer) > 0 && editor.canArrange(editor.clipAction());
         if (action == Action.layerOpacity)
             return list.layers && (!editor.busy() || editor.part == Part.layerOpacity) &&
                 !editor.plotting() && !editor.layers.rows[editor.layers.find(editor.activeLayer)].locked;
@@ -618,9 +623,9 @@ struct Workspace
             if (action == Action.layerAdd) return editor.layers.count < maxLayers;
             const rank = editor.layers.find(editor.activeLayer);
             if (rank < 0 || editor.layers.rows[rank].locked) return false;
-            if (action == Action.layerRemove) return editor.layers.count > 1 && !editor.layerSize(editor.activeLayer);
-            if (action == Action.layerRaise) return rank+1 < editor.layers.count;
-            if (action == Action.layerLower) return rank > 0;
+            if (action == Action.layerRemove) return editor.canArrange(LayerOp.remove);
+            if (action == Action.layerRaise) return editor.canArrange(LayerOp.raise);
+            if (action == Action.layerLower) return editor.canArrange(LayerOp.lower);
             if (action == Action.layerMove)
             {
                 if (!editor.layers.writable(editor.activeLayer) || editor.protectedSelection()) return false;
@@ -875,6 +880,7 @@ struct Workspace
                 }
                 list.reset();
                 break;
+            case Action.layerClip: editor.changeLayer(editor.clipAction(),editor.activeLayer); break;
             case Action.layerRemove: editor.changeLayer(LayerOp.remove,editor.activeLayer); break;
             case Action.layerMove: editor.changeLayer(LayerOp.assign,editor.activeLayer); break;
             case Action.layerRaise: editor.changeLayer(LayerOp.raise,editor.activeLayer); break;
@@ -2001,7 +2007,7 @@ struct Renderer
             label(counter.text(),keyFont,Box(x+230,header,w-44,header+46),muted);
         const field = ui.button(Action.search);
         const tight = list.tight(ui.view.height);
-        const search = Box(field.left,field.top,tight ? field.left+113 : w-14,field.bottom);
+        const search = Box(field.left,field.top,list.size ? ui.button(Action.clearQuery).right : field.right,field.bottom);
         panel(search,7,pad);
         if (ui.focus == Action.search || hover == Action.search || list.typing)
             panel(search,7,accent,true);
@@ -2065,7 +2071,15 @@ struct Renderer
                     percent.data[percent.count++] = '%';
                     label(percent.text(),keyFont,Box(w-151,t,w-113,t+ObjectList.row),accent);
                 }
-                label(layer.label(),caption,Box(x+49,t,w-(alpha < 100 ? 151 : 114),t+ObjectList.row),
+                if (layer.clipped)
+                {
+                    const mark = layer.hidden ? muted : 0x99dbd9;
+                    line(x+57,cy-5,x+50,cy-5,mark,1.5f);
+                    line(x+50,cy-5,x+50,cy+6,mark,1.5f);
+                    line(x+46,cy+2,x+50,cy+6,mark,1.5f);
+                    line(x+54,cy+2,x+50,cy+6,mark,1.5f);
+                }
+                label(layer.label(),caption,Box(x+(layer.clipped ? 63 : 49),t,w-(alpha < 100 ? 151 : 114),t+ObjectList.row),
                       layer.hidden ? 0x9799a5 : current ? 0xffc19b : light);
                 Label n;
                 n.number(ui.editor.layerSize(layer.id));
@@ -2135,6 +2149,13 @@ struct Renderer
         rect(Box(x+1,edge,w,edge+1),border);
         if (list.layers)
         {
+            const toggle = ui.button(Action.layerClip);
+            const clipped = ui.editor.clipAction() == LayerOp.unclip;
+            const canClip = ui.enabled(Action.layerClip);
+            panel(toggle,6,clipped ? 0x254652 : !canClip ? 0x2d2e35 : hover == Action.layerClip ? 0x4a4040 : 0x393a43);
+            if (ui.focus == Action.layerClip) panel(toggle,6,accent,true);
+            label(clipped ? "Unclip"w : tight ? "Clip"w : "Clip below"w,keyFont,toggle,
+                  !canClip ? muted : clipped ? 0x99dbd9 : hover == Action.layerClip ? accent : light);
             foreach (action; [Action.blendNormal,Action.blendMultiply,Action.blendScreen,Action.cycleBlend])
             {
                 const tab = ui.button(action);
@@ -2183,7 +2204,7 @@ struct Renderer
             if (ui.focus == action) panel(b,6,accent,true);
             if (tight && action >= Action.layerAdd && action <= Action.layerLower)
                 label(action == Action.layerAdd ? "+ New"w : action == Action.layerRename ? "Name"w :
-                      action == Action.layerRemove ? "Del"w : action == Action.layerMove ? "Move here"w :
+                      action == Action.layerRemove ? "Del"w : action == Action.layerMove ? "Move"w :
                       action == Action.layerRaise ? "Up"w : "Down"w,keyFont,b,fg);
             else if (action >= Action.layerAdd && action <= Action.layerLower)
                 label(action == Action.layerAdd ? "+ New"w : action == Action.layerRename ? "Rename…"w :
@@ -2748,6 +2769,12 @@ struct Renderer
                 "Drafts available   /   File → Recover draft"w :
             hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
             hit == Action.layerTab ? "Layers   /   Shift + F3"w :
+            hit == Action.layerClip ?
+                (ui.editor.layers.find(ui.editor.activeLayer) == 0 ? "Choose a layer above the bottom layer"w :
+                 ui.editor.plotting() ? "Finish the open path before changing the mask"w :
+                 !ui.enabled(Action.layerClip) ? "Unlock the affected layer to change clipping"w :
+                 ui.editor.clipAction() == LayerOp.unclip ? "Unclip   /   Reveal the full artwork on this layer"w :
+                 "Clip below   /   Paint inside the first unclipped layer below"w) :
             hit >= Action.blendNormal && hit <= Action.cycleBlend ?
                 (!ui.enabled(hit) ? "Unlock the layer and finish any open path"w :
                  hit == Action.blendNormal ? "Normal   /   Paint over the layers below"w :

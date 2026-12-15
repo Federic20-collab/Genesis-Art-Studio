@@ -119,9 +119,9 @@ private struct Access
 private uint rounded(uint n) { return (n+127)/255; }
 
 // Blend premultiplied, encoded RGB. The two uncovered regions keep their
-// original color. Only the overlap uses the blend function. Alpha always
-// follows source-over, independently of the selected mode.
-private void merge(ubyte* dst, const(ubyte)* src, uint width, Blend mode)
+// original color in source-over. For clipped paint use source-atop instead.
+// Only the overlap and uncovered destination remain, preserving base alpha.
+private void merge(ubyte* dst, const(ubyte)* src, uint width, Blend mode, bool atop)
 {
     foreach (i; 0 .. width)
     {
@@ -130,21 +130,22 @@ private void merge(ubyte* dst, const(ubyte)* src, uint width, Blend mode)
         if (!sa) continue;
         auto d = dst+4*i;
         const uint da = d[3];
-        if (!da || (sa == 255 && mode == Blend.normal))
+        if (atop && !da) continue;
+        if ((!atop || da == 255) && (!da || (sa == 255 && mode == Blend.normal)))
         {
             d[0..4] = s[0..4];
             continue;
         }
-        const alpha = sa+rounded(da*(255-sa));
+        const alpha = atop ? da : sa+rounded(da*(255-sa));
         foreach (c; 0 .. 3)
         {
             const uint a = s[c], b = d[c];
             uint value;
             final switch (mode)
             {
-                case Blend.normal: value = a+rounded(b*(255-sa)); break;
-                case Blend.multiply: value = rounded(a*(255-da)+b*(255-sa)+a*b); break;
-                case Blend.screen: value = a+b-rounded(a*b); break;
+                case Blend.normal: value = rounded(a*(atop ? da : 255)+b*(255-sa)); break;
+                case Blend.multiply: value = rounded((atop ? 0 : a*(255-da))+b*(255-sa)+a*b); break;
+                case Blend.screen: value = atop ? b+rounded(a*(da-b)) : a+b-rounded(a*b); break;
             }
             d[c] = cast(ubyte)(value > alpha ? alpha : value);
         }
@@ -152,10 +153,20 @@ private void merge(ubyte* dst, const(ubyte)* src, uint width, Blend mode)
     }
 }
 
+private bool composite(Bitmap dest, Bitmap source, uint width, uint height, Blend mode, bool atop)
+{
+    Access src, dst;
+    scope(exit) { release(src.handle); release(dst.handle); }
+    if (!src.open(source,1,width,height) || !dst.open(dest,3,width,height)) return false;
+    foreach (y; 0 .. height)
+        merge(dst.data+y*dst.stride,src.data+y*src.stride,width,mode,atop);
+    return true;
+}
+
 bool needsBlend(const(Stroke)[] items)
 {
     foreach (ref s; items)
-        if (!s.invisible() && s.layerOpacity && s.layerBlend != Blend.normal) return true;
+        if (!s.invisible() && s.layerOpacity && (s.clipBase || s.layerBlend != Blend.normal)) return true;
     return false;
 }
 
@@ -168,28 +179,45 @@ private bool compose(Imaging imaging, Factory factory, Bitmap output, ref InkCac
     if (!needsBlend(items))
         return paintRange(factory,output,cache,page,items,0,items.length,paper);
     const width = cast(uint)page.width, height = cast(uint)page.height;
-    Bitmap temp;
-    scope(exit) release(temp);
+    Bitmap temp, paint;
+    scope(exit) { release(temp); release(paint); }
+    bool started;
     size_t limit;
     for (size_t first; first < items.length; first = limit)
     {
-        const mode = items[first].layerBlend;
-        limit = first+1;
-        while (limit < items.length && (items[limit].layer == items[first].layer ||
-               (mode == Blend.normal && items[limit].layerBlend == Blend.normal))) ++limit;
-        if (!first)
+        const base = &items[first];
+        limit = layerEnd(items,first);
+        // A missing base is an empty layer. Never fall through to the
+        // previous painted row, even when it fills the entire page.
+        if (base.clipBase) continue;
+        if (base.layerBlend == Blend.normal)
         {
-            if (!paintRange(factory,output,cache,page,items,first,limit,false)) return false;
-            continue;
+            while (limit < items.length && !items[limit].clipBase && items[limit].layerBlend == Blend.normal)
+            {
+                const end = layerEnd(items,limit);
+                if (end < items.length && items[end].clipBase == items[limit].layer) break;
+                limit = end;
+            }
         }
-        if (temp is null && imaging.bitmap(width,height,&pbgra,2,&temp) < 0) return false;
-        if (!paintRange(factory,temp,cache,page,items,first,limit,false)) return false;
-        Access src, dst;
-        scope(exit) { release(src.handle); release(dst.handle); }
-        if (!src.open(temp,1,width,height) || !dst.open(output,3,width,height)) return false;
-        foreach (y; 0 .. height)
-            merge(dst.data+y*dst.stride,src.data+y*src.stride,width,mode);
+        if (started && temp is null && imaging.bitmap(width,height,&pbgra,2,&temp) < 0) return false;
+        auto group = started ? temp : output;
+        if (!paintRange(factory,group,cache,page,items,first,limit,false)) return false;
+        while (limit < items.length && items[limit].clipBase == base.layer)
+        {
+            const end = layerEnd(items,limit);
+            const child = &items[limit];
+            if (!child.layerHidden && child.layerOpacity && !base.layerHidden && base.layerOpacity)
+            {
+                if (paint is null && imaging.bitmap(width,height,&pbgra,2,&paint) < 0) return false;
+                if (!paintRange(factory,paint,cache,page,items,limit,end,false) ||
+                    !composite(group,paint,width,height,child.layerBlend,true)) return false;
+            }
+            limit = end;
+        }
+        if (started && !composite(output,group,width,height,base.layerBlend,false)) return false;
+        started = true;
     }
+    if (!started && !paintRange(factory,output,cache,page,items,0,0,false)) return false;
     // Paper, canvas guides and the pasteboard sit outside the isolated artwork.
     if (paper)
     {

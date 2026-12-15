@@ -336,6 +336,7 @@ struct Stroke
     bool layerHidden, layerLocked;
     int layerOpacity = 100;
     Blend layerBlend;
+    uint clipBase; // Resolved from the layer stack. Zero means independent.
 
     bool invisible() const { return hidden || layerHidden; }
     bool frozen() const { return locked || layerLocked; }
@@ -379,7 +380,7 @@ struct Stroke
     {
         if (pressure != other.pressure || taperFrom != other.taperFrom || taperTo != other.taperTo ||
             layer != other.layer || layerHidden != other.layerHidden || layerLocked != other.layerLocked ||
-            layerOpacity != other.layerOpacity || layerBlend != other.layerBlend ||
+            layerOpacity != other.layerOpacity || layerBlend != other.layerBlend || clipBase != other.clipBase ||
             id != other.id || coat != other.coat || name != other.name || group != other.group || style != other.style ||
             gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;
@@ -470,6 +471,14 @@ struct Samples
     Point edge(int i, int side, Style style) const
     {
         return plus(points[i], times(normal(i), side * style.radius(distance[i]/distance[count])));
+    }
+
+    // A locked shape can supply a mask just like an editable one.
+    bool coveredBy(const(Stroke)[] items, uint base, Point p, double tolerance, double zoom)
+    {
+        foreach_reverse (ref s; items)
+            if (s.layer == base && !s.invisible() && hit(s,p,tolerance,zoom)) return true;
+        return false;
     }
 
     bool hit(ref const Stroke s, Point p, double tolerance, double zoom)

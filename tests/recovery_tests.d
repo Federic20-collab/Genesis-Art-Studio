@@ -164,7 +164,7 @@ private int runTests()
     if (!e.changeLayer(LayerOp.add,4,"Sketch"w) || !e.changeLayer(LayerOp.add,9,"Highlights"w) ||
         !e.chooseLayer(4)) return 47;
     e.stepLayerOpacity(-63);
-    if (!e.setLayerMode(Blend.multiply)) return 52;
+    if (!e.setLayerMode(Blend.multiply) || !e.changeLayer(LayerOp.clip,4) || !e.changeLayer(LayerOp.clip,9)) return 52;
     e.use(Tool.path);
     if (!e.begin(v,Point(30,40))) return 48;
     e.finish();
@@ -175,7 +175,8 @@ private int runTests()
     if (!b.read(path.ptr,draft) || !b.install(draft,e) || e.activeLayer != 4 || e.layers.count != 3 ||
         e.draft.count != 1 || e.layers.rows[1].name != layerName("Sketch"w) ||
         e.shownLayerOpacity() != 37 || e.layers.rows[2].opacity != 100 ||
-        e.layerMode() != Blend.multiply || e.layers.rows[2].blend != Blend.normal) return 50;
+        e.layerMode() != Blend.multiply || e.layers.rows[2].blend != Blend.normal ||
+        e.layers.clipBase(1) != 1 || e.layers.clipBase(2) != 1) return 50;
     b.close(true);
     if (b.find() || exists(path.ptr)) return 51;
     return 0;

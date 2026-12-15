@@ -199,6 +199,11 @@ private int runTests()
         ui.activate(Action.blendNormal);
         if (ui.editor.layerMode() != Blend.normal || !ui.editor.changeLayer(LayerOp.lock,2) ||
             ui.enabled(Action.blendScreen) || !ui.editor.changeLayer(LayerOp.lock,2)) return 66;
+        if (!reachable(Action.layerClip) || ui.button(Action.layerClip).left <= ui.button(Action.search).right) return 70;
+        ui.activate(Action.layerClip);
+        if (!ui.editor.layers.clipping() || ui.enabled(Action.layerLower) || !reachable(Action.layerClip)) return 71;
+        ui.activate(Action.layerClip);
+        if (ui.editor.layers.clipping()) return 72;
         if (!reachable(Action.layerOpacity)) return 57;
         const slider = ui.layerOpacityTrack();
         if (ui.rowAt(Point(slider.left,slider.top)) >= 0 ||
@@ -230,6 +235,11 @@ private int runTests()
                 }
             }
             else if (!reachable(Action.blendMultiply) || ui.button(Action.blendNormal).top < finish) return 69;
+            if (ui.enabled(Action.layerClip) || !ui.editor.chooseLayer(1) || !reachable(Action.layerClip)) return 73;
+            ui.activate(Action.layerClip);
+            if (ui.editor.layers.clipBase(1) != 2 || !reachable(Action.layerClip)) return 74;
+            ui.activate(Action.layerClip);
+            if (!ui.editor.chooseLayer(2) || ui.editor.layers.clipping()) return 75;
             const knob = ui.button(Action.layerOpacity);
             if (!reachable(Action.layerOpacity) || !reachable(Action.search) || !reachable(Action.layerRaise) ||
                 !reachable(Action.layerRemove) || ui.button(Action.layerAdd).top < finish ||

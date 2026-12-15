@@ -62,9 +62,17 @@ Drawing format 10 follows `objects N` with `layers M` and M records such as `lay
 
 The canvas, raster exports, sampler and Live preview share the [Direct2D renderer](../source/studio/ink.d). It composites each partially transparent layer once around its contiguous run of objects. A second Direct2D resource handles nested coats. The [SVG writer](../source/studio/svg.d) nests coat groups inside the layer group. Fully opaque layers need no extra surface or group.
 
-[Phase 033](PHASE-033.md) adds Normal, Multiply and Screen. When any layer uses a non-default mode, format 12 includes `blend MODE opacity PERCENT` on every row. Formats 1–11 imply Normal. Selection, Undo, recovery and Live share the same stack. Drawings with only Normal layers retain the direct rendering path.
+[Phase 033](PHASE-033.md) adds Normal, Multiply and Screen. When a drawing without clipping uses a non-default mode, format 12 includes `blend MODE opacity PERCENT` on every row. Formats 1–11 imply Normal. Selection, Undo, recovery and Live share the same stack. Drawings with only Normal layers and no masks retain the direct rendering path.
 
-For blended drawings the [renderer](../source/studio/platform/png.d) rasterizes each non-Normal layer separately and batches adjacent Normal layers. Two premultiplied BGRA surfaces suffice regardless of stack depth. The blend operates on encoded RGB. With premultiplied source and destination channels s and d and their respective alphas a and b in the range 0–1, Multiply gives `s(1-b) + d(1-a) + sd`, Screen gives `s + d - sd` and alpha is `a + b - ab`. Paper is applied after compositing. The Windows canvas caches a viewport-sized image until the view or artwork changes. The SVG root isolates its contents and layer groups carry the CSS blend mode.
+For blended drawings the [renderer](../source/studio/platform/png.d) rasterizes each non-Normal layer separately and batches adjacent Normal layers. Without masks, two premultiplied BGRA surfaces suffice regardless of stack depth. The blend operates on encoded RGB. With premultiplied source and destination channels s and d and their respective alphas a and b in the range 0–1, Multiply gives `s(1-b) + d(1-a) + sd`, Screen gives `s + d - sd` and alpha is `a + b - ab`. Paper is applied after compositing. The Windows canvas caches a viewport-sized image until the view or artwork changes. The SVG root isolates its contents and layer groups carry the CSS blend mode.
+
+### Layer clipping
+
+[Phase 034](PHASE-034.md) stores `clip on` or `clip off` before `blend` in every format 13 layer record. A stack must start with an independent layer. Each clipped stroke inherits the ID of the nearest independent row below it. The [stack](../source/studio/layers.d) resolves these IDs after changes, including when a base is empty. A missing run of base strokes contributes zero coverage. A locked clipped row must keep its base ID.
+
+The rasterizer isolates the base, then composites each clipped layer onto that surface with source-atop. For the same premultiplied values as above, Normal gives `sb + d(1-a)`, Multiply gives `d(1-a) + sd` and Screen gives `d + s(b-d)`. Alpha stays at `b` through the entire stack. Only the base mode blends the result with earlier layers. The renderer reuses up to three bitmaps independent of the number of clipped layers.
+
+SVG uses the base paths twice by reference. An alpha mask provides coverage, and a filtered copy supplies the underlying color for the isolated group. The base opacity wraps the result. The picker tests actual base geometry at the pointer. The vector eraser tests sampled contact spans against the same geometry.
 
 ## Recovery
 

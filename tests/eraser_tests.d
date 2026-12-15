@@ -4,6 +4,7 @@ module eraser_tests;
 import studio.curves;
 import studio.document;
 import studio.editor;
+import studio.layers;
 import studio.view;
 import core.sys.windows.winbase : ExitProcess;
 
@@ -150,6 +151,39 @@ private int taper()
     return 0;
 }
 
+private int clippedInk()
+{
+    view.resize(1600,1000,0,1);
+    view.actualSize();
+    LayerStack stack;
+    stack.count = 2;
+    stack.rows[1] = Layer(2,layerName("Clipped"w));
+    stack.rows[1].clipped = true;
+    stack.rows[0].locked = true;
+    line(0);
+    drawing[0].loop.box(Point(180,240),Point(400,370),false);
+    drawing[0].style.paint.solid = true;
+    stack.bind(0,drawing[0]);
+    line(1);
+    stack.bind(1,drawing[1]);
+    e.load(drawing[0..2],stack);
+    e.use(Tool.eraser);
+    e.stepWidth(20-e.shownWidth());
+    e.begin(view,Point(460,300));
+    e.finish();
+    if (e.dirty() || e.count != 2 || e.pick(view,Point(460,300)) != -1) return 30;
+    e.begin(view,Point(300,300));
+    e.finish();
+    if (!e.dirty() || e.count != 3 || e.strokes[0] != drawing[0] ||
+        e.strokes[1].clipBase != 1 || e.strokes[2].clipBase != 1) return 31;
+    e.undo();
+    if (!e.changeLayer(LayerOp.visibility,1)) return 32;
+    e.begin(view,Point(300,300));
+    e.finish();
+    if (e.count != 2 || e.strokes[1] != drawing[1]) return 33;
+    return 0;
+}
+
 private int capacity()
 {
     foreach (i; 0 .. maxCurves)
@@ -174,5 +208,6 @@ extern(C) void eraserTestEntry()
     if (!code) code = protectedInk();
     if (!code) code = taper();
     if (!code) code = capacity();
+    if (!code) code = clippedInk();
     ExitProcess(code);
 }

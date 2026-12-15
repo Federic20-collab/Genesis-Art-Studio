@@ -27,7 +27,7 @@ At 0%, the layer contributes no color. It keeps its eye setting and remains edit
 
 ## File compatibility and export
 
-With all layers set to Normal, a drawing with any layer below 100% uses **format 11**. [Multiply and Screen](PHASE-033.md) use format 12 at every opacity. Open format 11 with Phase 032 or later and format 12 with Phase 033 or later. These rules include empty and hidden layers. Older files open with all layers at 100%. Setting every layer back to 100% and saving uses the earliest compatible format again. Keep a separate copy to preserve a faded version.
+Without clipping and with all layers set to Normal, a drawing with any layer below 100% uses **format 11**. [Multiply and Screen](PHASE-033.md) use format 12 at every opacity unless the drawing includes [clipping masks](PHASE-034.md), which use format 13. Open format 11 with Phase 032 or later and format 12 with Phase 033 or later. These rules include empty and hidden layers. Older files open with all layers at 100%. Setting every layer back to 100% and saving uses the earliest compatible format again. Keep a separate copy to preserve a faded version.
 
 The PNG exporter, color sampler and Live preview use the same compositing order as the canvas. SVG wraps the visible paths of a faded layer in a group with its own opacity. Keep the **.genart** file for editing, including hidden layers, locks and names.
 

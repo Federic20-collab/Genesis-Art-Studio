@@ -4,7 +4,7 @@ module studio.svg;
 import studio.curves;
 import studio.view;
 import studio.document : Writer;
-import studio.ink : trace, coatEnd;
+import studio.ink : trace, coatEnd, layerEnd;
 import studio.platform.files;
 
 // Five decimal places are sufficient for exported outlines. The native
@@ -81,52 +81,16 @@ private void definition(ref Writer w, ref const Stroke s)
     w.add("    </"); w.add(tag); w.add(">\n");
 }
 
-bool writeSvg(const(wchar)* path, const(Stroke)[] items)
+private void writePaths(ref Writer w, const(Stroke)[] items)
 {
-    Block block;
-    // At most 512 expanded outlines with 2,050 vertices each.
-    if (!block.allocate(65536+items.length*98304)) return false;
-    scope(exit) block.free();
-    auto w = Writer(block.bytes);
     auto sink = SvgPath(&w);
-    w.add("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    w.add("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1600\" height=\"1000\" viewBox=\"0 0 1600 1000\" overflow=\"hidden\"");
-    foreach (ref s; items) if (!s.invisible() && s.layerBlend != Blend.normal)
-    {
-        w.add(" style=\"isolation:isolate\"");
-        break;
-    }
-    w.add(">\n");
-    bool defs;
-    foreach (ref s; items)
-    {
-        if (s.invisible() || !s.closed() || !s.style.paint.solid || !s.gradient.active()) continue;
-        if (!defs) { w.add("  <defs>\n"); defs = true; }
-        definition(w,s);
-    }
-    if (defs) w.add("  </defs>\n");
     size_t end;
-    bool sharedInk, fade;
+    bool sharedInk;
     foreach (i, ref s; items)
     {
         if (i == end)
         {
             if (sharedInk) w.add("  </g>\n");
-            if (!i || items[i-1].layer != s.layer)
-            {
-                if (fade) w.add("  </g>\n");
-                fade = (s.layerOpacity < 100 || s.layerBlend != Blend.normal) && !s.layerHidden;
-                if (fade)
-                {
-                    w.add("  <g id=\"layer-"); w.number(s.layer); w.put('"');
-                    coverage(w,"opacity",s.layerOpacity);
-                    if (s.layerBlend != Blend.normal)
-                    {
-                        w.add(" style=\"mix-blend-mode:"); w.add(blendNames[s.layerBlend]); w.put('"');
-                    }
-                    w.add(">\n");
-                }
-            }
             end = coatEnd(items,i);
             sharedInk = end > i+1;
             if (sharedInk)
@@ -175,7 +139,99 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
         w.add("Z\"><title>"); w.name(s.label(),true); w.add("</title></path>\n");
     }
     if (sharedInk) w.add("  </g>\n");
-    if (fade) w.add("  </g>\n");
+}
+
+private void openLayer(ref Writer w, ref const Stroke s)
+{
+    w.add("  <g id=\"layer-"); w.number(s.layer); w.put('"');
+    coverage(w,"opacity",s.layerOpacity);
+    if (s.layerBlend != Blend.normal)
+    {
+        w.add(" style=\"mix-blend-mode:"); w.add(blendNames[s.layerBlend]); w.put('"');
+    }
+    w.add(">\n");
+}
+
+private void writeLayer(ref Writer w, const(Stroke)[] items)
+{
+    const row = &items[0];
+    if (row.layerHidden) return;
+    const wrapped = row.clipBase || row.layerOpacity < 100 || row.layerBlend != Blend.normal;
+    if (wrapped) openLayer(w,*row);
+    writePaths(w,items);
+    if (wrapped) w.add("  </g>\n");
+}
+
+// Reuse the base paths twice. The mask supplies their original coverage,
+// while the filtered copy supplies the underlying color for clipped paints.
+// Applying the mask last keeps translucent edges from becoming more opaque.
+private void openMask(ref Writer w, const(Stroke)[] base)
+{
+    const id = base[0].layer;
+    w.add("  <defs>\n    <g id=\"base-"); w.number(id); w.add("\">\n");
+    writePaths(w,base);
+    w.add("    </g>\n    <mask maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1600\" height=\"1000\"");
+    w.add(" mask-type=\"alpha\" id=\"clip-"); w.number(id);
+    w.add("\"><use xlink:href=\"#base-"); w.number(id); w.add("\"/></mask>\n  </defs>\n");
+    openLayer(w,base[0]);
+    w.add("    <g mask=\"url(#clip-"); w.number(id); w.add(")\" style=\"isolation:isolate\">\n");
+    w.add("      <use xlink:href=\"#base-"); w.number(id); w.add("\" filter=\"url(#base-color)\"/>\n");
+}
+
+bool writeSvg(const(wchar)* path, const(Stroke)[] items)
+{
+    Block block;
+    // At most 512 expanded outlines with 2,050 vertices each.
+    if (!block.allocate(65536+items.length*98304)) return false;
+    scope(exit) block.free();
+    auto w = Writer(block.bytes);
+    bool masks;
+    foreach (ref s; items) if (s.clipBase) { masks = true; break; }
+    w.add("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    w.add("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1600\" height=\"1000\" viewBox=\"0 0 1600 1000\" overflow=\"hidden\"");
+    if (masks) w.add(" xmlns:xlink=\"http://www.w3.org/1999/xlink\"");
+    foreach (ref s; items) if (!s.invisible() && s.layerBlend != Blend.normal)
+    {
+        w.add(" style=\"isolation:isolate\"");
+        break;
+    }
+    w.add(">\n");
+    bool defs;
+    if (masks)
+    {
+        w.add("  <defs>\n    <filter id=\"base-color\" color-interpolation-filters=\"sRGB\"");
+        w.add(" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1600\" height=\"1000\">\n");
+        w.add("      <feComponentTransfer><feFuncA type=\"linear\" slope=\"255\"/></feComponentTransfer>\n    </filter>\n");
+        defs = true;
+    }
+    foreach (ref s; items)
+    {
+        if (s.invisible() || !s.closed() || !s.style.paint.solid || !s.gradient.active()) continue;
+        if (!defs) { w.add("  <defs>\n"); defs = true; }
+        definition(w,s);
+    }
+    if (defs) w.add("  </defs>\n");
+    size_t limit;
+    for (size_t first; first < items.length; first = limit)
+    {
+        limit = layerEnd(items,first);
+        const row = &items[first];
+        // Orphaned stroke runs have an empty or hidden base in the stack.
+        if (row.clipBase || row.layerHidden) continue;
+        if (limit == items.length || items[limit].clipBase != row.layer)
+        {
+            writeLayer(w,items[first..limit]);
+            continue;
+        }
+        openMask(w,items[first..limit]);
+        while (limit < items.length && items[limit].clipBase == row.layer)
+        {
+            const end = layerEnd(items,limit);
+            writeLayer(w,items[limit..end]);
+            limit = end;
+        }
+        w.add("    </g>\n  </g>\n");
+    }
     w.add("</svg>\n");
     return !w.failed && writeFile(path,block.bytes[0..w.used]);
 }

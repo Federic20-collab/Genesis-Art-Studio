@@ -25,7 +25,7 @@ The white page sits behind the drawing. A mark over an empty area keeps its orig
 
 ## Saving and sharing
 
-- Keep the **.genart** file for editing. A drawing with any Multiply or Screen layer uses **format 12**, including hidden and empty layers. It requires Phase 033 or later. Drawings in formats 1–11 open with Normal blending.
+- Keep the **.genart** file for editing. Without clipping, a drawing with any Multiply or Screen layer uses **format 12**, including hidden and empty layers. It requires Phase 033 or later. [Clipping masks](PHASE-034.md) require format 13. Drawings in formats 1–11 open with Normal blending.
 - Set every layer to **Normal** to return to the earliest compatible format. This can change the appearance, so keep a copy of the blended original.
 - **PNG** preserves the rendered colors and transparency. It is the safest choice for sharing a finished image.
 - **SVG** keeps the paths and uses CSS `mix-blend-mode` on layer groups inside an isolated drawing. Viewers that ignore these properties may show Normal colors.

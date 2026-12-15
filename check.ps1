@@ -397,7 +397,32 @@ function Test-DocumentExports([string]$exe) {
                 throw "Incorrect cropped white preview $shade $clear"
             }
         } finally { $preview.Dispose() }
-        Write-Host 'PASS  Drawing formats 1 to 12, Multiply, Screen, layer opacity, shared coats, gradients, SVG, PNG and previews'
+        $masked = [xml](Get-Content -LiteralPath 'phase034-masks.svg' -Raw -Encoding UTF8)
+        $mask = $masked.SelectSingleNode('//*[@id="clip-7"]')
+        $group = $masked.SelectSingleNode('//*[@id="layer-7"]')
+        if ($mask.'mask-type' -cne 'alpha' -or
+            $mask.use.GetAttribute('href','http://www.w3.org/1999/xlink') -cne '#base-7' -or
+            $group.opacity -cne '0.50' -or $group.g.mask -cne 'url(#clip-7)' -or
+            $group.g.use.filter -cne 'url(#base-color)' -or
+            ($group.g.g.id -join ',') -cne 'layer-3,layer-8,layer-5' -or
+            $group.g.g[0].style -cne 'mix-blend-mode:multiply' -or $group.g.g[1].style -cne 'mix-blend-mode:screen' -or
+            $masked.SelectNodes('//*[local-name()="path"]').Count -ne 5) { throw 'Incorrect SVG clipping stack' }
+        $scene = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase034-masks.png'))
+        try {
+            $inside = $scene.GetPixel(470,470)
+            $under = $scene.GetPixel(100,470)
+            if ($inside.A -lt 127 -or $inside.A -gt 128 -or $inside.R -ne 255 -or
+                $inside.G -or $inside.B -or $scene.GetPixel(880,470).A -or
+                $under.G -ne 255 -or $under.R -or $under.B) { throw 'Clipped PNG coverage changed' }
+        } finally { $scene.Dispose() }
+        $preview = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase034-crop.png'))
+        try {
+            $inside = $preview.GetPixel(140,140)
+            $outside = $preview.GetPixel(930,140)
+            if ($inside.R -ne 255 -or [Math]::Abs($inside.G - 127) -gt 1 -or $inside.B -ne $inside.G -or
+                $outside.ToArgb() -ne -1) { throw 'Clipped preview or paper mismatch' }
+        } finally { $preview.Dispose() }
+        Write-Host 'PASS  Drawing formats 1 to 13, clipping masks, Multiply, Screen, layer opacity, shared coats, gradients, SVG, PNG and previews'
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png',
@@ -405,7 +430,8 @@ function Test-DocumentExports([string]$exe) {
                           'phase018-stops.png','phase018-stops.svg','phase018-crop.png',
                           'phase023-coats.svg','phase023-coats.png','phase023-zoom.png',
                           'phase032-layers.svg','phase032-layers.png','phase032-crop.png',
-                          'phase033-blends.svg','phase033-blends.png','phase033-paper.png') {
+                          'phase033-blends.svg','phase033-blends.png','phase033-paper.png',
+                          'phase034-masks.svg','phase034-masks.png','phase034-crop.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

@@ -138,7 +138,8 @@ struct Writer
 
 void writeLayers(ref Writer w, ref const LayerStack layers)
 {
-    const includeBlend = layers.blended();
+    const includeClip = layers.clipping();
+    const includeBlend = includeClip || layers.blended();
     const includeOpacity = includeBlend || layers.translucent();
     w.add("layers "); w.number(layers.count); w.put('\n');
     foreach (ref row; layers.rows[0..layers.count])
@@ -146,6 +147,7 @@ void writeLayers(ref Writer w, ref const LayerStack layers)
         w.add("layer "); w.number(row.id);
         w.add(row.hidden ? " hidden " : " visible ");
         w.add(row.locked ? "locked" : "editable");
+        if (includeClip) w.add(row.clipped ? " clip on" : " clip off");
         if (includeBlend) { w.add(" blend "); w.add(blendNames[row.blend]); }
         if (includeOpacity) { w.add(" opacity "); w.number(row.opacity); }
         w.add(" \"");
@@ -173,7 +175,8 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         if (s.coat) states = groups = opacity = gradients = stops = coats = true;
     }
     if (layered) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
-    w.add(layers.blended() ? "GenesisArtStudio 12" : layers.translucent() ? "GenesisArtStudio 11" :
+    w.add(layers.clipping() ? "GenesisArtStudio 13" :
+          layers.blended() ? "GenesisArtStudio 12" : layers.translucent() ? "GenesisArtStudio 11" :
           layered ? "GenesisArtStudio 10" : pressures ? "GenesisArtStudio 9" : ranges ? "GenesisArtStudio 8" :
           coats ? "GenesisArtStudio 7" : stops ? "GenesisArtStudio 6" :
           gradients ? "GenesisArtStudio 5" : opacity ? "GenesisArtStudio 4" :
@@ -607,9 +610,16 @@ bool readLayers(ref Reader r, out LayerStack layers, int format = 0)
         {
             r.skip();
             if (r.pos >= r.text.length) return false;
-            format = r.text[r.pos] == '"' ? 10 : r.text[r.pos] == 'b' ? 12 : 11;
+            format = r.text[r.pos] == '"' ? 10 : r.text[r.pos] == 'c' ? 13 : r.text[r.pos] == 'b' ? 12 : 11;
         }
-        if (format == 12 && (!r.take("blend") || !readBlend(r.token(),row.blend))) return false;
+        if (format >= 13)
+        {
+            if (!r.take("clip")) return false;
+            start = r.pos;
+            row.clipped = r.take("on");
+            if (!row.clipped) { r.pos = start; if (!r.take("off")) return false; }
+        }
+        if (format >= 12 && (!r.take("blend") || !readBlend(r.token(),row.blend))) return false;
         if (format >= 11)
         {
             if (!r.take("opacity")) return false;
@@ -629,7 +639,7 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '2';
+    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '3';
     if (!layered && (n.length != 1 || n[0] < '1' || n[0] > '9')) return false;
     const form = layered ? RecordForm.pressures : cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))
@@ -648,7 +658,7 @@ bool parse(const(char)[] bytes, ref Document doc)
             rank = next;
         }
         if (!r.item(doc.items[i],form)) return false;
-        doc.layers.rows[rank].bind(doc.items[i]);
+        doc.layers.bind(rank,doc.items[i]);
         foreach (j; 0 .. i) if (doc.items[j].id == doc.items[i].id) return false;
     }
     if (r.failed || !r.take("end")) return false;

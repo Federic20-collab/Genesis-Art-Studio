@@ -60,6 +60,19 @@ struct Editor
         return true;
     }
 
+    LayerOp clipAction() const
+    {
+        return layers.rows[layers.find(activeLayer)].clipped ? LayerOp.unclip : LayerOp.clip;
+    }
+
+    // Test the same stack rules as a real edit without touching any strokes.
+    bool canArrange(LayerOp op) const
+    {
+        if (busy() || plotting() || (op == LayerOp.remove && layerSize(activeLayer))) return false;
+        LayerStack trial = layers;
+        return trial.edit(null,op,activeLayer,ObjectName.init);
+    }
+
     Blend layerMode() const { return layers.rows[layers.find(activeLayer)].blend; }
 
     bool setLayerMode(Blend mode)
@@ -81,7 +94,7 @@ struct Editor
         for (int j = count; j > at; --j) strokes[j] = strokes[j-1];
         ++count;
         strokes[at] = Stroke.init;
-        layers.rows[layers.find(activeLayer)].bind(strokes[at]);
+        layers.bind(layers.find(activeLayer),strokes[at]);
         return at;
     }
 
@@ -1444,8 +1457,22 @@ struct Editor
     {
         const point = view.document(p);
         if (!inPage(point)) return -1;
+        uint testedBase;
+        bool covered;
         foreach_reverse (i; 0 .. count)
-            if (strokes[i].editable() && scratch.hit(strokes[i],point,5/view.scale(),view.zoom)) return i;
+        {
+            const s = &strokes[i];
+            if (!s.editable() || !scratch.hit(*s,point,5/view.scale(),view.zoom)) continue;
+            if (!s.clipBase) return i;
+            // Do not grab an invisible extension of a clipped stroke. Locked
+            // bases still supply coverage. Test each base only once per pick.
+            if (testedBase != s.clipBase)
+            {
+                testedBase = s.clipBase;
+                covered = scratch.coveredBy(strokes[0..i],testedBase,point,0,view.zoom);
+            }
+            if (covered) return i;
+        }
         return -1;
     }
 

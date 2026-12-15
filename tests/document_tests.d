@@ -636,7 +636,7 @@ private int blendModes()
         *s = Stroke.init;
         s.id = i+1;
         s.defaultName();
-        doc.layers.rows[index[i]].bind(*s);
+        doc.layers.bind(index[i],*s);
         s.style.paint.solid = true;
         s.style.paint.outline = false;
         s.style.paint.fill = i == 0 ? 0x804020 : i == 4 ? 0x00ff00 : 0x4080ff;
@@ -698,6 +698,112 @@ private int blendModes()
     return 0;
 }
 
+private int clippingMasks()
+{
+    enum svg = "phase034-masks.svg"w;
+    enum png = "phase034-masks.png"w;
+    enum crop = "phase034-crop.png"w;
+    foreach (path; [svg,png,crop]) if (GetFileAttributesW(path.ptr) != uint.max) return 148;
+    doc.layers = LayerStack.init;
+    doc.layers.count = 5;
+    doc.layers.rows[1] = Layer(7,layerName("Base"w));
+    doc.layers.rows[2] = Layer(3,layerName("Shade"w),false,false,100,Blend.multiply);
+    doc.layers.rows[3] = Layer(8,layerName("Light"w),false,false,100,Blend.screen);
+    doc.layers.rows[4] = Layer(5,layerName("Stripe"w));
+    doc.count = 5;
+    static immutable int[5] x = [0,200,40,450,50], right = [350,800,500,1020,1020];
+    static immutable int[5] y = [0,200,300,400,460], bottom = [700,500,600,640,490];
+    static immutable uint[5] colors = [0x00ff00,0x804020,0x4080ff,0x4080ff,0xff0000];
+    foreach (i; 0 .. doc.count)
+    {
+        auto s = &doc.items[i];
+        *s = Stroke.init;
+        s.id = i+1;
+        s.defaultName();
+        doc.layers.bind(i,*s);
+        s.style.paint.solid = true;
+        s.style.paint.outline = false;
+        s.style.paint.fill = colors[i];
+        s.loop.box(Point(x[i],y[i]),Point(right[i],bottom[i]),false);
+    }
+    e.load(doc.content(),doc.layers);
+    if (e.changeLayer(LayerOp.clip,1) || e.dirty() || !e.changeLayer(LayerOp.clip,3)) return 149;
+    e.undo();
+    if (e.dirty() || e.layers.clipping() || e.strokes[2].clipBase) return 150;
+    e.redo();
+    if (!e.changeLayer(LayerOp.clip,8) || !e.changeLayer(LayerOp.clip,5) ||
+        !e.layers.ordered(e.scene()) || e.strokes[4].clipBase != 7 || e.strokes[3].clipBase != 7 ||
+        e.strokes[2].clipBase != 7 || e.strokes[1].clipBase) return 151;
+    auto w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) || scratch[signature.length] != '3' ||
+        !matchesDocument(scratch[0..w.used],e.scene(),e.layers) ||
+        !parse(scratch[0..w.used],doc) || doc.layers != e.layers) return 152;
+    e.load(doc.content(),doc.layers);
+    v.resize(1600,1000,0,1);
+    v.actualSize();
+    if (e.pick(v,Point(90,470)) != 0 || e.pick(v,Point(740,470)) != 4 ||
+        e.pick(v,Point(880,410)) != -1) return 153;
+    PixelMap map;
+    scope(exit) map.clear();
+    Pixel p;
+    if (!map.prepare(&renderPixels,e.scene(),false) ||
+        !map.read(Point(90,470),p) || p.rgb != 0x00ff00 ||
+        !map.read(Point(250,260),p) || p.rgb != 0x804020 ||
+        !map.read(Point(250,340),p) || p.rgb != 0x202020 ||
+        !map.read(Point(650,420),p) || p.rgb != 0xa0a0ff ||
+        !map.read(Point(470,420),p) || p.rgb != 0x5890ff ||
+        !map.read(Point(740,470),p) || p.rgb != 0xff0000 ||
+        !map.read(Point(900,470),p) || p.alpha ||
+        !map.read(Point(420,570),p) || p.alpha) return 154;
+    if (!e.chooseLayer(7)) return 155;
+    e.stepLayerOpacity(-50);
+    map.clear();
+    if (!map.prepare(&renderPixels,e.scene(),false)) return 156;
+    // Even three overlapping clipped paints must not build up the base alpha.
+    foreach (point; [Point(420,340),Point(650,420),Point(470,470)])
+        if (!map.read(point,p) || p.alpha < 127 || p.alpha > 128) return 157;
+    if (p.rgb != 0xff0000 || !writeSvg(svg.ptr,e.scene()) || !writePng(png.ptr,e.scene())) return 158;
+    Block preview;
+    scope(exit) preview.free();
+    auto area = RasterFrame(400,400,1000,400,2,true);
+    if (!renderPng(preview,e.scene(),area) || !writeFile(crop.ptr,preview.bytes,false)) return 159;
+    if (!e.changeLayer(LayerOp.visibility,7) || e.pick(v,Point(470,470)) != -1) return 160;
+    map.clear();
+    if (!map.prepare(&renderPixels,e.scene(),false) || !map.read(Point(470,470),p) || p.alpha ||
+        !map.read(Point(90,470),p) || p.rgb != 0x00ff00) return 161;
+    e.undo();
+    if (!e.changeLayer(LayerOp.lock,5) || e.changeLayer(LayerOp.unclip,5) ||
+        e.changeLayer(LayerOp.unclip,8) || e.changeLayer(LayerOp.lower,7)) return 162;
+    e.undo();
+    if (!e.changeLayer(LayerOp.lower,7) || e.strokes[4].clipBase != 1 ||
+        !e.changeLayer(LayerOp.clip,1) || e.strokes[4].clipBase != 7 ||
+        e.changeLayer(LayerOp.raise,7) || e.changeLayer(LayerOp.lower,1)) return 163;
+    e.undo();
+    e.undo();
+    if (e.strokes[4].clipBase != 7 || !e.changeLayer(LayerOp.unclip,3) ||
+        e.strokes[4].clipBase != 3 || !e.changeLayer(LayerOp.unclip,8) ||
+        !e.changeLayer(LayerOp.unclip,5)) return 164;
+    w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) || scratch[signature.length] != '2') return 165;
+
+    // Leave the base empty. The only other painted layer is behind it.
+    doc.items[1] = doc.items[2];
+    doc.count = 2;
+    e.load(doc.content(),doc.layers);
+    map.clear();
+    if (!map.prepare(&renderPixels,e.scene(),false) || !map.read(Point(250,340),p) || p.rgb != 0x00ff00 ||
+        !map.read(Point(420,340),p) || p.alpha || e.pick(v,Point(250,340)) != 0) return 166;
+    map.clear();
+    if (!map.prepare(&renderPixels,e.scene()[1..$],false) || !map.read(Point(250,340),p) || p.alpha) return 167;
+    enum head = "GenesisArtStudio 13 canvas 1600 1000 objects 0 layers 1 layer 1 visible editable ";
+    static foreach (bad; ["", "clip off ", "clip on blend screen opacity 90 ", "clip yes blend normal opacity 100 ",
+                          "blend normal opacity 100 ", "clip off blend normal "])
+        if (parse(head ~ bad ~ "\"A\" end",doc)) return 168;
+    if (parse("GenesisArtStudio 12 canvas 1600 1000 objects 0 layers 1 " ~
+              "layer 1 visible editable clip off blend normal opacity 100 \"A\" end",doc)) return 169;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -710,5 +816,6 @@ extern(C) void documentTestEntry()
     if (!status) status = pressureInk();
     if (!status) status = layered();
     if (!status) status = blendModes();
+    if (!status) status = clippingMasks();
     ExitProcess(status);
 }

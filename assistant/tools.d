@@ -67,7 +67,8 @@ private J pair(Point p) { return J([p.x, p.y]); }
 private J describe(ref const Stroke s, bool summary)
 {
     auto item = obj("id", s.id, "type", s.closed ? "shape" : "curve", "name", s.label.toUTF8,
-                    "layer", s.layer, "layerOpacity", s.layerOpacity, "layerBlend", blendNames[s.layerBlend], "visible", !s.invisible, "locked", s.frozen,
+                    "layer", s.layer, "layerOpacity", s.layerOpacity, "layerBlend", blendNames[s.layerBlend],
+                    "clipBase", s.clipBase, "visible", !s.invisible, "locked", s.frozen,
                     "objectVisible", !s.hidden, "objectLocked", s.locked, "group",
                     s.groupName.length ? J(s.groupName.toUTF8) : J.init, "coat", nullableID(s.coat));
     if (summary) return item;
@@ -115,9 +116,9 @@ private J layerList(Reply r)
     input.skip();
     check(input.pos == input.text.length);
     J[] rows;
-    foreach (ref row; stack.rows[0..stack.count])
+    foreach (i, ref row; stack.rows[0..stack.count])
         rows ~= obj("id",row.id,"name",row.label.toUTF8,"visible",!row.hidden,"locked",row.locked,
-                    "opacity",row.opacity,"blend",blendNames[row.blend]);
+                    "opacity",row.opacity,"blend",blendNames[row.blend],"clipBase",stack.clipBase(cast(int)i));
     return obj("revision",r.revision,"layers",rows,"nextId",stack.freeId);
 }
 

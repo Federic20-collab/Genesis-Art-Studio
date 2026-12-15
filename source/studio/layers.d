@@ -19,6 +19,7 @@ struct Layer
     bool hidden, locked;
     int opacity = 100;
     Blend blend;
+    bool clipped;
 
     const(wchar)[] label() const
     {
@@ -29,17 +30,18 @@ struct Layer
 
     bool writable() const { return !hidden && !locked; }
 
-    void bind(ref Stroke s) const
+    private void bind(ref Stroke s, uint base) const
     {
         s.layer = id;
         s.layerHidden = hidden;
         s.layerLocked = locked;
         s.layerOpacity = opacity;
         s.layerBlend = blend;
+        s.clipBase = base;
     }
 }
 
-enum LayerOp { add, rename, remove, raise, lower, visibility, lock, assign }
+enum LayerOp { add, rename, remove, raise, lower, visibility, lock, assign, clip, unclip }
 
 // A document owns the complete stack, including empty layers. Strokes stay in
 // back-to-front drawing order and cache inherited state for scene-only readers.
@@ -52,6 +54,26 @@ struct LayerStack
     {
         foreach (i; 0 .. count) if (rows[i].id == id) return i;
         return -1;
+    }
+
+    // Consecutive clipped rows use the nearest independent row, even when
+    // it has no strokes. Never infer the base from the previous visible item.
+    uint clipBase(int rank) const
+    {
+        if (rank <= 0 || !rows[rank].clipped) return 0;
+        while (rank > 0 && rows[rank].clipped) --rank;
+        return rows[rank].id;
+    }
+
+    bool clipping() const
+    {
+        foreach (ref row; rows[0..count]) if (row.clipped) return true;
+        return false;
+    }
+
+    void bind(int rank, ref Stroke s) const
+    {
+        rows[rank].bind(s,clipBase(rank));
     }
 
     uint preferred() const
@@ -68,7 +90,7 @@ struct LayerStack
 
     bool valid() const
     {
-        if (count < 1 || count > maxLayers) return false;
+        if (count < 1 || count > maxLayers || rows[0].clipped) return false;
         foreach (i; 0 .. count)
         {
             const row = &rows[i];
@@ -86,7 +108,8 @@ struct LayerStack
         {
             const i = find(s.layer);
             if (i < prior || rows[i].hidden != s.layerHidden || rows[i].locked != s.layerLocked ||
-                rows[i].opacity != s.layerOpacity || rows[i].blend != s.layerBlend) return false;
+                rows[i].opacity != s.layerOpacity || rows[i].blend != s.layerBlend ||
+                clipBase(i) != s.clipBase) return false;
             prior = i;
         }
         return true;
@@ -136,7 +159,7 @@ struct LayerStack
     {
         const at = insertion(items[0..base],id);
         if (at < 0) return -1;
-        foreach (ref s; items[base..$]) rows[find(id)].bind(s);
+        foreach (ref s; items[base..$]) bind(find(id),s);
         if (at < base)
         {
             reverse(items[at..base]);
@@ -165,7 +188,7 @@ struct LayerStack
         foreach (i; 0 .. count)
             foreach (j,ref s; items) if (s.layer == rows[i].id)
             {
-                rows[i].bind(s);
+                bind(i,s);
                 source[n++] = cast(int)j;
             }
         if (n != items.length) return false;
@@ -199,11 +222,15 @@ struct LayerStack
             return valid();
         }
         if (rank < 0 || (rows[rank].locked && op != LayerOp.lock && op != LayerOp.visibility)) return false;
+        const before = this;
         auto row = &rows[rank];
         final switch (op)
         {
             case LayerOp.add: return false;
             case LayerOp.rename: row.name = name; break;
+            case LayerOp.clip: case LayerOp.unclip:
+                row.clipped = op == LayerOp.clip;
+                break;
             case LayerOp.visibility: row.hidden = !row.hidden; break;
             case LayerOp.lock: row.locked = !row.locked; break;
             case LayerOp.remove:
@@ -228,7 +255,7 @@ struct LayerStack
                     foreach (ref s; items) if (s.id == key)
                     {
                         if (!s.editable()) return false;
-                        row.bind(s);
+                        bind(rank,s);
                         found = true;
                         break;
                     }
@@ -236,7 +263,12 @@ struct LayerStack
                 }
                 break;
         }
-        return valid() && regroup(items);
+        if (!valid()) return false;
+        // A reordering or a change to a lower layer may redirect masks above.
+        foreach (i; 0 .. count)
+            if (rows[i].locked && rows[i].clipped && clipBase(i) != before.clipBase(before.find(rows[i].id)))
+                return false;
+        return regroup(items);
     }
 
     uint freeId() const

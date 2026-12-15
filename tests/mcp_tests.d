@@ -641,7 +641,17 @@ private void runTests()
     reject("layer",obj("action","opacity","layer",2,"mode","normal","percent",42));
     auto paleShape = obj("layer",2,"name","Mist","fill","#BAEAF2","fillOpacity",70,
         "nodes",[obj("anchor",[1100,800]),obj("anchor",[1400,800]),obj("anchor",[1250,900])]);
+    reject("layer",obj("action","clip","layer",1));
+    reject("layer",obj("action","clip","layer",2,"mode","normal"));
+    edit("layer",obj("action","clip","layer",2));
+    assert(drawing.startsWith("GenesisArtStudio 13\n"));
+    auto clips = call("layers")["layers"];
+    assert(!clips[0]["clipBase"].integer && clips[1]["clipBase"].integer == 1);
+    reject("layer",obj("action","lower","layer",2));
     auto mistId = cast(int)edit("create_shape",paleShape)["id"].integer;
+    assert(get(mistId)["clipBase"].integer == 1);
+    edit("layer",obj("action","unclip","layer",2));
+    assert(!get(mistId)["clipBase"].integer && drawing.startsWith("GenesisArtStudio 12\n"));
     assert(get(mistId)["layerOpacity"].integer == 42 && get(mistId)["fill"]["opacity"].integer == 70);
     assert(get(mistId)["layerBlend"].str == "screen");
     edit("layer",obj("action","blend","layer",2,"mode","multiply"));
@@ -678,6 +688,7 @@ private void runTests()
     auto protectedFile = drawing();
     reject("remove",obj("id",below));
     reject("layer",obj("action","unlock","layer",2));
+    reject("layer",obj("action","clip","layer",2));
     reject("layer",obj("action","blend","layer",2,"mode","screen"));
     reject("layer",obj("action","opacity","layer",2,"percent",30));
     reject("layer",obj("action","hide","layer",2));

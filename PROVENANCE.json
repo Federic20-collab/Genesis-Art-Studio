@@ -143,7 +143,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ]
     },
     {
@@ -190,7 +191,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ]
     },
     {
@@ -242,7 +244,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ]
     },
     {
@@ -327,7 +330,8 @@
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ]
     },
     {
@@ -411,7 +415,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ]
     },
     {
@@ -523,7 +528,8 @@
         "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -566,7 +572,8 @@
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -594,7 +601,8 @@
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -697,7 +705,8 @@
         "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -719,7 +728,8 @@
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -749,7 +759,8 @@
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Installed Windows SDK wincodec.h, IWICBitmapSource.CopyPixels method signature",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -801,7 +812,8 @@
         "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -965,7 +977,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1032,7 +1045,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1073,7 +1087,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1166,7 +1181,8 @@
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1225,7 +1241,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1250,7 +1267,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1288,7 +1306,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1336,7 +1355,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1376,7 +1396,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2012,7 +2033,8 @@
         "source/studio/transform.d",
         "Cubic Bezier subdivision and point to segment distance",
         "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure",
-        "Phase 032 whole-layer opacity, compositing, editing and file compatibility"
+        "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ]
     },
     {
@@ -2025,7 +2047,8 @@
         "source/studio/eraser.d",
         "source/studio/editor.d",
         "source/studio/document.d",
-        "Phase 032 whole-layer opacity, compositing, editing and file compatibility"
+        "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ]
     },
     {
@@ -2133,7 +2156,8 @@
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ]
     },
     {
@@ -2198,7 +2222,8 @@
         "source/studio/curves.d",
         "Phase 031 named drawing layers",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ]
     },
     {
@@ -2217,7 +2242,8 @@
         "tests/live_tests.d",
         "tests/mcp_tests.d",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ]
     },
     {
@@ -2237,7 +2263,8 @@
         "tests/document_tests.d",
         "tests/live_tests.d",
         "tests/mcp_tests.d",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
       ]
     },
     {
@@ -2248,6 +2275,29 @@
       "source": "Layer blend controls, compositing, format 12 and Live assistant examples",
       "inputs": [
         "source/studio/layers.d",
+        "source/studio/platform/png.d",
+        "source/studio/ink.d",
+        "source/studio/svg.d",
+        "source/studio/workspace.d",
+        "source/studio/live.d",
+        "assistant/catalog.d",
+        "tests/workspace_tests.d",
+        "tests/document_tests.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "Phase 034 clipping masks, alpha-preserving paint and saved Live edits"
+      ]
+    },
+    {
+      "path": "docs/PHASE-034.md",
+      "created": "2026-12-15",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Clipping masks, source-atop compositing, format 13 and Live assistant examples",
+      "inputs": [
+        "source/studio/layers.d",
+        "source/studio/eraser.d",
+        "source/studio/document.d",
         "source/studio/platform/png.d",
         "source/studio/ink.d",
         "source/studio/svg.d",
@@ -2785,6 +2835,19 @@
             "source/studio/live.d"
           ],
           "source": "Local blend checks and editor backup under 0BSD, original Last Light drawing and Aurora Lake blend comparison with Studio previews under CC0-1.0",
+          "spdx": "0BSD AND CC0-1.0"
+        },
+        {
+          "path": "build/phase034-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "build/phase033-samples/Last Light.genart",
+            "tests/document_tests.d",
+            "tests/workspace_tests.d",
+            "tests/bridge_fixture.d",
+            "source/studio/live.d"
+          ],
+          "source": "Local clipping checks and editor backup under 0BSD, original Amber Orbit drawing and Studio previews under CC0-1.0",
           "spdx": "0BSD AND CC0-1.0"
         }
       ]

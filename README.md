@@ -55,6 +55,10 @@ Open **Layers** with **Shift+F3**, select the sketch and drag [Layer opacity](do
 
 Press **Shift+F3**, add a layer above colored artwork and choose [Multiply or Screen](docs/PHASE-033.md). Use **Multiply** for shadows or **Screen** for highlights. Adjust **Layer opacity** to soften the effect. Files using either mode require Phase 033 or later.
 
+### Paint inside a shape
+
+Draw a filled shape on its own layer. Open **Layers** with **Shift+F3**, choose **+ New** and click [Clip below](docs/PHASE-034.md). Draw a stripe across the shape. The stripe stops at the edge, and you can move it later. Choose **Unclip** to reveal the whole stripe. Clipped drawings require Phase 034 or later.
+
 ### Draw a kaleidoscope
 
 Choose **Pencil** (`N`), press **Shift+Y**, then **K** for [Kaleidoscope](docs/PHASE-030.md). Choose an even count from 4 to 16, drag the center and press **Enter**. Draw a curve between two guide lines. Studio mirrors it into the next sector and repeats the pair around the center. Press **Ctrl+Z** to undo the entire stroke.

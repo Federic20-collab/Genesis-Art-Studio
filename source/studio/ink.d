@@ -57,6 +57,13 @@ void trace(Path)(ref Path sink, ref const Stroke s, ref const Samples samples)
     cap(sink,s.a,times(samples.normal(0),-1),s.radius(0));
 }
 
+size_t layerEnd(const(Stroke)[] items, size_t first)
+{
+    size_t end = first+1;
+    while (end < items.length && items[end].layer == items[first].layer) ++end;
+    return end;
+}
+
 // Never regroup across an intervening object or override an artist's
 // change of color or opacity. SVG and Direct2D use identical run limits.
 size_t coatEnd(const(Stroke)[] items, size_t start)
@@ -300,6 +307,7 @@ struct InkCache
         // geometry and gradient brushes throughout an opacity drag.
         path.stroke.layerOpacity = s.layerOpacity;
         path.stroke.layerBlend = s.layerBlend;
+        path.stroke.clipBase = s.clipBase;
         // A stop drag or palette change only invalidates a closed shape's brush.
         if (path.geometry is null || path.divisions != n ||
             (s.closed() ? path.stroke.loop != s.loop : path.stroke != s))

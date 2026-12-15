@@ -626,6 +626,20 @@ private int runTests()
         !expect("128 on 1" ~ lineOnLayer,"ok 129 pencil 1 ",true) ||
         !loadProject(project.ptr,doc) || doc.items[startLayers+2].layerBlend != Blend.screen ||
         e.strokes[startLayers+3].id != topId || session.updates != beforeUpdates+11) return 178;
+    if (!expect("129 layer 1 clip\n","invalid 129") || !expect("129 layer 3 clip\n","locked 129") ||
+        !expect("129 layer 4 add \"Shine\"\n","ok 130 saved",true) ||
+        !expect("129 layer 4 clip\n","stale 130") || !expect("130 layer 4 clip\n","paused 130",false,true) ||
+        !expect("130 layer 4 clip on\n","invalid 130") || !unchanged(project.ptr,baseline)) return 179;
+    if (!expect("130 layer 4 clip\n","ok 131 saved",true) ||
+        !expect("131 layer 4 clip\n","ok 131 unchanged") ||
+        !expect("layers\n","ok 131 layers 3 layer 1 visible editable clip off blend screen opacity 45") ||
+        !loadProject(project.ptr,doc) || doc.layers.clipBase(2) != 3 || doc.layers != e.layers) return 180;
+    if (!expect("131 on 4" ~ lineOnLayer,"ok 132 pencil 1 ",true) ||
+        !loadProject(project.ptr,doc) || doc.items[doc.count-1].clipBase != 3 || e.dirty() ||
+        !expect("132 layer 4 unclip\n","ok 133 saved",true) ||
+        !expect("133 layer 4 unclip\n","ok 133 unchanged") ||
+        !loadProject(project.ptr,doc) || doc.layers.clipping() || doc.items[doc.count-1].clipBase ||
+        !doc.items[doc.count-1].equivalent(e.strokes[e.count-1])) return 181;
     return 0;
 }
 
