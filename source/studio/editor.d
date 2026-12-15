@@ -62,6 +62,18 @@ struct Editor
         return true;
     }
 
+    bool reorderLayers(LayerOrder move)
+    {
+        if (busy() || plotting()) return false;
+        auto stack = layers;
+        int boundary;
+        if (stack.reorder(move,boundary) != Placement.ready) return false;
+        snapshot();
+        if (!stack.regroup(staged[0..count])) return false;
+        const next = chosen.remap(strokes[0..count],staged[0..count]);
+        return commitAs(staged[0..count],next,&stack);
+    }
+
     // The Folders menu follows the active layer, even while editing its mask.
     int folderOwner() const { return layers.artwork(layers.find(activeLayer)); }
 

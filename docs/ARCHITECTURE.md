@@ -90,6 +90,10 @@ The [list](../source/studio/objects.d) inserts a header before the frontmost row
 
 A folder move exchanges adjacent runs on a private stack. Both runs include attached masks. The editor checks locks and compares each clipped layer's base ID before and after the exchange. A stable permutation regroups the paths by layer. One history entry holds the result. Live uses the same candidate checks, protects locked masks and writes the file before acknowledging a changed edit.
 
+[Phase 038](PHASE-038.md) resolves direct placements by source and target artwork ID. A proposed move identifies the source block and the boundary in the original back-to-front stack. The [layer stack](../source/studio/layers.d) exchanges contiguous runs on a private copy and checks locks, membership, mask targets and all clipping bases. The [list](../source/studio/objects.d) maps the boundary to a visible gap, accounting for folder headers and collapsed members.
+
+The host captures the pointer and defers single clicks until release. Four logical pixels of motion start a drag. A timer scrolls the list near its edges while the pointer is held. During a drag, Live writes pause and the editor keeps the original drawing. Release revalidates the proposed placement, regroups strokes and remaps selection in a single history entry. Escape, capture loss and resize cancel the preview. Live uses the same placement rules with one revision check and one save.
+
 ## Recovery
 
 On refresh the host compares the current unsaved revision, pending path and path style with the last attempt. Completed gestures trigger synchronous local snapshots. A draft contains a versioned recovery header, unfinished anchors with incoming and outgoing handles and an ordinary native document. Both parts must decode to the same values before publication. Clean revisions, in-progress drags and unchanged pointer events skip writes.

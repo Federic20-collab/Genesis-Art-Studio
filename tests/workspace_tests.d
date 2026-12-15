@@ -4,7 +4,7 @@ module workspace_tests;
 import studio.workspace;
 import studio.editor;
 import studio.curves : Blend, Mask;
-import studio.layers : LayerOp;
+import studio.layers : LayerOp, Placement;
 import studio.preview : PixelMap, Pixel;
 import studio.platform.png : renderPixels;
 import studio.mirror;
@@ -22,6 +22,70 @@ private bool reachable(Action action)
     if (!ui.enabled(action) || b.right <= b.left || b.bottom <= b.top ||
         b.left < 0 || b.right > ui.windowWidth || b.bottom > ui.paintTop()+footer) return false;
     return ui.hit(Point((b.left+b.right)/2,(b.top+b.bottom)/2)) == action;
+}
+
+private int dragChecks(uint dpi, uint width)
+{
+    ui.editor.load(null);
+    ui.resize(width*dpi/96,820*dpi/96,dpi);
+    ui.showList(true);
+    ui.activate(Action.layerTab);
+    if (!ui.editor.changeLayer(LayerOp.add,2,"B"w) || !ui.editor.changeLayer(LayerOp.add,3,"C"w) ||
+        !ui.editor.changeLayer(LayerOp.add,4,"D"w) || !ui.editor.changeLayer(LayerOp.mask,2)) return 100;
+    ui.list.sync(ui.editor,ui.view.height,true);
+    const x = ui.view.width+90, y = header+ui.list.firstY(ui.view.height);
+    const top = Point(x,y+12), low = Point(x,y+4*34+23);
+    const mask = Point(x,y+2*34+18);
+    const before = ui.editor.layers;
+    ui.editor.markSaved();
+    if (ui.beginLayerDrag(Point(ui.windowWidth-57,y+15)) || ui.beginLayerDrag(Point(ui.windowWidth-29,y+15)) ||
+        !ui.beginLayerDrag(mask)) return 101;
+    ui.previewLayerDrag(top);
+    if (ui.layerDrag.result != Placement.ready || ui.layerDrag.gap != 0 ||
+        ui.editor.layers != before || ui.editor.dirty()) return 102;
+    ui.finishLayerDrag(true);
+    if (ui.layerDrag.index >= 0 || ui.editor.dirty() || ui.editor.layers != before ||
+        !ui.beginLayerDrag(mask)) return 103;
+    ui.previewLayerDrag(top);
+    ui.previewLayerDrag(Point(x-150,y+19));
+    ui.finishLayerDrag(false);
+    if (ui.editor.dirty() || !ui.beginLayerDrag(mask)) return 104;
+    ui.previewLayerDrag(top);
+    ui.finishLayerDrag(false);
+    if (ui.editor.layers.rows[3].id != 2 || ui.editor.layers.maskFor(4) != 2 ||
+        !ui.editor.dirty() || ui.editor.activeLayer != 5) return 105;
+    ui.editor.undo();
+    if (ui.editor.dirty() || ui.editor.layers != before ||
+        !ui.editor.changeLayer(LayerOp.folder,2,"Pair"w) ||
+        !ui.editor.changeLayer(LayerOp.folder,3,"Pair"w)) return 106;
+    ui.list.sync(ui.editor,ui.view.height);
+    const label = Point(x,y+34+14);
+    if (!ui.beginLayerDrag(label)) return 107;
+    ui.previewLayerDrag(Point(x+2,label.y+1));
+    ui.finishLayerDrag(false);
+    ui.list.sync(ui.editor,ui.view.height);
+    if (!ui.editor.layers.rows[1].collapsed || ui.list.count != 3 || !ui.beginLayerDrag(label)) return 108;
+    ui.previewLayerDrag(low);
+    if (ui.layerDrag.gap != 3 || ui.layerDrag.result != Placement.ready) return 109;
+    ui.finishLayerDrag(false);
+    if (ui.editor.layers.rows[0].id != 2 || ui.editor.layers.maskFor(1) != 2 ||
+        ui.editor.layers.rows[2].id != 3 || !ui.editor.layers.rows[2].collapsed) return 110;
+    ui.editor.undo();
+    if (!ui.editor.changeLayer(LayerOp.lock,3)) return 111;
+    ui.list.sync(ui.editor,ui.view.height);
+    ui.editor.markSaved();
+    if (!ui.beginLayerDrag(top)) return 112;
+    ui.previewLayerDrag(low);
+    if (ui.layerDrag.result != Placement.locked) return 113;
+    ui.finishLayerDrag(false);
+    if (ui.editor.dirty() || ui.editor.layers.rows[4].id != 4) return 114;
+    ui.list.setQuery("Pair"w);
+    ui.list.sync(ui.editor,ui.view.height);
+    if (ui.beginLayerDrag(top)) return 115;
+    ui.list.reset();
+    ui.editor.load(null);
+    ui.activate(Action.groupTab);
+    return 0;
 }
 
 private int runTests()
@@ -179,6 +243,8 @@ private int runTests()
     foreach (uint dpi; [96u,144u,192u])
     foreach (uint width; [618u,790u,900u,1190u,1264u])
     {
+        const drag = dragChecks(dpi,width);
+        if (drag) return drag;
         ui.resize(width*dpi/96,640*dpi/96,dpi);
         if (!reachable(Action.layerTab) || !reachable(Action.groupTab) || !reachable(Action.objectTab)) return 50;
         ui.activate(Action.layerTab);
@@ -283,6 +349,18 @@ private int runTests()
             ui.list.sync(ui.editor,ui.view.height,true);
             const first = header+ui.list.firstY(ui.view.height);
             const finish = first+ui.list.rows*34;
+            if (ui.list.rows == 1)
+            {
+                ui.list.scrollTo(0);
+                const x = ui.view.width+65;
+                const end = Point(x,finish-3);
+                if (!ui.beginLayerDrag(Point(x,first+12))) return 116;
+                ui.previewLayerDrag(end);
+                if (!ui.scrollLayerDrag(end) || ui.list.first != 1 || ui.layerDrag.result != Placement.ready ||
+                    ui.layerDrag.gap != 2) return 117;
+                ui.finishLayerDrag(true);
+                if (ui.list.first || ui.editor.layers.rows[0].id != 2) return 118;
+            }
             if (!reachable(Action.folders) || !reachable(Action.objectTab) || !reachable(Action.layerTab) ||
                 !reachable(Action.groupTab) || ui.button(Action.folders).left <= ui.button(Action.layerTab).right ||
                 (ui.list.tight(ui.view.height) && ui.button(Action.folders).right >= ui.button(Action.cycleBlend).left))

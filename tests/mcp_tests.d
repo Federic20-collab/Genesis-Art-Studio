@@ -732,6 +732,17 @@ private void runTests()
     reject("layer",obj("action","lower-folder","layer",2));
     edit("layer",obj("action","raise-folder","layer",2));
     assert(drawing() == beforeOrder);
+    reject("layer",obj("action","below","layer",2));
+    reject("layer",obj("action","raise","layer",1,"target",2));
+    reject("layer",obj("action","above","layer",1,"target",3));
+    reject("layer",obj("action","above","layer",2,"target",1));
+    edit("layer",obj("action","folder-below","layer",2,"target",1));
+    assert(call("layers")["layers"][0]["id"].integer == 2 && get(mark)["maskFor"].integer == 2);
+    edit("layer",obj("action","folder-above","layer",2,"target",1));
+    edit("layer",obj("action","above","layer",1,"target",2));
+    assert(call("layers")["layers"][2]["id"].integer == 1 && get(below)["layer"].integer == 2);
+    edit("layer",obj("action","below","layer",1,"target",2));
+    assert(drawing() == beforeOrder);
     edit("layer",obj("action","dissolve","layer",2));
     assert(drawing() == unfiled);
     edit("layer",obj("action","release","layer",3));

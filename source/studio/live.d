@@ -234,6 +234,19 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
         locked = true;
         return false;
     }
+    const above = equal(action,"above") || equal(action,"folder-above");
+    const below = equal(action,"below") || equal(action,"folder-below");
+    if (above || below)
+    {
+        const target = r.number(uint.max-1);
+        if (!complete(r) || !target) return false;
+        const whole = equal(action,"folder-above") || equal(action,"folder-below");
+        int boundary;
+        const result = next.layers.reorder(LayerOrder(id,target,above,whole),boundary);
+        if (result == Placement.locked) locked = true;
+        if (result == Placement.unchanged) return true;
+        return result == Placement.ready && next.layers.regroup(next.items[0..next.count]);
+    }
     if (equal(action,"blend"))
     {
         Blend mode;

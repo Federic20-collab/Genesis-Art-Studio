@@ -705,6 +705,27 @@ private int runTests()
         !expect("155 layer 4 hide-folder\n","locked 155") ||
         !expect("155 layer 4 raise-folder\n","locked 155") ||
         !unchanged(project.ptr,baseline) || e.dirty()) return 192;
+    if (!expect("154 layer 4 folder-above 5\n","stale 155") ||
+        !expect("155 layer 4 folder-above 5\n","paused 155",false,true) ||
+        !expect("155 layer 4 folder-above 5\n","locked 155") ||
+        !expect("155 layer 5 below 1\n","locked 155") ||
+        !expect("155 layer 5 above\n","invalid 155") ||
+        !expect("155 layer 5 above 0\n","invalid 155") ||
+        !expect("155 layer 5 above 99\n","invalid 155") ||
+        !expect("155 layer 5 above 4 extra\n","invalid 155") ||
+        !expect("155 layer 5 folder-below 4\n","invalid 155") || !unchanged(project.ptr,baseline)) return 193;
+    if (!expect("155 layer 6 add \"Middle\"\n","ok 156 saved",true) ||
+        !expect("156 layer 7 add \"Front\"\n","ok 157 saved",true) ||
+        !expect("157 layer 7 below 5\n","ok 158 saved",true) ||
+        !expect("158 layer 7 below 5\n","ok 158 unchanged") ||
+        !loadProject(project.ptr,doc) || doc.layers.rows[4].id != 7 || doc.layers.rows[6].id != 6 ||
+        !expect("158 layer 7 above 6\n","ok 159 saved",true) ||
+        !expect("159 layer 5 folder \"Cloud\"\n","ok 160 saved",true) ||
+        !expect("160 layer 6 folder \"Cloud\"\n","ok 161 saved",true) ||
+        !expect("161 layer 5 folder-above 7\n","ok 162 saved",true) ||
+        !expect("162 layer 6 folder-below 7\n","ok 163 saved",true) ||
+        !loadProject(project.ptr,doc) || doc.layers != e.layers || doc.layers.rows[6].id != 7 ||
+        e.dirty() || !unchanged(project.ptr,baseline)) return 194;
     return 0;
 }
 

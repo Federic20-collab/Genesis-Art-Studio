@@ -140,11 +140,14 @@ J[] catalog(bool readOnly)
         "On any artwork member use collapse, expand, rename-folder with a unique name, or dissolve. " ~
         "On unlocked folders use hide-folder and show-folder to keep individual eyes intact. Use raise-folder or lower-folder " ~
         "to exchange neighboring blocks without splitting a folder, moving locked rows or changing clipping bases. " ~
+        "For direct ordering use above, below, folder-above or folder-below with target set to an artwork ID. " ~
+        "A base carries clipped followers. Masks follow artwork. A folder moves as a unit. Membership stays fixed. " ~
         "Use blend to set normal, multiply or screen. Supply mode only for blend. " ~
         "Use opacity to fade the entire layer once. Supply percent only for opacity, name only for add, rename, folder or rename-folder, ids only for assign. Limit 16 layers.",
         obj("revision",revision,"layer",layerId,"action",choices("add","rename","hide","show","raise","lower","lock","remove","assign","opacity","blend","clip","unclip",
             "mask","conceal","reveal","release","folder","unfile","rename-folder","collapse","expand","dissolve",
-            "hide-folder","show-folder","raise-folder","lower-folder"),
+            "hide-folder","show-folder","raise-folder","lower-folder","above","below","folder-above","folder-below"),
+            "target",integer(1,4294967294,"Artwork ID for direct ordering only. An outside folder is targeted as a unit."),
             "mode",choices("normal","multiply","screen"),
             "percent",integer(0,100,"Whole-layer opacity from fully transparent to fully opaque."),
             "name",label,"ids",arrayOf(id,1,512,"Unique object IDs to move together.")),

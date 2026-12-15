@@ -171,6 +171,9 @@ private int runTests()
     if (!e.changeLayer(LayerOp.add,10,"Guides"w) || !e.changeLayer(LayerOp.folder,10,"Drafts"w) ||
         !e.changeLayer(LayerOp.hideFolder,10) || !e.changeLayer(LayerOp.add,11,"Notes"w) ||
         !e.changeLayer(LayerOp.raiseFolder,10) || !e.chooseLayer(2)) return 56;
+    if (!e.reorderLayers(LayerOrder(10,1,false,true)) || !e.reorderLayers(LayerOrder(11,10,false,false)) ||
+        !e.reorderLayers(LayerOrder(11,9,true,false)) || !e.reorderLayers(LayerOrder(10,11,false,true)) ||
+        e.activeLayer != 2) return 58;
     e.use(Tool.path);
     if (!e.begin(v,Point(30,40))) return 48;
     e.finish();
@@ -186,8 +189,8 @@ private int runTests()
         e.layers.maskFor(2) != 4 || e.layers.effect(1) != Mask.reveal) return 50;
     if (!e.layers.rows[1].collapsed || !e.layers.rows[3].collapsed || e.folderOwner() != 1 ||
         e.layers.rows[1].folder != layerName("Paint"w) || e.layers.folderTop(2) != 3) return 55;
-    if (e.layers.rows[4].id != 11 || e.layers.rows[5].id != 10 || e.layers.rows[5].hidden ||
-        !e.layers.rows[5].folderHidden || e.layers.writable(10) || !e.layers.writable(2)) return 57;
+    if (e.layers.rows[4].id != 10 || e.layers.rows[5].id != 11 || e.layers.rows[4].hidden ||
+        !e.layers.rows[4].folderHidden || e.layers.writable(10) || !e.layers.writable(2)) return 57;
     b.close(true);
     if (b.find() || exists(path.ptr)) return 51;
     return 0;

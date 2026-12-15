@@ -50,6 +50,29 @@ enum footer = 94;
 enum paletteHeight = 56;
 enum drawer = 88;
 
+struct LayerDrag
+{
+    int index = -1, first, gap = -1;
+    Point start;
+    LayerOrder order;
+    Placement result;
+    bool moving;
+
+    wstring hint() const
+    {
+        final switch (result)
+        {
+            case Placement.ready: return order.folder ? "Release to move folder   /   Esc cancels"w :
+                                                       "Release to move layer and attached rows   /   Esc cancels"w;
+            case Placement.locked: return "A locked row blocks this move"w;
+            case Placement.clipping: return "Keep clipped layers with their base"w;
+            case Placement.membership: return "Move within this folder or drag its header"w;
+            case Placement.unchanged: return "Same position   /   Drag to a different row"w;
+            case Placement.invalid: return "Drop on a layer row   /   Esc cancels"w;
+        }
+    }
+}
+
 struct Workspace
 {
     View view;
@@ -57,6 +80,7 @@ struct Workspace
     bool preview;
     Editor editor;
     ObjectList list;
+    LayerDrag layerDrag;
     double windowWidth = 0;
     bool scrolling;
     bool pressureOpen;
@@ -267,6 +291,85 @@ struct Workspace
         if (p.x >= windowWidth-43) return Column.lock;
         if (p.x >= windowWidth-71) return Column.visibility;
         return Column.name;
+    }
+
+    // Defer choosing a layer or folding a header until release. Moving
+    // the pointer previews a private stack and never touches history.
+    bool beginLayerDrag(Point p)
+    {
+        const index = rowAt(p);
+        if (!list.layers || list.size || index < 0 || stateColumn(p) != Column.name ||
+            editor.plotting() || editor.busy() || layerDrag.index >= 0) return false;
+        layerDrag = LayerDrag.init;
+        layerDrag.start = p;
+        layerDrag.index = index;
+        layerDrag.first = list.first;
+        layerDrag.order.folder = list.isFolder(index);
+        const rank = layerDrag.order.folder ? index-maxLayers : editor.layers.artwork(index);
+        layerDrag.order.source = editor.layers.rows[rank].id;
+        return true;
+    }
+
+    void previewLayerDrag(Point p)
+    {
+        auto drag = &layerDrag;
+        if (drag.index < 0) return;
+        const delta = Point(p.x-drag.start.x,p.y-drag.start.y);
+        if (!drag.moving && delta.x*delta.x+delta.y*delta.y < 16) return;
+        drag.moving = true;
+        drag.result = Placement.invalid;
+        drag.gap = -1;
+        const y = p.y-header-list.firstY(view.height);
+        if (!inList(p) || p.x >= windowWidth-14 || y < 0 || y >= list.rows*ObjectList.row) return;
+        const slot = cast(int)y/ObjectList.row;
+        const index = list.visible(slot);
+        const target = index < 0 ? list.indices[list.count-1] : index;
+        int rank = list.isFolder(target) ? target-maxLayers : editor.layers.artwork(target);
+        bool above = index >= 0 && y-slot*ObjectList.row < ObjectList.row/2;
+        if (list.isFolder(target) && !editor.layers.rows[rank].collapsed)
+        {
+            rank = editor.layers.artwork(editor.layers.folderTop(rank));
+            above = true;
+        }
+        drag.order.target = editor.layers.rows[rank].id;
+        drag.order.above = above;
+        auto trial = editor.layers;
+        int boundary;
+        drag.result = trial.reorder(drag.order,boundary);
+        drag.gap = list.orderGap(editor,boundary,drag.order);
+    }
+
+    bool scrollLayerDrag(Point p)
+    {
+        if (!layerDrag.moving || !inList(p) || p.x >= windowWidth-14) return false;
+        const y = p.y-header-list.firstY(view.height);
+        const bottom = list.rows*ObjectList.row;
+        if (y < 0 || y >= bottom || (y >= 7 && y < bottom-7)) return false;
+        const before = list.first;
+        list.scrollTo(before+(y < 7 ? -1 : 1));
+        if (list.first == before) return false;
+        previewLayerDrag(p);
+        return true;
+    }
+
+    void finishLayerDrag(bool cancel)
+    {
+        const drag = layerDrag;
+        layerDrag = LayerDrag.init;
+        if (drag.index < 0) return;
+        if (!cancel && !drag.moving)
+        {
+            list.choose(editor,drag.index);
+            return;
+        }
+        if (!cancel && drag.result == Placement.ready && editor.reorderLayers(drag.order))
+        {
+            list.sync(editor,view.height);
+            const rank = editor.layers.find(drag.order.source);
+            list.reveal(list.position(drag.order.folder ? maxLayers+editor.layers.folderBottom(rank) : rank));
+            return;
+        }
+        list.scrollTo(drag.first);
     }
 
     Box thumb() const
@@ -2238,6 +2341,26 @@ struct Renderer
             label(id.text(),keyFont,Box(left,t,w-71,t+ObjectList.row),active ? accent : 0xa2a3ae);
             objectState(w,cy,*s,hoveredRow == index ? ui.stateColumn(ui.pointer) : Column.name);
         }
+        if (ui.layerDrag.moving)
+        {
+            const drag = &ui.layerDrag;
+            const y = cast(float)(header+list.firstY(ui.view.height));
+            const origin = list.position(drag.index)-list.first;
+            if (origin >= 0 && origin < list.rows)
+            {
+                const t = y+origin*ObjectList.row;
+                panel(Box(x+9,t+1,w-15,t+ObjectList.row-1),6,accent,true);
+            }
+            const gap = drag.gap-list.first;
+            if (gap >= 0 && gap <= list.rows && drag.result != Placement.unchanged)
+            {
+                const t = y+gap*ObjectList.row;
+                const color = drag.result == Placement.ready ? 0x80e4cf : 0xff807b;
+                line(x+15,t,w-21,t,color,2.5f);
+                panel(Box(x+11,t-3,x+18,t+3),3,color);
+                panel(Box(w-24,t-3,w-17,t+3),3,color);
+            }
+        }
         if (list.maximum()) panel(ui.thumb(),2.5f,ui.scrolling ? accent : 0x60616e);
         const edge = bottom-list.footerHeight(ui.view.height);
         rect(Box(x+1,edge,w,bottom),chrome);
@@ -2870,6 +2993,7 @@ struct Renderer
         const coat = ui.editor.selectedCoat();
         const hint =
             ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
+            ui.layerDrag.moving ? ui.layerDrag.hint() :
             ui.placingRadial() ? "Arrows move center   /   C recenter   /   Esc cancel"w :
             ui.placingAxis ? "M vertical  /  Shift + M horizontal  /  R radial  /  K kaleidoscope"w :
             ui.mirroring && !ui.fitsMirror ? "Outside the page. Move the guide or choose Center."w :
@@ -2932,10 +3056,11 @@ struct Renderer
                   "At the edge or blocked by a lock or clipping"w) : "Move the active layer in the stack"w) :
             ui.inside && ui.list.isFolder(ui.rowAt(ui.pointer)) ?
                 (ui.stateColumn(ui.pointer) == Column.visibility ? "Show or hide folder   /   Keep each layer's eye setting"w :
-                 "Expand or collapse the folder   /   Keep visibility"w) :
+                 "Click to fold or expand   /   Drag to move folder"w) :
             ui.list.layers && ui.inside && ui.rowAt(ui.pointer) >= 0 ? (ui.stateColumn(ui.pointer) == Column.visibility ?
                 "Show or hide the entire layer"w : ui.stateColumn(ui.pointer) == Column.lock ?
-                "Lock or unlock the entire layer"w : "Choose where new objects are drawn"w) :
+                "Lock or unlock the entire layer"w : ui.list.size ? "Clear search to drag layers"w :
+                "Click to choose   /   Drag to reorder"w) :
             hit == Action.objectTab ? "List individual drawing objects"w :
             hit == Action.groupTab ? "Select, hide or lock named groups"w :
             hit == Action.groupName ? "Assign a group name   /   Ctrl + G"w :

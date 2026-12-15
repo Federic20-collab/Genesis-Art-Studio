@@ -41,4 +41,4 @@ Use `lower-folder` and `raise-folder` to change order. Each accepted change save
 
 The focused check moves a clipped layer, its base and their two masks across another folder. It verifies a single Undo step, preserved clipping, transparent pixels when hidden and restored individual settings. The local Amber Orbit check replayed 125 saved edits to reconstruct 110 objects. Both hide and lower changed the full-size PNG preview. Their inverse actions restored the original preview and drawing bytes exactly, including a separate hide and show check with one member already hidden.
 
-The controls move one neighboring block per step. A separate clipped stack can prevent a move if swapping one row would redirect clipping. Revisit movement across a complete clipping stack when adding drag-and-drop ordering.
+The buttons move one neighboring block per step. To cross a complete clipping stack in one move, [drag the folder header](PHASE-038.md) to the far side of the stack.

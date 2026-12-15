@@ -913,6 +913,12 @@ private int layerMasks()
         e.changeLayer(LayerOp.raiseFolder,7) || !e.changeLayer(LayerOp.lock,5) ||
         !e.chooseLayer(2)) return 222;
     const order = e.layers;
+    if (!e.reorderLayers(LayerOrder(1,5,true,true)) || e.layers.rows[0].id != 4 ||
+        e.layers.rows[1].id != 5 || e.layers.rows[2].id != 1 || e.layers.maskFor(3) != 1 ||
+        e.layers.clipBase(4) != 1 || e.layers.maskFor(5) != 7 || e.activeLayer != 2 ||
+        !e.layers.ordered(e.scene())) return 229;
+    e.undo();
+    if (e.layers != order || e.activeLayer != 2 || !e.layers.ordered(e.scene())) return 230;
     if (!e.changeLayer(LayerOp.raiseFolder,7) || e.layers.rows[0].id != 4 ||
         e.layers.rows[1].id != 5 || e.layers.maskFor(3) != 1 || e.layers.maskFor(5) != 7 ||
         e.layers.clipBase(4) != 1 || e.activeLayer != 2 || !e.layers.ordered(e.scene()) ||
@@ -1024,6 +1030,32 @@ private int folderControls()
     return 0;
 }
 
+private int directOrdering()
+{
+    e.load(null,LayerStack.init);
+    if (!e.changeLayer(LayerOp.add,2,"Base"w) || !e.changeLayer(LayerOp.add,3,"Light"w) ||
+        !e.changeLayer(LayerOp.add,4,"Shade"w) || !e.changeLayer(LayerOp.add,5,"Near"w) ||
+        !e.changeLayer(LayerOp.add,6,"Closer"w) || !e.changeLayer(LayerOp.clip,3) ||
+        !e.changeLayer(LayerOp.clip,4) || !e.changeLayer(LayerOp.mask,2) ||
+        !e.changeLayer(LayerOp.mask,3)) return 231;
+    const before = e.layers;
+    if (e.reorderLayers(LayerOrder(6,2,true,false)) || e.reorderLayers(LayerOrder(4,6,true,false)) ||
+        e.reorderLayers(LayerOrder(7,5,true,false)) || e.reorderLayers(LayerOrder(5,8,true,false)) ||
+        e.reorderLayers(LayerOrder(2,6,true,true)) || e.layers != before) return 232;
+    if (!e.reorderLayers(LayerOrder(2,6,true,false)) || e.layers.rows[1].id != 5 ||
+        e.layers.rows[2].id != 6 || e.layers.rows[3].id != 2 || e.layers.maskFor(4) != 2 ||
+        e.layers.clipBase(5) != 2 || e.layers.maskFor(6) != 3 || e.layers.clipBase(7) != 2) return 233;
+    e.undo();
+    if (e.layers != before || !e.reorderLayers(LayerOrder(3,4,true,false)) ||
+        e.layers.rows[3].id != 4 || e.layers.maskFor(5) != 3 || e.layers.clipBase(4) != 2) return 234;
+    e.undo();
+    if (!e.reorderLayers(LayerOrder(6,2,false,false)) || e.layers.rows[1].id != 6 ||
+        !e.reorderLayers(LayerOrder(6,5,true,false)) || e.layers != before ||
+        !e.changeLayer(LayerOp.lock,7) || e.reorderLayers(LayerOrder(2,6,true,false)) ||
+        e.reorderLayers(LayerOrder(1,6,true,false))) return 235;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -1040,5 +1072,6 @@ extern(C) void documentTestEntry()
     if (!status) status = layerMasks();
     if (!status) status = folderRules();
     if (!status) status = folderControls();
+    if (!status) status = directOrdering();
     ExitProcess(status);
 }

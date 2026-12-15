@@ -159,6 +159,20 @@ struct ObjectList
         return rank;
     }
 
+    // Convert a back-to-front insertion boundary into the gap above a
+    // displayed row. A collapsed folder occupies exactly one list row.
+    int orderGap(ref const Editor e, int boundary, LayerOrder move) const
+    {
+        if (!layers || size || boundary < 0 || boundary > e.layers.count) return -1;
+        if (!boundary) return count;
+        const rank = boundary-1;
+        const owner = &e.layers.rows[e.layers.artwork(rank)];
+        if (owner.folder[0] && e.layers.folderTop(rank) == rank &&
+            (move.folder || !e.layers.rows[e.layers.find(move.source)].folder[0]))
+            return position(maxLayers+e.layers.folderBottom(rank));
+        return position(layerIndex(e,rank));
+    }
+
     void sync(ref const Editor e, double height, bool force = false)
     {
         if (!opened) return;

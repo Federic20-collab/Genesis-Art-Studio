@@ -344,9 +344,12 @@ private string editCommand(string tool, J a)
             const op = val("action");
             check((op == "add" || op == "rename" || op == "folder" || op == "rename-folder") == a.has("name"),
                   "Supply a name for add, rename, folder or rename-folder only.");
+            const placement = op == "above" || op == "below" || op == "folder-above" || op == "folder-below";
+            check(placement == a.has("target"),"Supply a target artwork ID only for direct layer or folder ordering.");
             check((op == "assign") == a.has("ids"),"Supply object IDs only for assign.");
             check((op == "blend") == a.has("mode"),"Supply mode only for blend.");
             check((op == "opacity") == a.has("percent"),"Supply percent only for opacity.");
+            if (placement) return "layer " ~ val("layer") ~ " " ~ op ~ " " ~ val("target");
             return "layer " ~ val("layer") ~ " " ~ op ~ (a.has("name") ? " " ~ quoted(val("name")) :
                 a.has("mode") ? " " ~ val("mode") :
                 a.has("percent") ? " " ~ val("percent") :

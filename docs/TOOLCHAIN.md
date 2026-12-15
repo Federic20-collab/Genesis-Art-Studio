@@ -96,6 +96,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 037](PHASE-037.md) adds format 16 checks, mixed visibility, protected mask pairs, adjacent folder moves, stable clipping bases and folder control hit areas. The recovery test keeps a moved hidden folder alongside an unfinished mask path. The native Live and MCP tests verify saved order, effective visibility and rejected edits.
 
+[Phase 038](PHASE-038.md) checks drag thresholds, drop boundaries, scrolling in short windows, canceling a preview, masked pairs, clipping bases and folder moves. The workspace tests run at five widths and three display scales. The document and recovery tests cover stable IDs and single-step history. Native Live and MCP tests check all four direct ordering actions and invalid requests.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

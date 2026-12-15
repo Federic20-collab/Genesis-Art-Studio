@@ -38,6 +38,7 @@ private extern(Windows)
 }
 
 private enum dpiChanged = 0x02E0;
+private enum layerScrollTimer = 38;
 private enum appName = "Genesis Art Studio"w;
 private enum windowClass = "GenesisArtWorkspace"w;
 
@@ -474,7 +475,7 @@ private struct Studio
             !ui.editor.dirty() && !ui.editor.protectRedo()) watch();
         ui.linked = link.active();
         ui.changes = link.session.updates;
-        ui.paused = ui.linked && (ui.mirroring || ui.editor.dirty() || ui.editor.protectRedo() ||
+        ui.paused = ui.linked && (ui.layerDrag.moving || ui.mirroring || ui.editor.dirty() || ui.editor.protectRedo() ||
             link.session.disk == Disk.waiting || link.session.disk == Disk.invalid ||
             link.session.disk == Disk.missing || link.session.disk == Disk.locked);
         ui.syncChannel();
@@ -501,7 +502,7 @@ private struct Studio
     {
         const button = ui.hit(ui.pointer);
         const inView = ui.view.contains(ui.pointer);
-        if (ui.dragging || (ui.isPan() && inView)) SetCursor(move);
+        if (ui.layerDrag.moving || ui.dragging || (ui.isPan() && inView)) SetCursor(move);
         else if (((button == Action.width || button == Action.opacity || button == Action.layerOpacity || button == Action.stopStrip) && ui.enabled(button)) ||
                  ui.editor.part == Part.width || ui.editor.part == Part.opacity || ui.editor.part == Part.layerOpacity || ui.editor.part == Part.stopStrip) SetCursor(slider);
         else if (button == Action.graph || ui.editor.part == Part.pressure) SetCursor(cross);
@@ -588,7 +589,13 @@ private struct Studio
 
     void pointerMove(Point p, ubyte level = 100)
     {
-        if (ui.scrolling) ui.scroll(p.y);
+        if (ui.layerDrag.index >= 0)
+        {
+            const moving = ui.layerDrag.moving;
+            ui.previewLayerDrag(p);
+            if (!moving && ui.layerDrag.moving) SetTimer(window,layerScrollTimer,150,null);
+        }
+        else if (ui.scrolling) ui.scroll(p.y);
         else if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
         else if (ui.mirroring && held == WM_LBUTTONDOWN && ui.pressed == Action.none)
             ui.moveGuide(ui.view.document(p));
@@ -697,6 +704,11 @@ private struct Studio
                 else if (ui.list.groups) ui.editor.toggleGroupState(index,ui.stateColumn(p) == Column.lock);
                 else ui.editor.toggleState(index,ui.stateColumn(p) == Column.lock);
             }
+            else if (ui.beginLayerDrag(p))
+            {
+                held = message;
+                if (!activePen) SetCapture(window);
+            }
             else ui.list.choose(ui.editor,index,GetKeyState(VK_CONTROL) < 0,GetKeyState(VK_SHIFT) < 0);
             refresh();
             return;
@@ -750,7 +762,12 @@ private struct Studio
         if (ui.dragging && revert) ui.view = beforeDrag;
         if (!revert && ui.editor.eraseFailure().length) ui.report = ui.editor.eraseFailure();
         if (!revert && ui.editor.pencilRejected()) ui.report = ui.editor.pencilFailure();
-        if (revert) ui.editor.cancel();
+        if (ui.layerDrag.index >= 0)
+        {
+            KillTimer(window,layerScrollTimer);
+            ui.finishLayerDrag(revert);
+        }
+        else if (revert) ui.editor.cancel();
         else ui.editor.finish();
         ui.dragging = false;
         ui.scrolling = false;
@@ -785,12 +802,18 @@ private struct Studio
 
     void wheel(WPARAM wp, LPARAM lp)
     {
-        if (held) return;
+        if (held && !ui.layerDrag.moving) return;
         POINT screen;
         screen.x = cast(short)lp;
         screen.y = cast(short)(lp >> 16);
         if (!ScreenToClient(window, &screen)) return;
         const p = Point(screen.x / ui.view.pixelRatio, screen.y / ui.view.pixelRatio);
+        if (ui.layerDrag.moving)
+        {
+            if (ui.inList(p)) ui.list.wheel(cast(short)(wp >> 16));
+            pointerMove(p);
+            return;
+        }
         if (ui.mirroring && !ui.view.contains(p)) return;
         if (ui.hit(p) == Action.layerOpacity)
         {
@@ -1286,6 +1309,10 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
                 if (ScreenToClient(hwnd,&pt))
                     host.refineAt(Point(pt.x/host.ui.view.pixelRatio,pt.y/host.ui.view.pixelRatio),false);
             }
+            return 0;
+        case WM_TIMER:
+            if (wp != layerScrollTimer) break;
+            if (host.held && host.ui.inside && host.ui.scrollLayerDrag(host.ui.pointer)) host.refresh();
             return 0;
         case WM_MOUSEWHEEL:
             host.wheel(wp, lp);

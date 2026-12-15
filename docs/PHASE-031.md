@@ -21,6 +21,7 @@ Select objects on the canvas or in the **Objects** tab. Switch to **Layers**, cl
 | **Rename…** or **F2** | Give the active layer a unique name of up to 48 UTF-16 code units. Avoid double quotes, control characters and spaces at either end. |
 | Eye | Hide or show the layer. Hidden artwork is omitted from the canvas, color samples, previews and exports. |
 | Lock | Protect the layer from editing. You can still change its visibility. Click the lock again in Studio to unlock. |
+| **[Drag and drop](PHASE-038.md)** | Clear search, then drag a layer name or folder header. Release at the mint line. Masks follow their artwork. |
 | **Raise** or **Lower** | Move the active layer one place. When its folder is collapsed, the folder arrows move the entire folder. Ordinary object ordering stays within a layer. |
 | **Delete empty** | Remove an empty, unlocked layer. Leave at least one layer in the drawing. |
 

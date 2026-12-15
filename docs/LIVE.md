@@ -66,6 +66,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV layer ID folder "NAME"` | Start a folder on an unlocked, unfiled artwork layer or join an adjacent folder with that name. Attached masks follow their artwork. |
 | `REV layer ID collapse` / `REV layer ID expand` | Fold or unfold the folder of this artwork layer. This works even on locked members and leaves visibility unchanged. |
 | `REV layer ID hide-folder` / `REV layer ID show-folder` | Toggle folder visibility using an artwork member ID. Preserve each layer eye and mask setting. All rows in the folder must be unlocked. |
+| `REV layer ID above TARGET` / `REV layer ID below TARGET` | [Move artwork](PHASE-038.md) directly above or below the target artwork ID. The source brings its mask and any attached clipped layers. A member must stay in its folder. |
+| `REV layer ID folder-above TARGET` / `REV layer ID folder-below TARGET` | Move the source artwork's entire folder. A destination in a different folder refers to the whole destination folder. Direct moves preserve clipping bases and cannot move or cross locked rows. |
 | `REV layer ID raise-folder` / `REV layer ID lower-folder` | Swap the member's whole folder with the adjacent folder or layer including masks. Both blocks must be unlocked and every clipping base must be preserved. |
 | `REV layer ID rename-folder "NAME"` | Rename the entire folder. Choose a unique folder name. All artwork members must be unlocked. |
 | `REV layer ID unfile` / `REV layer ID dissolve` | Remove an unlocked edge layer from its folder or dissolve the folder if all artwork members are unlocked. Both keep every layer and object. |

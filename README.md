@@ -45,7 +45,7 @@ Choose **Pencil** (`N`), press **Shift+Y**, then **R** for [Radial](docs/PHASE-0
 
 ### Organize a drawing with layers
 
-Press **Shift+F3** to open [Layers](docs/PHASE-031.md). Choose **+ New**, name it with **F2** and start drawing. Use the eye to hide a layer or the lock to protect it. To move existing artwork, select it, choose a destination layer and click **Move selection here**. Use **Raise** or **Lower** to change the stacking order.
+Press **Shift+F3** to open [Layers](docs/PHASE-031.md). Choose **+ New**, name it with **F2** and start drawing. Use the eye to hide a layer or the lock to protect it. To move existing artwork, select it, choose a destination layer and click **Move selection here**. [Drag a layer name or folder header](docs/PHASE-038.md) to the mint line and release to change the stacking order. **Ctrl+Z** reverses the entire move. Use **Raise** or **Lower** for one step.
 
 ### Fold a stack of related layers
 

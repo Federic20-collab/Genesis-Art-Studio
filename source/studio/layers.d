@@ -52,6 +52,16 @@ enum LayerOp { add, rename, remove, raise, lower, visibility, lock, assign, clip
                folder, unfile, renameFolder, dissolve, collapse, expand,
                hideFolder, showFolder, raiseFolder, lowerFolder }
 
+// A placement names artwork by stable ID. A folder move can name any
+// artwork member. The panel and Live share the same final-order checks.
+struct LayerOrder
+{
+    uint source, target;
+    bool above, folder;
+}
+
+enum Placement { invalid, ready, unchanged, locked, membership, clipping }
+
 // A document owns the complete stack, including empty layers. Strokes stay in
 // back-to-front drawing order and cache inherited state for scene-only readers.
 struct LayerStack
@@ -350,6 +360,50 @@ struct LayerStack
         foreach (ref row; rows[middle..end]) pair[n++] = row;
         foreach (ref row; rows[left..middle]) pair[n++] = row;
         rows[left..end] = pair[0..n];
+    }
+
+    // The boundary is in the original back-to-front stack. The caller
+    // uses it to draw a line without changing the saved order on hover.
+    Placement reorder(LayerOrder move, out int boundary)
+    {
+        boundary = -1;
+        const from = find(move.source), to = find(move.target);
+        if (from < 0 || to < 0 || rows[from].mask != Mask.none || rows[to].mask != Mask.none)
+            return Placement.invalid;
+        if (move.folder && !rows[from].folder[0]) return Placement.invalid;
+        const inside = !move.folder && rows[from].folder[0] != 0;
+        const targetBlock = !inside && rows[to].folder[0] != 0;
+        boundary = move.above ?
+            (targetBlock ? folderTop(to)+1 : to+(hasMask(to) ? 2 : 1)) :
+            (targetBlock ? folderBottom(to) : to);
+        if (inside && rows[from].folder != rows[to].folder) return Placement.membership;
+
+        const first = move.folder ? folderBottom(from) : from;
+        int after = move.folder ? folderTop(from)+1 : from+(hasMask(from) ? 2 : 1);
+        // An independent base carries its clipped followers, including their
+        // masks. A single clipped row can still move within its own stack.
+        if (!move.folder && !rows[from].clipped)
+            while (after < count && rows[after].clipped)
+            {
+                if (rows[after].folder != rows[from].folder) return Placement.clipping;
+                after += hasMask(after) ? 2 : 1;
+            }
+        if (boundary >= first && boundary <= after) return Placement.unchanged;
+        const left = boundary < first ? boundary : first;
+        const end = boundary > after ? boundary : after;
+        foreach (ref row; rows[left..end]) if (row.locked) return Placement.locked;
+
+        auto next = this;
+        next.exchange(left,boundary < first ? first : after,end);
+        if (!next.valid()) return Placement.clipping;
+        foreach (i; 0 .. count)
+        {
+            const j = next.find(rows[i].id);
+            if (next.maskFor(j) != maskFor(i) || next.clipBase(j) != clipBase(i))
+                return Placement.clipping;
+        }
+        this = next;
+        return Placement.ready;
     }
 
     private bool moveFolder(int rank, bool up)
