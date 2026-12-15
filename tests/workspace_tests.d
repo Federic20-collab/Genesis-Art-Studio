@@ -205,6 +205,30 @@ private int runTests()
         ui.activate(Action.maskHide);
         ui.activate(Action.layerMask);
         if (ui.editor.activeLayer != 2 || ui.editor.layers.effect(1) != Mask.hide) return 80;
+        if (!reachable(Action.folders) || !ui.editor.changeLayer(LayerOp.folder,2,"Study"w) ||
+            !ui.editor.includeNeighbor(false) || ui.editor.includeNeighbor(true) ||
+            ui.editor.includeNeighbor(false)) return 86;
+        ui.list.sync(ui.editor,ui.view.height,true);
+        const folder = ui.list.visible(0);
+        const rowPoint = Point(ui.windowWidth-30,header+ui.list.firstY(ui.view.height)+17);
+        if (!ui.list.isFolder(folder) || ui.rowAt(rowPoint) != folder || ui.stateColumn(rowPoint) != Column.name ||
+            ui.list.count != 4 || !ui.list.choose(ui.editor,folder)) return 87;
+        ui.list.sync(ui.editor,ui.view.height);
+        if (ui.list.count != 1 || ui.list.visible(0) != folder || ui.editor.activeLayer != 2 ||
+            !ui.list.step(ui.editor,1) || !ui.editor.layers.rows[1].collapsed) return 88;
+        ui.list.setQuery("study"w);
+        ui.list.sync(ui.editor,ui.view.height);
+        if (ui.list.count != 3 || ui.list.visible(0) != 2 || !ui.list.choose(ui.editor,2) ||
+            ui.editor.folderOwner() != 1 || !ui.editor.onMask()) return 89;
+        ui.list.setQuery("layer 1"w);
+        ui.list.sync(ui.editor,ui.view.height);
+        if (ui.list.count != 1 || ui.list.visible(0) != 0) return 90;
+        ui.list.reset();
+        ui.list.sync(ui.editor,ui.view.height);
+        if (ui.list.count != 1 || !ui.list.choose(ui.editor,folder)) return 91;
+        ui.list.sync(ui.editor,ui.view.height);
+        if (ui.list.count != 4 || !ui.list.step(ui.editor,-1) || ui.editor.activeLayer != 1 ||
+            !ui.editor.changeLayer(LayerOp.dissolve,1) || !ui.editor.chooseLayer(2)) return 92;
         ui.activate(Action.layerMask);
         ui.activate(Action.layerRemove);
         if (ui.editor.layers.masked() || ui.editor.activeLayer != 2) return 81;
@@ -242,6 +266,10 @@ private int runTests()
             ui.list.sync(ui.editor,ui.view.height,true);
             const first = header+ui.list.firstY(ui.view.height);
             const finish = first+ui.list.rows*34;
+            if (!reachable(Action.folders) || !reachable(Action.objectTab) || !reachable(Action.layerTab) ||
+                !reachable(Action.groupTab) || ui.button(Action.folders).left <= ui.button(Action.layerTab).right ||
+                (ui.list.tight(ui.view.height) && ui.button(Action.folders).right >= ui.button(Action.cycleBlend).left))
+                return 93;
             if (ui.list.tight(ui.view.height))
             {
                 if (!reachable(Action.cycleBlend) || ui.enabled(Action.blendNormal)) return 67;

@@ -138,7 +138,8 @@ struct Writer
 
 void writeLayers(ref Writer w, ref const LayerStack layers)
 {
-    const includeMask = layers.masked();
+    const includeFolder = layers.folders();
+    const includeMask = includeFolder || layers.masked();
     const includeClip = includeMask || layers.clipping();
     const includeBlend = includeClip || layers.blended();
     const includeOpacity = includeBlend || layers.translucent();
@@ -148,6 +149,15 @@ void writeLayers(ref Writer w, ref const LayerStack layers)
         w.add("layer "); w.number(row.id);
         w.add(row.hidden ? " hidden " : " visible ");
         w.add(row.locked ? "locked" : "editable");
+        if (includeFolder)
+        {
+            if (!row.folder[0]) w.add(" folder none");
+            else
+            {
+                w.add(row.collapsed ? " folder closed \"" : " folder open \"");
+                w.name(row.folderLabel()); w.put('"');
+            }
+        }
         if (includeMask) { w.add(" mask "); w.add(maskNames[row.mask]); }
         if (includeClip) w.add(row.clipped ? " clip on" : " clip off");
         if (includeBlend) { w.add(" blend "); w.add(blendNames[row.blend]); }
@@ -177,7 +187,7 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         if (s.coat) states = groups = opacity = gradients = stops = coats = true;
     }
     if (layered) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
-    w.add(layers.masked() ? "GenesisArtStudio 14" : layers.clipping() ? "GenesisArtStudio 13" :
+    w.add(layers.folders() ? "GenesisArtStudio 15" : layers.masked() ? "GenesisArtStudio 14" : layers.clipping() ? "GenesisArtStudio 13" :
           layers.blended() ? "GenesisArtStudio 12" : layers.translucent() ? "GenesisArtStudio 11" :
           layered ? "GenesisArtStudio 10" : pressures ? "GenesisArtStudio 9" : ranges ? "GenesisArtStudio 8" :
           coats ? "GenesisArtStudio 7" : stops ? "GenesisArtStudio 6" :
@@ -612,8 +622,20 @@ bool readLayers(ref Reader r, out LayerStack layers, int format = 0)
         {
             r.skip();
             if (r.pos >= r.text.length) return false;
-            format = r.text[r.pos] == '"' ? 10 : r.text[r.pos] == 'm' ? 14 :
+            format = r.text[r.pos] == 'f' ? 15 : r.text[r.pos] == '"' ? 10 : r.text[r.pos] == 'm' ? 14 :
                      r.text[r.pos] == 'c' ? 13 : r.text[r.pos] == 'b' ? 12 : 11;
+        }
+        if (format >= 15)
+        {
+            if (!r.take("folder")) return false;
+            start = r.pos;
+            if (!r.take("none"))
+            {
+                r.pos = start;
+                row.collapsed = r.take("closed");
+                if (!row.collapsed) { r.pos = start; if (!r.take("open")) return false; }
+                if (!r.name(row.folder)) return false;
+            }
         }
         if (format >= 14)
         {
@@ -654,7 +676,7 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '4';
+    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '5';
     if (!layered && (n.length != 1 || n[0] < '1' || n[0] > '9')) return false;
     const form = layered ? RecordForm.pressures : cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))

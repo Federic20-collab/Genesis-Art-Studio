@@ -118,9 +118,13 @@ private J layerList(Reply r)
     check(input.pos == input.text.length);
     J[] rows;
     foreach (i, ref row; stack.rows[0..stack.count])
+    {
+        const owner = &stack.rows[stack.artwork(cast(int)i)];
         rows ~= obj("id",row.id,"name",row.label.toUTF8,"visible",!row.hidden,"locked",row.locked,
                     "opacity",row.opacity,"blend",blendNames[row.blend],"clipBase",stack.clipBase(cast(int)i),
-                    "mask",maskNames[row.mask],"maskFor",stack.maskFor(cast(int)i));
+                    "mask",maskNames[row.mask],"maskFor",stack.maskFor(cast(int)i),
+                    "folder",owner.folderLabel.toUTF8,"collapsed",owner.collapsed);
+    }
     return obj("revision",r.revision,"layers",rows,"nextId",stack.freeId);
 }
 
@@ -337,7 +341,8 @@ private string editCommand(string tool, J a)
     {
         case "layer":
             const op = val("action");
-            check((op == "add" || op == "rename") == a.has("name"),"Supply a name only for add or rename.");
+            check((op == "add" || op == "rename" || op == "folder" || op == "rename-folder") == a.has("name"),
+                  "Supply a name for add, rename, folder or rename-folder only.");
             check((op == "assign") == a.has("ids"),"Supply object IDs only for assign.");
             check((op == "blend") == a.has("mode"),"Supply mode only for blend.");
             check((op == "opacity") == a.has("percent"),"Supply percent only for opacity.");

@@ -697,6 +697,24 @@ private void runTests()
     edit("layer",obj("action","reveal","layer",3));
     assert(get(below)["layerMask"].str == "reveal");
     edit("layer",obj("action","conceal","layer",3));
+    auto unfiled = drawing();
+    reject("layer",obj("action","folder","layer",1));
+    reject("layer",obj("action","folder","layer",3,"name","Moon"));
+    reject("layer",obj("action","collapse","layer",1,"name","Moon"));
+    edit("layer",obj("action","folder","layer",1,"name","Moon"));
+    edit("layer",obj("action","folder","layer",2,"name","Moon"));
+    edit("layer",obj("action","collapse","layer",2));
+    assert(drawing.startsWith("GenesisArtStudio 15\n"));
+    foreach (member; call("layers")["layers"].array)
+        assert(member["folder"].str == "Moon" && member["collapsed"].boolean);
+    edit("layer",obj("action","rename-folder","layer",1,"name","Planet"));
+    edit("layer",obj("action","expand","layer",2));
+    edit("layer",obj("action","unfile","layer",1));
+    auto members = call("layers")["layers"];
+    assert(!members[0]["folder"].str.length && members[2]["folder"].str == "Planet" &&
+           !members[2]["collapsed"].boolean && members[2]["maskFor"].integer == 2);
+    edit("layer",obj("action","dissolve","layer",2));
+    assert(drawing() == unfiled);
     edit("layer",obj("action","release","layer",3));
     assert(get(below)["layerMask"].str == "none" && !get(mark)["visible"].boolean);
     assert(drawing.startsWith("GenesisArtStudio 10\n"));

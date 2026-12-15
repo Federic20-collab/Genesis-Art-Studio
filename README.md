@@ -47,6 +47,10 @@ Choose **Pencil** (`N`), press **Shift+Y**, then **R** for [Radial](docs/PHASE-0
 
 Press **Shift+F3** to open [Layers](docs/PHASE-031.md). Choose **+ New**, name it with **F2** and start drawing. Use the eye to hide a layer or the lock to protect it. To move existing artwork, select it, choose a destination layer and click **Move selection here**. Use **Raise** or **Lower** to change the stacking order.
 
+### Fold a stack of related layers
+
+Select a layer and choose **Folders → New folder from layer…**. Name it, then use **Include layer above** or **Include layer below**. Click the [folder header](docs/PHASE-036.md) to collapse or expand the list. The artwork stays visible. Drawings with folders require Phase 036 or later.
+
 ### Fade a sketch for tracing
 
 Open **Layers** with **Shift+F3**, select the sketch and drag [Layer opacity](docs/PHASE-032.md) to 30%. Lock the sketch and choose **+ New** to draw over it. One **Ctrl+Z** reverses an entire slider drag. Files with faded layers require Phase 032 or later.

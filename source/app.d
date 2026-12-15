@@ -62,8 +62,8 @@ private struct Studio
     BrushFile brushFile;
     Link link;
 
-    bool choosingNode;
-    bool occupied() { return held || choosingNode || nameBox !is null || ui.mirroring; }
+    bool choosingNode, choosingFolder;
+    bool occupied() { return held || choosingNode || choosingFolder || nameBox !is null || ui.mirroring; }
 
     void watch()
     {
@@ -180,15 +180,70 @@ private struct Studio
         refresh();
     }
 
-    bool namingGroup, namingLayer;
+    bool namingGroup, namingLayer, namingFolder;
 
-    void beginRename(bool group = false, bool layer = false)
+    void folderMenu()
+    {
+        auto menu = CreatePopupMenu();
+        if (!menu) return;
+        scope(exit) DestroyMenu(menu);
+        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve }
+        const rank = ui.editor.folderOwner();
+        const owner = &ui.editor.layers.rows[rank];
+        const id = owner.id;
+        if (!owner.folder[0])
+            AppendMenuW(menu,0,Choice.create,"&New folder from layer…"w.ptr);
+        else
+        {
+            AppendMenuW(menu,0,Choice.toggle,owner.collapsed ? "&Expand folder"w.ptr : "&Collapse folder"w.ptr);
+            AppendMenuW(menu,MF_SEPARATOR,0,null);
+            AppendMenuW(menu,ui.editor.folderNeighbor(true) < 0 ? MF_GRAYED : 0,Choice.above,"Include layer &above"w.ptr);
+            AppendMenuW(menu,ui.editor.folderNeighbor(false) < 0 ? MF_GRAYED : 0,Choice.below,"Include layer &below"w.ptr);
+            auto trial = ui.editor.layers;
+            const canRemove = trial.edit(null,LayerOp.unfile,id,ObjectName.init);
+            trial = ui.editor.layers;
+            const canEdit = trial.edit(null,LayerOp.dissolve,id,ObjectName.init);
+            AppendMenuW(menu,canRemove ? 0 : MF_GRAYED,Choice.unfile,"Remove &layer from folder"w.ptr);
+            AppendMenuW(menu,MF_SEPARATOR,0,null);
+            AppendMenuW(menu,canEdit ? 0 : MF_GRAYED,Choice.rename,"&Rename folder…"w.ptr);
+            AppendMenuW(menu,canEdit ? 0 : MF_GRAYED,Choice.dissolve,"&Dissolve folder"w.ptr);
+        }
+        const b = ui.button(Action.folders);
+        auto p = POINT(cast(int)(b.right*dpi/96),cast(int)((b.bottom+4)*dpi/96));
+        ClientToScreen(window,&p);
+        choosingFolder = true;
+        const choice = cast(Choice)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTALIGN,p.x,p.y,0,window,null);
+        choosingFolder = false;
+        final switch (choice)
+        {
+            case Choice.cancel: return;
+            case Choice.create: case Choice.rename: beginRename(false,false,true); return;
+            case Choice.above: case Choice.below: ui.editor.includeNeighbor(choice == Choice.above); break;
+            case Choice.unfile: ui.editor.changeLayer(LayerOp.unfile,id); break;
+            case Choice.dissolve: ui.editor.changeLayer(LayerOp.dissolve,id); break;
+            case Choice.toggle: ui.editor.changeLayer(owner.collapsed ? LayerOp.expand : LayerOp.collapse,id); break;
+        }
+        ui.list.reset();
+    }
+
+    bool finishFolderName(const(wchar)[] name)
+    {
+        const owner = &ui.editor.layers.rows[ui.editor.folderOwner()];
+        if (!name.length) return false;
+        const value = layerName(name);
+        if (owner.folder[0] && owner.folder == value) return true;
+        if (ui.editor.layers.folderIndex(value) >= 0) return false;
+        return ui.editor.changeLayer(owner.folder[0] ? LayerOp.renameFolder : LayerOp.folder,owner.id,name);
+    }
+
+    void beginRename(bool group = false, bool layer = false, bool folder = false)
     {
         if (nameBox || ui.editor.plotting() || ui.editor.busy()) return;
-        if (layer ? !ui.enabled(Action.layerRename) :
+        if (folder ? !ui.enabled(Action.folders) : layer ? !ui.enabled(Action.layerRename) :
             (!group && ui.editor.multiple()) || ui.editor.selected < 0 || ui.editor.protectedSelection()) return;
         namingGroup = group;
         namingLayer = layer;
+        namingFolder = folder;
         ObjectName value = 0;
         if (group)
         {
@@ -197,7 +252,12 @@ private struct Studio
             ui.list.showGroups(true);
             ui.list.reset();
         }
-        if (layer) value = ui.editor.layers.rows[ui.editor.layers.find(ui.editor.activeLayer)].name;
+        if (folder)
+        {
+            const owner = &ui.editor.layers.rows[ui.editor.folderOwner()];
+            value = owner.folder[0] ? owner.folder : owner.name;
+        }
+        else if (layer) value = ui.editor.layers.rows[ui.editor.layers.find(ui.editor.activeLayer)].name;
         else if (!group) value = ui.editor.strokes[ui.editor.selected].name;
         const left = ui.windowWidth >= 980 ? 417 : 56;
         const width = ui.windowWidth >= 980 ? ui.button(Action.undo).left-12-left : ui.windowWidth-80;
@@ -207,7 +267,8 @@ private struct Studio
             window,null,GetModuleHandleW(null),null);
         if (!nameBox) return;
         styleField(nameBox);
-        ui.report = layer ? "Name the layer. Enter applies. Esc cancels."w : group ? "Name the group. Enter applies. Esc cancels."w :
+        ui.report = folder ? "Name the folder. Enter applies. Esc cancels."w :
+            layer ? "Name the layer. Enter applies. Esc cancels."w : group ? "Name the group. Enter applies. Esc cancels."w :
             "Enter to rename   /   Escape to cancel"w;
         refresh();
     }
@@ -219,14 +280,15 @@ private struct Studio
         {
             ObjectName name = 0;
             const n = GetWindowTextW(nameBox,name.ptr,name.length);
-            const ok = namingLayer ?
+            const ok = namingFolder ? finishFolderName(name[0..n]) : namingLayer ?
                 (name == ui.editor.layers.rows[ui.editor.layers.find(ui.editor.activeLayer)].name ||
                  ui.editor.changeLayer(LayerOp.rename,ui.editor.activeLayer,name[0..n])) :
                 namingGroup ? n > 0 && ui.editor.setGroup(name[0..n]) : ui.editor.rename(name[0..n]);
-            if (namingLayer && ok) ui.list.reset();
+            if ((namingFolder || namingLayer) && ok) ui.list.reset();
             if (!ok)
             {
-                MessageBoxW(window,namingLayer ? "Use a unique layer name without quotes or leading or trailing spaces."w.ptr :
+                MessageBoxW(window,namingFolder ? "Use a unique folder name without quotes or leading or trailing spaces."w.ptr :
+                            namingLayer ? "Use a unique layer name without quotes or leading or trailing spaces."w.ptr :
                             "Enter a name without double quotes or spaces at the beginning or end."w.ptr,
                             appName.ptr,MB_OK | MB_ICONWARNING);
                 SetFocus(nameBox);
@@ -235,7 +297,7 @@ private struct Studio
         }
         DestroyWindow(nameBox);
         nameBox = null;
-        namingGroup = namingLayer = false;
+        namingGroup = namingLayer = namingFolder = false;
         ui.report = null;
         SetFocus(window);
         refresh();
@@ -384,6 +446,7 @@ private struct Studio
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
         else if (action == Action.groupName) beginRename(true);
+        else if (action == Action.folders) folderMenu();
         else if (action == Action.layerRename) beginRename(false,true);
         else if (action == Action.rename) command(Command.rename);
         else if (action == Action.live) command(Command.live);

@@ -21,6 +21,15 @@ struct Layer
     Blend blend;
     bool clipped;
     Mask mask;
+    ObjectName folder = 0;
+    bool collapsed;
+
+    const(wchar)[] folderLabel() const
+    {
+        size_t n;
+        while (n < nameLimit && folder[n]) ++n;
+        return folder[0..n];
+    }
 
     const(wchar)[] label() const
     {
@@ -42,7 +51,8 @@ struct Layer
     }
 }
 
-enum LayerOp { add, rename, remove, raise, lower, visibility, lock, assign, clip, unclip, mask, conceal, reveal, releaseMask }
+enum LayerOp { add, rename, remove, raise, lower, visibility, lock, assign, clip, unclip, mask, conceal, reveal, releaseMask,
+               folder, unfile, renameFolder, dissolve, collapse, expand }
 
 // A document owns the complete stack, including empty layers. Strokes stay in
 // back-to-front drawing order and cache inherited state for scene-only readers.
@@ -55,6 +65,41 @@ struct LayerStack
     {
         foreach (i; 0 .. count) if (rows[i].id == id) return i;
         return -1;
+    }
+
+    // Only artwork stores folder data. Its mask always belongs to the same
+    // run, including when a mask is created, released or moved with its owner.
+    int artwork(int rank) const
+    {
+        return rows[rank].mask == Mask.none ? rank : rank-1;
+    }
+
+    bool folders() const
+    {
+        foreach (ref row; rows[0..count]) if (row.folder[0]) return true;
+        return false;
+    }
+
+    int folderIndex(const ref ObjectName name) const
+    {
+        if (name[0]) foreach (i; 0 .. count) if (rows[i].folder == name) return i;
+        return -1;
+    }
+
+    int folderBottom(int rank) const
+    {
+        const first = folderIndex(rows[artwork(rank)].folder);
+        return first < 0 ? artwork(rank) : first;
+    }
+
+    int folderTop(int rank) const
+    {
+        const i = artwork(rank);
+        int top = i + (hasMask(i) ? 1 : 0);
+        if (rows[i].folder[0])
+            while (top+1 < count && rows[top+1].folder == rows[i].folder)
+                top += hasMask(top+1) ? 2 : 1;
+        return top;
     }
 
     // A mask is a separate editable row immediately above its target. No
@@ -123,6 +168,14 @@ struct LayerStack
             const row = &rows[i];
             if (row.mask > Mask.max || (row.mask != Mask.none &&
                 (!i || rows[i-1].mask != Mask.none || row.clipped || row.blend != Blend.normal))) return false;
+            if (row.folder[0])
+            {
+                if (row.mask != Mask.none || layerName(row.folderLabel()) != row.folder) return false;
+                const first = folderIndex(row.folder);
+                if (first < i && (rows[artwork(i-1)].folder != row.folder ||
+                                  rows[first].collapsed != row.collapsed)) return false;
+            }
+            else if (row.collapsed || row.folder != layerName(null)) return false;
             if (row.opacity < 0 || row.opacity > 100 || row.blend > Blend.max) return false;
             if (!row.id || row.id == uint.max || !validName(row.label()) || row.name != layerName(row.label())) return false;
             foreach (j; 0 .. i) if (rows[j].id == row.id || rows[j].name == row.name) return false;
@@ -277,6 +330,45 @@ struct LayerStack
         return true;
     }
 
+    private bool organize(int rank, LayerOp op, ObjectName name)
+    {
+        auto row = &rows[rank];
+        if (row.mask != Mask.none) return false;
+        if (op == LayerOp.folder)
+        {
+            if (row.locked || row.folder[0] || !name[0]) return false;
+            const first = folderIndex(name);
+            row.folder = name;
+            row.collapsed = first >= 0 && rows[first].collapsed;
+            return valid(); // Reject a gap between members.
+        }
+        if (!row.folder[0]) return false;
+        if (op == LayerOp.unfile)
+        {
+            if (row.locked) return false;
+            row.folder[] = 0;
+            row.collapsed = false;
+            return valid();
+        }
+        if (op == LayerOp.renameFolder && (!name[0] || folderIndex(name) >= 0)) return false;
+        const top = folderTop(rank);
+        foreach (i; folderBottom(rank) .. top+1)
+        {
+            auto member = &rows[i];
+            if (member.mask != Mask.none) continue;
+            if (op == LayerOp.collapse || op == LayerOp.expand)
+                member.collapsed = op == LayerOp.collapse;
+            else if (member.locked) return false;
+            else if (op == LayerOp.renameFolder) member.folder = name;
+            else
+            {
+                member.folder[] = 0;
+                member.collapsed = false;
+            }
+        }
+        return valid();
+    }
+
     // Apply to a private candidate only. Assignment affects the explicit
     // object IDs, leaving the underlying object names, flags and groups intact.
     bool edit(Stroke[] items, LayerOp op, uint id, ObjectName name, const(uint)[] ids = null)
@@ -288,12 +380,17 @@ struct LayerStack
             rows[count++] = Layer(id,name);
             return valid();
         }
-        if (rank < 0 || (rows[rank].locked && op != LayerOp.lock && op != LayerOp.visibility)) return false;
+        if (rank < 0) return false;
+        if (rows[rank].locked && op != LayerOp.lock && op != LayerOp.visibility &&
+            op != LayerOp.collapse && op != LayerOp.expand) return false;
         const before = this;
         auto row = &rows[rank];
         final switch (op)
         {
             case LayerOp.add: return false;
+            case LayerOp.folder: case LayerOp.unfile: case LayerOp.renameFolder:
+            case LayerOp.dissolve: case LayerOp.collapse: case LayerOp.expand:
+                return organize(rank,op,name);
             case LayerOp.rename: row.name = name; break;
             case LayerOp.mask:
                 if (count == maxLayers || row.mask != Mask.none || hasMask(rank)) return false;

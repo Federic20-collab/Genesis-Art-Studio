@@ -5,6 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.view;
 import studio.groups;
+import studio.layers;
 
 // This list is a transient view of the drawing. Only the editor changes art.
 private wchar fold(wchar c)
@@ -142,6 +143,17 @@ struct ObjectList
         else if (k >= first+rows) scrollTo(k-rows+1);
     }
 
+    // A folder header encodes its bottom artwork rank outside the real
+    // layer range. It has no document ID or visibility and lock columns.
+    bool isFolder(int index) const { return layers && index >= maxLayers; }
+
+    private int layerIndex(ref const Editor e, int rank) const
+    {
+        if (rank >= 0 && !size && e.layers.rows[e.layers.artwork(rank)].collapsed)
+            return maxLayers+e.layers.folderBottom(rank);
+        return rank;
+    }
+
     void sync(ref const Editor e, double height, bool force = false)
     {
         if (!opened) return;
@@ -151,9 +163,21 @@ struct ObjectList
         if (layers)
         {
             foreach_reverse (i; 0 .. e.layers.count)
-                if (!size || contains(e.layers.rows[i].label(),query())) indices[count++] = i;
+            {
+                const owner = &e.layers.rows[e.layers.artwork(i)];
+                if (size)
+                {
+                    // Show individual matches even inside closed folders.
+                    if (contains(e.layers.rows[i].label(),query()) || contains(owner.folderLabel(),query()))
+                        indices[count++] = i;
+                    continue;
+                }
+                if (owner.folder[0] && e.layers.folderTop(i) == i)
+                    indices[count++] = maxLayers+e.layers.folderBottom(i);
+                if (!owner.collapsed) indices[count++] = i;
+            }
             scrollTo(first);
-            const current = e.layers.find(e.activeLayer);
+            const current = layerIndex(e,e.layers.find(e.activeLayer));
             if (force || previousId != e.activeLayer || previousIndex != current) reveal(position(current));
             previousId = e.activeLayer;
             previousIndex = current;
@@ -202,7 +226,7 @@ struct ObjectList
             int[maxCurves] matches = void;
             int n;
             foreach (i; 0 .. e.count)
-                if (position(e.layers.find(e.strokes[i].layer)) >= 0 && e.strokes[i].editable()) matches[n++] = i;
+                if (position(layerIndex(e,e.layers.find(e.strokes[i].layer))) >= 0 && e.strokes[i].editable()) matches[n++] = i;
             return n && e.selectRows(matches[0..n],matches[n-1]);
         }
         if (groups) return chooseGroups(e,0,count,count ? indices[0] : -1,false);
@@ -211,6 +235,13 @@ struct ObjectList
 
     bool choose(ref Editor e, int index, bool toggle = false, bool extend = false)
     {
+        if (isFolder(index))
+        {
+            const bottom = index-maxLayers;
+            if (bottom >= e.layers.count || size) return false;
+            const owner = &e.layers.rows[bottom];
+            return e.changeLayer(owner.collapsed ? LayerOp.expand : LayerOp.collapse,owner.id);
+        }
         if (layers) return index >= 0 && index < e.layers.count && e.chooseLayer(e.layers.rows[index].id);
         if (index < 0 || index >= e.count || e.busy() || e.plotting()) return false;
         if (groups)
@@ -238,8 +269,16 @@ struct ObjectList
     bool step(ref Editor e, int direction)
     {
         if (!count) return false;
-        const current = position(layers ? e.layers.find(e.activeLayer) : e.selected);
+        const current = position(layers ? layerIndex(e,e.layers.find(e.activeLayer)) : e.selected);
         int next = current < 0 ? (direction < 0 ? count-1 : 0) : (current+direction+count)%count;
+        // Keyboard navigation selects artwork and never changes the file.
+        while (isFolder(indices[next]))
+        {
+            const bottom = indices[next]-maxLayers;
+            if (e.layers.rows[bottom].collapsed)
+                return e.chooseLayer(e.layers.rows[e.layers.artwork(e.layers.folderTop(bottom))].id);
+            next = (next+direction+count)%count;
+        }
         return choose(e,indices[next]);
     }
 }

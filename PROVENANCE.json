@@ -145,7 +145,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ]
     },
     {
@@ -194,7 +195,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ]
     },
     {
@@ -248,7 +250,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ]
     },
     {
@@ -335,7 +338,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ]
     },
     {
@@ -421,7 +425,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ]
     },
     {
@@ -473,7 +478,8 @@
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
-        "Phase 032 whole-layer opacity, compositing, editing and file compatibility"
+        "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ]
     },
     {
@@ -580,7 +586,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -715,7 +722,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -825,7 +833,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -991,7 +1000,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1060,7 +1070,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1103,7 +1114,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1137,7 +1149,8 @@
         "Phase 015 saved object groups and shared visibility controls",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1198,7 +1211,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1259,7 +1273,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1286,7 +1301,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1326,7 +1342,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1376,7 +1393,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1418,7 +1436,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2181,7 +2200,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ]
     },
     {
@@ -2248,7 +2268,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ]
     },
     {
@@ -2269,7 +2290,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ]
     },
     {
@@ -2334,7 +2356,8 @@
         "tests/document_tests.d",
         "tests/live_tests.d",
         "tests/mcp_tests.d",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 036 collapsible layer folders and saved Live actions"
       ]
     },
     {
@@ -2359,6 +2382,31 @@
         "source/studio/workspace.d",
         "tests/document_tests.d",
         "tests/eraser_tests.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "tests/recovery_tests.d",
+        "tests/workspace_tests.d",
+        "Phase 036 collapsible layer folders and saved Live actions"
+      ]
+    },
+    {
+      "path": "docs/PHASE-036.md",
+      "created": "2026-12-15",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Organizing layers in collapsible folders, format 15 and Live editing",
+      "inputs": [
+        "assistant/catalog.d",
+        "assistant/server.d",
+        "assistant/tools.d",
+        "source/app.d",
+        "source/studio/document.d",
+        "source/studio/editor.d",
+        "source/studio/layers.d",
+        "source/studio/live.d",
+        "source/studio/objects.d",
+        "source/studio/workspace.d",
+        "tests/document_tests.d",
         "tests/live_tests.d",
         "tests/mcp_tests.d",
         "tests/recovery_tests.d",
@@ -2917,6 +2965,21 @@
             "check.ps1"
           ],
           "source": "Local editor backup and verification under 0BSD. Private mask checks on copies of the original CC0-1.0 Amber Orbit drawing.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-15"
+        },
+        {
+          "path": "build/phase036-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "build/phase034-samples/Amber Orbit.genart",
+            "build/phase034-samples/Amber Orbit.live",
+            "tests/bridge_fixture.d",
+            "tests/document_tests.d",
+            "source/studio/live.d",
+            "check.ps1"
+          ],
+          "source": "Local editor backup and verification under 0BSD. Private folder checks on copies of the original CC0-1.0 Amber Orbit drawing.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-15"
         }

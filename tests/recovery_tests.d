@@ -166,6 +166,8 @@ private int runTests()
     e.stepLayerOpacity(-63);
     if (!e.setLayerMode(Blend.multiply) || !e.changeLayer(LayerOp.clip,4) || !e.changeLayer(LayerOp.clip,9)) return 52;
     if (!e.changeLayer(LayerOp.mask,4) || e.activeLayer != 2 || !e.changeLayer(LayerOp.reveal,2)) return 53;
+    if (!e.changeLayer(LayerOp.folder,4,"Paint"w) || !e.includeNeighbor(true) ||
+        !e.changeLayer(LayerOp.collapse,9)) return 54;
     e.use(Tool.path);
     if (!e.begin(v,Point(30,40))) return 48;
     e.finish();
@@ -179,6 +181,8 @@ private int runTests()
         e.layers.rows[1].blend != Blend.multiply || e.layerMode() != Blend.normal ||
         e.layers.clipBase(1) != 1 || e.layers.clipBase(3) != 1 ||
         e.layers.maskFor(2) != 4 || e.layers.effect(1) != Mask.reveal) return 50;
+    if (!e.layers.rows[1].collapsed || !e.layers.rows[3].collapsed || e.folderOwner() != 1 ||
+        e.layers.rows[1].folder != layerName("Paint"w) || e.layers.folderTop(2) != 3) return 55;
     b.close(true);
     if (b.find() || exists(path.ptr)) return 51;
     return 0;

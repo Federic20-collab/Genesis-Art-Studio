@@ -80,6 +80,12 @@ SVG uses the base paths twice by reference. An alpha mask provides coverage, and
 
 The canvas, sampler, raster export and Live preview render the mask into a reusable fourth surface. After mask row opacity and shared paint coats, each premultiplied channel of the target, including alpha, is multiplied by mask coverage for Reveal or its complement for Hide. This happens before the clipped layer combines with its base. The SVG writer uses luminance masks and color matrices to preserve the same paths and coverage independently of RGB. Undo, recovery and Live use the same validated layer stack and document parser.
 
+### Layer folders
+
+[Phase 036](PHASE-036.md) stores a folder name and collapsed flag on each participating artwork row. Format 15 places `folder none`, `folder open "NAME"` or `folder closed "NAME"` before the format 14 mask field on every row. Mask rows store `folder none` and inherit membership from the artwork immediately below. The stack rejects separated runs of the same name, inconsistent fold states and explicit membership on masks. Dissolving the last folder restores the earliest compatible representation.
+
+The [list](../source/studio/objects.d) inserts a header before the frontmost row of each folder. Its index is the bottom artwork rank plus the layer limit, outside the range of actual rows. Search lists matching layers and mask rows directly. Keyboard navigation skips open headers and visits a closed folder as one unit. The active paint target remains a layer ID. Folder operations change the saved stack through history and Live without rebinding strokes or changing compositing.
+
 ## Recovery
 
 On refresh the host compares the current unsaved revision, pending path and path style with the last attempt. Completed gestures trigger synchronous local snapshots. A draft contains a versioned recovery header, unfinished anchors with incoming and outgoing handles and an ordinary native document. Both parts must decode to the same values before publication. Clean revisions, in-progress drags and unchanged pointer events skip writes.

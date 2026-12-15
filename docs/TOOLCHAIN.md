@@ -92,6 +92,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 035](PHASE-035.md) adds mask controls at 96, 144 and 192 DPI, format 14 validation, protected source curves, mask erasing, paired layer ordering, saved Live actions and mask recovery with an unfinished path. The export tests check both mask modes on a clipped stack, shared alpha, SVG filters and PNG colors on clear and white backgrounds.
 
+[Phase 036](PHASE-036.md) checks format 15, inconsistent membership, folded search, header hit areas and compact layouts at 96, 144 and 192 DPI. The mask export tests run with the folder closed. Recovery restores a path on a mask inside a collapsed folder. The native Live and MCP checks cover all six folder actions and verify saved files.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

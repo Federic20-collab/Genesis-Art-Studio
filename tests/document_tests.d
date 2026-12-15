@@ -859,6 +859,27 @@ private int layerMasks()
         !parse(scratch[0..w.used],doc) || doc.layers != e.layers ||
         doc.items[1].maskFor != 1 || doc.items[3].layerMask != Mask.reveal ||
         doc.items[4].maskFor != 7 || doc.items[3].clipBase != 1) return 189;
+    // File the clipped layer, its base and both masks without touching a path.
+    const originalLayers = e.layers;
+    if (!e.changeLayer(LayerOp.folder,1,"Lumière"w) || e.changeLayer(LayerOp.folder,2,"Edges"w) ||
+        !e.changeLayer(LayerOp.folder,7,"Lumière"w) || !e.changeLayer(LayerOp.collapse,7) ||
+        e.layers.folderTop(0) != 3 || e.layers.folderBottom(3) != 0 ||
+        !e.layers.rows[0].collapsed || !e.layers.rows[2].collapsed ||
+        e.scene() != doc.content() || e.layers.clipBase(2) != 1 || e.layers.maskFor(3) != 7) return 205;
+    e.undo();
+    if (e.layers.rows[0].collapsed || e.layers.rows[2].collapsed) return 206;
+    e.redo();
+    w = Writer(scratch[]);
+    if (!e.layers.rows[0].collapsed || !serialize(w,e.scene(),e.layers) ||
+        scratch[signature.length] != '5' || !matchesDocument(scratch[0..w.used],e.scene(),e.layers) ||
+        !parse(scratch[0..w.used],doc) || doc.layers != e.layers) return 207;
+    e.load(doc.content(),doc.layers);
+    if (!e.changeLayer(LayerOp.dissolve,1) || e.layers != originalLayers ||
+        e.scene() != doc.content()) return 208;
+    w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) || scratch[signature.length] != '4') return 209;
+    e.undo(); // Run the existing picker, SVG and pixel checks while folded.
+    if (!e.layers.rows[0].collapsed) return 210;
     v.resize(1600,1000,0,1);
     v.actualSize();
     if (e.pick(v,Point(440,320)) != -1 || e.pick(v,Point(730,320)) != 0 ||
@@ -879,6 +900,7 @@ private int layerMasks()
     scope(exit) preview.free();
     auto area = RasterFrame(400,200,400,400,2,true);
     if (!renderPng(preview,e.scene(),area) || !writeFile(crop.ptr,preview.bytes,false)) return 193;
+    if (!e.changeLayer(LayerOp.dissolve,7)) return 211;
     if (!e.changeLayer(LayerOp.visibility,2) || e.strokes[0] != original ||
         !e.focusMask() || e.activeLayer != 1 || e.pick(v,Point(440,320)) != 3) return 194;
     map.clear();
@@ -908,6 +930,33 @@ private int layerMasks()
     return 0;
 }
 
+private int folderRules()
+{
+    enum head = "GenesisArtStudio 15 canvas 1600 1000 objects 0 layers 2 ";
+    enum first = "layer 1 visible editable folder open \"Sky\" mask none clip off blend normal opacity 100 \"A\" ";
+    enum second = "layer 2 visible editable folder ";
+    enum tail = " clip off blend normal opacity 100 \"B\" end";
+    static foreach (bad; ["closed \"Sky\" mask none", "open \"Sky\" mask hide",
+                          "open \"\" mask none", "unknown mask none", "closed mask none"])
+        if (parse(head ~ first ~ second ~ bad ~ tail,doc)) return 212;
+    e.load(null,LayerStack.init);
+    if (!e.changeLayer(LayerOp.add,2,"B"w) || !e.changeLayer(LayerOp.add,3,"C"w) ||
+        !e.changeLayer(LayerOp.add,4,"D"w) || !e.changeLayer(LayerOp.folder,1,"Sky"w) ||
+        e.changeLayer(LayerOp.folder,3,"Sky"w) || !e.changeLayer(LayerOp.collapse,1) ||
+        !e.changeLayer(LayerOp.folder,2,"Sky"w) || !e.layers.rows[1].collapsed ||
+        !e.changeLayer(LayerOp.folder,3,"Sky"w) || !e.changeLayer(LayerOp.folder,4,"Sea"w)) return 213;
+    const before = e.layers;
+    if (e.changeLayer(LayerOp.renameFolder,2,"Sea"w) || e.changeLayer(LayerOp.unfile,2) ||
+        e.changeLayer(LayerOp.lower,4) || e.layers != before || !e.changeLayer(LayerOp.lower,3) ||
+        !e.changeLayer(LayerOp.lock,3) || e.changeLayer(LayerOp.dissolve,1) ||
+        e.changeLayer(LayerOp.renameFolder,2,"New"w) || !e.changeLayer(LayerOp.expand,3) ||
+        !e.changeLayer(LayerOp.unfile,2) || !e.changeLayer(LayerOp.lock,3) ||
+        !e.changeLayer(LayerOp.renameFolder,1,"Clouds"w) || e.layers.rows[1].folder != layerName("Clouds"w) ||
+        !e.changeLayer(LayerOp.dissolve,3) || e.layers.rows[0].folder[0] ||
+        e.layers.rows[3].folder != layerName("Sea"w)) return 214;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -922,5 +971,6 @@ extern(C) void documentTestEntry()
     if (!status) status = blendModes();
     if (!status) status = clippingMasks();
     if (!status) status = layerMasks();
+    if (!status) status = folderRules();
     ExitProcess(status);
 }

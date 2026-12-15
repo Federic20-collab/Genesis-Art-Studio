@@ -660,6 +660,25 @@ private int runTests()
         !expect("139 layer 2 release\n","ok 140 saved",true) ||
         !loadProject(project.ptr,doc) || doc.layers.masked() || !doc.items[doc.count-1].layerHidden ||
         doc.items[doc.count-1].maskFor || doc.layers != e.layers || e.dirty()) return 185;
+    if (!expect("139 layer 4 folder \"Study\"\n","stale 140") ||
+        !expect("140 layer 4 folder \"Study\"\n","paused 140",false,true) ||
+        !expect("140 layer 3 folder \"Study\"\n","locked 140") ||
+        !expect("140 layer 4 folder \"\"\n","invalid 140") ||
+        !expect("140 layer 4 collapse\n","invalid 140") || !unchanged(project.ptr,baseline)) return 186;
+    if (!expect("140 layer 4 folder \"Study\"\n","ok 141 saved",true) ||
+        !expect("141 layer 1 folder \"Study\"\n","invalid 141") ||
+        !expect("141 layer 2 folder \"Study\"\n","ok 142 saved",true) ||
+        !expect("142 layer 4 collapse\n","ok 143 saved",true) ||
+        !expect("143 layer 2 collapse\n","ok 143 unchanged") ||
+        !expect("layers\n","ok 143 layers 4 layer 1 visible editable folder none mask none") ||
+        !loadProject(project.ptr,doc) || doc.layers != e.layers || !doc.layers.rows[3].collapsed ||
+        !doc.layers.rows[2].collapsed || !doc.layers.rows[3].hidden || e.dirty()) return 187;
+    if (!expect("143 layer 2 rename-folder \"Detail\"\n","ok 144 saved",true) ||
+        !expect("144 layer 4 expand\n","ok 145 saved",true) ||
+        !expect("145 layer 2 unfile\n","ok 146 saved",true) ||
+        !expect("146 layer 4 dissolve\n","ok 147 saved",true) ||
+        !loadProject(project.ptr,doc) || doc.layers.folders() || doc.layers != e.layers ||
+        !unchanged(project.ptr,baseline) || e.dirty()) return 188;
     return 0;
 }
 

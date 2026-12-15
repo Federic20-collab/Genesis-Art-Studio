@@ -24,7 +24,7 @@ The mask contains editable vector paths. Use Pencil for a freehand edge, a fille
 
 ## Save, recover and share
 
-A drawing with any attached mask uses **format 14** and requires Phase 035 or later. This includes empty or bypassed masks. Older drawings open without masks. To make a copy for an earlier build, release the masks and save the copy. Release restores the source artwork. Use PNG to share the masked appearance. SVG keeps paths, masks and filters. Viewers with limited filter support can show different edges or colors.
+A drawing with any attached mask and no [folders](PHASE-036.md) uses **format 14** and requires Phase 035 or later. This includes empty or bypassed masks. Older drawings open without masks. To make a copy for an earlier build, dissolve any folders, release the masks and save the copy. Release restores the source artwork. Use PNG to share the masked appearance. SVG keeps paths, masks and filters. Viewers with limited filter support can show different edges or colors.
 
 ## Use a Live assistant
 

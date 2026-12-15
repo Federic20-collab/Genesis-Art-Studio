@@ -62,6 +62,25 @@ struct Editor
         return true;
     }
 
+    // The Folders menu follows the active layer, even while editing its mask.
+    int folderOwner() const { return layers.artwork(layers.find(activeLayer)); }
+
+    int folderNeighbor(bool above) const
+    {
+        const owner = folderOwner();
+        if (!layers.rows[owner].folder[0]) return -1;
+        const next = above ? layers.folderTop(owner)+1 : layers.folderBottom(owner)-1;
+        if (next < 0 || next >= layers.count) return -1;
+        const other = layers.artwork(next);
+        return layers.rows[other].locked || layers.rows[other].folder[0] ? -1 : other;
+    }
+
+    bool includeNeighbor(bool above)
+    {
+        const other = folderNeighbor(above);
+        return other >= 0 && changeLayer(LayerOp.folder,layers.rows[other].id,layers.rows[folderOwner()].folderLabel());
+    }
+
     bool onMask() const { return layers.maskFor(layers.find(activeLayer)) != 0; }
 
     bool focusMask()

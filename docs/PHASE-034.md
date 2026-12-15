@@ -21,7 +21,7 @@ A clipping mask keeps the original paths intact. Move the planet to reveal a dif
 
 ## Save and share
 
-A drawing with clipping and no attached [layer masks](PHASE-035.md) uses **format 13**, including when the clipped layer is hidden or empty. It opens in Phase 034 or later. Attached layer masks require format 14. Drawings in formats 1–12 open with clipping off. To save for an older version, make a copy and unclip every layer. This can reveal hidden artwork. Studio chooses the earliest compatible format automatically.
+A drawing with clipping and no [folders](PHASE-036.md) or attached [layer masks](PHASE-035.md) uses **format 13**, including when the clipped layer is hidden or empty. It opens in Phase 034 or later. Attached layer masks require at least format 14. Drawings in formats 1–12 open with clipping off. To save for an older version, make a copy and unclip every layer. This can reveal hidden artwork. Studio chooses the earliest compatible format automatically.
 
 **PNG** preserves the rendered result. **SVG** keeps the vector paths and uses alpha masks, filters and blend groups. Viewers with limited support for these effects may show different colors or edges.
 

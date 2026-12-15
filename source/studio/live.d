@@ -228,7 +228,8 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
     const action = r.token();
     if (r.failed || !id) return false;
     const rank = next.layers.find(id);
-    if (rank >= 0 && next.layers.rows[rank].locked)
+    if (rank >= 0 && next.layers.rows[rank].locked &&
+        !equal(action,"collapse") && !equal(action,"expand"))
     {
         locked = true;
         return false;
@@ -248,9 +249,10 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
     ObjectName name = 0;
     uint[maxCurves] ids = void;
     int n;
-    if (equal(action,"add") || equal(action,"rename"))
+    if (equal(action,"add") || equal(action,"rename") || equal(action,"folder") || equal(action,"rename-folder"))
     {
-        op = equal(action,"add") ? LayerOp.add : LayerOp.rename;
+        op = equal(action,"add") ? LayerOp.add : equal(action,"rename") ? LayerOp.rename :
+             equal(action,"folder") ? LayerOp.folder : LayerOp.renameFolder;
         if (!r.name(name)) return false;
     }
     else if (equal(action,"assign"))
@@ -266,6 +268,10 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
         if (next.layers.rows[rank].hidden == equal(action,"hide")) return true;
         op = LayerOp.visibility;
     }
+    else if (equal(action,"unfile")) op = LayerOp.unfile;
+    else if (equal(action,"collapse")) op = LayerOp.collapse;
+    else if (equal(action,"expand")) op = LayerOp.expand;
+    else if (equal(action,"dissolve")) op = LayerOp.dissolve;
     else if (equal(action,"mask")) op = LayerOp.mask;
     else if (equal(action,"conceal")) op = LayerOp.conceal;
     else if (equal(action,"reveal")) op = LayerOp.reveal;
@@ -656,7 +662,11 @@ struct Session
             const j = next.layers.find(row.id);
             int size;
             foreach (ref s; next.content()) if (s.layer == row.id) ++size;
-            if (j < 0 || next.layers.rows[j] != row || size != e.layerSize(row.id) ||
+            // Folding only changes the list. Keep the membership and every
+            // painting property of locked rows protected on external reload.
+            auto expected = row;
+            if (j >= 0) expected.collapsed = next.layers.rows[j].collapsed;
+            if (j < 0 || next.layers.rows[j] != expected || size != e.layerSize(row.id) ||
                 next.layers.clipBase(j) != e.layers.clipBase(e.layers.find(row.id)) ||
                 next.layers.maskFor(j) != e.layers.maskFor(e.layers.find(row.id)))
             {

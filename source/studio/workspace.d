@@ -39,7 +39,7 @@ enum Action
     brush0, brush1, brush2, brush3, brush4, brush5,
     stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
     objects, closeObjects, objectTab, groupTab, layerTab, search, clearQuery,
-    blendNormal, blendMultiply, blendScreen, cycleBlend,
+    folders, blendNormal, blendMultiply, blendScreen, cycleBlend,
     layerMask, maskHide, maskReveal, maskBypass, cycleMask, releaseMask,
     layerClip, layerOpacity, layerAdd, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
@@ -260,7 +260,8 @@ struct Workspace
 
     Column stateColumn(Point p) const
     {
-        if (rowAt(p) < 0) return Column.name;
+        const row = rowAt(p);
+        if (row < 0 || list.isFolder(row)) return Column.name;
         if (p.x >= windowWidth-43) return Column.lock;
         if (p.x >= windowWidth-71) return Column.visibility;
         return Column.name;
@@ -458,7 +459,7 @@ struct Workspace
         {
             if (!list.opened) return Box(0,0,0,0);
             if ((list.layers && action >= Action.groupName) ||
-                (!list.layers && action >= Action.blendNormal && action <= Action.layerLower)) return Box(0,0,0,0);
+                (!list.layers && action >= Action.folders && action <= Action.layerLower)) return Box(0,0,0,0);
             if ((list.groups && action >= Action.frame && action <= Action.lower) ||
                 (!list.groups && action >= Action.groupName && action <= Action.byPrefix)) return Box(0,0,0,0);
             const mask = list.layers && editor.onMask();
@@ -472,6 +473,10 @@ struct Workspace
                 const a = bottom-32, b = bottom-3;
                 switch (action)
                 {
+                    case Action.objectTab: return Box(left,header+7,left+55,header+39);
+                    case Action.groupTab: return Box(left+56,header+7,left+108,header+39);
+                    case Action.layerTab: return Box(left+109,header+7,left+159,header+39);
+                    case Action.folders: return Box(left+162,header+7,left+215,header+39);
                     case Action.search: return Box(left,header+41,left+(list.size ? 68 : 95),header+71);
                     case Action.clearQuery: return list.size ? Box(left+68,header+41,left+95,header+71) : Box(0,0,0,0);
                     case Action.layerMask: return Box(left+99,header+41,left+156,header+71);
@@ -498,6 +503,7 @@ struct Workspace
                 case Action.objectTab: return Box(left,header+7,left+72,header+39);
                 case Action.groupTab: return Box(left+73,header+7,left+144,header+39);
                 case Action.layerTab: return Box(left+145,header+7,left+215,header+39);
+                case Action.folders: return Box(left+218,header+7,w-45,header+39);
                 case Action.maskHide: case Action.blendNormal: return Box(left,y-80,left+99,y-47);
                 case Action.maskReveal: case Action.blendMultiply: return Box(left+103,y-80,left+205,y-47);
                 case Action.maskBypass: case Action.blendScreen: return Box(left+209,y-80,w-14,y-47);
@@ -615,6 +621,8 @@ struct Workspace
                    !named && !editor.dirty() && !editor.count;
         if (action == Action.objects) return windowWidth >= 1230;
         if (action >= Action.closeObjects && !list.opened) return false;
+        if (action == Action.folders) return list.layers && !editor.busy() && !editor.plotting() &&
+            (!editor.layers.rows[editor.folderOwner()].locked || editor.layers.rows[editor.folderOwner()].folder[0]);
         if (action == Action.clearQuery) return list.size > 0;
         if (action >= Action.blendNormal && action <= Action.cycleBlend)
             return list.layers && !editor.onMask() && (action == Action.cycleBlend) == list.tight(view.height) &&
@@ -2023,7 +2031,7 @@ struct Renderer
             if (active || hover == tab) panel(b,6,active ? 0x503630 : 0x34353e);
             if (ui.focus == tab) panel(b,6,accent,true);
             label(tab == Action.objectTab ? "Objects"w : tab == Action.layerTab ? "Layers"w : "Groups"w,
-                  buttonFont,b,active ? accent : light);
+                  list.tight(ui.view.height) ? keyFont : buttonFont,b,active ? accent : light);
         }
         Label counter;
         counter.number(list.count);
@@ -2032,7 +2040,15 @@ struct Renderer
             counter.data[counter.count++] = '/';
             counter.number(list.layers ? ui.editor.layers.count : list.groups ? list.indexByGroup.total : ui.editor.count);
         }
-        if (!list.tight(ui.view.height))
+        if (list.layers)
+        {
+            const b = ui.button(Action.folders);
+            const hot = hover == Action.folders;
+            panel(b,6,hot ? 0x384651 : 0x303b43);
+            if (ui.focus == Action.folders) panel(b,6,accent,true);
+            label("Folders"w,keyFont,b,ui.enabled(Action.folders) ? 0x99dbd9 : muted);
+        }
+        else
             label(counter.text(),keyFont,Box(x+230,header,w-44,header+46),muted);
         const field = ui.button(Action.search);
         const tight = list.tight(ui.view.height);
@@ -2068,11 +2084,43 @@ struct Renderer
             const t = cast(float)(header+list.firstY(ui.view.height)+i*ObjectList.row), cy = t+ObjectList.row/2;
             if (list.layers)
             {
+                if (list.isFolder(index))
+                {
+                    const first = index-maxLayers;
+                    const top = ui.editor.layers.folderTop(first);
+                    const folder = &ui.editor.layers.rows[first];
+                    const active = ui.editor.layers.find(ui.editor.activeLayer);
+                    const current = folder.collapsed && first <= active && active <= top;
+                    const tone = current ? accent : 0x99dbd9;
+                    panel(Box(x+9,t+1,w-15,t+ObjectList.row-1),6,
+                          current ? 0x503630 : hoveredRow == index ? 0x384651 : 0x29343b);
+                    if (folder.collapsed)
+                    {
+                        line(x+21,cy-4,x+25,cy,tone);
+                        line(x+25,cy,x+21,cy+4,tone);
+                    }
+                    else
+                    {
+                        line(x+19,cy-2,x+23,cy+2,tone);
+                        line(x+23,cy+2,x+27,cy-2,tone);
+                    }
+                    panel(Box(x+34,cy-7,x+42,cy-3),1.5f,tone);
+                    panel(Box(x+34,cy-5,x+51,cy+7),2,tone);
+                    label(folder.folderLabel(),caption,Box(x+60,t,current ? w-149 : w-56,t+ObjectList.row),tone);
+                    if (current) label(ui.editor.layers.rows[active].label(),caption,
+                                       Box(w-142,t,w-55,t+ObjectList.row),light);
+                    Label total;
+                    total.number(top-first+1);
+                    label(total.text(),keyFont,Box(w-55,t,w-17,t+ObjectList.row),tone);
+                    continue;
+                }
                 const layer = &ui.editor.layers.rows[index];
                 const current = ui.editor.activeLayer == layer.id;
                 if (current || hoveredRow == index)
                     panel(Box(x+9,t+1,w-15,t+ObjectList.row-1),6,current ? 0x503630 : 0x34353e);
                 if (current) panel(Box(x+9,t+7,x+12,t+ObjectList.row-7),1.5f,accent);
+                if (!list.size && ui.editor.layers.rows[ui.editor.layers.artwork(index)].folder[0])
+                    line(x+16,t,x+16,t+ObjectList.row,0x446161);
                 const tone = current ? accent : muted;
                 if (layer.mask != Mask.none)
                 {
@@ -2834,6 +2882,8 @@ struct Renderer
             ui.hasDraft && !ui.named && !ui.editor.dirty() && !ui.editor.count && hit == Action.none ?
                 "Drafts available   /   File → Recover draft"w :
             hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
+            hit == Action.folders ? (ui.enabled(hit) ? "Organize adjacent layers into folders"w :
+                                     "Unlock the artwork and finish any open path"w) :
             hit == Action.layerTab ? "Layers   /   Shift + F3"w :
             hit == Action.layerMask ?
                 (ui.editor.onMask() ? "Return to the artwork below this mask"w :
@@ -2865,6 +2915,7 @@ struct Renderer
             hit == Action.layerRemove ? "Delete an empty, unlocked layer"w :
             hit == Action.layerMove ? "Select objects, then choose a destination layer"w :
             hit == Action.layerRaise || hit == Action.layerLower ? "Move the active layer in the stack"w :
+            ui.inside && ui.list.isFolder(ui.rowAt(ui.pointer)) ? "Expand or collapse the folder   /   Paint stays visible"w :
             ui.list.layers && ui.inside && ui.rowAt(ui.pointer) >= 0 ? (ui.stateColumn(ui.pointer) == Column.visibility ?
                 "Show or hide the entire layer"w : ui.stateColumn(ui.pointer) == Column.lock ?
                 "Lock or unlock the entire layer"w : "Choose where new objects are drawn"w) :
