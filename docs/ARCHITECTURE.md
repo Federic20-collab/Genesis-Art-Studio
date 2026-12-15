@@ -158,6 +158,12 @@ Live requests can supply a private axis. The editor's Pencil switch and the assi
 
 Sector zero is the fitted original. The fitter maps each other sector directly from the original by rotating its anchors and handles clockwise through `360 × index / sectors` degrees. This avoids accumulating rounding errors. The cursor and fitter use the same page test as the final anchors. The fitter checks samples in every sector, checks the combined curve count and assigns IDs only after every transform succeeds. A full set shares a coat, group and history entry. Sector count and guide coordinates stay outside the drawing format.
 
+### Kaleidoscope symmetry
+
+[Phase 030](PHASE-030.md) adds an alternating reflection to the same guide, with an even sector count from 4 through 16. Measure angles clockwise from the upward ray. For sector angle θ and zero-based index i, an even sector rotates the original by iθ. An odd sector reflects the original across the vertical through the pivot, then rotates by (i + 1)θ. The guide itself always draws rays spaced by θ. The cursor and fitted curves both use the same mapping from the original.
+
+When a reflection leaves every fitted anchor and handle fixed within 0.00000001 page pixels, each reflected copy coincides with a rotation. The fitter skips every odd index before checking available space or assigning IDs. It reevaluates this during preview so drawing away from a mirror line restores the paired copies. The same check applies to a single mirror guide.
+
 ## Pencil stabilization
 
 The [optional stabilizer](PHASE-024.md) runs before the cubic fit. Two cursors advance along the original sampled polyline. Each integrates position over distance up to one boundary of a centered window. Their difference divided by the window length gives the average position, with fractional segments included at either end. The filter makes a linear pass over the captured points and remeasures the filtered path for the fitter. Off bypasses filtering.

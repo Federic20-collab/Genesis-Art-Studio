@@ -11,7 +11,7 @@
 
 ## Place a guide
 
-Click **Setup...** or the setting beside **Symmetry**, or press **Shift+Y**. Choose Vertical or Horizontal for a reflection, or [Radial](PHASE-029.md) for a repeating pattern around a center.
+Click **Setup...** or the setting beside **Symmetry**, or press **Shift+Y**. Choose Vertical or Horizontal for a reflection, [Radial](PHASE-029.md) for rotations or [Kaleidoscope](PHASE-030.md) for mirrored pairs around a center.
 
 | Control | Effect |
 | --- | --- |

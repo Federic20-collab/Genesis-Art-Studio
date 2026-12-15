@@ -29,7 +29,7 @@ enum Action
     color0, color1, color2, color3, color4, color5, color6, color7,
     color8, color9, color10, color11, color12, color13, color14, color15,
     library, eyedropper, custom, opacity, steady, closePath, file, rename, live, recover, preview,
-    symmetry, symmetryGuide, verticalAxis, horizontalAxis, radialAxis, centerAxis,
+    symmetry, symmetryGuide, verticalAxis, horizontalAxis, radialAxis, kaleidoscopeAxis, centerAxis,
     fewerSectors, moreSectors, cancelMirror, applyMirror,
     setTransform, setFrame, setDuplicate, setMirror, setCoat, setHide, setLock, setClear,
     studioTab, lagoonTab, emberTab, personalTab, brushesTab, dismissLibrary,
@@ -84,9 +84,12 @@ struct Workspace
     MirrorAxis guide;
     bool mirroring, fitsMirror, placingAxis;
     int sectors;
+    bool kaleidoscope;
     Point radialCenter = Sheet.middle;
 
     bool placingRadial() const { return placingAxis && sectors > 0; }
+
+    PencilGuide stagedGuide() const { return PencilGuide(guide,sectors,radialCenter,kaleidoscope); }
 
     bool showSymmetry() const
     {
@@ -101,6 +104,7 @@ struct Workspace
         const previous = editor.symmetryGuide();
         guide = previous.axis;
         sectors = previous.sectors;
+        kaleidoscope = previous.kaleidoscope;
         radialCenter = previous.pivot;
         mirroring = placingAxis = fitsMirror = true;
     }
@@ -110,6 +114,7 @@ struct Workspace
         if (placingAxis)
         {
             sectors = 0;
+            kaleidoscope = false;
             guide.center(horizontal);
             return;
         }
@@ -159,7 +164,7 @@ struct Workspace
     {
         if (placingAxis)
         {
-            if (apply && !editor.setSymmetry(true,PencilGuide(guide,sectors,radialCenter))) return;
+            if (apply && !editor.setSymmetry(true,stagedGuide())) return;
             focus = Action.none;
             mirroring = placingAxis = fitsMirror = false;
             report = apply ? "Symmetry on   /   Y to turn off"w : null;
@@ -308,7 +313,8 @@ struct Workspace
         }
         if (action >= Action.verticalAxis && action <= Action.applyMirror)
         {
-            if (!mirroring || (action == Action.radialAxis && !placingAxis)) return Box(0,0,0,0);
+            if (!mirroring || (!placingAxis && (action == Action.radialAxis || action == Action.kaleidoscopeAxis)))
+                return Box(0,0,0,0);
             if (action == Action.fewerSectors || action == Action.moreSectors)
             {
                 if (!placingRadial()) return Box(0,0,0,0);
@@ -317,12 +323,18 @@ struct Workspace
             }
             const top = paintTop()+10;
             const margin = compact() ? 10.0f : 20.0f;
-            const step = narrow() ? 78.0f : (compact() ? 90.0f : 106.0f);
-            const offset = cast(int)action-Action.verticalAxis-(!placingAxis && action == Action.centerAxis ? 1 : 0);
-            const x = action <= Action.centerAxis ?
-                margin+(narrow() ? 94 : 155)+offset*step :
+            // The four symmetry modes share the row with Center, Cancel and Apply.
+            // Reserve extra width for the longest label even at the minimum width.
+            const step = narrow() ? 70.0f : (compact() ? 84.0f : 106.0f);
+            const extra = narrow() ? 30.0f : (compact() ? 26.0f : 16.0f);
+            const origin = margin+(narrow() ? 78 : compact() ? 135 : 155);
+            const offset = cast(int)action-Action.verticalAxis;
+            const x = action == Action.centerAxis ?
+                origin+(placingAxis ? offset*step+extra : 2*step) :
+                action < Action.centerAxis ? origin+offset*step :
                 w-margin-(Action.applyMirror-action+1)*step+6;
-            return Box(x,top,x+step-6,top+36);
+            const width = step-6+(action == Action.kaleidoscopeAxis ? extra : 0);
+            return Box(x,top,x+width,top+36);
         }
         if (action >= Action.setTransform && action <= Action.setClear)
         {
@@ -513,8 +525,9 @@ struct Workspace
 
     bool enabled(Action action) const
     {
-        if (action == Action.radialAxis) return placingAxis;
-        if (action == Action.fewerSectors) return placingRadial() && sectors > PencilGuide.minSectors;
+        if (action == Action.radialAxis || action == Action.kaleidoscopeAxis) return placingAxis;
+        if (action == Action.fewerSectors) return placingRadial() &&
+            sectors > (kaleidoscope ? PencilGuide.minKaleidoscope : PencilGuide.minSectors);
         if (action == Action.moreSectors) return placingRadial() && sectors < PencilGuide.maxSectors;
         if (action >= Action.verticalAxis && action <= Action.applyMirror)
             return mirroring && (action != Action.applyMirror || fitsMirror);
@@ -725,10 +738,17 @@ struct Workspace
             case Action.setDuplicate: editor.duplicate(); break;
             case Action.mirror: case Action.setMirror: startMirror(false); break;
             case Action.radialAxis:
+                kaleidoscope = false;
                 if (!sectors) sectors = PencilGuide.defaultSectors;
                 break;
-            case Action.fewerSectors: --sectors; break;
-            case Action.moreSectors: ++sectors; break;
+            case Action.kaleidoscopeAxis:
+                kaleidoscope = true;
+                if (!sectors) sectors = PencilGuide.defaultKaleidoscope;
+                else if (sectors < PencilGuide.minKaleidoscope) sectors = PencilGuide.minKaleidoscope;
+                else if (sectors % 2) ++sectors;
+                break;
+            case Action.fewerSectors: sectors -= kaleidoscope ? 2 : 1; break;
+            case Action.moreSectors: sectors += kaleidoscope ? 2 : 1; break;
             case Action.centerAxis:
                 if (placingRadial()) radialCenter = Sheet.middle;
                 else startMirror(guide.horizontal);
@@ -1047,7 +1067,7 @@ struct Renderer
         if (ui.placingRadial())
         {
             target.pushClip(&page,1);
-            radialGuide(ui,PencilGuide(ui.guide,ui.sectors,ui.radialCenter),false);
+            radialGuide(ui,ui.stagedGuide(),false);
             target.popClip();
         }
         else if (ui.mirroring) mirrorGuide(ui,clip);
@@ -1135,9 +1155,11 @@ struct Renderer
         const start = minus(layout.pivot,Point(0,2000));
         foreach (sector; 0 .. layout.sectors)
         {
-            const far = ui.view.screen(layout.mapping(sector).map(start));
+            // Guide rays follow the sector boundaries even where the ink flips.
+            const far = ui.view.screen(layout.rotation(sector).map(start));
+            const alternate = layout.kaleidoscope && sector % 2 && !ui.editor.pencilRejected();
             target.line(XY(x,y),XY(cast(float)far.x,cast(float)far.y),
-                        ink(tint,drawing ? 0.30f : 0.70f),drawing ? 1.0f : 1.4f,null);
+                        ink(alternate ? 0xd87928 : tint,drawing ? 0.30f : 0.70f),drawing ? 1.0f : 1.4f,null);
         }
         const r = drawing ? 4.0f : 10.0f;
         const hub = Oval(XY(x,y),r,r);
@@ -1538,7 +1560,8 @@ struct Renderer
         const narrow = ui.narrow();
         const x = ui.compact() ? 10.0f : 20.0f;
         const edge = ui.button(Action.verticalAxis).left;
-        label(ui.placingAxis ? "Symmetry"w : "Mirror copy"w,buttonFont,Box(x,top+3,edge-8,top+29),light);
+        label(ui.placingAxis ? "Symmetry"w : "Mirror copy"w,narrow ? keyFont : buttonFont,
+              Box(x,top+3,edge-8,top+29),light);
         Label coordinate;
         if (ui.placingRadial())
         {
@@ -1559,7 +1582,7 @@ struct Renderer
             const action = cast(Action)i;
             const b = ui.button(action);
             if (b.right <= b.left || action == Action.fewerSectors || action == Action.moreSectors) continue;
-            const on = action == (ui.placingRadial() ? Action.radialAxis :
+            const on = action == (ui.placingRadial() ? (ui.kaleidoscope ? Action.kaleidoscopeAxis : Action.radialAxis) :
                 ui.guide.horizontal ? Action.horizontalAxis : Action.verticalAxis);
             const enabled = ui.enabled(action);
             const hot = enabled && action == hover;
@@ -1569,6 +1592,7 @@ struct Renderer
             const text = action == Action.verticalAxis ? "Vertical"w :
                          action == Action.horizontalAxis ? "Horizontal"w :
                          action == Action.radialAxis ? "Radial"w :
+                         action == Action.kaleidoscopeAxis ? "Kaleidoscope"w :
                          action == Action.centerAxis ? "Center"w :
                          action == Action.cancelMirror ? "Cancel"w : ui.placingRadial() ? "Apply"w :
                          ui.placingAxis ? "Use axis"w : "Copy"w;
@@ -2202,7 +2226,7 @@ struct Renderer
             }
             if (ui.placingRadial())
             {
-                label("Radial"w,buttonFont,Box(x+36,71,x+160,104),tone);
+                label(ui.kaleidoscope ? "Kaleidoscope"w : "Radial"w,buttonFont,Box(x+36,71,x+160,104),tone);
                 const less = ui.button(Action.fewerSectors), more = ui.button(Action.moreSectors);
                 Label sectors;
                 sectors.number(ui.sectors);
@@ -2216,6 +2240,7 @@ struct Renderer
                     label(action == Action.fewerSectors ? "−"w : "+"w,buttonFont,b,enabled ? light : muted);
                 }
                 label(ui.narrow() ? "Drag center   /   Enter to apply"w :
+                      ui.kaleidoscope ? "Drag center   /   [ ] for pairs   /   Enter to apply"w :
                       "Drag the center   /   [ ] for sectors   /   Enter to apply"w,
                       caption,Box(x+375,70,w-10,105),muted);
                 return;
@@ -2496,7 +2521,7 @@ struct Renderer
         const hint =
             ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
             ui.placingRadial() ? "Arrows move center   /   C recenter   /   Esc cancel"w :
-            ui.placingAxis ? "M vertical   /   Shift + M horizontal   /   R radial"w :
+            ui.placingAxis ? "M vertical  /  Shift + M horizontal  /  R radial  /  K kaleidoscope"w :
             ui.mirroring && !ui.fitsMirror ? "Outside the page. Move the guide or choose Center."w :
             ui.mirroring ? "Drag the guide   /   Enter to copy   /   Esc to cancel"w :
             hit == Action.mirror || hit == Action.setMirror ? "Mirror copy   /   M vertical, Shift + M horizontal"w :
@@ -2568,7 +2593,7 @@ struct Renderer
             ui.editor.pencilRejected() ? ui.editor.pencilFailure() :
             ui.editor.part == Part.pencil ? "Release to finish the stroke   /   Esc to cancel"w :
             hit == Action.symmetry ? "Y   /   Toggle Pencil symmetry"w :
-            hit == Action.symmetryGuide ? "Shift + Y   /   Mirror or radial symmetry"w :
+            hit == Action.symmetryGuide ? "Shift + Y   /   Mirror, radial or kaleidoscope"w :
             ui.editor.part == Part.marquee ? "Drag around the parts to select. Esc cancels."w :
             hit == Action.rename && ui.editor.protectedSelection() ? "Show and unlock this object to rename it"w :
             hit == Action.rename ? "Rename the selected object   /   F2"w :
@@ -2637,7 +2662,8 @@ struct Renderer
             ui.pressureMode() ? (ui.editor.selected >= 0 ? "Adjust this curve   /   W to finish"w :
                 "Adjust the next Pencil stroke   /   W to finish"w) :
             ui.showSymmetry() && ui.editor.symmetryOn() ?
-                (ui.editor.symmetryGuide().sectors ? "Radial symmetry   /   Shift + Y for settings"w :
+                (ui.editor.symmetryGuide().kaleidoscope ? "Kaleidoscope   /   Shift + Y for settings"w :
+                 ui.editor.symmetryGuide().sectors ? "Radial symmetry   /   Shift + Y for settings"w :
                  "Drawing both sides   /   Shift + Y to move the axis"w) :
             ui.editor.tool == Tool.pencil ? "Pencil   /   W pressure   /   S steady   /   Shift detail"w :
             ui.editor.refining() ? "Right-click an edge or anchor to refine the path"w :
@@ -2661,7 +2687,8 @@ struct Renderer
             if (sectors)
             {
                 value.number(sectors);
-                foreach (c; "× Radial"w) value.data[value.count++] = c;
+                const suffix = ui.editor.symmetryGuide().kaleidoscope ? "× Mirror"w : "× Radial"w;
+                foreach (c; suffix) value.data[value.count++] = c;
             }
             else
             {

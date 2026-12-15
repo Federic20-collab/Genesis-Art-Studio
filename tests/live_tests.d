@@ -546,6 +546,30 @@ private int runTests()
     if (!expect("117 pencil 20 even #0C3242 65 smooth 2 800 500 800 250 steady low symmetry radial 7\n",
                 "ok 118 pencil 7 ",true) || !loadProject(project.ptr,doc) || doc.count != radialStart+11 ||
         !doc.items[radialStart+10].equivalent(e.strokes[radialStart+10])) return 156;
+
+    const beforeFold = e.count;
+    const beforeUpdates = session.updates;
+    enum fold = "brush-stroke 3 fine 2 510 350 540 150 pressure 25 90 symmetry kaleidoscope ";
+    if (!expect("117 " ~ fold ~ "8 510 350\n","stale 118") ||
+        !expect("118 " ~ fold ~ "8 510 350\n","paused 118",false,true)) return 157;
+    static foreach (bad; ["","0","2","3","7","15","18","8 510","6 1601 300","8 100 50","4 510 350 extra"])
+        if (!expect("118 " ~ fold ~ bad ~ "\n","invalid 118") || e.count != beforeFold ||
+            !unchanged(project.ptr,baseline) || session.updates != beforeUpdates) return 158;
+    if (!expect("118 " ~ fold ~ "8 510 350\n","ok 119 pencil 8 ",true) ||
+        e.count != beforeFold+8 || e.dirty() || !loadProject(project.ptr,doc) || doc.count != e.count ||
+        session.updates != beforeUpdates+1 || e.symmetryAxis() != artistAxis || !e.symmetryOn() ||
+        e.symmetryGuide().kaleidoscope || e.pen != activeStyle || e.stabilizer() != activeSteady) return 159;
+    if (doc.items[beforeFold+1].b != Point(710,320) || doc.items[beforeFold+7].b != Point(480,150)) return 160;
+    foreach (i; beforeFold .. beforeFold+8)
+        if (!doc.items[i].equivalent(e.strokes[i]) || doc.items[i].pressure != doc.items[beforeFold].pressure ||
+            doc.items[i].coat != doc.items[beforeFold].coat || doc.items[i].group != doc.items[beforeFold].group) return 161;
+    e.undo();
+    if (e.count != beforeFold || !e.dirty()) return 162;
+    e.redo();
+    if (e.count != beforeFold+8 || e.dirty()) return 163;
+    if (!expect("119 pencil 20 even #0C3242 65 smooth 2 800 500 800 250 steady low symmetry kaleidoscope 8\n",
+                "ok 120 pencil 4 ",true) || !loadProject(project.ptr,doc) || doc.count != beforeFold+12 ||
+        doc.items[beforeFold+9].b != Point(1050,500) || session.updates != beforeUpdates+2) return 164;
     return 0;
 }
 

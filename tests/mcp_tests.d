@@ -595,6 +595,25 @@ private void runTests()
     point(get(cast(int)wheel[3].integer)["nodes"][1]["anchor"],800,620);
     auto hubAlpha = call("sample",obj("x",800,"y",500))["alpha"].integer;
     assert(hubAlpha >= 127 && hubAlpha <= 129);
+    auto beforeFold = drawing();
+    const beforeSends = sends;
+    foreach (n; [2,3,7,15])
+        reject("brush_stroke",obj("slot",3,"points",[[510,350],[540,150]],"symmetry","kaleidoscope","sectors",n));
+    reject("pencil",obj("points",[[720,430],[750,300]],"color","#1030AF","symmetry","kaleidoscope","position",400));
+    assert(sends == beforeSends);
+    reject("pencil",obj("points",[[720,430],[750,300]],"color","#1030AF","symmetry","kaleidoscope","center",[30,50]));
+    assert(beforeFold == drawing());
+    auto folded = edit("brush_stroke",obj("slot",3,"points",[[510,350],[540,150]],"symmetry","kaleidoscope",
+        "center",[510,350],"pressure",[25,90]))["ids"].array;
+    assert(folded.length == 8);
+    auto diagonal = get(cast(int)folded[1].integer);
+    auto vertical = get(cast(int)folded[7].integer);
+    point(diagonal["nodes"][1]["anchor"],710,320);
+    point(vertical["nodes"][1]["anchor"],480,150);
+    assert(diagonal["pressure"] == vertical["pressure"] && diagonal["coat"] == vertical["coat"]);
+    auto distinct = edit("pencil",obj("points",[[800,500],[800,390]],"symmetry","kaleidoscope",
+        "sectors",10,"color","#1675AE"))["ids"].array;
+    assert(distinct.length == 5);
     // A symmetrical 128-point zigzag can return more than 128 IDs.
     int[][] zigzag;
     foreach (int i; 0 .. 128) zigzag ~= [55+5*i,i%2 ? 750 : 650];

@@ -746,6 +746,7 @@ private struct Studio
                 case 'M': ui.startMirror(shift); break;
                 case 'C': ui.activate(Action.centerAxis); break;
                 case 'R': ui.activate(Action.radialAxis); break;
+                case 'K': ui.activate(Action.kaleidoscopeAxis); break;
                 case 0xdb: ui.activate(Action.fewerSectors); break;
                 case 0xdd: ui.activate(Action.moreSectors); break;
                 case VK_LEFT: case VK_UP: ui.nudgeGuide(shift ? -10 : -1,code == VK_UP); break;

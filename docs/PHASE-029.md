@@ -18,6 +18,7 @@ Open the settings with **Shift+Y** while Pencil is active. The guide stays in pl
 | Control in settings | Result |
 | --- | --- |
 | **R** | Choose radial symmetry |
+| **K** | Choose [Kaleidoscope](PHASE-030.md) to mirror alternating sectors |
 | **−** and **+** buttons or **[** and **]** keys | Set 2–16 sectors including the original |
 | Click or drag on the page | Place the center |
 | Arrow keys | Move the center one pixel, or ten with **Shift** |

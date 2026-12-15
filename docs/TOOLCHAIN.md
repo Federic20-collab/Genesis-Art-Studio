@@ -80,6 +80,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 029](PHASE-029.md) extends the same tests to radial control layout, custom centers, clockwise copies, pressure, Undo, shared opacity at the center, the 512-object boundary and saved radial edits. It uses the two existing assistant drawing tools and the editor's existing Windows imports.
 
+[Phase 030](PHASE-030.md) checks all seven supported Kaleidoscope sector counts, mirrored control points, strokes along a mirror line, preview changes, pressure, Undo, the page limit and saved Live edits. The workspace tests check button spacing and guide changes with the Library open and closed. The assistant tests cover both drawing tools, including unsupported counts and saved curve IDs.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

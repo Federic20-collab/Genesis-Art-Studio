@@ -290,6 +290,20 @@ private string pixelFields(J a)
     return token(a["x"]) ~ " " ~ token(a["y"]) ~ " " ~ a.field("background", J("transparent")).str;
 }
 
+private bool centeredSymmetry(J a)
+{
+    return a.has("symmetry") && (a["symmetry"].str == "radial" || a["symmetry"].str == "kaleidoscope");
+}
+
+private uint sectorCount(J a)
+{
+    const mirrored = a["symmetry"].str == "kaleidoscope";
+    const count = asUint(a.field("sectors",J(mirrored ? 8 : 6)));
+    check(!mirrored || (count >= 4 && count <= 16 && count % 2 == 0),
+        "Choose an even sector count from 4 to 16 for kaleidoscope symmetry.");
+    return count;
+}
+
 private string editCommand(string tool, J a)
 {
     string val(string key) { return token(a[key]); }
@@ -318,14 +332,14 @@ private string editCommand(string tool, J a)
                     "Supply exactly one pressure percentage per point.");
                 line ~= " pressure " ~ val("pressure");
             }
-            if (a.has("symmetry") && val("symmetry") == "radial")
+            if (centeredSymmetry(a))
             {
-                check(!a.has("position"), "Use center for radial symmetry.");
-                line ~= " symmetry radial " ~ token(a.field("sectors",J(6)));
+                check(!a.has("position"), "Use center for radial or kaleidoscope symmetry.");
+                line ~= " symmetry " ~ val("symmetry") ~ " " ~ sectorCount(a).to!string;
                 if (a.has("center")) line ~= " " ~ coord(a["center"]);
                 return line;
             }
-            check(!a.has("center") && !a.has("sectors"), "Choose radial symmetry to set center or sectors.");
+            check(!a.has("center") && !a.has("sectors"), "Choose radial or kaleidoscope symmetry to set center or sectors.");
             check(!a.has("position") || a.has("symmetry"), "Choose a symmetry axis before setting its position.");
             if (a.has("symmetry"))
             {
@@ -581,10 +595,12 @@ J callTool(Send send, J tool, J args)
         check(take(saved.body) == (name == "erase" ? "erased" : "pencil"));
         const n = number(saved.body);
         if (name == "erase") check(n <= 512);
-        else if (args.has("symmetry") && args["symmetry"].str == "radial")
+        else if (centeredSymmetry(args))
         {
-            const sectors = asUint(args.field("sectors",J(6)));
-            check(n && n <= 512 && n % sectors == 0 && n / sectors <= 128);
+            const sectors = sectorCount(args);
+            const rotations = sectors/2;
+            check(n && n <= 512 && ((n % sectors == 0 && n / sectors <= 128) ||
+                (args["symmetry"].str == "kaleidoscope" && n % rotations == 0 && n / rotations <= 128)));
         }
         else check(n && n <= (args.has("symmetry") ? 256 : 128));
         uint[] ids;

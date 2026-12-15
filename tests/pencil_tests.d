@@ -442,6 +442,112 @@ private int radial()
     return 0;
 }
 
+private int kaleidoscope()
+{
+    View v;
+    v.resize(1600,1000,0,1);
+    v.actualSize();
+    e.load(null);
+    if (!e.chooseBrush(2)) return 140;
+    const center = Point(600,400);
+    foreach (n; [0,2,3,5,15,17,18])
+        if (e.setSymmetry(true,PencilGuide(MirrorAxis.init,n,center,true))) return 141;
+    auto guide = PencilGuide(MirrorAxis.init,8,center,true);
+    if (!e.setSymmetry(true,guide)) return 142;
+    e.pen.profile = Profile.both;
+    e.pen.paint.strokeOpacity = 50;
+    if (!e.begin(v,Point(600,400),true,false,25)) return 143;
+    e.move(v,Point(640,230),false,false,80);
+    // Off-axis point and its reflection in the first diagonal, then quarter turns.
+    static immutable Point[8] tips = [Point(640,230),Point(770,360),Point(770,440),Point(640,570),
+                                     Point(560,570),Point(430,440),Point(430,360),Point(560,230)];
+    if (e.scene().length != 8 || e.count || e.dirty()) return 144;
+    foreach (i; 0 .. 8)
+        if (e.scene()[i].a != center || e.scene()[i].b != tips[i]) return 145;
+    // The turn exceeds 90 degrees so fitting preserves the corner as two pieces.
+    e.move(v,Point(720,270),false,false,40);
+    if (e.scene().length != 16) return 146;
+    foreach (i; 0 .. 16) drawing[i] = e.scene()[i];
+    e.finish();
+    if (e.count != 16 || !e.strokes[0].coat || !e.strokes[0].group[0]) return 147;
+    foreach (i; 0 .. 16)
+    {
+        const s = &e.strokes[i];
+        if (*s != drawing[i] || s.id != i+1 || s.coat != drawing[0].coat || s.group != drawing[0].group ||
+            s.style != drawing[i%2].style || s.pressure != drawing[i%2].pressure) return 148;
+        // Test the handedness along both pieces independently of the mapping code.
+        if (i%4 < 2) continue;
+        foreach (j; 0 .. 11)
+        {
+            const t = j/10.0;
+            const source = minus(drawing[i%2].at(t),center);
+            Point expected = Point(-source.y,-source.x);
+            foreach (k; 0 .. i/4) expected = Point(-expected.y,expected.x);
+            if (length(minus(s.at(t),plus(center,expected))) > 1e-7) return 149;
+        }
+    }
+    auto w = Writer(bytes[]);
+    if (!serialize(w,e.scene()) || !parse(bytes[0..w.used],doc) || doc.count != 16) return 150;
+    foreach (i; 0 .. 16) if (!doc.items[i].equivalent(drawing[i])) return 151;
+    e.undo();
+    if (e.count || e.canUndo() || !e.canRedo() || e.dirty()) return 152;
+    e.redo();
+    if (e.count != 16 || e.symmetryGuide() != guide) return 153;
+    e.undo();
+    // Two different mirror lines, each with no duplicate copies.
+    foreach (tip; [Point(600,220),Point(730,270)])
+    {
+        if (!e.begin(v,center)) return 154;
+        e.move(v,tip);
+        if (e.scene().length != 4 || e.scene()[0].b != tip) return 155;
+        foreach (i; 0 .. 4)
+            foreach (j; 0 .. i)
+                if (e.scene()[i].b == e.scene()[j].b) return 156;
+        e.cancel();
+    }
+    // A stroke that leaves the mirror line recovers all reflected copies immediately.
+    if (!e.begin(v,center,true)) return 157;
+    e.move(v,Point(600,200));
+    if (e.scene().length != 4) return 158;
+    e.move(v,Point(680,200));
+    if (e.scene().length != 16) return 159;
+    e.cancel();
+    // Some copies would leave this page, though the original fits.
+    guide = PencilGuide(MirrorAxis.init,4,Point(80,400),true);
+    if (!e.setSymmetry(true,guide) || !e.begin(v,guide.pivot)) return 160;
+    const seed = e.copySeed();
+    e.move(v,Point(200,350));
+    if (!e.pencilRejected() || e.scene().length) return 161;
+    e.finish();
+    if (e.dirty() || e.count || !e.canRedo() || e.copySeed() != seed) return 162;
+    // Test non-quarter turns and the page budget at every supported count.
+    e.load(null);
+    e.use(Tool.pencil);
+    guide.pivot = Sheet.middle;
+    for (int n = 4; n <= 16; n += 2)
+    {
+        guide.sectors = n;
+        if (!e.setSymmetry(true,guide) || !e.begin(v,guide.pivot)) return 163;
+        e.move(v,Point(814,300));
+        if (e.scene().length != n) return 164;
+        foreach (i; 0 .. n)
+        {
+            const p = minus(e.scene()[i].b,guide.pivot);
+            const q = minus(e.scene()[(i+1)%n].b,guide.pivot);
+            if (p.x*q.y <= p.y*q.x || dot(p,p) < 40195.999999 || dot(p,p) > 40196.000001) return 165;
+        }
+        e.cancel();
+    }
+    if (!e.begin(v,Point(650,450),true)) return 166;
+    foreach (i; 1 .. 33) e.move(v,Point(650+8*i,i%2 ? 550 : 450));
+    if (e.scene().length != maxCurves) return 167;
+    e.move(v,Point(914,550));
+    if (!e.pencilRejected() || e.scene().length) return 168;
+    e.finish();
+    if (e.count || e.dirty() || e.canUndo() || e.copySeed() != 1) return 169;
+    return 0;
+}
+
 private int capacity()
 {
     View v;
@@ -490,6 +596,7 @@ extern(C) void pencilTestEntry()
     if (!code) code = stabilization();
     if (!code) code = symmetry();
     if (!code) code = radial();
+    if (!code) code = kaleidoscope();
     if (!code) code = capacity();
     ExitProcess(code);
 }

@@ -208,13 +208,14 @@ J[] catalog(bool readOnly)
     add("brushes", "Inspect Pencil brushes",
         "List all six brushes in this Studio window with width, color, opacity, taper, stabilization " ~
         "and nine pressure percentages. The artist manages the saved slots.", obj(), []);
-    auto symmetry = choices("vertical", "horizontal", "radial");
-    auto sectors = integer(2, 16, "Radial only. Total strokes including the original. Defaults to six.");
-    auto center = arrayOf(delta, 2, 2, "Radial only. Page center [x,y], X from 0 to 1600, Y from 0 to 1000. Defaults to [800,500].");
+    auto symmetry = choices("vertical", "horizontal", "radial", "kaleidoscope");
+    auto sectors = integer(2, 16, "Includes the original. Radial uses 2–16 (default 6). Kaleidoscope uses even counts 4–16 (default 8).");
+    auto center = arrayOf(delta, 2, 2, "Radial or kaleidoscope. Pivot [x,y], X from 0 to 1600, Y from 0 to 1000. Defaults to [800,500].");
     auto axisPosition = integer(0, 1600, "Mirror only. X for vertical or Y up to 1000 for horizontal. Defaults to page center.");
     enum symmetryHelp = " Optional symmetry reflects across a vertical or horizontal axis, or rotates around " ~
-        "a radial center. Supply position for a mirror or sectors and center for radial symmetry. " ~
-        "All copies must fit. IDs list the original first, then the reflection or clockwise sectors in path order.";
+        "a center. Use position for a mirror, sectors and center for radial or kaleidoscope. " ~
+        "Kaleidoscope mirrors alternating sectors. Start just clockwise from the upward ray. " ~
+        "All copies must fit. IDs start with the original, in path order per copy. A stroke on a mirror line omits duplicate reflections.";
     add("brush_stroke", "Draw with a saved brush",
         "Draw one Pencil stroke using a brush slot, without changing artist settings. Optional point " ~
         "pressure multiplies the saved profile. Returns the new curve IDs in path order." ~ symmetryHelp,

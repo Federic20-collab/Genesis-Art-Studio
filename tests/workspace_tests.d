@@ -42,6 +42,24 @@ private int runTests()
                              Action.applyMirror,Action.cancelMirror])
                 if (!reachable(action)) return 4;
             if (!reachable(Action.radialAxis) || ui.enabled(Action.fewerSectors)) return 21;
+            if (!reachable(Action.kaleidoscopeAxis)) return 36;
+            auto edge = ui.button(Action.verticalAxis).right;
+            foreach (action; [Action.horizontalAxis,Action.radialAxis,Action.kaleidoscopeAxis,
+                             Action.centerAxis,Action.cancelMirror,Action.applyMirror])
+            {
+                const b = ui.button(action);
+                if (b.left < edge) return 37;
+                edge = b.right;
+            }
+            ui.activate(Action.kaleidoscopeAxis);
+            if (!ui.kaleidoscope || ui.sectors != 8 || !reachable(Action.moreSectors) ||
+                !reachable(Action.fewerSectors) || !ui.stagedGuide().valid()) return 38;
+            foreach (i; 0 .. 10) ui.activate(Action.moreSectors);
+            if (ui.sectors != 16 || ui.enabled(Action.moreSectors)) return 39;
+            foreach (i; 0 .. 10) ui.activate(Action.fewerSectors);
+            if (ui.sectors != 4 || ui.enabled(Action.fewerSectors)) return 40;
+            ui.activate(Action.verticalAxis);
+            if (ui.kaleidoscope || ui.placingRadial()) return 41;
             ui.activate(Action.radialAxis);
             if (!ui.placingRadial() || ui.sectors != 6 || !reachable(Action.fewerSectors) ||
                 !reachable(Action.moreSectors) || !reachable(Action.centerAxis) ||
@@ -58,6 +76,10 @@ private int runTests()
             if (ui.sectors != 16 || ui.enabled(Action.moreSectors)) return 26;
             foreach (i; 0 .. 20) ui.activate(Action.fewerSectors);
             if (ui.sectors != 2 || ui.enabled(Action.fewerSectors)) return 27;
+            ui.activate(Action.kaleidoscopeAxis);
+            if (!ui.kaleidoscope || ui.sectors != 4) return 42;
+            ui.activate(Action.radialAxis);
+            if (ui.kaleidoscope || ui.sectors != 4) return 43;
             ui.activate(Action.horizontalAxis);
             if (ui.placingRadial() || ui.enabled(Action.moreSectors)) return 28;
             ui.moveGuide(Point(128,327.6));
@@ -129,7 +151,26 @@ private int runTests()
     ui.startMirror(false);
     if (ui.placingRadial() || ui.enabled(Action.radialAxis) || ui.enabled(Action.moreSectors) ||
         !reachable(Action.centerAxis)) return 35;
+    if (ui.enabled(Action.kaleidoscopeAxis) || ui.button(Action.kaleidoscopeAxis).right) return 44;
     ui.finishMirror(false);
+    ui.activate(Action.pencil);
+    ui.activate(Action.symmetryGuide);
+    ui.activate(Action.kaleidoscopeAxis);
+    if (!ui.kaleidoscope || ui.sectors != 8 || ui.radialCenter != chosen.pivot) return 45;
+    ui.activate(Action.moreSectors);
+    ui.moveGuide(Point(640,390));
+    ui.activate(Action.applyMirror);
+    const folded = ui.editor.symmetryGuide();
+    if (!folded.kaleidoscope || folded.sectors != 10 || folded.pivot != Point(640,390)) return 46;
+    ui.activate(Action.symmetryGuide);
+    if (!ui.kaleidoscope || ui.stagedGuide() != folded) return 47;
+    ui.activate(Action.radialAxis);
+    ui.activate(Action.cancelMirror);
+    ui.activate(Action.symmetry);
+    ui.activate(Action.symmetry);
+    if (!ui.editor.symmetryOn() || ui.editor.symmetryGuide() != folded) return 48;
+    ui.editor.load(null);
+    if (ui.editor.symmetryOn() || ui.editor.symmetryGuide().kaleidoscope) return 49;
     return 0;
 }
 

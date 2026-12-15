@@ -14,25 +14,58 @@ enum Stabilizer { off, low, high }
 struct PencilGuide
 {
     enum minSectors = 2, maxSectors = 16, defaultSectors = 6;
+    enum minKaleidoscope = 4, defaultKaleidoscope = 8;
     MirrorAxis axis;
     int sectors;
     Point pivot = Sheet.middle;
+    bool kaleidoscope;
 
     bool valid() const
     {
+        if (kaleidoscope && (sectors < minKaleidoscope || sectors % 2)) return false;
         if (!sectors) return axis.position >= 0 && axis.position <= axis.extent();
         return sectors >= minSectors && sectors <= maxSectors && inPage(pivot);
     }
 
     int instances() const { return sectors ? sectors : 2; }
 
-    Mapping mapping(int index) const
+    Mapping rotation(int index) const
     {
-        if (!sectors) return axis.reflection();
         Mapping m;
         m.pivot = pivot;
         m.angle(360.0*index/sectors);
         return m;
+    }
+
+    Mapping mapping(int index) const
+    {
+        if (!sectors) return axis.reflection();
+        if (!kaleidoscope || !(index % 2)) return rotation(index);
+        // Measure clockwise from the upward ray. Reflect about the vertical
+        // through the pivot, then rotate by twice the mirror line's angle.
+        auto m = rotation(index+1);
+        m.sx = -1;
+        return m;
+    }
+
+    // If any reflection fixes every control point, every reflected copy
+    // coincides with a rotation. Keep the rotations in their original order.
+    int copyStep(const(Stroke)[] original) const
+    {
+        if (sectors && !kaleidoscope) return 1;
+        for (int i = 1; i < instances(); i += 2)
+        {
+            const reflection = mapping(i);
+            bool same = true;
+            foreach (ref s; original)
+            {
+                foreach (p; [s.a,s.h1,s.h2,s.b])
+                    if (length(minus(reflection.map(p),p)) > 1e-8) { same = false; break; }
+                if (!same) break;
+            }
+            if (same) return 2;
+        }
+        return 1;
     }
 }
 
@@ -185,28 +218,15 @@ struct PencilTrace
         int total = f.used;
         if (symmetry)
         {
-            bool distinct = symmetry.sectors != 0;
-            if (!distinct)
+            const step = symmetry.copyStep(f.output[0..f.used]);
+            const copies = symmetry.instances()/step;
+            total = f.used*copies;
+            if (total > f.output.length) return -1;
+            foreach (index; 1 .. copies)
             {
-                // A line entirely on a mirror axis needs only its original pieces.
-                const reflection = symmetry.axis.reflection();
-                foreach (ref s; f.output[0..f.used])
-                {
-                    foreach (p; [s.a,s.h1,s.h2,s.b])
-                        if (length(minus(reflection.map(p),p)) > 1e-8) distinct = true;
-                    if (distinct) break;
-                }
-            }
-            if (distinct)
-            {
-                total = f.used*symmetry.instances();
-                if (total > f.output.length) return -1;
-                foreach (index; 1 .. symmetry.instances())
-                {
-                    const mapping = symmetry.mapping(index);
-                    foreach (i; 0 .. f.used)
-                        if (!mapping.apply(f.output[i],f.output[index*f.used+i])) return outsideGuide;
-                }
+                const mapping = symmetry.mapping(index*step);
+                foreach (i; 0 .. f.used)
+                    if (!mapping.apply(f.output[i],f.output[index*f.used+i])) return outsideGuide;
             }
         }
         ObjectName group = 0;

@@ -152,7 +152,8 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
     {
         if (!r.take("symmetry")) return false;
         const direction = r.token();
-        if (equal(direction,"radial"))
+        guide.kaleidoscope = equal(direction,"kaleidoscope");
+        if (guide.kaleidoscope || equal(direction,"radial"))
         {
             guide.sectors = r.number(PencilGuide.maxSectors);
             if (guide.sectors < PencilGuide.minSectors) return false;
