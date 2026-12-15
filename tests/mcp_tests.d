@@ -762,6 +762,35 @@ private void runTests()
     reject("layer",obj("action","assign","layer",1,"ids",[below]));
     reject("pencil",obj("layer",2,"color","#CC1111","points",[[60,30],[160,45]]));
     assert(protectedFile == drawing());
+    // Start the duplication suite with a fresh client on the same saved revision.
+    server.finish();
+    server = new Server(false, execute, emit);
+    assert(call("status")["revision"].integer == revision);
+    reject("layer",obj("action","duplicate","layer",2));
+    reject("layer",obj("action","duplicate-folder","layer",1));
+    edit("layer",obj("action","add","layer",4,"name","Rocks"));
+    edit("layer",obj("action","mask","layer",4));
+    edit("layer",obj("action","folder","layer",4,"name","Coast"));
+    edit("layer",obj("action","add","layer",6,"name","Foam"));
+    edit("layer",obj("action","folder","layer",6,"name","Coast"));
+    edit("layer",obj("action","clip","layer",6));
+    edit("pencil",obj("layer",5,"color","#EC2171","points",[[90,30],[160,55]]));
+    reject("layer",obj("action","duplicate","layer",5));
+    reject("layer",obj("action","duplicate","layer",4,"target",1));
+    reject("layer",obj("action","duplicate-folder","layer",6,"name","Reef"));
+    auto copiedRows = edit("layer",obj("action","duplicate-folder","layer",6))["copies"];
+    assert(copiedRows.array.length == 3);
+    foreach (i; 0 .. 3)
+        assert(copiedRows[i]["source"].integer == 4+i && copiedRows[i]["id"].integer == 7+i);
+    auto coast = call("layers")["layers"];
+    assert(coast[6]["folder"].str == "Coast copy" && coast[7]["maskFor"].integer == 7 &&
+           coast[8]["clipBase"].integer == 7 && coast[5]["clipBase"].integer == 4);
+    auto oneLayer = edit("layer",obj("action","duplicate","layer",9))["copies"];
+    assert(oneLayer.array.length == 1 && oneLayer[0]["id"].integer == 10);
+    edit("layer",obj("action","opacity","layer",10,"percent",18));
+    auto foam = call("layers")["layers"];
+    assert(foam[9]["opacity"].integer == 18 && foam[9]["clipBase"].integer == 7 &&
+           foam[8]["opacity"].integer == 100 && foam[5]["opacity"].integer == 100);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

@@ -726,6 +726,26 @@ private int runTests()
         !expect("162 layer 6 folder-below 7\n","ok 163 saved",true) ||
         !loadProject(project.ptr,doc) || doc.layers != e.layers || doc.layers.rows[6].id != 7 ||
         e.dirty() || !unchanged(project.ptr,baseline)) return 194;
+    if (!expect("162 layer 5 duplicate-folder\n","stale 163") ||
+        !expect("163 layer 5 duplicate-folder\n","paused 163",false,true) ||
+        !expect("163 layer 4 duplicate-folder\n","locked 163") ||
+        !expect("163 layer 3 duplicate\n","locked 163") ||
+        !expect("163 layer 7 duplicate-folder\n","invalid 163") ||
+        !expect("163 layer 5 duplicate 7\n","invalid 163") ||
+        !unchanged(project.ptr,baseline)) return 195;
+    if (!expect("163 on 5" ~ lineOnLayer,"ok 164 pencil 1 ",true) ||
+        !expect("164 layer 6 clip\n","ok 165 saved",true)) return 196;
+    const beforeCopy = e.count;
+    if (!expect("165 layer 6 duplicate-folder\n","ok 166 layer-copies 2 5 8 6 9 saved",true) ||
+        !loadProject(project.ptr,doc) || doc.layers != e.layers || doc.count != beforeCopy+1 ||
+        doc.layers.rows[6].folderLabel() != "Cloud copy"w || doc.layers.clipBase(7) != 8 ||
+        doc.layers.clipBase(5) != 5 || doc.items[beforeCopy].layer != 8 ||
+        doc.items[beforeCopy].id == doc.items[beforeCopy-1].id || e.dirty()) return 197;
+    if (!expect("166 layer 9 duplicate\n","ok 167 layer-copies 1 9 10 saved",true) ||
+        e.layers.clipBase(8) != 8 || e.layers.rows[9].id != 7 ||
+        !unchanged(project.ptr,baseline) || e.dirty()) return 198;
+    e.undo();
+    if (e.layers != doc.layers || e.scene() != doc.content() || !e.dirty()) return 199;
     return 0;
 }
 

@@ -94,6 +94,10 @@ A folder move exchanges adjacent runs on a private stack. Both runs include atta
 
 The host captures the pointer and defers single clicks until release. Four logical pixels of motion start a drag. A timer scrolls the list near its edges while the pointer is held. During a drag, Live writes pause and the editor keeps the original drawing. Release revalidates the proposed placement, regroups strokes and remaps selection in a single history entry. Escape, capture loss and resize cancel the preview. Live uses the same placement rules with one revision check and one save.
 
+[Phase 039](PHASE-039.md) reuses the same block boundaries for duplication. Each source row and its paths occupy contiguous ranges. The planner checks capacity, locks and clipping boundaries before allocating any IDs. The editor appends fresh rows to a private stack, rotates them directly above the source and binds each copied path to the corresponding new row. The original drawing remains the source for every lookup. Group names and coat IDs are independent across the two versions.
+
+The editor commits the rows, paths and selection together. Undo swaps the prior stack and active layer back into place. Live applies the same operation to its private document and returns the layer ID pairs after saving. It keeps the artist's active layer and original object selection.
+
 ## Recovery
 
 On refresh the host compares the current unsaved revision, pending path and path style with the last attempt. Completed gestures trigger synchronous local snapshots. A draft contains a versioned recovery header, unfinished anchors with incoming and outgoing handles and an ordinary native document. Both parts must decode to the same values before publication. Clean revisions, in-progress drags and unchanged pointer events skip writes.

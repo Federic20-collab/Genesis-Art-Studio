@@ -929,6 +929,42 @@ private int layerMasks()
     if (!e.changeLayer(LayerOp.lowerFolder,1) || e.layers != order ||
         !e.changeLayer(LayerOp.remove,5) || !e.changeLayer(LayerOp.remove,4) ||
         !e.chooseLayer(1) || e.layers != folded) return 225;
+    // The complete folder contains an independent base, a clipped follower
+    // and two different masks. Test the copy from the follower's mask.
+    if (!e.chooseLayer(3) || !e.selectId(5) || !e.duplicateLayer(true) ||
+        e.activeLayer != 8 || e.count != 10 || e.layers.count != 8 ||
+        e.layers.rows[4].folder != layerName("Lumière copy"w) || !e.layers.rows[6].collapsed ||
+        e.layers.maskFor(5) != 4 || e.layers.maskFor(7) != 6 || e.layers.clipBase(6) != 4 ||
+        e.layers.clipBase(2) != 1 || e.strokes[8].layerMask != Mask.reveal ||
+        e.strokes[9].maskFor != 6 || e.selected != 9 || !e.layers.ordered(e.scene())) return 236;
+    foreach (i; 0 .. 5)
+    {
+        auto check = e.strokes[i];
+        check.id = e.strokes[i+5].id;
+        e.layers.bind(e.layers.find(check.layer)+4,check);
+        if (check.id <= 5 || check != e.strokes[i+5]) return 237;
+    }
+    const duplicate = e.layers;
+    w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),duplicate) || !matchesDocument(scratch[0..w.used],e.scene(),duplicate)) return 238;
+    e.undo();
+    if (e.activeLayer != 3 || e.selected != 4 || e.count != 5 || e.layers != folded) return 239;
+    e.redo();
+    if (e.layers != duplicate || e.activeLayer != 8 || e.selected != 9 ||
+        !matchesDocument(scratch[0..w.used],e.scene(),e.layers) ||
+        !e.changeLayer(LayerOp.conceal,8) || e.layers.effect(2) != Mask.reveal ||
+        e.layers.effect(6) != Mask.hide) return 240;
+    e.undo();
+    e.undo();
+    if (!e.duplicateLayer(false) || e.layers.count != 6 || e.count != 7 ||
+        e.layers.maskFor(5) != 4 || e.layers.clipBase(4) != 1 || e.layers.rows[4].folder != folded.rows[2].folder)
+        return 241;
+    e.undo();
+    if (!e.chooseLayer(1) || !e.duplicateLayer(false) || e.layers.count != 8 ||
+        e.layers.rows[4].folder != folded.rows[0].folder || e.layers.clipBase(6) != 4) return 242;
+    e.undo();
+    if (e.layers != folded || e.count != 5 || e.activeLayer != 1) return 243;
+    e.selected = -1;
     v.resize(1600,1000,0,1);
     v.actualSize();
     if (e.pick(v,Point(440,320)) != -1 || e.pick(v,Point(730,320)) != 0 ||
@@ -1056,6 +1092,54 @@ private int directOrdering()
     return 0;
 }
 
+private int copyLimits()
+{
+    // One long name would split a surrogate pair at the suffix boundary.
+    enum longName = "123456789012345678901234567890123456789012\U0001f308test"w;
+    e.load(null);
+    if (!e.changeLayer(LayerOp.rename,1,longName) || !e.duplicateLayer(false) ||
+        !e.chooseLayer(1) || !e.duplicateLayer(false) || !e.layers.valid() ||
+        e.layers.rows[1].label() != "12345678901234567890123456789012345678901 copy 2"w ||
+        e.layers.rows[2].label() != "123456789012345678901234567890123456789012 copy"w) return 244;
+    while (e.layers.count < maxLayers)
+        if (!e.chooseLayer(1) || !e.duplicateLayer(false)) return 245;
+    e.markSaved();
+    if (e.copyStatus(false) != CopyStatus.layersFull || e.duplicateLayer(false) || e.dirty()) return 246;
+    e.load(null);
+    if (!e.changeLayer(LayerOp.add,2,"Top"w) || !e.changeLayer(LayerOp.clip,2) ||
+        !e.changeLayer(LayerOp.folder,2,"Top only"w) || e.duplicateLayer(true) ||
+        !e.chooseLayer(1) || e.duplicateLayer(false) || !e.changeLayer(LayerOp.unfile,2) ||
+        !e.changeLayer(LayerOp.folder,1,"Base only"w) || e.duplicateLayer(true) ||
+        !e.changeLayer(LayerOp.folder,2,"Base only"w) || !e.changeLayer(LayerOp.mask,2) ||
+        !e.changeLayer(LayerOp.lock,3) || !e.chooseLayer(1) || e.copyStatus(true) != CopyStatus.locked ||
+        e.duplicateLayer(false) || !e.changeLayer(LayerOp.lock,3) ||
+        !e.changeLayer(LayerOp.hideFolder,1) || !e.duplicateLayer(true) ||
+        !e.layers.hiddenAt(5) || !e.changeLayer(LayerOp.showFolder,4) ||
+        !e.layers.hiddenAt(0) || e.layers.hiddenAt(5)) return 247;
+
+    foreach (i; 0 .. maxCurves/2)
+    {
+        auto s = &doc.items[i];
+        *s = Stroke.init;
+        s.id = i ? i : uint.max-1;
+        s.defaultName();
+        s.coat = 1;
+        s.setGroup("Ink"w);
+    }
+    doc.items[0].locked = true;
+    e.load(doc.items[0..maxCurves/2]);
+    if (e.copyStatus(false) != CopyStatus.locked || e.duplicateLayer(false) || e.dirty()) return 248;
+    doc.items[0].locked = false;
+    e.load(doc.items[0..maxCurves/2]);
+    if (!e.duplicateLayer(false) || e.count != maxCurves || e.strokes[256].id != 256 ||
+        e.strokes[256].coat == 1 || !e.strokes[256].coat || e.strokes[256].coat != e.strokes[511].coat ||
+        e.strokes[0].group == e.strokes[256].group || e.strokes[256].group != e.strokes[511].group ||
+        e.copyStatus(false) != CopyStatus.objectsFull || e.duplicateLayer(false)) return 249;
+    e.undo();
+    if (e.dirty() || e.layers.count != 1 || e.scene() != doc.items[0..maxCurves/2]) return 250;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -1073,5 +1157,6 @@ extern(C) void documentTestEntry()
     if (!status) status = folderRules();
     if (!status) status = folderControls();
     if (!status) status = directOrdering();
+    if (!status) status = copyLimits();
     ExitProcess(status);
 }

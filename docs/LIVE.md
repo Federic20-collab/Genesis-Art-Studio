@@ -67,6 +67,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV layer ID collapse` / `REV layer ID expand` | Fold or unfold the folder of this artwork layer. This works even on locked members and leaves visibility unchanged. |
 | `REV layer ID hide-folder` / `REV layer ID show-folder` | Toggle folder visibility using an artwork member ID. Preserve each layer eye and mask setting. All rows in the folder must be unlocked. |
 | `REV layer ID above TARGET` / `REV layer ID below TARGET` | [Move artwork](PHASE-038.md) directly above or below the target artwork ID. The source brings its mask and any attached clipped layers. A member must stay in its folder. |
+| `REV layer ID duplicate` | [Copy one artwork layer](PHASE-039.md) with its mask. An independent base brings its clipped followers and their masks. A copied clipped layer remains on its original base. |
+| `REV layer ID duplicate-folder` | Copy the complete folder containing the specified artwork ID. Include all clipping dependencies within that folder. |
 | `REV layer ID folder-above TARGET` / `REV layer ID folder-below TARGET` | Move the source artwork's entire folder. A destination in a different folder refers to the whole destination folder. Direct moves preserve clipping bases and cannot move or cross locked rows. |
 | `REV layer ID raise-folder` / `REV layer ID lower-folder` | Swap the member's whole folder with the adjacent folder or layer including masks. Both blocks must be unlocked and every clipping base must be preserved. |
 | `REV layer ID rename-folder "NAME"` | Rename the entire folder. Choose a unique folder name. All artwork members must be unlocked. |
@@ -125,6 +127,8 @@ For [radial symmetry](PHASE-029.md), append `symmetry radial SECTORS [X Y]` to e
 For [mirror symmetry](PHASE-028.md), append `symmetry vertical` or `symmetry horizontal` to a `pencil` or `brush-stroke` command. The optional last integer sets X from 0 to 1600 or Y from 0 to 1000. The default is the page center. Omit the entire option for an ordinary line, regardless of the artist's switch. For example, `REV brush-stroke 3 smooth 2 320 410 540 190 symmetry vertical 750` adds a reflected stroke around X = 750. The reply contains the original IDs in path order, then their reflected IDs in the same order, up to 256 IDs total. A line along the guide has one set of IDs. If a reflected sample leaves the page or the combined result exceeds the object budget, the entire edit fails.
 
 A successful Pencil request returns `ok REV pencil COUNT ID… saved` with the new curve IDs in path order. For example, `REV pencil 9 both #1675AE 100 fine 3 10 20 80 20 80 60` draws a right angle. Replace `REV` with the current revision. A single Undo removes the entire stroke. Multiple pieces now share a coat as well as a named group. The `coat` operation changes compositing independently of `group`.
+
+A [layer or folder copy](PHASE-039.md) returns `ok REV layer-copies N SOURCE_ID COPY_ID … saved`. The pairs include masks and run from back to front. The whole copy must fit within 16 rows and 512 objects. A locked row or object blocks the copy. Read `layers` again to see the generated names.
 
 A successful mirror request returns `ok REV copies N SOURCE_ID COPY_ID … saved`. Each source ID is followed by its copy ID in back-to-front drawing order, independent of the order in the request. The client can use the returned revision immediately.
 

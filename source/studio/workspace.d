@@ -41,7 +41,7 @@ enum Action
     objects, closeObjects, objectTab, groupTab, layerTab, search, clearQuery,
     folders, blendNormal, blendMultiply, blendScreen, cycleBlend,
     layerMask, maskHide, maskReveal, maskBypass, cycleMask, releaseMask,
-    layerClip, layerOpacity, layerAdd, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
+    layerClip, layerOpacity, layerAdd, layerDuplicate, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
     transformBox, flipX, flipY, turn
 }
@@ -590,13 +590,14 @@ struct Workspace
                     case Action.blendNormal: case Action.blendMultiply: case Action.blendScreen:
                         return Box(0,0,0,0);
                     case Action.layerOpacity: return Box(left+160,header+41,w-14,header+71);
-                    case Action.layerAdd: return Box(left,a,left+45,b);
-                    case Action.layerRename: return Box(left+48,a,left+91,b);
-                    case Action.layerRemove: return Box(left+94,a,left+125,b);
-                    case Action.layerMove: return Box(left+128,a,left+171,b);
-                    case Action.releaseMask: case Action.layerClip: return Box(left+174,a,left+223,b);
-                    case Action.layerRaise: return Box(left+226,a,left+257,b);
-                    case Action.layerLower: return Box(left+260,a,w-14,b);
+                    case Action.layerAdd: return Box(left,a,left+24,b);
+                    case Action.layerDuplicate: return Box(left+27,a,left+66,b);
+                    case Action.layerRename: return Box(left+69,a,left+108,b);
+                    case Action.layerRemove: return Box(left+111,a,left+139,b);
+                    case Action.layerMove: return Box(left+142,a,left+179,b);
+                    case Action.releaseMask: case Action.layerClip: return Box(left+182,a,left+231,b);
+                    case Action.layerRaise: return Box(left+234,a,left+263,b);
+                    case Action.layerLower: return Box(left+266,a,w-14,b);
                     default: break;
                 }
             }
@@ -613,9 +614,10 @@ struct Workspace
                 case Action.maskReveal: case Action.blendMultiply: return Box(left+103,y-80,left+205,y-47);
                 case Action.maskBypass: case Action.blendScreen: return Box(left+209,y-80,w-14,y-47);
                 case Action.layerOpacity: return Box(left,y-40,w-14,y-7);
-                case Action.layerAdd: return Box(left,y,left+89,y+33);
-                case Action.layerRename: return Box(left+95,y,left+189,y+33);
-                case Action.layerRemove: return Box(left+195,y,w-14,y+33);
+                case Action.layerAdd: return Box(left,y,left+57,y+33);
+                case Action.layerDuplicate: return Box(left+61,y,left+139,y+33);
+                case Action.layerRename: return Box(left+143,y,left+211,y+33);
+                case Action.layerRemove: return Box(left+215,y,w-14,y+33);
                 case Action.layerMove: return Box(left,y+40,left+142,y+73);
                 case Action.layerRaise: return Box(left+148,y+40,left+225,y+73);
                 case Action.layerLower: return Box(left+231,y+40,w-14,y+73);
@@ -680,6 +682,22 @@ struct Workspace
             case Action.larger:  return Box(r-114, 14, r-78, 48);
             case Action.fit:     return Box(r-68, 14, r, 48);
             default:             return Box(0,0,0,0);
+        }
+    }
+
+    const(wchar)[] duplicateHint() const
+    {
+        const folder = list.foldedActive(editor);
+        final switch (editor.copyStatus(folder))
+        {
+            case CopyStatus.invalid: return "Finish the current edit first"w;
+            case CopyStatus.locked: return "Unlock the layers, masks and objects to copy"w;
+            case CopyStatus.clipping: return "Keep the clipping base and its followers in the same folder"w;
+            case CopyStatus.layersFull: return "The copy would exceed 16 layers, including masks"w;
+            case CopyStatus.objectsFull: return "The copy would exceed 512 objects"w;
+            case CopyStatus.ready:
+                if (folder) return "Duplicate the whole folder   /   Ctrl + Shift + D"w;
+                return "Duplicate this layer with its mask and attached clips   /   Ctrl + Shift + D"w;
         }
     }
 
@@ -752,6 +770,7 @@ struct Workspace
         {
             if (!list.layers || editor.busy() || editor.plotting()) return false;
             if (action == Action.layerAdd) return editor.layers.count < maxLayers;
+            if (action == Action.layerDuplicate) return editor.copyStatus(list.foldedActive(editor)) == CopyStatus.ready;
             const rank = editor.layers.find(editor.activeLayer);
             if (rank < 0 || editor.layers.rows[rank].locked) return false;
             if (action == Action.layerRemove) return editor.canArrange(LayerOp.remove);
@@ -1010,6 +1029,9 @@ struct Workspace
                     break;
                 }
                 list.reset();
+                break;
+            case Action.layerDuplicate:
+                if (editor.duplicateLayer(list.foldedActive(editor))) list.reset();
                 break;
             case Action.layerMask:
                 if (editor.focusMask()) list.reset();
@@ -2436,7 +2458,7 @@ struct Renderer
             num.data[num.count++] = '%';
             label(num.text(),keyFont,Box(track.right+8,b.top,b.right-3,b.bottom),enabled ? light : muted);
         }
-        foreach (action; [Action.layerAdd,Action.layerRename,Action.layerRemove,Action.layerMove,
+        foreach (action; [Action.layerAdd,Action.layerDuplicate,Action.layerRename,Action.layerRemove,Action.layerMove,
                           Action.layerRaise,Action.layerLower,Action.frame,Action.duplicate,Action.mirror,Action.raise,Action.lower,
                           Action.groupName,Action.ungroup,Action.byPrefix,
                           Action.transformBox,Action.flipX,Action.flipY,Action.turn])
@@ -2453,11 +2475,13 @@ struct Renderer
                 label(action == Action.layerRaise ? (tight ? "F ↑"w : "Folder ↑"w) :
                                                     (tight ? "F ↓"w : "Folder ↓"w),keyFont,b,fg);
             else if (tight && action >= Action.layerAdd && action <= Action.layerLower)
-                label(action == Action.layerAdd ? "+ New"w : action == Action.layerRename ? "Name"w :
+                label(action == Action.layerAdd ? "+"w : action == Action.layerDuplicate ? "Copy"w :
+                      action == Action.layerRename ? "Name"w :
                       action == Action.layerRemove ? "Del"w : action == Action.layerMove ? "Move"w :
                       action == Action.layerRaise ? "Up"w : "Down"w,keyFont,b,fg);
             else if (action >= Action.layerAdd && action <= Action.layerLower)
-                label(action == Action.layerAdd ? "+ New"w : action == Action.layerRename ? "Rename…"w :
+                label(action == Action.layerAdd ? "+ New"w : action == Action.layerDuplicate ? "Duplicate"w :
+                      action == Action.layerRename ? "Rename…"w :
                       action == Action.layerRemove ? "Delete empty"w : action == Action.layerMove ? "Move selection here"w :
                       action == Action.layerRaise ? "Raise"w : "Lower"w,keyFont,b,fg);
             else if (action >= Action.groupName && action <= Action.byPrefix)
@@ -3019,7 +3043,7 @@ struct Renderer
             ui.hasDraft && !ui.named && !ui.editor.dirty() && !ui.editor.count && hit == Action.none ?
                 "Drafts available   /   File → Recover draft"w :
             hit == Action.objects || hit == Action.closeObjects ? "Toggle the object list   /   F3"w :
-            hit == Action.folders ? (ui.enabled(hit) ? "Organize, move or hide a folder"w :
+            hit == Action.folders ? (ui.enabled(hit) ? "Organize, duplicate, move or hide a folder"w :
                                      "Unlock the artwork and finish any open path"w) :
             hit == Action.layerTab ? "Layers   /   Shift + F3"w :
             hit == Action.layerMask ?
@@ -3048,6 +3072,7 @@ struct Renderer
                 (ui.enabled(Action.layerOpacity) ? "Layer opacity   /   Drag, scroll or use arrow keys"w :
                  ui.editor.plotting() ? "Finish the path to adjust this layer"w : "Unlock this layer to adjust opacity"w) :
             hit == Action.layerAdd ? "Add an empty layer on top   /   Up to 16 layers"w :
+            hit == Action.layerDuplicate ? ui.duplicateHint() :
             hit == Action.layerRename ? "Rename the active layer   /   F2"w :
             hit == Action.layerRemove ? "Delete an empty, unlocked layer"w :
             hit == Action.layerMove ? "Select objects, then choose a destination layer"w :

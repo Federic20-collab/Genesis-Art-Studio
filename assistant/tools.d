@@ -653,17 +653,23 @@ J callTool(Send send, J tool, J args)
         check(saved.body == "saved");
         return obj("revision", saved.revision, "result", "saved", "ids", ids);
     }
-    if (name == "mirror_copy")
+    const layersCopied = name == "layer" &&
+        (args["action"].str == "duplicate" || args["action"].str == "duplicate-folder");
+    if (name == "mirror_copy" || layersCopied)
     {
-        check(take(saved.body) == "copies");
+        check(take(saved.body) == (layersCopied ? "layer-copies" : "copies"));
         const count = number(saved.body);
-        check(count == args["ids"].array.length);
+        if (layersCopied) check(count && count <= 8);
+        else check(count == args["ids"].array.length);
         J[] copies;
         foreach (i; 0 .. count)
         {
             const source = number(saved.body);
             const id = number(saved.body);
-            check(source && id && source != id);
+            check(source && source < uint.max && id && id < uint.max && source != id);
+            if (layersCopied) foreach (ref pair; copies)
+                check(source != asUint(pair["source"]) && source != asUint(pair["id"]) &&
+                      id != asUint(pair["source"]) && id != asUint(pair["id"]));
             copies ~= obj("source", source, "id", id);
         }
         check(saved.body == "saved");

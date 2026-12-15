@@ -188,7 +188,7 @@ private struct Studio
         auto menu = CreatePopupMenu();
         if (!menu) return;
         scope(exit) DestroyMenu(menu);
-        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve, eye, raise, lower }
+        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve, eye, raise, lower, duplicateFolder }
         const rank = ui.editor.folderOwner();
         const owner = &ui.editor.layers.rows[rank];
         const id = owner.id;
@@ -199,6 +199,8 @@ private struct Studio
             AppendMenuW(menu,0,Choice.toggle,owner.collapsed ? "&Expand folder"w.ptr : "&Collapse folder"w.ptr);
             AppendMenuW(menu,0,Choice.eye,owner.folderHidden ? "&Show folder"w.ptr : "&Hide folder"w.ptr);
             AppendMenuW(menu,MF_SEPARATOR,0,null);
+            AppendMenuW(menu,ui.editor.copyStatus(true) == CopyStatus.ready ? 0 : MF_GRAYED,
+                        Choice.duplicateFolder,"Du&plicate folder"w.ptr);
             AppendMenuW(menu,ui.editor.canArrange(LayerOp.raiseFolder) ? 0 : MF_GRAYED,Choice.raise,"Ra&ise folder"w.ptr);
             AppendMenuW(menu,ui.editor.canArrange(LayerOp.lowerFolder) ? 0 : MF_GRAYED,Choice.lower,"Lo&wer folder"w.ptr);
             AppendMenuW(menu,MF_SEPARATOR,0,null);
@@ -225,6 +227,7 @@ private struct Studio
             case Choice.create: case Choice.rename: beginRename(false,false,true); return;
             case Choice.above: case Choice.below: ui.editor.includeNeighbor(choice == Choice.above); break;
             case Choice.eye: ui.editor.toggleFolderEye(rank); break;
+            case Choice.duplicateFolder: ui.editor.duplicateLayer(true); break;
             case Choice.raise: case Choice.lower: ui.editor.moveActiveFolder(choice == Choice.raise); break;
             case Choice.unfile: ui.editor.changeLayer(LayerOp.unfile,id); break;
             case Choice.dissolve: ui.editor.changeLayer(LayerOp.dissolve,id); break;
@@ -1009,7 +1012,11 @@ private struct Studio
                     refresh();
                     return true;
                 case 'F': command(Command.search); return true;
-                case 'D': ui.editor.duplicate(); refresh(); return true;
+                case 'D':
+                    if (shift && ui.list.opened && ui.list.layers) ui.activate(Action.layerDuplicate);
+                    else ui.editor.duplicate();
+                    refresh();
+                    return true;
                 case 0xdb: case 0xdd:
                     const up = code == 0xdd;
                     ui.editor.stepOrder(up ? 1 : -1,shift);

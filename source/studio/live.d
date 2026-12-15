@@ -222,7 +222,8 @@ private bool eraseStroke(ref Reader r, ref Document next, ref const Editor e,
     return true;
 }
 
-private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref bool locked)
+private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref bool locked,
+                       out LayerCopy copied)
 {
     const id = r.number(uint.max-1);
     const action = r.token();
@@ -233,6 +234,16 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
     {
         locked = true;
         return false;
+    }
+    if (equal(action,"duplicate") || equal(action,"duplicate-folder"))
+    {
+        if (!complete(r)) return false;
+        uint seed;
+        const status = e.duplicateInto(id,equal(action,"duplicate-folder"),next.layers,next.items,seed,copied);
+        if (status == CopyStatus.locked) locked = true;
+        if (status != CopyStatus.ready) return false;
+        next.count += copied.end-copied.start;
+        return true;
     }
     const above = equal(action,"above") || equal(action,"folder-above");
     const below = equal(action,"below") || equal(action,"folder-below");
@@ -324,12 +335,13 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
 // Commands operate on a private candidate. Only valid, saved changes reach
 // the canvas. No client command takes a filename or invokes an external tool.
 private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Session session,
-                    out string error, out Members mirrored, out int penciled, out EraseResult erased, out int insertion)
+                    out string error, out Members mirrored, out int penciled, out EraseResult erased, out int insertion,
+                    out LayerCopy copied)
 {
     bool locked;
     scope(exit) if (locked) error = "locked";
     auto op = r.token();
-    if (equal(op,"layer")) return editLayer(r,next,e,locked);
+    if (equal(op,"layer")) return editLayer(r,next,e,locked,copied);
     const explicitLayer = equal(op,"on");
     uint layer = next.layers.preferred();
     if (explicitLayer)
@@ -840,7 +852,8 @@ struct Session
         int penciled;
         EraseResult erased;
         int insertion;
-        if (!modify(r,next,e,this,error,mirrored,penciled,erased,insertion))
+        LayerCopy copied;
+        if (!modify(r,next,e,this,error,mirrored,penciled,erased,insertion,copied))
         { answer(w,error.length ? error : "invalid"); return false; }
         uint[maxCurves] copyIds = void;
         if (mirrored.count)
@@ -865,6 +878,16 @@ struct Session
         ++updates;
         disk = Disk.current;
         answer(w,"ok");
+        if (copied.after)
+        {
+            const n = copied.after-copied.first;
+            w.add(" layer-copies "); w.number(n);
+            foreach (i; copied.first .. copied.after)
+            {
+                w.put(' '); w.number(next.layers.rows[i].id);
+                w.put(' '); w.number(next.layers.rows[i+n].id);
+            }
+        }
         if (erased.applied)
         {
             w.add(" erased "); w.number(erased.survivors.count);

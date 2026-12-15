@@ -17,7 +17,8 @@ Select objects on the canvas or in the **Objects** tab. Switch to **Layers**, cl
 | --- | --- |
 | Click a row or use **Page Up** and **Page Down** in the list | Choose the active layer for new work. Choosing a row alone leaves the drawing unchanged. |
 | **Folders** | [Organize adjacent layers](PHASE-036.md). Collapse a folder to shorten the list. Use the [folder eye and order controls](PHASE-037.md) to change visibility or stacking. |
-| **+ New** | Add an empty layer on top. A drawing can have up to 16 layers and 512 objects in total. |
+| **+ New** or **+** | Add an empty layer on top. A drawing can have up to 16 layers and 512 objects in total. |
+| [**Duplicate**](PHASE-039.md), **Copy** or **Ctrl+Shift+D** | Copy the active layer and its attachments. With the folder collapsed, copy the folder. |
 | **Rename…** or **F2** | Give the active layer a unique name of up to 48 UTF-16 code units. Avoid double quotes, control characters and spaces at either end. |
 | Eye | Hide or show the layer. Hidden artwork is omitted from the canvas, color samples, previews and exports. |
 | Lock | Protect the layer from editing. You can still change its visibility. Click the lock again in Studio to unlock. |
@@ -25,7 +26,7 @@ Select objects on the canvas or in the **Objects** tab. Switch to **Layers**, cl
 | **Raise** or **Lower** | Move the active layer one place. When its folder is collapsed, the folder arrows move the entire folder. Ordinary object ordering stays within a layer. |
 | **Delete empty** | Remove an empty, unlocked layer. Leave at least one layer in the drawing. |
 
-Choose a visible, unlocked layer to draw or receive a selection. New strokes and shapes go in front of existing artwork on that layer and behind any higher layers. Duplicates and [Mirror Copy](PHASE-021.md) stay on their source layers. Hiding or locking a layer preserves each object's individual visibility and lock settings. Showing the layer again keeps individually hidden objects hidden.
+Choose a visible, unlocked layer to draw or receive a selection. New strokes and shapes go in front of existing artwork on that layer and behind any higher layers. Object duplicates made with **Ctrl+D** and [Mirror Copy](PHASE-021.md) stay on their source layers. Hiding or locking a layer preserves each object's individual visibility and lock settings. Showing the layer again keeps individually hidden objects hidden.
 
 ## Save and reopen
 

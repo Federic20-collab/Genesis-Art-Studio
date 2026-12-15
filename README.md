@@ -47,6 +47,8 @@ Choose **Pencil** (`N`), press **Shift+Y**, then **R** for [Radial](docs/PHASE-0
 
 Press **Shift+F3** to open [Layers](docs/PHASE-031.md). Choose **+ New**, name it with **F2** and start drawing. Use the eye to hide a layer or the lock to protect it. To move existing artwork, select it, choose a destination layer and click **Move selection here**. [Drag a layer name or folder header](docs/PHASE-038.md) to the mint line and release to change the stacking order. **Ctrl+Z** reverses the entire move. Use **Raise** or **Lower** for one step.
 
+To try a variation, [duplicate a layer](docs/PHASE-039.md) with **Ctrl+Shift+D** in Layers. Its mask and any attached clipped layers come with it. For a complete folder, choose **Folders → Duplicate folder**. Switch the folder eyes to compare the versions.
+
 ### Fold a stack of related layers
 
 Select a layer and choose **Folders → New folder from layer…**. Name it, then use **Include layer above** or **Include layer below**. Click the [folder header](docs/PHASE-036.md) to collapse or expand the list. Use the [folder eye](docs/PHASE-037.md) to hide or show all members while keeping individual eye settings. Choose **Folders → Raise folder** or **Lower folder** to move the whole stack. Folders require Phase 036 or later. Hidden folders require Phase 037 or later.

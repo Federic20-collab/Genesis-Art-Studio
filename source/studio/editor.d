@@ -62,6 +62,76 @@ struct Editor
         return true;
     }
 
+    CopyStatus copyStatus(bool folder) const
+    {
+        LayerCopy plan;
+        if (busy() || plotting()) return CopyStatus.invalid;
+        return layers.planCopy(layers.rows[folderOwner()].id,folder,strokes[0..count],plan);
+    }
+
+    // Manual and Live edits share one candidate builder. Keep object groups
+    // and ink coats independent, including across layers in a copied folder.
+    CopyStatus duplicateInto(uint id, bool folder, ref LayerStack stack, ref Stroke[maxCurves] dest,
+                             out uint seed, out LayerCopy plan) const
+    {
+        const original = strokes[0..count];
+        stack = layers;
+        const status = stack.duplicateRows(id,folder,original,plan);
+        if (status != CopyStatus.ready) return status;
+        seed = nextId;
+        const added = plan.end-plan.start;
+        foreach (i; 0 .. plan.end) dest[i] = original[i];
+        foreach (i; plan.end .. cast(int)original.length) dest[i+added] = original[i];
+        auto copies = dest[plan.end..plan.end+added];
+        foreach (i, ref src; original[plan.start..plan.end])
+        {
+            auto copy = &copies[i];
+            *copy = src;
+            bool newGroup = src.group[0] != 0;
+            if (newGroup) foreach (j; 0 .. i)
+                if (original[plan.start+j].group == src.group)
+                {
+                    copy.group = copies[j].group;
+                    newGroup = false;
+                    break;
+                }
+            for (;; ++seed)
+            {
+                if (!seed || seed == uint.max) seed = 1;
+                if (newGroup) labelWithId(src.groupName(),copy.group,seed);
+                bool taken;
+                foreach (ref s; original)
+                    if (s.id == seed || (newGroup && s.group == copy.group)) { taken = true; break; }
+                if (!taken) foreach (ref s; copies[0..i])
+                    if (s.id == seed || (newGroup && s.group == copy.group)) { taken = true; break; }
+                if (!taken) break;
+            }
+            copy.id = seed++;
+            stack.bind(layers.find(src.layer)+plan.after-plan.first,*copy);
+        }
+        copyCoats(original,copies);
+        return stack.ordered(dest[0..original.length+added]) ? CopyStatus.ready : CopyStatus.invalid;
+    }
+
+    bool duplicateLayer(bool folder)
+    {
+        if (busy() || plotting()) return false;
+        LayerStack stack;
+        uint seed;
+        LayerCopy plan;
+        const id = layers.rows[folderOwner()].id;
+        if (duplicateInto(id,folder,stack,staged,seed,plan) != CopyStatus.ready) return false;
+        const active = layers.find(activeLayer)+plan.after-plan.first;
+        Selection copies;
+        const added = plan.end-plan.start;
+        foreach (i; plan.start .. plan.end) if (selectedAt(i)) copies.add(i+added);
+        if (selected >= plan.start && selected < plan.end) copies.primary = selected+added;
+        if (!commitAs(staged[0..count+added],copies,&stack)) return false;
+        activeLayer = stack.rows[active].id;
+        nextId = seed;
+        return true;
+    }
+
     bool reorderLayers(LayerOrder move)
     {
         if (busy() || plotting()) return false;

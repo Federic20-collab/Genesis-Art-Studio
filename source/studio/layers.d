@@ -62,6 +62,14 @@ struct LayerOrder
 
 enum Placement { invalid, ready, unchanged, locked, membership, clipping }
 
+enum CopyStatus { invalid, ready, locked, clipping, layersFull, objectsFull }
+
+struct LayerCopy
+{
+    int first, after; // Source layer range, including mask rows.
+    int start, end;   // Corresponding contiguous range of objects.
+}
+
 // A document owns the complete stack, including empty layers. Strokes stay in
 // back-to-front drawing order and cache inherited state for scene-only readers.
 struct LayerStack
@@ -362,6 +370,92 @@ struct LayerStack
         rows[left..end] = pair[0..n];
     }
 
+    // The drawing and its layer rows are both in back-to-front order.
+    // Include each attached mask and the followers of an independent base.
+    private int blockEnd(int from, bool folder) const
+    {
+        if (folder) return folderTop(from)+1;
+        int after = from+(hasMask(from) ? 2 : 1);
+        if (!rows[from].clipped)
+            while (after < count && rows[after].clipped)
+            {
+                if (rows[after].folder != rows[from].folder) return -1;
+                after += hasMask(after) ? 2 : 1;
+            }
+        return after;
+    }
+
+    CopyStatus planCopy(uint id, bool folder, const(Stroke)[] items, out LayerCopy plan) const
+    {
+        const rank = find(id);
+        if (rank < 0 || rows[rank].mask != Mask.none || (folder && !rows[rank].folder[0]))
+            return CopyStatus.invalid;
+        const first = folder ? folderBottom(rank) : rank;
+        const after = blockEnd(rank,folder);
+        if (after < 0 || (folder && (rows[first].clipped || (after < count && rows[after].clipped))))
+            return CopyStatus.clipping;
+        foreach (ref row; rows[first..after]) if (row.locked) return CopyStatus.locked;
+        if (count+after-first > maxLayers) return CopyStatus.layersFull;
+
+        int start;
+        while (start < items.length && find(items[start].layer) < first) ++start;
+        int end = start;
+        while (end < items.length && find(items[end].layer) < after)
+        {
+            if (items[end].locked) return CopyStatus.locked;
+            ++end;
+        }
+        if (items.length+end-start > maxCurves) return CopyStatus.objectsFull;
+        plan = LayerCopy(first,after,start,end);
+        return CopyStatus.ready;
+    }
+
+    private ObjectName copyName(const(wchar)[] original, bool folder) const
+    {
+        // At most 15 used names. Keep the suffix intact and never cut a surrogate pair.
+        foreach (int i; 1 .. maxLayers+1)
+        {
+            ObjectName name = 0;
+            const room = nameLimit-(i == 1 ? 5 : i < 10 ? 7 : 8);
+            size_t n = original.length < room ? original.length : room;
+            if (original[n-1] >= 0xd800 && original[n-1] <= 0xdbff) --n;
+            while (n && original[n-1] == ' ') --n;
+            foreach (j; 0 .. n) name[j] = original[j];
+            foreach (c; " copy"w) name[n++] = c;
+            if (i > 1)
+            {
+                name[n++] = ' ';
+                if (i >= 10) name[n++] = '1';
+                name[n++] = cast(wchar)('0'+i%10);
+            }
+            bool used;
+            foreach (ref row; rows[0..count])
+                if ((folder ? row.folder : row.name) == name) { used = true; break; }
+            if (!used) return name;
+        }
+        return layerName(null);
+    }
+
+    // Only private candidates reach this method. The input drawing is separate
+    // from the output buffer, so capacity or validation failures cannot leak.
+    CopyStatus duplicateRows(uint id, bool folder, const(Stroke)[] original, out LayerCopy plan)
+    {
+        const status = planCopy(id,folder,original,plan);
+        if (status != CopyStatus.ready) return status;
+        const title = folder ? copyName(rows[plan.first].folderLabel(),true) : layerName(null);
+        const oldCount = count;
+        foreach (i; plan.first .. plan.after)
+        {
+            auto row = rows[i];
+            row.id = freeId();
+            row.name = copyName(rows[i].label(),false);
+            if (folder && row.mask == Mask.none) row.folder = title;
+            rows[count++] = row;
+        }
+        exchange(plan.after,oldCount,count);
+        return valid() ? CopyStatus.ready : CopyStatus.invalid;
+    }
+
     // The boundary is in the original back-to-front stack. The caller
     // uses it to draw a line without changing the saved order on hover.
     Placement reorder(LayerOrder move, out int boundary)
@@ -379,15 +473,8 @@ struct LayerStack
         if (inside && rows[from].folder != rows[to].folder) return Placement.membership;
 
         const first = move.folder ? folderBottom(from) : from;
-        int after = move.folder ? folderTop(from)+1 : from+(hasMask(from) ? 2 : 1);
-        // An independent base carries its clipped followers, including their
-        // masks. A single clipped row can still move within its own stack.
-        if (!move.folder && !rows[from].clipped)
-            while (after < count && rows[after].clipped)
-            {
-                if (rows[after].folder != rows[from].folder) return Placement.clipping;
-                after += hasMask(after) ? 2 : 1;
-            }
+        const after = blockEnd(from,move.folder);
+        if (after < 0) return Placement.clipping;
         if (boundary >= first && boundary <= after) return Placement.unchanged;
         const left = boundary < first ? boundary : first;
         const end = boundary > after ? boundary : after;

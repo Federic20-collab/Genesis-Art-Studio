@@ -174,6 +174,7 @@ private int runTests()
     if (!e.reorderLayers(LayerOrder(10,1,false,true)) || !e.reorderLayers(LayerOrder(11,10,false,false)) ||
         !e.reorderLayers(LayerOrder(11,9,true,false)) || !e.reorderLayers(LayerOrder(10,11,false,true)) ||
         e.activeLayer != 2) return 58;
+    if (!e.chooseLayer(10) || !e.duplicateLayer(true) || !e.chooseLayer(2)) return 59;
     e.use(Tool.path);
     if (!e.begin(v,Point(30,40))) return 48;
     e.finish();
@@ -181,7 +182,7 @@ private int runTests()
     if (a.failed || !capture(a.current(),path)) return 49;
     a.close(false);
     e.load(null);
-    if (!b.read(path.ptr,draft) || !b.install(draft,e) || e.activeLayer != 2 || e.layers.count != 6 ||
+    if (!b.read(path.ptr,draft) || !b.install(draft,e) || e.activeLayer != 2 || e.layers.count != 7 ||
         e.draft.count != 1 || e.layers.rows[1].name != layerName("Sketch"w) ||
         e.layers.rows[1].opacity != 37 || e.shownLayerOpacity() != 100 ||
         e.layers.rows[1].blend != Blend.multiply || e.layerMode() != Blend.normal ||
@@ -189,8 +190,10 @@ private int runTests()
         e.layers.maskFor(2) != 4 || e.layers.effect(1) != Mask.reveal) return 50;
     if (!e.layers.rows[1].collapsed || !e.layers.rows[3].collapsed || e.folderOwner() != 1 ||
         e.layers.rows[1].folder != layerName("Paint"w) || e.layers.folderTop(2) != 3) return 55;
-    if (e.layers.rows[4].id != 10 || e.layers.rows[5].id != 11 || e.layers.rows[4].hidden ||
+    if (e.layers.rows[4].id != 10 || e.layers.rows[6].id != 11 || e.layers.rows[4].hidden ||
         !e.layers.rows[4].folderHidden || e.layers.writable(10) || !e.layers.writable(2)) return 57;
+    if (e.layers.rows[5].folderLabel() != "Drafts copy"w || !e.layers.rows[5].folderHidden ||
+        e.layers.rows[5].label() != "Guides copy"w || e.layers.rows[5].id == 10) return 60;
     b.close(true);
     if (b.find() || exists(path.ptr)) return 51;
     return 0;

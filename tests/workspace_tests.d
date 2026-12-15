@@ -291,6 +291,14 @@ private int runTests()
         ui.list.sync(ui.editor,ui.view.height,true);
         if (ui.list.count != 2 || !ui.list.foldedActive(ui.editor) || !reachable(Action.layerRaise) ||
             ui.enabled(Action.layerLower)) return 96;
+        if (!reachable(Action.layerDuplicate)) return 119;
+        ui.activate(Action.layerDuplicate);
+        ui.list.sync(ui.editor,ui.view.height);
+        if (ui.list.count != 3 || ui.editor.activeLayer != 7 || ui.editor.layers.maskFor(5) != 6 ||
+            !ui.list.foldedActive(ui.editor) || ui.editor.layers.rows[4].folderLabel() != "Study copy"w) return 120;
+        ui.editor.undo();
+        ui.list.sync(ui.editor,ui.view.height);
+        if (ui.list.count != 2 || ui.editor.activeLayer != 3) return 121;
         ui.activate(Action.layerRaise);
         ui.list.sync(ui.editor,ui.view.height);
         if (ui.editor.layers.rows[0].id != 4 || ui.editor.layers.maskFor(3) != 2 ||
@@ -392,6 +400,8 @@ private int runTests()
             if (ui.editor.layers.clipBase(1) != 2 || !reachable(Action.layerClip)) return 74;
             ui.activate(Action.layerClip);
             if (!ui.editor.chooseLayer(2) || ui.editor.layers.clipping()) return 75;
+            if (!reachable(Action.layerDuplicate) || ui.button(Action.layerDuplicate).left <= ui.button(Action.layerAdd).right ||
+                ui.button(Action.layerDuplicate).right >= ui.button(Action.layerRename).left) return 122;
             const knob = ui.button(Action.layerOpacity);
             if (!reachable(Action.layerOpacity) || !reachable(Action.search) || !reachable(Action.layerRaise) ||
                 !reachable(Action.layerRemove) || ui.button(Action.layerAdd).top < finish ||

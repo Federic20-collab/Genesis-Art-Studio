@@ -15,6 +15,8 @@ Press **Shift+F3** to open [Layers](PHASE-031.md). A folder keeps adjacent artwo
 
 Choose a member or its mask, then open **Folders**. **Rename folder…** changes the shared name. Use a unique name of up to 48 UTF-16 code units. Avoid double quotes and leading or trailing spaces. **Remove layer from folder** works on an edge layer. Removing the last member removes the folder. **Dissolve folder** keeps all artwork, masks and layer settings.
 
+Choose [**Duplicate folder**](PHASE-039.md) to create a second version directly above the first. The copy keeps the folder eye and all individual settings. Use the two folder eyes to compare versions.
+
 Folders have one level. A layer belongs to at most one folder. **Raise** and **Lower** can reorder members inside a folder. A move that would split a folder is disabled. Remove an edge member or dissolve the folder first. To join a layer that's already in another folder, remove it from that folder first. Locked artwork must be unlocked before changing its membership or renaming or dissolving its folder. You can still fold it.
 
 Use a layer's eye to hide its paint. [Phase 037](PHASE-037.md) adds a separate eye and order controls for the entire folder. [Clipping](PHASE-034.md) can cross a folder boundary, and [object groups](PHASE-015.md) can span layers.
