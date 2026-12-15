@@ -184,8 +184,36 @@ private int runTests()
         ui.list.sync(ui.editor,ui.view.height);
         if (ui.list.count != 2 || ui.editor.activeLayer != 2 || ui.list.visible(0) != 1 ||
             !reachable(Action.layerRemove) || !reachable(Action.layerLower)) return 52;
+        if (!reachable(Action.layerOpacity)) return 57;
+        const slider = ui.layerOpacityTrack();
+        if (ui.rowAt(Point(slider.left,slider.top)) >= 0 ||
+            ui.button(Action.layerOpacity).bottom >= ui.button(Action.layerAdd).top ||
+            !ui.editor.beginLayerOpacity()) return 58;
+        ui.updateLayerOpacity(slider.left);
+        if (ui.editor.shownLayerOpacity()) return 59;
+        ui.updateLayerOpacity((slider.left+slider.right)/2);
+        ui.editor.finish();
+        if (ui.editor.shownLayerOpacity() != 50 || ui.editor.layers.rows[0].opacity != 100) return 60;
+        ui.editor.undo();
+        if (ui.editor.shownLayerOpacity() != 100) return 61;
         ui.activate(Action.layerLower);
         if (!reachable(Action.layerRaise) || ui.editor.layers.rows[0].id != 2) return 53;
+        ui.toggleLibrary();
+        foreach (uint h; [440u,510u,559u,560u])
+        {
+            ui.resize(width*dpi/96,h*dpi/96,dpi);
+            ui.list.sync(ui.editor,ui.view.height,true);
+            const first = header+ui.list.firstY(ui.view.height);
+            const finish = first+ui.list.rows*34;
+            const knob = ui.button(Action.layerOpacity);
+            if (!reachable(Action.layerOpacity) || !reachable(Action.search) || !reachable(Action.layerRaise) ||
+                !reachable(Action.layerRemove) || ui.button(Action.layerAdd).top < finish ||
+                (knob.top < finish && knob.bottom > first) ||
+                (ui.list.tight(ui.view.height) && ui.button(Action.search).right >= knob.left) ||
+                ui.rowAt(Point(ui.view.width+55,first+15)) < 0) return 62;
+        }
+        ui.toggleLibrary();
+        ui.resize(width*dpi/96,640*dpi/96,dpi);
         ui.list.setQuery("layer 2"w);
         ui.list.sync(ui.editor,ui.view.height);
         if (ui.list.count != 1 || ui.list.visible(0) != 0) return 54;
@@ -193,7 +221,7 @@ private int runTests()
         ui.activate(Action.layerRemove);
         if (ui.editor.activeLayer != 1 || ui.editor.layers.count != 1) return 55;
         ui.activate(Action.groupTab);
-        if (ui.list.layers || !ui.list.groups || ui.enabled(Action.layerAdd)) return 56;
+        if (ui.list.layers || !ui.list.groups || ui.enabled(Action.layerAdd) || ui.enabled(Action.layerOpacity)) return 56;
     }
     return 0;
 }

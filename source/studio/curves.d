@@ -319,6 +319,7 @@ struct Stroke
     bool hidden, locked;
     uint layer = 1;
     bool layerHidden, layerLocked;
+    int layerOpacity = 100;
 
     bool invisible() const { return hidden || layerHidden; }
     bool frozen() const { return locked || layerLocked; }
@@ -362,6 +363,7 @@ struct Stroke
     {
         if (pressure != other.pressure || taperFrom != other.taperFrom || taperTo != other.taperTo ||
             layer != other.layer || layerHidden != other.layerHidden || layerLocked != other.layerLocked ||
+            layerOpacity != other.layerOpacity ||
             id != other.id || coat != other.coat || name != other.name || group != other.group || style != other.style ||
             gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;
@@ -457,6 +459,7 @@ struct Samples
     bool hit(ref const Stroke s, Point p, double tolerance, double zoom)
     {
         const paint = s.style.paint;
+        if (!s.layerOpacity) return false;
         const line = paint.outline && paint.strokeOpacity > 0;
         const fill = s.closed() && paint.solid && paint.fillOpacity > 0 && s.gradient.visibleAt(p);
         if (!line && !fill) return false;

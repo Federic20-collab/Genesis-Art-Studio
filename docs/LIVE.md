@@ -62,7 +62,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | Request | Meaning |
 | --- | --- |
 | `status` | Read the revision, availability, object count, primary selected ID and accepted update count. ID 0 means no selection. |
-| `layers` | Read `ok REV layers N` followed by N entries of the form `layer ID visible editable "NAME"` in back-to-front order. States can also be `hidden` or `locked`. See [Phase 031](PHASE-031.md). |
+| `layers` | Read `ok REV layers N` followed by N entries of the form `layer ID visible editable "NAME"` in back-to-front order. States can also be `hidden` or `locked`. If any layer is below 100%, all entries include `opacity PERCENT` before the name. The default is 100. See [Phase 031](PHASE-031.md). |
+| `REV layer ID opacity PERCENT` | [Fade an unlocked layer](PHASE-032.md) as a whole. Use an integer from 0 to 100. Object paint values and the layer's visibility are preserved. |
 | `REV layer ID add "NAME"` / `REV layer ID rename "NAME"` | Add an empty top layer with an unused ID, or rename an existing layer. Names must be unique. |
 | `REV layer ID ACTION` | Use `hide`, `show`, `raise`, `lower`, `lock` or `remove`. Removal requires an empty layer and at least one other layer. Only the artist can unlock. |
 | `REV layer ID assign N IDS…` | Move N distinct, editable objects to a visible unlocked layer, retaining their relative order. |

@@ -352,6 +352,90 @@ private int sharedOpacity()
     scope(exit) preview.free();
     auto area = RasterFrame(150,150,300,300,3,true);
     if (!renderPng(preview,doc.content(),area) || !writeFile(zoom.ptr,preview.bytes,false)) return 66;
+    return layerOpacity();
+}
+
+// Reuse the shared and separate corners, then add overlapping opaque fills.
+// An opacity applied to every object separately would darken the overlap.
+private int layerOpacity()
+{
+    v.resize(Sheet.width,Sheet.height,0,1);
+    v.actualSize();
+    enum svg = "phase032-layers.svg"w;
+    enum png = "phase032-layers.png"w;
+    enum crop = "phase032-crop.png"w;
+    foreach (path; [svg,png,crop])
+        if (GetFileAttributesW(path.ptr) != uint.max) return 109;
+    foreach (i; 6 .. 8)
+    {
+        auto s = &doc.items[i];
+        *s = Stroke.init;
+        s.id = i+1;
+        s.defaultName();
+        const x = 100+200*(i-6);
+        s.loop.box(Point(x,600),Point(x+300,800),false);
+        s.style.paint.outline = false;
+        s.style.paint.solid = true;
+        s.style.paint.fill = i == 6 ? 0xff0000 : 0x0000ff;
+    }
+    doc.count = 8;
+    e.load(doc.content());
+    const original = e.strokes[7];
+    if (!e.beginLayerOpacity()) return 110;
+    e.previewLayerOpacity(19);
+    e.previewLayerOpacity(50);
+    if (e.scene()[7].layerOpacity != 50 || e.strokes[7] != original || e.dirty()) return 111;
+    PixelMap map;
+    scope(exit) map.clear();
+    Pixel p;
+    if (!map.prepare(&renderPixels,e.scene(),false) || !map.read(Point(350,700),p) ||
+        p.rgb != 0x0000ff || p.alpha < 127 || p.alpha > 128) return 112;
+    e.cancel();
+    if (e.dirty() || e.canUndo() || e.scene()[7] != original) return 113;
+    if (!e.beginLayerOpacity()) return 114;
+    e.previewLayerOpacity(4);
+    e.previewLayerOpacity(50);
+    e.finish();
+    if (!e.dirty() || e.shownLayerOpacity() != 50 || e.strokes[7].style != original.style ||
+        !e.strokes[1].locked || e.strokes[1].style.paint.strokeOpacity != 50) return 115;
+    e.undo();
+    if (e.dirty() || e.canUndo() || e.strokes[7] != original) return 116;
+    e.redo();
+    if (e.shownLayerOpacity() != 50 || !e.layers.ordered(e.scene())) return 117;
+    auto w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) || scratch[signature.length] != '1' ||
+        !matchesDocument(scratch[0..w.used],e.scene(),e.layers) ||
+        !parse(scratch[0..w.used],doc) || doc.layers.rows[0].opacity != 50 ||
+        doc.items[7].layerOpacity != 50) return 118;
+    if (!e.changeLayer(LayerOp.add,2,"Top"w)) return 119;
+    e.use(Tool.curve);
+    e.pen.profile = Profile.even;
+    if (!drag(800,720,950,720) || e.strokes[8].layerOpacity != 100 ||
+        !writeSvg(svg.ptr,e.scene()) || !writePng(png.ptr,e.scene())) return 120;
+    Block preview;
+    scope(exit) preview.free();
+    auto area = RasterFrame(300,650,200,200,2,false);
+    if (!renderPng(preview,e.scene(),area) || !writeFile(crop.ptr,preview.bytes,false)) return 121;
+    if (!e.chooseLayer(1) || !e.changeLayer(LayerOp.lock,1) || e.beginLayerOpacity()) return 122;
+    e.stepLayerOpacity(22);
+    if (e.shownLayerOpacity() != 50 || !e.changeLayer(LayerOp.lock,1)) return 123;
+    e.stepLayerOpacity(-70);
+    map.clear();
+    if (e.shownLayerOpacity() || !map.prepare(&renderPixels,e.scene(),false) ||
+        !map.read(Point(350,700),p) || p.alpha) return 124;
+    if (!map.read(Point(870,720),p) || p.alpha != 255) return 129;
+    if (e.strokes[7].hidden || !e.strokes[7].editable()) return 130;
+    e.stepLayerOpacity(150);
+    w = Writer(scratch[]);
+    if (e.layers.translucent() || !serialize(w,e.scene(),e.layers) || scratch[signature.length] != '0') return 125;
+    e.stepLayerOpacity(-75);
+    if (!drag(200,830,670,830) || e.strokes[8].layerOpacity != 25 || e.strokes[9].layerOpacity != 100 ||
+        !e.layers.ordered(e.scene())) return 126;
+    enum head = "GenesisArtStudio 11 canvas 1600 1000 objects 0 layers 1 layer 1 visible editable ";
+    static foreach (bad; ["","opacity ","opacity -1 ","opacity 101 ","opacity 0.5 ","opacity 50 opacity 25 "])
+        if (parse(head ~ bad ~ "\"Ink\" end",doc)) return 127;
+    if (parse("GenesisArtStudio 10 canvas 1600 1000 objects 0 layers 1 layer 1 visible editable opacity 10 \"X\" end",doc))
+        return 128;
     return 0;
 }
 

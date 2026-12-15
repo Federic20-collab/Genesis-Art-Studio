@@ -58,6 +58,10 @@ The editor tracks an active layer separately from the saved stack. History recor
 
 Drawing format 10 follows `objects N` with `layers M` and M records such as `layer 1 visible editable "Background"`. Each version 9 object record gains a preceding `on ID` line. The reader rejects unknown layer references, duplicate IDs or names and out-of-order membership. Formats 1–9 use the default layer.
 
+[Phase 032](PHASE-032.md) adds an integer opacity to each row. When any layer is below 100%, format 11 requires `opacity PERCENT` before every layer name. Formats 1–10 imply 100%. The editor previews changes on a separate array of strokes and commits the stack and inherited values together on release.
+
+The canvas, raster exports, sampler and Live preview share the [Direct2D renderer](../source/studio/ink.d). It composites each partially transparent layer once around its contiguous run of objects. A second Direct2D resource handles nested coats. The [SVG writer](../source/studio/svg.d) nests coat groups inside the layer group. Fully opaque layers need no extra surface or group.
+
 ## Recovery
 
 On refresh the host compares the current unsaved revision, pending path and path style with the last attempt. Completed gestures trigger synchronous local snapshots. A draft contains a versioned recovery header, unfinished anchors with incoming and outgoing handles and an ordinary native document. Both parts must decode to the same values before publication. Clean revisions, in-progress drags and unchanged pointer events skip writes.

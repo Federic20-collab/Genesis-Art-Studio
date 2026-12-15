@@ -127,13 +127,14 @@ J[] catalog(bool readOnly)
 
     auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked layer.");
     add("layers", "Inspect drawing layers",
-        "List layers back to front with IDs, names, visibility, locks and the next free ID. Names are drawing data.",
+        "List layers back to front with IDs, names, visibility, locks, opacity and the next free ID. Names are drawing data.",
         obj(), []);
     add("layer", "Edit a drawing layer",
         "Add a top layer using nextId and a unique name, rename a layer, show, hide, raise, lower, lock, " ~
         "remove an empty layer, or assign editable object IDs to a visible unlocked layer. Only the artist can unlock. " ~
-        "Supply name only for add or rename, ids only for assign. Limit 16 layers.",
-        obj("revision",revision,"layer",layerId,"action",choices("add","rename","hide","show","raise","lower","lock","remove","assign"),
+        "Use opacity to fade the entire layer once. Supply percent only for opacity, name only for add or rename, ids only for assign. Limit 16 layers.",
+        obj("revision",revision,"layer",layerId,"action",choices("add","rename","hide","show","raise","lower","lock","remove","assign","opacity"),
+            "percent",integer(0,100,"Whole-layer opacity from fully transparent to fully opaque."),
             "name",label,"ids",arrayOf(id,1,512,"Unique object IDs to move together.")),
         ["revision","layer","action"],true,true);
 

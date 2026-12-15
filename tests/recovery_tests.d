@@ -163,6 +163,7 @@ private int runTests()
     e.load(null);
     if (!e.changeLayer(LayerOp.add,4,"Sketch"w) || !e.changeLayer(LayerOp.add,9,"Highlights"w) ||
         !e.chooseLayer(4)) return 47;
+    e.stepLayerOpacity(-63);
     e.use(Tool.path);
     if (!e.begin(v,Point(30,40))) return 48;
     e.finish();
@@ -171,7 +172,8 @@ private int runTests()
     a.close(false);
     e.load(null);
     if (!b.read(path.ptr,draft) || !b.install(draft,e) || e.activeLayer != 4 || e.layers.count != 3 ||
-        e.draft.count != 1 || e.layers.rows[1].name != layerName("Sketch"w)) return 50;
+        e.draft.count != 1 || e.layers.rows[1].name != layerName("Sketch"w) ||
+        e.shownLayerOpacity() != 37 || e.layers.rows[2].opacity != 100) return 50;
     b.close(true);
     if (b.find() || exists(path.ptr)) return 51;
     return 0;

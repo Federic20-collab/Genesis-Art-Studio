@@ -597,6 +597,20 @@ private int runTests()
     if (e.strokes[startLayers+1].layerLocked || !e.dirty()) return 169;
     e.redo();
     if (!e.strokes[startLayers+1].layerLocked || e.dirty()) return 170;
+    if (!expect("124 layer 3 opacity 12\n","locked 124") ||
+        !expect("123 layer 1 opacity 45\n","stale 124") ||
+        !expect("124 layer 1 opacity 45\n","paused 124",false,true)) return 171;
+    static foreach (bad; ["","-5","1.5","101","45 extra"])
+        if (!expect("124 layer 1 opacity " ~ bad ~ "\n","invalid 124") ||
+            !unchanged(project.ptr,baseline) || e.layers.translucent()) return 172;
+    if (!expect("124 layer 1 opacity 45\n","ok 125 saved",true) ||
+        !expect("125 layer 1 opacity 45\n","ok 125 unchanged") ||
+        !expect("layers\n","ok 125 layers 2 layer 1 visible editable opacity 45 \"Layer 1\"") ||
+        !loadProject(project.ptr,doc) || doc.layers != e.layers || doc.items[startLayers].layerOpacity != 45 ||
+        doc.items[startLayers+1].layerOpacity != 100 || e.dirty()) return 173;
+    if (!expect("125 on 1" ~ lineOnLayer,"ok 126 pencil 1 ",true) ||
+        !loadProject(project.ptr,doc) || doc.items[startLayers+1].layerOpacity != 45 ||
+        e.strokes[startLayers+2].id != topId || session.updates != beforeUpdates+8) return 174;
     return 0;
 }
 

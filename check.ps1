@@ -350,13 +350,35 @@ function Test-DocumentExports([string]$exe) {
             if ($corner.A -ne 255 -or $corner.R -lt 254 -or [Math]::Abs($corner.G - 127) -gt 2 -or
                 $zoom.GetPixel(10,150).G -ne $corner.G) { throw 'Shared coat changed on white preview at 3x.' }
         } finally { $zoom.Dispose() }
-        Write-Host 'PASS  Drawing formats 1 to 10, layers, groups, multi-stop gradients, shared opacity, SVG, PNG and preview pixels'
+        $faded = [xml](Get-Content -LiteralPath 'phase032-layers.svg' -Raw -Encoding UTF8)
+        $row = $faded.svg.g
+        if ($row.id -cne 'layer-1' -or $row.opacity -cne '0.50' -or $row.g.opacity -cne '0.50' -or
+            ($row.g.path.id -join ',') -cne 'object-1,object-2' -or $faded.svg.path.id -cne 'object-9' -or
+            $row.path[-1].HasAttribute('fill-opacity')) { throw 'Incorrect SVG layer or nested coat' }
+        $scene = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase032-layers.png'))
+        try {
+            $single = $scene.GetPixel(150,700)
+            $overlap = $scene.GetPixel(350,700)
+            $nested = $scene.GetPixel(200,200)
+            $separate = $scene.GetPixel(500,200)
+            if ([Math]::Abs($single.A - 128) -gt 1 -or $overlap.A -ne $single.A -or
+                $overlap.B -lt 254 -or $overlap.R -gt 1 -or $single.R -lt 254 -or
+                [Math]::Abs($nested.A - 64) -gt 1 -or [Math]::Abs($separate.A - 96) -gt 2 -or
+                $scene.GetPixel(870,720).A -ne 255) { throw 'Incorrect whole-layer composition' }
+            Write-Host "PASS  Layer alpha $($single.A), overlap $($overlap.A), nested coat $($nested.A), separate strokes $($separate.A)"
+        } finally { $scene.Dispose() }
+        $detail = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase032-crop.png'))
+        try {
+            if ($detail.GetPixel(100,100).ToArgb() -ne $overlap.ToArgb()) { throw 'Layer preview mismatch' }
+        } finally { $detail.Dispose() }
+        Write-Host 'PASS  Drawing formats 1 to 11, layers, groups, multi-stop gradients, shared opacity, SVG, PNG and preview pixels'
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png',
                           'phase017-gradient.png','phase017-gradient.svg','phase017-crop.png',
                           'phase018-stops.png','phase018-stops.svg','phase018-crop.png',
-                          'phase023-coats.svg','phase023-coats.png','phase023-zoom.png') {
+                          'phase023-coats.svg','phase023-coats.png','phase023-zoom.png',
+                          'phase032-layers.svg','phase032-layers.png','phase032-crop.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

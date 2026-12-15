@@ -84,6 +84,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 031](PHASE-031.md) checks drawing formats 1–10, inherited layer visibility and locks, stable object order, Undo and Redo, saved Live inserts at different depths and recovery of a path on its original layer. The bridge checks layer edits against the saved stack.
 
+[Phase 032](PHASE-032.md) checks format 11, round trips back to earlier formats and recovery of a partially transparent layer. The rendering checks compare PNG alpha on overlapping squares, shared coats and separate strokes against a cropped preview and inspect nested SVG groups. Workspace checks exercise short windows and the Library at 96, 144 and 192 DPI.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

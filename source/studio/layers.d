@@ -17,6 +17,7 @@ struct Layer
     uint id = 1;
     ObjectName name = layerName("Layer 1"w);
     bool hidden, locked;
+    int opacity = 100;
 
     const(wchar)[] label() const
     {
@@ -32,13 +33,14 @@ struct Layer
         s.layer = id;
         s.layerHidden = hidden;
         s.layerLocked = locked;
+        s.layerOpacity = opacity;
     }
 }
 
 enum LayerOp { add, rename, remove, raise, lower, visibility, lock, assign }
 
 // A document owns the complete stack, including empty layers. Strokes stay in
-// back-to-front drawing order and cache only the two inherited state flags.
+// back-to-front drawing order and cache inherited state for scene-only readers.
 struct LayerStack
 {
     Layer[maxLayers] rows;
@@ -68,6 +70,7 @@ struct LayerStack
         foreach (i; 0 .. count)
         {
             const row = &rows[i];
+            if (row.opacity < 0 || row.opacity > 100) return false;
             if (!row.id || row.id == uint.max || !validName(row.label()) || row.name != layerName(row.label())) return false;
             foreach (j; 0 .. i) if (rows[j].id == row.id || rows[j].name == row.name) return false;
         }
@@ -80,10 +83,26 @@ struct LayerStack
         foreach (ref s; items)
         {
             const i = find(s.layer);
-            if (i < prior || rows[i].hidden != s.layerHidden || rows[i].locked != s.layerLocked) return false;
+            if (i < prior || rows[i].hidden != s.layerHidden || rows[i].locked != s.layerLocked ||
+                rows[i].opacity != s.layerOpacity) return false;
             prior = i;
         }
         return true;
+    }
+
+    bool setOpacity(Stroke[] items, uint id, int percent)
+    {
+        const rank = find(id);
+        if (rank < 0 || rows[rank].locked || percent < 0 || percent > 100) return false;
+        rows[rank].opacity = percent;
+        foreach (ref s; items) if (s.layer == id) s.layerOpacity = percent;
+        return true;
+    }
+
+    bool translucent() const
+    {
+        foreach (ref row; rows[0..count]) if (row.opacity != 100) return true;
+        return false;
     }
 
     int insertion(const(Stroke)[] items, uint id) const

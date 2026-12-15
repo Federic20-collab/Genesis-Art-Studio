@@ -101,6 +101,12 @@ private int protectedInk()
     e.undo();
     if (e.count != 6 || e.dirty()) return 17;
     foreach (i; 0 .. 6) if (e.strokes[i] != drawing[i]) return 18;
+    e.stepLayerOpacity(-100);
+    if (!e.begin(view,view.screen(Point(300,300)))) return 70;
+    e.finish();
+    if (e.count != 6 || e.strokes[4].layerOpacity || e.strokes[5].layerOpacity) return 71;
+    e.undo();
+    if (e.dirty() || e.strokes[4] != drawing[4] || e.strokes[5] != drawing[5]) return 72;
     return 0;
 }
 

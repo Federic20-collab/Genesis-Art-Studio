@@ -47,6 +47,10 @@ Choose **Pencil** (`N`), press **Shift+Y**, then **R** for [Radial](docs/PHASE-0
 
 Press **Shift+F3** to open [Layers](docs/PHASE-031.md). Choose **+ New**, name it with **F2** and start drawing. Use the eye to hide a layer or the lock to protect it. To move existing artwork, select it, choose a destination layer and click **Move selection here**. Use **Raise** or **Lower** to change the stacking order.
 
+### Fade a sketch for tracing
+
+Open **Layers** with **Shift+F3**, select the sketch and drag [Layer opacity](docs/PHASE-032.md) to 30%. Lock the sketch and choose **+ New** to draw over it. One **Ctrl+Z** reverses an entire slider drag. Files with faded layers require Phase 032 or later.
+
 ### Draw a kaleidoscope
 
 Choose **Pencil** (`N`), press **Shift+Y**, then **K** for [Kaleidoscope](docs/PHASE-030.md). Choose an even count from 4 to 16, drag the center and press **Enter**. Draw a curve between two guide lines. Studio mirrors it into the next sector and repeats the pair around the center. Press **Ctrl+Z** to undo the entire stroke.

@@ -8,7 +8,8 @@ import studio.view : Point;
 
 bool erasable(ref const Stroke s)
 {
-    return s.editable() && !s.closed() && s.style.paint.outline && s.style.paint.strokeOpacity > 0;
+    return s.editable() && s.layerOpacity > 0 && !s.closed() &&
+           s.style.paint.outline && s.style.paint.strokeOpacity > 0;
 }
 
 // A moving disk sweeps two end circles and the strip between them.

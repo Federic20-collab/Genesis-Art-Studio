@@ -100,12 +100,23 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
     }
     if (defs) w.add("  </defs>\n");
     size_t end;
-    bool sharedInk;
+    bool sharedInk, fade;
     foreach (i, ref s; items)
     {
         if (i == end)
         {
             if (sharedInk) w.add("  </g>\n");
+            if (!i || items[i-1].layer != s.layer)
+            {
+                if (fade) w.add("  </g>\n");
+                fade = s.layerOpacity < 100 && !s.layerHidden;
+                if (fade)
+                {
+                    w.add("  <g id=\"layer-"); w.number(s.layer); w.put('"');
+                    coverage(w,"opacity",s.layerOpacity);
+                    w.add(">\n");
+                }
+            }
             end = coatEnd(items,i);
             sharedInk = end > i+1;
             if (sharedInk)
@@ -154,6 +165,7 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
         w.add("Z\"><title>"); w.name(s.label(),true); w.add("</title></path>\n");
     }
     if (sharedInk) w.add("  </g>\n");
+    if (fade) w.add("  </g>\n");
     w.add("</svg>\n");
     return !w.failed && writeFile(path,block.bytes[0..w.used]);
 }

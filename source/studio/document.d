@@ -138,12 +138,15 @@ struct Writer
 
 void writeLayers(ref Writer w, ref const LayerStack layers)
 {
+    const includeOpacity = layers.translucent();
     w.add("layers "); w.number(layers.count); w.put('\n');
     foreach (ref row; layers.rows[0..layers.count])
     {
         w.add("layer "); w.number(row.id);
         w.add(row.hidden ? " hidden " : " visible ");
-        w.add(row.locked ? "locked \"" : "editable \"");
+        w.add(row.locked ? "locked" : "editable");
+        if (includeOpacity) { w.add(" opacity "); w.number(row.opacity); }
+        w.add(" \"");
         w.name(row.label()); w.add("\"\n");
     }
 }
@@ -168,7 +171,8 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         if (s.coat) states = groups = opacity = gradients = stops = coats = true;
     }
     if (layered) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
-    w.add(layered ? "GenesisArtStudio 10" : pressures ? "GenesisArtStudio 9" : ranges ? "GenesisArtStudio 8" :
+    w.add(layers.translucent() ? "GenesisArtStudio 11" :
+          layered ? "GenesisArtStudio 10" : pressures ? "GenesisArtStudio 9" : ranges ? "GenesisArtStudio 8" :
           coats ? "GenesisArtStudio 7" : stops ? "GenesisArtStudio 6" :
           gradients ? "GenesisArtStudio 5" : opacity ? "GenesisArtStudio 4" :
           groups ? "GenesisArtStudio 3" : states ? "GenesisArtStudio 2" : signature);
@@ -580,7 +584,9 @@ struct Reader
     }
 }
 
-bool readLayers(ref Reader r, out LayerStack layers)
+// Live replies have no file header. Detect the table layout from the first
+// row there and require the same layout on every subsequent row.
+bool readLayers(ref Reader r, out LayerStack layers, int format = 0)
 {
     if (!r.take("layers")) return false;
     layers.count = r.number(maxLayers);
@@ -595,6 +601,16 @@ bool readLayers(ref Reader r, out LayerStack layers)
         start = r.pos;
         row.locked = r.take("locked");
         if (!row.locked) { r.pos = start; if (!r.take("editable")) return false; }
+        if (!format)
+        {
+            r.skip();
+            format = r.pos < r.text.length && r.text[r.pos] == '"' ? 10 : 11;
+        }
+        if (format == 11)
+        {
+            if (!r.take("opacity")) return false;
+            row.opacity = r.number(100);
+        }
         row.name[] = 0;
         if (!r.name(row.name)) return false;
     }
@@ -609,14 +625,14 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    const layered = n.length == 2 && n[0] == '1' && n[1] == '0';
+    const layered = n.length == 2 && n[0] == '1' && (n[1] == '0' || n[1] == '1');
     if (!layered && (n.length != 1 || n[0] < '1' || n[0] > '9')) return false;
     const form = layered ? RecordForm.pressures : cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))
         return false;
     const count = r.number(maxCurves);
     doc.layers = LayerStack.init;
-    if (layered && !readLayers(r,doc.layers)) return false;
+    if (layered && !readLayers(r,doc.layers,n[1] == '1' ? 11 : 10)) return false;
     int rank;
     foreach (i; 0 .. count)
     {

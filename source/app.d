@@ -149,8 +149,8 @@ private struct Studio
         const ratio = ui.view.pixelRatio;
         searchBox = CreateWindowExW(0,"EDIT"w.ptr,ui.list.filter.ptr,
             WS_VISIBLE | WS_CHILD | ES_AUTOHSCROLL,
-            cast(int)((b.left+34)*ratio),cast(int)((b.top+7)*ratio),
-            cast(int)((ObjectList.width-104)*ratio),cast(int)(23*ratio),
+            cast(int)((b.left+34)*ratio),cast(int)(((b.top+b.bottom-23)/2)*ratio),
+            cast(int)((ui.list.tight(ui.view.height) ? 50 : ObjectList.width-104)*ratio),cast(int)(23*ratio),
             window,null,GetModuleHandleW(null),null);
         if (!searchBox) return;
         ui.list.typing = true;
@@ -433,8 +433,8 @@ private struct Studio
         const button = ui.hit(ui.pointer);
         const inView = ui.view.contains(ui.pointer);
         if (ui.dragging || (ui.isPan() && inView)) SetCursor(move);
-        else if (((button == Action.width || button == Action.opacity || button == Action.stopStrip) && ui.enabled(button)) ||
-                 ui.editor.part == Part.width || ui.editor.part == Part.opacity || ui.editor.part == Part.stopStrip) SetCursor(slider);
+        else if (((button == Action.width || button == Action.opacity || button == Action.layerOpacity || button == Action.stopStrip) && ui.enabled(button)) ||
+                 ui.editor.part == Part.width || ui.editor.part == Part.opacity || ui.editor.part == Part.layerOpacity || ui.editor.part == Part.stopStrip) SetCursor(slider);
         else if (button == Action.graph || ui.editor.part == Part.pressure) SetCursor(cross);
         else if (ui.scrolling || ui.rowAt(ui.pointer) >= 0) SetCursor(hand);
         else if (button != Action.none) SetCursor(ui.enabled(button) ? hand : arrow);
@@ -526,6 +526,7 @@ private struct Studio
         else if (ui.editor.part == Part.stopStrip) ui.editor.moveStrip(ui.stripPosition(p.x));
         else if (ui.editor.part == Part.pressure) ui.updatePressure(p);
         else if (ui.editor.part == Part.width) ui.updateWidth(p.x);
+        else if (ui.editor.part == Part.layerOpacity) ui.updateLayerOpacity(p.x);
         else if (ui.editor.part == Part.opacity) ui.updateOpacity(p.x);
         else if (ui.editor.busy()) ui.editor.move(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0,level);
         ui.inside = true;
@@ -649,6 +650,13 @@ private struct Studio
                 ui.updatePressure(p);
                 refresh();
             }
+            else if (ui.pressed == Action.layerOpacity)
+            {
+                if (!ui.editor.beginLayerOpacity()) { ui.pressed = Action.none; return; }
+                ui.focus = Action.layerOpacity;
+                ui.updateLayerOpacity(p.x);
+                refresh();
+            }
             else if (ui.pressed == Action.opacity)
             {
                 ui.editor.beginOpacity(ui.channel);
@@ -700,7 +708,8 @@ private struct Studio
             else ui.report = "Pick a painted pixel or press Shift + I to include white"w;
         }
         stopGesture();
-        if (action != Action.none && action != Action.width && action != Action.opacity && action != Action.stopStrip && action != Action.graph && ui.hit(p) == action) activate(action);
+        if (action != Action.none && action != Action.width && action != Action.opacity &&
+            action != Action.layerOpacity && action != Action.stopStrip && action != Action.graph && ui.hit(p) == action) activate(action);
         setCursor();
     }
 
@@ -713,6 +722,13 @@ private struct Studio
         if (!ScreenToClient(window, &screen)) return;
         const p = Point(screen.x / ui.view.pixelRatio, screen.y / ui.view.pixelRatio);
         if (ui.mirroring && !ui.view.contains(p)) return;
+        if (ui.hit(p) == Action.layerOpacity)
+        {
+            if (ui.enabled(Action.layerOpacity))
+                ui.editor.stepLayerOpacity(cast(short)(wp >> 16) > 0 ? 5 : -5);
+            pointerMove(p);
+            return;
+        }
         if (ui.inList(p))
         {
             ui.list.wheel(cast(short)(wp >> 16));
@@ -969,6 +985,13 @@ private struct Studio
         {
             ui.transformSelection(code == 'T' ? Action.transformBox : code == 'H' ? Action.flipX :
                                   code == 'V' ? Action.flipY : Action.turn);
+            refresh();
+            return true;
+        }
+        if (ui.focus == Action.layerOpacity && ui.enabled(Action.layerOpacity) &&
+            (code == VK_LEFT || code == VK_RIGHT))
+        {
+            ui.editor.stepLayerOpacity(code == VK_LEFT ? -1 : 1);
             refresh();
             return true;
         }

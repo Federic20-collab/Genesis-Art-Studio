@@ -234,7 +234,7 @@ struct Marquee
         if (area.width() < 1e-8 || area.height() < 1e-8) return result;
         foreach (i, ref s; items)
         {
-            if (!s.editable()) continue;
+            if (!s.editable() || !s.layerOpacity) continue;
             const b = boundsOf(s);
             if (b.left >= area.left && b.right <= area.right &&
                 b.top >= area.top && b.bottom <= area.bottom) result.add(cast(int)i);

@@ -233,6 +233,11 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
         locked = true;
         return false;
     }
+    if (equal(action,"opacity"))
+    {
+        const percent = r.number(100);
+        return complete(r) && next.layers.setOpacity(next.items[0..next.count],id,percent);
+    }
     LayerOp op;
     ObjectName name = 0;
     uint[maxCurves] ids = void;
@@ -367,6 +372,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
             ++next.count;
             item.layer = layer;
         }
+        next.layers.rows[next.layers.find(item.layer)].bind(item);
         next.items[target] = item;
         return true;
     }

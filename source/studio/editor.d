@@ -17,7 +17,7 @@ import studio.pencil;
 import studio.eraser;
 
 enum Tool { curve, pencil, eraser, edit, pan, ellipse, box, path, transformBox }
-enum Part { none, draw, pencil, eraser, pressure, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas }
+enum Part { none, draw, pencil, eraser, pressure, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, layerOpacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas }
 
 public import studio.history : moveTo;
 import studio.history : History;
@@ -70,7 +70,7 @@ struct Editor
         for (int j = count; j > at; --j) strokes[j] = strokes[j-1];
         ++count;
         strokes[at] = Stroke.init;
-        strokes[at].layer = activeLayer;
+        layers.rows[layers.find(activeLayer)].bind(strokes[at]);
         return at;
     }
 
@@ -96,6 +96,7 @@ struct Editor
 
     const(Stroke)[] scene() const
     {
+        if (part == Part.layerOpacity) return staged[0..count];
         if (part == Part.eraser && cuts.changed && cuts.error == EraseError.none)
             return staged[0..cuts.count()];
         return pencilPreview();
@@ -1292,6 +1293,40 @@ struct Editor
             (i == strokes[selected].gradient.count()-1 ? Part.fillEnd : Part.stopCanvas);
     }
 
+    // A drag previews a private scene. Commit the layer and its inherited
+    // values together, including when there are no objects on this layer.
+    private int pendingLayerOpacity;
+
+    int shownLayerOpacity() const
+    {
+        if (part == Part.layerOpacity) return pendingLayerOpacity;
+        return layers.rows[layers.find(activeLayer)].opacity;
+    }
+
+    bool beginLayerOpacity()
+    {
+        if (busy() || plotting() || layers.rows[layers.find(activeLayer)].locked) return false;
+        pendingLayerOpacity = shownLayerOpacity();
+        snapshot();
+        part = Part.layerOpacity;
+        return true;
+    }
+
+    void previewLayerOpacity(int value)
+    {
+        if (part != Part.layerOpacity) return;
+        pendingLayerOpacity = value < 0 ? 0 : value > 100 ? 100 : value;
+        foreach (ref s; staged[0..count])
+            if (s.layer == activeLayer) s.layerOpacity = pendingLayerOpacity;
+    }
+
+    void stepLayerOpacity(int delta)
+    {
+        if (!beginLayerOpacity()) return;
+        previewLayerOpacity(pendingLayerOpacity+delta);
+        finish();
+    }
+
     int shownOpacity(Channel which) const
     {
         return editingGradient() && which == Channel.fill ? currentStop().opacity : style().paint.opacity(which);
@@ -1499,7 +1534,7 @@ struct Editor
 
     void move(ref const View view, Point p, bool square = false, bool linked = false, ubyte level = 100)
     {
-        if (part == Part.none || part == Part.width || part == Part.opacity || part == Part.pressure) return;
+        if (part == Part.none || part == Part.width || part == Part.opacity || part == Part.layerOpacity || part == Part.pressure) return;
         const pos = view.document(p);
         if (part == Part.eraser)
         {
@@ -1591,14 +1626,14 @@ struct Editor
             case Part.stopStrip: case Part.stopCanvas:
             case Part.fillStart: case Part.fillEnd: case Part.fillAxis:
             case Part.width: case Part.none: case Part.vertex:
-            case Part.incoming: case Part.outgoing: case Part.place: case Part.transformBox: case Part.marquee: case Part.opacity: break;
+            case Part.incoming: case Part.outgoing: case Part.place: case Part.transformBox: case Part.marquee: case Part.opacity: case Part.layerOpacity: break;
         }
     }
 
     void cancel()
     {
         if (!busy()) return;
-        if (part == Part.eraser || part == Part.pencil) { part = Part.none; return; }
+        if (part == Part.eraser || part == Part.pencil || part == Part.layerOpacity) { part = Part.none; return; }
         if (part == Part.pressure) brush = oldBrush;
         if (part == Part.width && tool == Tool.eraser) diameter = oldDiameter;
         if (part == Part.marquee) { focusSelection(area.before); part = Part.none; return; }
@@ -1625,6 +1660,15 @@ struct Editor
     void finish()
     {
         if (!busy()) return;
+        if (part == Part.layerOpacity)
+        {
+            part = Part.none;
+            if (pendingLayerOpacity == shownLayerOpacity()) return;
+            auto next = layers;
+            if (next.setOpacity(staged[0..count],activeLayer,pendingLayerOpacity))
+                commitAs(staged[0..count],chosen,&next);
+            return;
+        }
         if (part == Part.eraser)
         {
             part = Part.none;

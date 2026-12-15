@@ -92,6 +92,9 @@ struct InkCache
     private Samples samples;
     private int used;
     private IUnknown layer;
+    // A coat can be active inside a partially transparent drawing layer.
+    // Direct2D requires separate resources for nested PushLayer calls.
+    private IUnknown composite;
 
     private bool beginCoat(WindowTarget target, const(Stroke)[] items)
     {
@@ -118,7 +121,7 @@ struct InkCache
     void trim(int count)
     {
         while (used > count) paths[--used].clear();
-        if (!count) release(layer);
+        if (!count) { release(layer); release(composite); }
     }
 
     // Draw selection edges from the just-rendered geometry. This method
@@ -245,15 +248,32 @@ struct InkCache
             const identity = Matrix.init;
             target.transform(&identity);
         }
-        size_t end;
-        for (size_t start; start < strokes.length; start = end)
+        size_t limit;
+        for (size_t first; first < strokes.length; first = limit)
         {
-            end = coatEnd(strokes,start);
-            const sharedInk = end > start+1;
-            if (sharedInk && !beginCoat(target,strokes[start..end])) return false;
-            scope(exit) if (sharedInk) target.popLayer();
-            foreach (i; start .. end)
-                if (!drawObject(factory,target,brush,view.zoom,i,strokes[i],sharedInk)) return false;
+            const row = &strokes[first];
+            limit = first+1;
+            while (limit < strokes.length && strokes[limit].layer == row.layer) ++limit;
+            const fade = row.layerOpacity < 100 && !row.layerHidden;
+            if (fade)
+            {
+                if (composite is null && target.createLayer(null,&composite) < 0) return false;
+                LayerOptions options;
+                options.bounds = Box(0,0,Sheet.width,Sheet.height);
+                options.opacity = row.layerOpacity/100.0f;
+                target.pushLayer(&options,composite);
+            }
+            scope(exit) if (fade) target.popLayer();
+            size_t end;
+            for (size_t start = first; start < limit; start = end)
+            {
+                end = coatEnd(strokes[0..limit],start);
+                const sharedInk = end > start+1;
+                if (sharedInk && !beginCoat(target,strokes[start..end])) return false;
+                scope(exit) if (sharedInk) target.popLayer();
+                foreach (i; start .. end)
+                    if (!drawObject(factory,target,brush,view.zoom,i,strokes[i],sharedInk)) return false;
+            }
         }
         return true;
     }
@@ -264,6 +284,9 @@ struct InkCache
         auto path = &paths[i];
         if (s.invisible()) { path.clear(); return true; }
         const n = s.closed() ? 0 : s.divisions(zoom);
+        // Layer opacity belongs to the enclosing surface. Keep existing
+        // geometry and gradient brushes throughout an opacity drag.
+        path.stroke.layerOpacity = s.layerOpacity;
         // A stop drag or palette change only invalidates a closed shape's brush.
         if (path.geometry is null || path.divisions != n ||
             (s.closed() ? path.stroke.loop != s.loop : path.stroke != s))
