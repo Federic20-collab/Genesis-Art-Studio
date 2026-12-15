@@ -314,6 +314,7 @@ struct BlendCanvas
             if (imaging.bitmap(width,height,&pbgra,2,&output) < 0) return false;
             scope(exit) release(output);
             View page;
+            page.page = view.page;
             page.resize(width,height,0,1);
             page.zoom = view.zoom;
             page.center = view.document(Point(width/(2*ratio),view.top+height/(2*ratio)));
@@ -361,6 +362,7 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     scope(exit) release(drawing);
     scope(exit) ink.trim(0);
     View page;
+    page.page = area.page;
     page.resize(area.width,area.height,0,1);
     page.zoom = area.zoom;
     page.center = Point(area.x+area.width/(2*area.zoom),area.y+area.height/(2*area.zoom));
@@ -396,9 +398,12 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     return true;
 }
 
-bool renderPixels(ref Block result, const(Stroke)[] items, bool paper)
+bool renderPixels(ref Block result, const(Stroke)[] items, bool paper, Page canvas = Page.init)
 {
     RasterFrame area;
+    area.page = canvas;
+    area.width = canvas.width;
+    area.height = canvas.height;
     area.paper = paper;
     return produce(null,&result,items,area,true);
 }
@@ -408,9 +413,17 @@ bool renderPng(ref Block result, const(Stroke)[] items, ref const RasterFrame ar
     return produce(null,&result,items,area);
 }
 
-bool writePng(const(wchar)* path, const(Stroke)[] items, uint width = Sheet.width)
+// The original paired Lagoon proof uses a wide proof surface.
+bool writePng(const(wchar)* path, const(Stroke)[] items, uint width)
+{
+    return writePng(path,items,Page(width,Sheet.height));
+}
+
+bool writePng(const(wchar)* path, const(Stroke)[] items, Page canvas = Page.init)
 {
     RasterFrame area;
-    area.width = width;
+    area.page = canvas;
+    area.width = canvas.width;
+    area.height = canvas.height;
     return produce(path,null,items,area);
 }

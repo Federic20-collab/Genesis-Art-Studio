@@ -23,6 +23,10 @@ Check **File → About Genesis Art Studio** for the version. Amber Orbit uses dr
 
 Open a saved working copy and press **Ctrl+L**. Studio applies, saves and redraws each accepted assistant edit. You can connect a local tool through the [Live client](docs/LIVE.md) or use the optional [MCP tools](docs/PHASE-009.md) in a compatible assistant such as Qwen Code. The [source build](#build-and-check) includes the separate assistant bridge. Run `.\build\studio-mcp.exe --config --read-only` for a local inspection-only configuration. Omit `--read-only` to make editing tools available when you choose to enable them.
 
+## Choosing a canvas size
+
+In Phase 041 or newer, use **File → New canvas size** for portrait, square, Full HD or either large canvas. **Ctrl+N** keeps the original 1600 × 1000 page. Choose a size before drawing. The new sizes use drawing format 17 and need Phase 041 or newer to reopen. See [Canvas sizes](docs/PHASE-041.md) for all six dimensions and Live commands.
+
 ## Viewing the artwork
 
 Press **F4** for a clean, fitted view with no panels, selection handles or grid. Drag to pan and scroll to zoom independently. **F4** or **Esc** restores the editing view. The optional [assistant preview](docs/PHASE-010.md) renders a page or detail directly from the drawing, even when the editor is zoomed elsewhere. A client with read access to Live can receive the visible artwork as PNG.
@@ -194,7 +198,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 37 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 38 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 

@@ -452,7 +452,16 @@ function Test-DocumentExports([string]$exe) {
             if ($inside.A -ne 255 -or $inside.B -ne 255 -or [Math]::Abs($inside.G - 127) -gt 1 -or
                 $inside.R -ne $inside.G) { throw 'Masked crop on paper mismatch' }
         } finally { $preview.Dispose() }
-        Write-Host 'PASS  Drawing formats 1 to 16, folder visibility and movement, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
+        $portrait = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase041-portrait.png'))
+        try {
+            if ($portrait.Width -ne 1000 -or $portrait.Height -ne 1600 -or
+                $portrait.GetPixel(900,1500).ToArgb() -ne [Drawing.Color]::FromArgb(255,24,75,146).ToArgb() -or
+                $portrait.GetPixel(1,1599).A -ne 0) { throw 'Portrait PNG bounds or pixels changed.' }
+        } finally { $portrait.Dispose() }
+        [xml]$vector = [IO.File]::ReadAllText((Join-Path $fixture 'phase041-portrait.svg'))
+        if ($vector.svg.width -ne '1000' -or $vector.svg.height -ne '1600' -or
+            $vector.svg.viewBox -ne '0 0 1000 1600') { throw 'Portrait SVG viewport changed.' }
+        Write-Host 'PASS  Drawing formats 1 to 17, canvas presets, folder visibility and movement, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
     } finally {
         Pop-Location
         foreach ($name in 'phase004-test.genart','phase004-test.svg','phase004-test.png','phase010-white.png','phase010-alpha.png','phase016-alpha.svg','phase016-alpha.png',
@@ -462,7 +471,8 @@ function Test-DocumentExports([string]$exe) {
                           'phase032-layers.svg','phase032-layers.png','phase032-crop.png',
                           'phase033-blends.svg','phase033-blends.png','phase033-paper.png',
                           'phase034-masks.svg','phase034-masks.png','phase034-crop.png',
-                          'phase035-masks.svg','phase035-masks.png','phase035-paper.png') {
+                          'phase035-masks.svg','phase035-masks.png','phase035-paper.png',
+                          'phase041-portrait.svg','phase041-portrait.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

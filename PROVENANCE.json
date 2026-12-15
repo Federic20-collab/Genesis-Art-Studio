@@ -150,7 +150,8 @@
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
-        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information"
+        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -203,7 +204,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -262,7 +264,8 @@
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
-        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information"
+        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -352,7 +355,8 @@
         "Phase 035 editable layer masks, saved Live actions and rendering checks",
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
-        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information"
+        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -374,7 +378,8 @@
       "source": "Document coordinates, viewport and navigation math",
       "inputs": [
         "Phase 001 requirements",
-        "Canvas dimensions and zoom conventions"
+        "Canvas dimensions and zoom conventions",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -442,7 +447,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -498,7 +504,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -509,7 +516,8 @@
       "source": "Deterministic navigation tests",
       "inputs": [
         "source/studio/view.d",
-        "Phase 001 acceptance criteria"
+        "Phase 001 acceptance criteria",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -560,7 +568,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -609,7 +618,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -639,7 +649,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -675,7 +686,8 @@
       "inputs": [
         "Phase 003 goals",
         "source/studio/view.d",
-        "Cubic Bernstein polynomials and even-odd crossings"
+        "Cubic Bernstein polynomials and even-odd crossings",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -746,7 +758,8 @@
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
         "Phase 035 editable layer masks, saved Live actions and rendering checks",
         "Phase 036 collapsible layer folders and saved Live actions",
-        "Phase 037 whole-folder movement, visibility and saved Live checks"
+        "Phase 037 whole-folder movement, visibility and saved Live checks",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -770,7 +783,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -802,7 +816,8 @@
         "Installed Windows SDK wincodec.h, IWICBitmapSource.CopyPixels method signature",
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -828,7 +843,8 @@
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
-        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information"
+        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -861,7 +877,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -874,7 +891,8 @@
         "Local file round trips and export results",
         "Phase 004 implementation",
         "Microsoft API references",
-        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved"
+        "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1032,7 +1050,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1105,7 +1124,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1152,7 +1172,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1229,7 +1250,8 @@
         "Editor state",
         "Windows local file services",
         "Phase 016 independent fill and stroke opacity",
-        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1254,7 +1276,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1320,7 +1343,8 @@
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
-        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information"
+        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1351,7 +1375,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1395,7 +1420,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1449,7 +1475,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1495,7 +1522,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1508,7 +1536,8 @@
         "Studio Live v1 request format",
         "Drawing reader and writer",
         "Original PNG renderer",
-        "Phase 020 canvas eyedropper and Live pixel sampling"
+        "Phase 020 canvas eyedropper and Live pixel sampling",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1534,7 +1563,8 @@
         "Phase 014 interactive multi-selection, marquee and set operations",
         "Phase 017 editable linear and radial fills",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1567,7 +1597,8 @@
       "inputs": [
         "source/studio/contour.d",
         "source/studio/curves.d",
-        "source/studio/view.d"
+        "source/studio/view.d",
+        "Phase 041 canvas bounds for inserting anchors, 2026-12-15"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1637,7 +1668,8 @@
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
-        "Phase 032 whole-layer opacity, compositing, editing and file compatibility"
+        "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2009,7 +2041,8 @@
         "source/studio/transform.d",
         "source/studio/curves.d",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
-        "Phase 023 shared opacity for editable Pencil strokes and open curves"
+        "Phase 023 shared opacity for editable Pencil strokes and open curves",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -2054,7 +2087,8 @@
         "source/studio/mirror.d",
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
-        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes"
+        "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -2133,7 +2167,8 @@
         "Phase 026 pressure-sensitive Pencil, editable width profiles and Live pressure",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
-        "Phase 035 editable layer masks, saved Live actions and rendering checks"
+        "Phase 035 editable layer masks, saved Live actions and rendering checks",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -2262,7 +2297,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -2333,7 +2369,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
       ]
     },
     {
@@ -2615,6 +2652,45 @@
       "format": "jpg",
       "width": 1266,
       "height": 853
+    },
+    {
+      "path": "docs/PHASE-041.md",
+      "created": "2026-12-15",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Canvas size presets, format 17 and checks across the editor, exports, recovery and assistants",
+      "inputs": [
+        "assistant/catalog.d",
+        "assistant/server.d",
+        "assistant/tools.d",
+        "source/app.d",
+        "source/studio/contour.d",
+        "source/studio/curves.d",
+        "source/studio/document.d",
+        "source/studio/editor.d",
+        "source/studio/eraser.d",
+        "source/studio/ink.d",
+        "source/studio/layers.d",
+        "source/studio/live.d",
+        "source/studio/mirror.d",
+        "source/studio/nodes.d",
+        "source/studio/pencil.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/platform/png.d",
+        "source/studio/platform/recovery.d",
+        "source/studio/preview.d",
+        "source/studio/selection.d",
+        "source/studio/svg.d",
+        "source/studio/transform.d",
+        "source/studio/view.d",
+        "source/studio/workspace.d",
+        "tests/document_tests.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "tests/recovery_tests.d",
+        "tests/view_tests.d",
+        "tests/workspace_tests.d"
+      ]
     }
   ],
   "local_only": [
@@ -3242,6 +3318,21 @@
             ".github/workflows/windows-release.yml"
           ],
           "source": "Local editor backup, standalone and public download checks, staging copies of the project, editor screenshots and example. Third-party dependencies and Windows elements retain their own terms.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-15"
+        },
+        {
+          "path": "build/phase041-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "source/studio/view.d",
+            "source/studio/document.d",
+            "tests/bridge_fixture.d",
+            "tests/document_tests.d",
+            "source/studio/live.d",
+            "check.ps1"
+          ],
+          "source": "Local editor backup and verification under 0BSD. Private canvas, recovery and export checks with project test data under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-15"
         }

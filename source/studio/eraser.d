@@ -4,7 +4,7 @@ module studio.eraser;
 import studio.curves;
 import studio.selection : labelWithId;
 import studio.transform : Members, boundsOf;
-import studio.view : Point;
+import studio.view : Point, Page;
 
 bool erasable(ref const Stroke s)
 {
@@ -137,7 +137,7 @@ private struct Piece
     int source;
     double a = 0, b = 1, from = 0, to = 1;
 
-    bool extract(ref const Stroke s, ref Stroke dest) const
+    bool extract(ref const Stroke s, ref Stroke dest, Page page) const
     {
         dest = s;
         if (a == 0 && b == 1) return true;
@@ -145,7 +145,7 @@ private struct Piece
         dest.h1 = blossom(s,a,a,b);
         dest.h2 = blossom(s,a,b,b);
         dest.b = blossom(s,b,b,b);
-        if (!inPage(dest.a) || !inPage(dest.b)) return false;
+        if (!inPage(dest.a,page) || !inPage(dest.b,page)) return false;
         if (!s.pressure.flat())
         {
             dest.pressure.start = s.pressure.position(from);
@@ -259,7 +259,7 @@ struct Eraser
 
     // First surviving piece keeps the ID and name. The others get fresh
     // IDs, skipping even objects fully removed by this same gesture.
-    bool build(const(Stroke)[] items, Stroke[] dest, uint seed, out uint nextId)
+    bool build(const(Stroke)[] items, Stroke[] dest, uint seed, out uint nextId, Page page = Page.init)
     {
         nextId = seed;
         if (error != EraseError.none || kept.count > dest.length) return false;
@@ -267,7 +267,7 @@ struct Eraser
         foreach (i, ref part; kept.pieces[0..kept.count])
         {
             auto source = &items[part.source];
-            if (!part.extract(*source,dest[i]))
+            if (!part.extract(*source,dest[i],page))
             {
                 error = EraseError.boundary;
                 return false;

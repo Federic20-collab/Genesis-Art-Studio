@@ -160,6 +160,7 @@ struct Workspace
         }
         focus = Action.none;
         dropper.clear();
+        guide.page = editor.layers.page;
         guide.center(horizontal);
         mirroring = true;
         fitsMirror = editor.mirrorCopy(guide,true);
@@ -169,7 +170,7 @@ struct Workspace
     {
         if (placingRadial())
         {
-            const bounded = onPage(p);
+            const bounded = onPage(p,editor.layers.page);
             radialCenter = Point(cast(int)(bounded.x+0.5),cast(int)(bounded.y+0.5));
             return;
         }
@@ -240,6 +241,20 @@ struct Workspace
             view.resize(windowWidth,height/ratio,0,ratio);
         }
         else view.resize(canvasWidth(), height / ratio - header - footer - extra(), header, ratio);
+    }
+
+    // Manual opens, recovery and Live or history changes share one viewport.
+    void syncPage()
+    {
+        if (view.page == editor.layers.page) return;
+        dropper.clear();
+        view.page = editor.layers.page;
+        view.fit();
+        if (preview)
+        {
+            editing.page = view.page;
+            editing.fit();
+        }
     }
 
     void togglePreview()
@@ -982,7 +997,7 @@ struct Workspace
             case Action.fewerSectors: sectors -= kaleidoscope ? 2 : 1; break;
             case Action.moreSectors: sectors += kaleidoscope ? 2 : 1; break;
             case Action.centerAxis:
-                if (placingRadial()) radialCenter = Sheet.middle;
+                if (placingRadial()) radialCenter = editor.layers.page.middle();
                 else startMirror(guide.horizontal);
                 break;
             case Action.verticalAxis: case Action.horizontalAxis:
@@ -1308,7 +1323,7 @@ struct Renderer
         auto clip = Box(0, top, w, bottom);
         target.pushClip(&clip, 1);
         const a = view.screen(Point());
-        const b = view.screen(Point(Sheet.width, Sheet.height));
+        const b = view.screen(Point(view.page.width, view.page.height));
         const page = Box(cast(float)a.x, cast(float)a.y, cast(float)b.x, cast(float)b.y);
 
         // A quiet pasteboard texture stays fixed while the page moves.
@@ -1358,7 +1373,7 @@ struct Renderer
             if (ui.inside && view.contains(ui.pointer) && !ui.isPan() && !ui.dragging) loupe(ui);
         }
         else if (!ui.preview && ui.editor.tool == Tool.eraser && ui.inside && view.contains(ui.pointer) &&
-                 !ui.dragging && !ui.isPan() && (ui.editor.part == Part.eraser || inPage(view.document(ui.pointer))))
+                 !ui.dragging && !ui.isPan() && (ui.editor.part == Part.eraser || inPage(view.document(ui.pointer),view.page)))
         {
             const r = cast(float)(ui.editor.shownWidth()*view.scale()/2);
             const cursor = Oval(XY(cast(float)ui.pointer.x,cast(float)ui.pointer.y),r,r);
@@ -1366,7 +1381,7 @@ struct Renderer
             target.ellipse(&cursor,ink(0xc03c13),1.4f,null);
         }
         else if (!ui.preview && ui.editor.tool == Tool.pencil && ui.inside && view.contains(ui.pointer) &&
-                 !ui.dragging && !ui.isPan() && !ui.editor.busy() && inPage(view.document(ui.pointer)))
+                 !ui.dragging && !ui.isPan() && !ui.editor.busy() && inPage(view.document(ui.pointer),view.page))
         {
             const r = cast(float)(ui.editor.pen.width*view.scale()/2);
             if (paired)
@@ -1434,7 +1449,7 @@ struct Renderer
         const center = ui.view.screen(layout.pivot);
         const x = cast(float)center.x, y = cast(float)center.y;
         const tint = ui.editor.pencilRejected() ? 0xe34942 : 0x00867c;
-        const start = minus(layout.pivot,Point(0,2000));
+        const start = minus(layout.pivot,Point(0,ui.view.page.width+ui.view.page.height));
         foreach (sector; 0 .. layout.sectors)
         {
             // Guide rays follow the sector boundaries even where the ink flips.
@@ -2097,13 +2112,13 @@ struct Renderer
         const step = view.gridSpacing();
         const stroke = cast(float)(1 / view.pixelRatio);
         // Only ranges intersecting the viewport are submitted to the driver.
-        for (int i = 1; i * step < Sheet.width; ++i)
+        for (int i = 1; i * step < view.page.width; ++i)
         {
             const x = cast(float)view.screen(Point(i*step, 0)).x;
             if (x >= clip.left && x < clip.right)
                 line(x, clip.top, x, clip.bottom, i % 4 ? 0xe9ebef : 0xd4d8df, stroke);
         }
-        for (int i = 1; i * step < Sheet.height; ++i)
+        for (int i = 1; i * step < view.page.height; ++i)
         {
             const y = cast(float)view.screen(Point(0, i*step)).y;
             if (y >= clip.top && y < clip.bottom)
@@ -2573,7 +2588,14 @@ struct Renderer
                     label(ui.changes == 1 ? "live edit"w : "live edits"w,caption,Box(459,0,540,62),muted);
             }
             else if (ui.button(Action.undo).left > 535)
-                label("1600 × 1000 px"w, caption, Box(421,0,535,62), muted);
+            {
+                Label size;
+                size.number(ui.view.page.width);
+                foreach (c; " × "w) size.data[size.count++] = c;
+                size.number(ui.view.page.height);
+                foreach (c; " px"w) size.data[size.count++] = c;
+                label(size.text(),caption,Box(421,0,535,62),muted);
+            }
         }
         const start = ui.button(Action.smaller);
         const finish = ui.button(Action.larger);
@@ -3277,7 +3299,7 @@ struct Renderer
         if (ui.showSymmetry() && w < 796) return;
         const p = ui.view.document(ui.pointer);
         const active = ui.inside && ui.view.contains(ui.pointer) &&
-            p.x >= 0 && p.x < Sheet.width && p.y >= 0 && p.y < Sheet.height;
+            p.x >= 0 && p.x < ui.view.page.width && p.y >= 0 && p.y < ui.view.page.height;
         foreach (axis; 0 .. 2)
         {
             const x = w - 188 + axis*72;

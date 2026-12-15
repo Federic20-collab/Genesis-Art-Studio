@@ -59,6 +59,20 @@ private int test()
         v.resize(0, 0, 0, 0);
         if (!near(v.width, 372) || !near(v.pixelRatio, 1)) return 25;
     }
+    foreach (page; pagePresets)
+    {
+        View canvas;
+        canvas.page = page;
+        canvas.resize(900,680,52,1.5);
+        const corner = canvas.screen(Point(page.width,page.height));
+        if (!same(canvas.center,page.middle()) || corner.x > 900 || corner.y > 732) return 26;
+        canvas.actualSize();
+        canvas.pan(19,-35);
+        const edge = Point(page.width-2,page.height-1);
+        const edgeCursor = canvas.screen(edge);
+        canvas.wheel(edgeCursor,120);
+        if (!same(canvas.document(edgeCursor),edge)) return 27;
+    }
     return 0;
 }
 

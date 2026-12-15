@@ -350,13 +350,13 @@ private struct Studio
         else if (op == Command.rename) beginRename();
         else if (projects.execute(window,ui.editor,op))
         {
-            if (op == Command.blank || op == Command.open || generation != projects.pathGeneration) link.stop();
+            if (newCanvas(op) || op == Command.open || generation != projects.pathGeneration) link.stop();
             if (op == Command.save && link.active())
             {
                 link.session.advance();
                 link.session.disk = Disk.current;
             }
-            if (op == Command.blank || op == Command.open)
+            if (newCanvas(op) || op == Command.open)
             {
                 ui.list.reset();
                 ui.view.fit();
@@ -432,7 +432,7 @@ private struct Studio
         if (!ui.enabled(Action.eyedropper))
             ui.report = "Choose one editable target and finish any path"w;
         else if (ui.picking() && ui.dropper.paper() == paper) ui.dropper.clear();
-        else if (!ui.dropper.prepare(&renderPixels,ui.editor.strokes[0..ui.editor.count],paper))
+        else if (!ui.dropper.prepare(&renderPixels,ui.editor.strokes[0..ui.editor.count],paper,ui.editor.layers.page))
             ui.report = "Could not render the drawing for sampling"w;
         setCursor();
         refresh();
@@ -476,6 +476,7 @@ private struct Studio
     {
         if (link.active() && link.session.disk == Disk.waiting && !occupied() &&
             !ui.editor.dirty() && !ui.editor.protectRedo()) watch();
+        ui.syncPage();
         ui.linked = link.active();
         ui.changes = link.session.updates;
         ui.paused = ui.linked && (ui.layerDrag.moving || ui.mirroring || ui.editor.dirty() || ui.editor.protectRedo() ||

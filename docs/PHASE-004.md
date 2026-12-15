@@ -14,10 +14,11 @@
 | File command | Shortcut | Result |
 | --- | --- | --- |
 | New | Ctrl+N | Start with a blank 1600 × 1000 page. |
+| New canvas size | File menu | Choose one of five additional [canvas sizes](PHASE-041.md). |
 | Open | Ctrl+O | Read and validate a local `.genart` document. |
 | Save | Ctrl+S | Write the current project. The first save asks for a filename. |
 | Save as | Ctrl+Shift+S | Choose a destination and continue editing that file. |
-| Export PNG | Ctrl+E | Write a transparent 1600 × 1000 PNG at 96 DPI. |
+| Export PNG | Ctrl+E | Write a transparent PNG at the page size and 96 DPI. |
 | Export SVG | Ctrl+Shift+E | Write vector paths with stable IDs and title elements. |
 | Rename object | F2 | Rename a selected curve or closed shape. Undo and redo include name edits. |
 

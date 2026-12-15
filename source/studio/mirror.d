@@ -4,14 +4,15 @@ module studio.mirror;
 import studio.curves;
 import studio.selection : Selection, labelCopy, labelWithId, copyCoats;
 import studio.transform : Mapping, Members;
-import studio.view : Point, Sheet;
+import studio.view : Point, Sheet, Page;
 
 struct MirrorAxis
 {
     bool horizontal;
     int position = Sheet.width/2;
 
-    int extent() const { return horizontal ? Sheet.height : Sheet.width; }
+    Page page;
+    int extent() const { return horizontal ? page.height : page.width; }
 
     void center(bool across)
     {
@@ -28,6 +29,7 @@ struct MirrorAxis
     Mapping reflection() const
     {
         Mapping m;
+        m.page = page;
         if (horizontal) { m.pivot.y = position; m.sy = -1; }
         else { m.pivot.x = position; m.sx = -1; }
         return m;

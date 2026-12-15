@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: 0BSD
 module studio.contour;
 
-import studio.view : Point, Sheet;
+import studio.view : Point, Page;
 
 enum maxNodes = 16;
 
@@ -108,15 +108,15 @@ struct Contour
     }
 
     // Keep every anchor on the sheet when translating a selected object.
-    Point translation(Point d) const
+    Point translation(Point d, Page page = Page.init) const
     {
         foreach (i; 0 .. count)
         {
             const p = nodes[i].anchor;
             if (p.x+d.x < 0) d.x = -p.x;
-            if (p.x+d.x > Sheet.width) d.x = Sheet.width-p.x;
+            if (p.x+d.x > page.width) d.x = page.width-p.x;
             if (p.y+d.y < 0) d.y = -p.y;
-            if (p.y+d.y > Sheet.height) d.y = Sheet.height-p.y;
+            if (p.y+d.y > page.height) d.y = page.height-p.y;
         }
         return d;
     }

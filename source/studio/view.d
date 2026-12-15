@@ -15,8 +15,28 @@ struct Sheet
     enum middle = Point(width / 2, height / 2);
 }
 
+// The page belongs to a document. Parsing a candidate or a recovery file
+// must never change the active editor's coordinate system.
+struct Page
+{
+    int width = Sheet.width, height = Sheet.height;
+
+    Point middle() const { return Point(width/2.0,height/2.0); }
+
+    bool valid() const
+    {
+        foreach (p; pagePresets) if (p == this) return true;
+        return false;
+    }
+}
+
+immutable Page[6] pagePresets = [Page.init, Page(1000,1600), Page(1600,1600), Page(1920,1080),
+                    Page(3200,2000), Page(2000,3200)];
+enum maxPageEdge = 3200;
+
 struct View
 {
+    Page page;
     enum minZoom = 0.05;
     enum maxZoom = 32.0;
     enum margin = 36.0;
@@ -66,16 +86,16 @@ struct View
 
     void fit()
     {
-        const zx = (width - 2 * margin) / Sheet.width;
-        const zy = (height - 2 * margin) / Sheet.height;
+        const zx = (width - 2 * margin) / page.width;
+        const zy = (height - 2 * margin) / page.height;
         zoom = bounded((zx < zy ? zx : zy) * pixelRatio);
-        center = Sheet.middle;
+        center = page.middle();
         fitted = true;
     }
 
     void actualSize()
     {
-        center = Sheet.middle;
+        center = page.middle();
         zoom = 1;
         fitted = false;
     }

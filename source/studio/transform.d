@@ -84,6 +84,8 @@ struct Mapping
     double cosine = 1, sine = 0;
     Point offset;
 
+    Page page;
+
     void angle(double degrees)
     {
         // Exact quarter turns avoid adding tiny residuals at the page edges.
@@ -115,9 +117,9 @@ struct Mapping
     private bool anchor(ref Point p) const
     {
         p = map(p);
-        if (!(p.x >= -1e-9 && p.x <= Sheet.width+1e-9 &&
-              p.y >= -1e-9 && p.y <= Sheet.height+1e-9)) return false;
-        p = onPage(p);
+        if (!(p.x >= -1e-9 && p.x <= page.width+1e-9 &&
+              p.y >= -1e-9 && p.y <= page.height+1e-9)) return false;
+        p = onPage(p,page);
         return true;
     }
 
@@ -283,13 +285,14 @@ struct TransformDrag
     bool rejected;
     Point start;
 
-    void begin(Grip g, Point p, Bounds box)
+    void begin(Grip g, Point p, Bounds box, Page page = Page.init)
     {
         grip = g;
         start = p;
         rejected = false;
         bounds = box;
         mapping = Mapping.init;
+        mapping.page = page;
         mapping.pivot = bounds.center();
         if (g != Grip.rotate)
         {
@@ -344,6 +347,7 @@ struct TransformDrag
     void update(const(Stroke)[] original, Stroke[] dest, ref const Members members, Point p, bool shift)
     {
         Mapping next;
+        next.page = mapping.page;
         next.pivot = mapping.pivot;
         rejected = true;
         if (p != start)

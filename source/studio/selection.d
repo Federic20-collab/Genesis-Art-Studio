@@ -107,18 +107,18 @@ struct Selection
         }
     }
 
-    Point translation(const(Stroke)[] items, Point d) const
+    Point translation(const(Stroke)[] items, Point d, Page page = Page.init) const
     {
         foreach (i,ref s; items)
         {
             if (!parts.has(cast(int)i)) continue;
-            if (s.closed()) d = s.loop.translation(d);
+            if (s.closed()) d = s.loop.translation(d,page);
             else
             {
                 d.x = clamp(d.x, -(s.a.x < s.b.x ? s.a.x : s.b.x),
-                            Sheet.width-(s.a.x > s.b.x ? s.a.x : s.b.x));
+                            page.width-(s.a.x > s.b.x ? s.a.x : s.b.x));
                 d.y = clamp(d.y, -(s.a.y < s.b.y ? s.a.y : s.b.y),
-                            Sheet.height-(s.a.y > s.b.y ? s.a.y : s.b.y));
+                            page.height-(s.a.y > s.b.y ? s.a.y : s.b.y));
             }
         }
         return d;

@@ -2,6 +2,7 @@
 module studio.layers;
 
 import studio.curves;
+import studio.view : Page;
 
 enum maxLayers = 16;
 
@@ -76,6 +77,7 @@ struct LayerStack
 {
     Layer[maxLayers] rows;
     int count = 1;
+    Page page;
 
     int find(uint id) const
     {
@@ -197,7 +199,7 @@ struct LayerStack
 
     bool valid() const
     {
-        if (count < 1 || count > maxLayers || rows[0].clipped) return false;
+        if (!page.valid() || count < 1 || count > maxLayers || rows[0].clipped) return false;
         foreach (i; 0 .. count)
         {
             const row = &rows[i];

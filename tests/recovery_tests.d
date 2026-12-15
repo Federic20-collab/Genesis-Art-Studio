@@ -196,6 +196,24 @@ private int runTests()
         e.layers.rows[5].label() != "Guides copy"w || e.layers.rows[5].id == 10) return 60;
     b.close(true);
     if (b.find() || exists(path.ptr)) return 51;
+
+    LayerStack portrait;
+    portrait.page = Page(1000,1600);
+    e.load(null,portrait);
+    v.page = portrait.page;
+    v.resize(1000,1600,0,1);
+    v.actualSize();
+    e.use(Tool.path);
+    if (!e.begin(v,Point(650,1480))) return 61;
+    e.finish();
+    a.sync(e,empty.ptr);
+    if (a.failed || !capture(a.current(),path)) return 62;
+    a.close(false);
+    e.load(null);
+    if (!b.read(path.ptr,draft) || !b.install(draft,e) || e.layers.page != portrait.page ||
+        e.draft.count != 1 || e.draft.nodes[0].anchor != Point(650,1480)) return 63;
+    b.close(true);
+    if (b.find() || exists(path.ptr)) return 64;
     return 0;
 }
 

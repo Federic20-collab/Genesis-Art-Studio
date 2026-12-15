@@ -5,7 +5,7 @@ import assistant.catalog;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, blendNames, maskNames;
-import studio.view : Point;
+import studio.view : Point, Page, maxPageEdge;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
 import std.ascii : isDigit;
@@ -229,7 +229,7 @@ private string quoted(string name) { return "\"" ~ name ~ "\""; }
 private string coord(J point)
 {
     auto x = point[0].get!double, y = point[1].get!double;
-    check(x >= 0 && x <= 1600 && y >= 0 && y <= 1000, "An anchor must be on the 1600 by 1000 page.");
+    check(x >= 0 && x <= maxPageEdge && y >= 0 && y <= maxPageEdge, "An anchor must be on the page.");
     return token(point);
 }
 
@@ -340,6 +340,10 @@ private string editCommand(string tool, J a)
     auto id = a.has("id") ? val("id") : null;
     switch (tool)
     {
+        case "canvas":
+            check(Page(cast(int)asUint(a["width"]),cast(int)asUint(a["height"])).valid(),
+                  "Choose one of the supported canvas sizes.");
+            return "canvas" ~ values("width height");
         case "layer":
             const op = val("action");
             check((op == "add" || op == "rename" || op == "folder" || op == "rename-folder") == a.has("name"),
@@ -381,8 +385,6 @@ private string editCommand(string tool, J a)
             check(!a.has("position") || a.has("symmetry"), "Choose a symmetry axis before setting its position.");
             if (a.has("symmetry"))
             {
-                if (val("symmetry") == "horizontal" && a.has("position"))
-                    check(a["position"].get!long <= 1000, "A horizontal axis uses Y from 0 to 1000.");
                 line ~= " symmetry " ~ val("symmetry") ~ (a.has("position") ? values("position") : "");
             }
             return line;
@@ -449,8 +451,6 @@ private string editCommand(string tool, J a)
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
                 if (tool == "mirror_copy")
                 {
-                    if (val("axis") == "horizontal" && a.has("position"))
-                        check(a["position"].get!long <= 1000, "A horizontal guide uses Y from 0 to 1000.");
                     return "mirror-copy " ~ ids ~ values("axis") ~ (a.has("position") ? values("position") : "");
                 }
                 target = "transform-set " ~ ids;
@@ -491,9 +491,16 @@ private struct Client
         uint selected = number(r.body);
         check(take(r.body) == "updates");
         uint updates = number(r.body);
-        check(!r.body.length);
+        Page page;
+        if (r.body.length)
+        {
+            check(take(r.body) == "canvas");
+            page.width = number(r.body);
+            page.height = number(r.body);
+        }
+        check(!r.body.length && page.valid());
         return obj("revision", r.revision, "state", state, "objects", objects, "selected", nullableID(selected),
-                   "updates", updates, "canvas", obj("width", 1600, "height", 1000));
+                   "updates", updates, "canvas", obj("width", page.width, "height", page.height));
     }
 
     ref Stroke read(Reply r)
@@ -553,15 +560,19 @@ private struct Client
 
     J preview(J a)
     {
-        auto crop = a.field("crop", obj("x", 0, "y", 0, "width", 1600, "height", 1000));
+        auto current = status();
+        auto canvas = current["canvas"];
+        auto fullWidth = asUint(canvas["width"]), fullHeight = asUint(canvas["height"]);
+        auto crop = a.field("crop", obj("x", 0, "y", 0, "width", fullWidth, "height", fullHeight));
         auto scale = asUint(a.field("scale", J(50)));
         auto background = a.field("background", J("white")).str;
         auto x = asUint(crop["x"]), y = asUint(crop["y"]);
         auto width = asUint(crop["width"]), height = asUint(crop["height"]);
         auto w = (width*scale+99)/100, h = (height*scale+99)/100;
-        check(x+width <= 1600 && y+height <= 1000 && w <= 1600 && h <= 1000,
-              "Keep the crop and scaled output within 1600 by 1000 pixels.");
-        auto r = request(format!"preview %s %s %s %s %s %s"(x, y, width, height, scale, background));
+        check(x+width <= fullWidth && y+height <= fullHeight && w <= fullWidth && h <= fullHeight,
+              "Keep the crop and scaled output within the current page dimensions.");
+        auto r = request(format!"preview %s %s %s %s %s %s"(x, y, width, height, scale, background),
+                         asUint(current["revision"]));
         uint size;
         ubyte[] png;
         for (;;)
@@ -677,6 +688,11 @@ J callTool(Send send, J tool, J args)
     }
     check(saved.body == "saved" || saved.body == "unchanged");
     auto result = obj("revision", saved.revision, "result", saved.body);
+    if (name == "canvas")
+    {
+        result["canvas"] = obj("width",args["width"],"height",args["height"]);
+        return result;
+    }
     if (args.has("layer")) result["layer"] = args["layer"];
     if (args.has("ids")) result["ids"] = args["ids"];
     else if (name != "layer") result["id"] = target;

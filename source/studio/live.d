@@ -62,6 +62,7 @@ private bool transformSet(ref Reader r, ref Document next, ref const Editor e, o
     Members parts;
     if (!readSet(r,e,parts,locked)) return false;
     Mapping m;
+    m.page = next.layers.page;
     m.sx = r.decimal();
     m.sy = r.decimal();
     m.angle(r.decimal());
@@ -77,10 +78,10 @@ private struct SampleRequest
     Point position;
     bool paper;
 
-    bool parse(ref Reader r)
+    bool parse(ref Reader r, Page canvas)
     {
-        position.x = r.number(Sheet.width-1);
-        position.y = r.number(Sheet.height-1);
+        position.x = r.number(canvas.width-1);
+        position.y = r.number(canvas.height-1);
         const mode = r.token();
         paper = equal(mode,"white");
         return (paper || equal(mode,"transparent")) && complete(r);
@@ -119,7 +120,7 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
     foreach (i; 0 .. n)
     {
         points[i] = r.point();
-        if (r.failed || !inPage(points[i])) return false;
+        if (r.failed || !inPage(points[i],next.layers.page)) return false;
     }
     ubyte[128] force = 100;
     r.skip();
@@ -148,6 +149,8 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
     }
     // Symmetry belongs to this request only, independent of the UI toggle.
     PencilGuide guide;
+    guide.axis.page = next.layers.page;
+    guide.pivot = next.layers.page.middle();
     r.skip();
     const symmetric = r.pos < r.text.length;
     if (symmetric)
@@ -173,7 +176,7 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
     }
     if (!complete(r)) return false;
     PencilTrace trace;
-    trace.start(points[0],0,setting,1,force[0]);
+    trace.start(points[0],0,setting,1,force[0],next.layers.page);
     foreach (i; 1 .. n) trace.append(points[i],force[i]);
     uint nextId;
     added = trace.fit(next.items,next.count,pen,fine ? 0.65 : 2.25,seed,nextId,profile,
@@ -203,7 +206,7 @@ private bool eraseStroke(ref Reader r, ref Document next, ref const Editor e,
     foreach (i; 0 .. n)
     {
         points[i] = r.point();
-        if (r.failed || !inPage(points[i])) return false;
+        if (r.failed || !inPage(points[i],next.layers.page)) return false;
     }
     if (!complete(r)) return false;
     Eraser cuts;
@@ -211,7 +214,7 @@ private bool eraseStroke(ref Reader r, ref Document next, ref const Editor e,
     foreach (i; 0 .. n)
         cuts.sweep(items,points[i ? i-1 : 0],points[i],diameter,&parts);
     uint seed;
-    if (!cuts.build(items,next.items,e.copySeed(),seed)) return false;
+    if (!cuts.build(items,next.items,e.copySeed(),seed,next.layers.page)) return false;
     next.count = cuts.count();
     result.applied = true;
     foreach (i; 0 .. next.count)
@@ -341,6 +344,19 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     bool locked;
     scope(exit) if (locked) error = "locked";
     auto op = r.token();
+    if (equal(op,"canvas"))
+    {
+        // Never clear or move the artist's work to satisfy a size request.
+        if (next.count) return false;
+        Page canvas;
+        canvas.width = r.number(maxPageEdge);
+        canvas.height = r.number(maxPageEdge);
+        if (!complete(r) || !canvas.valid()) return false;
+        foreach (ref row; next.layers.rows[0..next.layers.count])
+            if (row.locked) { locked = true; return false; }
+        next.layers.page = canvas;
+        return true;
+    }
     if (equal(op,"layer")) return editLayer(r,next,e,locked,copied);
     const explicitLayer = equal(op,"on");
     uint layer = next.layers.preferred();
@@ -372,6 +388,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         if (!readSet(r,e,mirrored,locked)) return false;
         const direction = r.token();
         MirrorAxis axis;
+        axis.page = next.layers.page;
         axis.center(equal(direction,"horizontal"));
         if (!axis.horizontal && !equal(direction,"vertical")) return false;
         r.skip();
@@ -411,7 +428,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     if (equal(op,"put"))
     {
         Stroke item;
-        if (!r.item(item,RecordForm.either) || !complete(r)) return false;
+        if (!r.item(item,RecordForm.either,next.layers.page) || !complete(r)) return false;
         int target = e.find(item.id);
         // Only the person in the app can remove a lock. A replacement
         // changes content in place without accidentally revealing a part.
@@ -478,7 +495,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         if (!isStop && !stroke && !equal(target,"fill")) return false;
         const stop = isStop ? r.number(maxStops) : 0;
         SampleRequest sample;
-        if ((isStop && !stop) || !sample.parse(r)) return false;
+        if ((isStop && !stop) || !sample.parse(r,e.layers.page)) return false;
         Pixel pixel;
         if (!session.sampleAt(sample,e,pixel)) { error = "render-failed"; return false; }
         if (!pixel.alpha) { error = "empty"; return false; }
@@ -587,11 +604,12 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         else if (equal(action,"remove")) choice = NodeOp.remove;
         else return false;
         const t = choice == NodeOp.split ? r.decimal() : 0.0;
-        if (r.failed || !refine(s.loop,choice,i,t)) return false;
+        if (r.failed || !refine(s.loop,choice,i,t,next.layers.page)) return false;
     }
     else if (equal(op,"transform"))
     {
         Mapping m;
+        m.page = next.layers.page;
         m.sx = r.decimal();
         m.sy = r.decimal();
         const degrees = r.decimal();
@@ -611,13 +629,13 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
             {
                 auto p = &s.loop.nodes[i];
                 p.shift(d);
-                if (!inPage(p.anchor)) return false;
+                if (!inPage(p.anchor,next.layers.page)) return false;
             }
         }
         else
         {
             s.a=plus(s.a,d); s.b=plus(s.b,d); s.h1=plus(s.h1,d); s.h2=plus(s.h2,d);
-            if (!inPage(s.a) || !inPage(s.b)) return false;
+            if (!inPage(s.a,next.layers.page) || !inPage(s.b,next.layers.page)) return false;
         }
     }
     else
@@ -627,7 +645,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         if (r.failed) return false;
         if (equal(op,"anchor"))
         {
-            if (!inPage(point)) return false;
+            if (!inPage(point,next.layers.page)) return false;
             if (s.closed())
             {
                 auto n = &s.loop.nodes[i];
@@ -674,7 +692,7 @@ struct Session
 
     private bool sampleAt(ref const SampleRequest request, ref const Editor e, out Pixel pixel)
     {
-        return samples.prepare(renderPixels,e.strokes[0..e.count],request.paper) &&
+        return samples.prepare(renderPixels,e.strokes[0..e.count],request.paper,e.layers.page) &&
                samples.read(request.position,pixel);
     }
 
@@ -701,6 +719,13 @@ struct Session
             bytes.free();
             disk = Disk.invalid;
             return false;
+        }
+        if (next.layers.page != e.layers.page)
+        {
+            // A file replacement must not resize a drawing in progress.
+            bool blocked = e.count != 0;
+            foreach (ref row; e.layers.rows[0..e.layers.count]) if (row.locked) blocked = true;
+            if (blocked) { bytes.free(); disk = Disk.invalid; return false; }
         }
         // A filesystem writer can already change the file outside the
         // editor. Hold the in-memory drawing if it touched a locked object.
@@ -775,13 +800,18 @@ struct Session
             w.add(" objects "); w.number(e.count);
             w.add(" selected "); w.number(e.selected >= 0 ? e.strokes[e.selected].id : 0);
             w.add(" updates "); w.number(updates);
+            if (e.layers.page != Page.init)
+            {
+                w.add(" canvas "); w.number(e.layers.page.width);
+                w.put(' '); w.number(e.layers.page.height);
+            }
             return false;
         }
         if (blocked) { answer(w,"paused"); return false; }
         if (equal(word,"sample"))
         {
             SampleRequest sample;
-            if (!sample.parse(r)) { answer(w,"invalid"); return false; }
+            if (!sample.parse(r,e.layers.page)) { answer(w,"invalid"); return false; }
             Pixel pixel;
             if (!sampleAt(sample,e,pixel)) { answer(w,"render-failed"); return false; }
             answer(w,"ok"); w.add(" pixel ");
@@ -826,7 +856,7 @@ struct Session
         }
         if (equal(word,"preview") || equal(word,"preview-next"))
         {
-            preview.request(r,w,e.strokes[0..e.count],revision,equal(word,"preview-next"));
+            preview.request(r,w,e.strokes[0..e.count],revision,equal(word,"preview-next"),e.layers.page);
             return false;
         }
         if (equal(word,"get") || equal(word,"at"))

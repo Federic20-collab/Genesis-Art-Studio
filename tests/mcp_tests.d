@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 37);
+    assert(tools.length == 38);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -186,12 +186,29 @@ private void runTests()
         assert(image["type"].str == "image" && image["mimeType"].str == "image/png");
         auto png = Base64.decode(image["data"].str);
         assert(bigEndianToNative!uint(png[16..20]) == width && bigEndianToNative!uint(png[20..24]) == height);
-        assert(sends-start == (png.length+5999)/6000);
+        assert(sends-start == 1+(png.length+5999)/6000);
         if (width == 1600) assert(png.length > 6000);
     }
 
     auto initial = call("status");
     assert(initial["revision"].integer == revision && initial["objects"].integer == 0);
+    assert(initial["canvas"]["width"].integer == 1600);
+    reject("canvas",obj("width",1600,"height",1100));
+    auto portrait = edit("canvas",obj("width",1000,"height",1600));
+    assert(portrait["canvas"] == call("status")["canvas"]);
+    assert(drawing().canFind("canvas 1000 1600"));
+    render(obj(),500,800);
+    auto edge = cast(int)edit("pencil",obj("color","#1053AF","points",[[900,1300],[960,1500]]))["ids"][0].integer;
+    point(get(edge)["nodes"][1]["anchor"],960,1500);
+    assert(call("sample",obj("x",930,"y",1400))["alpha"].integer > 0);
+    auto savedPortrait = drawing();
+    reject("canvas",obj("width",1600,"height",1000));
+    reject("pencil",obj("color","#1053AF","points",[[990,1300],[1001,1500]]));
+    assert(drawing() == savedPortrait);
+    edit("remove",obj("id",edge));
+    edit("canvas",obj("width",1600,"height",1000));
+    server.finish();
+    server = new Server(false, execute, emit);
     auto selected = call("selection");
     assert(selected["primary"].type == Kind.null_ && !selected["ids"].array.length);
     auto before = sends;

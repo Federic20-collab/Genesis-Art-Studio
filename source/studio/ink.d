@@ -286,7 +286,7 @@ struct InkCache
             {
                 if (composite is null && target.createLayer(null,&composite) < 0) return false;
                 LayerOptions options;
-                options.bounds = Box(0,0,Sheet.width,Sheet.height);
+                options.bounds = Box(0,0,view.page.width,view.page.height);
                 options.opacity = row.layerOpacity/100.0f;
                 target.pushLayer(&options,composite);
             }

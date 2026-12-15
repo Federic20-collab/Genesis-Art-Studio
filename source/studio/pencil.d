@@ -3,7 +3,7 @@ module studio.pencil;
 
 import studio.curves;
 import studio.selection : labelWithId, freshCoat;
-import studio.view : Point, Sheet;
+import studio.view : Point, Sheet, Page;
 import studio.transform : Mapping;
 import studio.mirror : MirrorAxis;
 
@@ -24,7 +24,7 @@ struct PencilGuide
     {
         if (kaleidoscope && (sectors < minKaleidoscope || sectors % 2)) return false;
         if (!sectors) return axis.position >= 0 && axis.position <= axis.extent();
-        return sectors >= minSectors && sectors <= maxSectors && inPage(pivot);
+        return sectors >= minSectors && sectors <= maxSectors && inPage(pivot,axis.page);
     }
 
     int instances() const { return sectors ? sectors : 2; }
@@ -32,6 +32,7 @@ struct PencilGuide
     Mapping rotation(int index) const
     {
         Mapping m;
+        m.page = axis.page;
         m.pivot = pivot;
         m.angle(360.0*index/sectors);
         return m;
@@ -95,7 +96,7 @@ private struct DistanceIntegral
 // Average over equal distances on either side. The window shrinks near
 // both ends, keeping the pointer exactly on the latest preview endpoint.
 private void stabilize(const(Point)[] points, const(double)[] distance,
-                       double radius, Point[] dest)
+                       double radius, Point[] dest, Page page)
 {
     DistanceIntegral left, right;
     const total = distance[$-1];
@@ -115,7 +116,7 @@ private void stabilize(const(Point)[] points, const(double)[] distance,
         }
         const a = left.through(d-span,points,distance);
         const b = right.through(d+span,points,distance);
-        dest[i] = onPage(times(minus(b,a),0.5/span));
+        dest[i] = onPage(times(minus(b,a),0.5/span),page);
     }
 }
 
@@ -132,8 +133,12 @@ struct PencilTrace
     private double radius = 0;
     int count;
 
-    void start(Point first, double gap, Stabilizer setting = Stabilizer.off, double scale = 1, ubyte level = 100)
+    private Page page;
+
+    void start(Point first, double gap, Stabilizer setting = Stabilizer.off, double scale = 1, ubyte level = 100,
+               Page canvas = Page.init)
     {
+        page = canvas;
         samples[0] = first;
         force[0] = level;
         count = 1;
@@ -144,7 +149,7 @@ struct PencilTrace
 
     bool append(Point p, ubyte level = 100)
     {
-        if (!count || !inPage(p) || !level || level > 100) return false;
+        if (!count || !inPage(p,page) || !level || level > 100) return false;
         if (p == samples[count-1])
         {
             if (level == force[count-1]) return false;
@@ -184,7 +189,7 @@ struct PencilTrace
         nextId = seed;
         if (count < 2) return 0;
         if (base < 0 || base > drawing.length || drawing.length > maxCurves ||
-            !inPage(samples[0]) || !(tolerance > 0 && tolerance <= 100)) return -1;
+            !inPage(samples[0],page) || !(tolerance > 0 && tolerance <= 100)) return -1;
         if (symmetry)
         {
             if (!symmetry.valid()) return outsideGuide;
@@ -196,6 +201,7 @@ struct PencilTrace
             }
         }
         Fitter f;
+        f.page = page;
         if (!force[0] || force[0] > 100 || !brush.valid(false)) return -1;
         f.force = force[0..count];
         f.brush = brush;
@@ -207,7 +213,7 @@ struct PencilTrace
         Point[capacity] filtered = void;
         if (radius > 0 && count > 2)
         {
-            stabilize(f.points,f.distance[0..count],radius,filtered[0..count]);
+            stabilize(f.points,f.distance[0..count],radius,filtered[0..count],page);
             f.points = filtered[0..count];
             if (f.measure() < 0.01) return 0;
         }
@@ -280,6 +286,7 @@ private Point unit(Point p)
 // not consume more of the curve's parameter range than fast movement.
 private struct Fitter
 {
+    Page page;
     const(Point)[] points;
     const(ubyte)[] force;
     Pressure brush;
@@ -330,8 +337,8 @@ private struct Fitter
             const a = (ax*bb-bx*ab)/det, b = (bx*aa-ax*ab)/det;
             if (a > 0 && b > 0 && a <= span && b <= span) { left = a; right = b; }
         }
-        s.h1 = onPage(plus(s.a,times(u,left)));
-        s.h2 = onPage(plus(s.b,times(v,right)));
+        s.h1 = onPage(plus(s.a,times(u,left)),page);
+        s.h2 = onPage(plus(s.b,times(v,right)),page);
     }
 
     // Sample force by distance along the fitted span, but use distance along

@@ -4,7 +4,7 @@ module studio.preview;
 import studio.curves : Stroke;
 import studio.document : Reader, Writer;
 import studio.platform.files : Block;
-import studio.view : Sheet, Point;
+import studio.view : Sheet, Point, Page;
 
 struct RasterFrame
 {
@@ -12,11 +12,12 @@ struct RasterFrame
     uint width = Sheet.width, height = Sheet.height; // Output dimensions.
     double zoom = 1;
     bool paper;
+    Page page;
 }
 
 alias Rasterizer = bool function(ref Block, const(Stroke)[], ref const RasterFrame);
 
-alias PixelRenderer = bool function(ref Block, const(Stroke)[], bool);
+alias PixelRenderer = bool function(ref Block, const(Stroke)[], bool, Page);
 
 struct Pixel
 {
@@ -30,16 +31,18 @@ struct PixelMap
 {
     private Block pixels;
     private bool white;
+    private Page page;
     bool paper() const { return white; }
     bool ready() const { return pixels.bytes.length != 0; }
     void clear() { pixels.free(); }
 
-    bool prepare(PixelRenderer draw, const(Stroke)[] items, bool onWhite)
+    bool prepare(PixelRenderer draw, const(Stroke)[] items, bool onWhite, Page canvas = Page.init)
     {
-        if (ready() && white == onWhite) return true;
+        if (ready() && white == onWhite && page == canvas) return true;
+        page = canvas;
         clear();
         white = onWhite;
-        if (!draw || !draw(pixels,items,onWhite) || pixels.bytes.length != Sheet.width*Sheet.height*4)
+        if (!page.valid() || !draw || !draw(pixels,items,onWhite,page) || pixels.bytes.length != page.width*page.height*4)
         {
             clear();
             return false;
@@ -49,8 +52,8 @@ struct PixelMap
 
     bool read(Point p, out Pixel pixel) const
     {
-        if (!ready() || !(p.x >= 0 && p.x < Sheet.width && p.y >= 0 && p.y < Sheet.height)) return false;
-        const offset = (cast(uint)p.y*Sheet.width+cast(uint)p.x)*4;
+        if (!ready() || !(p.x >= 0 && p.x < page.width && p.y >= 0 && p.y < page.height)) return false;
+        const offset = (cast(uint)p.y*page.width+cast(uint)p.x)*4;
         const bytes = cast(const(ubyte)*)pixels.bytes.ptr+offset;
         pixel.alpha = bytes[3];
         if (pixel.alpha) pixel.rgb = (bytes[2]<<16) | (bytes[1]<<8) | bytes[0];
@@ -66,11 +69,12 @@ private bool finished(ref Reader r)
 
 private bool parseArea(ref Reader r, ref RasterFrame area)
 {
-    area.x = r.number(Sheet.width);
-    area.y = r.number(Sheet.height);
-    const w = r.number(Sheet.width), h = r.number(Sheet.height);
+    const page = area.page;
+    area.x = r.number(page.width);
+    area.y = r.number(page.height);
+    const w = r.number(page.width), h = r.number(page.height);
     const scale = r.number(400);
-    if (!w || !h || area.x+w > Sheet.width || area.y+h > Sheet.height ||
+    if (!w || !h || area.x+w > page.width || area.y+h > page.height ||
         (scale != 50 && scale != 100 && scale != 200 && scale != 400)) return false;
     const saved = r.pos;
     area.paper = r.take("white");
@@ -78,7 +82,7 @@ private bool parseArea(ref Reader r, ref RasterFrame area)
     area.width = (w*scale+99)/100;
     area.height = (h*scale+99)/100;
     area.zoom = scale/100.0;
-    return finished(r) && area.width <= Sheet.width && area.height <= Sheet.height;
+    return finished(r) && area.width <= page.width && area.height <= page.height;
 }
 
 private void base64(ref Writer w, const(char)[] bytes)
@@ -120,7 +124,7 @@ struct Preview
         w.number(revision);
     }
 
-    void request(ref Reader r, ref Writer w, const(Stroke)[] items, uint revision, bool more)
+    void request(ref Reader r, ref Writer w, const(Stroke)[] items, uint revision, bool more, Page page = Page.init)
     {
         if (more)
         {
@@ -133,6 +137,7 @@ struct Preview
         else
         {
             clear();
+            area.page = page;
             if (!parseArea(r,area)) { answer(w,"invalid",revision); return; }
             if (!render || !render(image,items,area) || !image.bytes.length || image.bytes.length > 8*1024*1024)
             {

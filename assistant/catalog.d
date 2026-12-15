@@ -91,8 +91,8 @@ J[] catalog(bool readOnly)
     auto label = obj("type", "string", "minLength", 1, "maxLength", 48,
         "description", "Object name, up to 48 UTF-16 units. No double quotes, controls or leading or trailing spaces.");
 
-    auto pixelX = integer(0, 1599, "Horizontal pixel from the left edge of the document.");
-    auto pixelY = integer(0, 999, "Vertical pixel from the top edge of the document.");
+    auto pixelX = integer(0, 3199, "Horizontal pixel from the left edge of the document.");
+    auto pixelY = integer(0, 3199, "Vertical pixel from the top edge of the document.");
     auto backdrop = choices("transparent", "white");
     add("sample", "Read a drawing pixel",
         "Inspect visible artwork at native resolution. Returns RGB and 8-bit alpha. " ~
@@ -107,15 +107,15 @@ J[] catalog(bool readOnly)
         ["revision", "id", "target", "x", "y"], true);
 
     add("preview", "Inspect the rendered drawing",
-        "Return PNG pixels of the visible artwork only. The default is an 800 by 500 white page. Crop in " ~
+        "Return PNG pixels of the visible artwork only. The default is a half-size white page. Crop in " ~
         "document coordinates to magnify a detail. No writes.",
-        obj("crop", obj("type", "object", "properties", obj("x", integer(0, 1599, "Left edge."),
-            "y", integer(0, 999, "Top edge."),
-            "width", integer(1, 1600, "Crop width."),
-            "height", integer(1, 1000, "Crop height.")),
+        obj("crop", obj("type", "object", "properties", obj("x", integer(0, 3199, "Left edge."),
+            "y", integer(0, 3199, "Top edge."),
+            "width", integer(1, 3200, "Crop width."),
+            "height", integer(1, 3200, "Crop height.")),
         "required", ["x", "y", "width", "height"], "additionalProperties", false),
             "scale", obj("type", "integer", "minimum", 50, "maximum", 400, "enum", [50,100,200,400],
-        "description", "Percent. Output must fit within 1600 by 1000 pixels."),
+        "description", "Percent. Output must fit within the current page dimensions."),
             "background", choices("white", "transparent")),
         []);
 
@@ -124,6 +124,13 @@ J[] catalog(bool readOnly)
         "here.",
         obj(),
         []);
+
+    add("canvas", "Choose a size for an empty canvas",
+        "Choose a width and height in pixels before drawing. Supported sizes are 1600x1000, 1000x1600, " ~
+        "1600x1600, 1920x1080, 3200x2000 and 2000x3200. Requires no objects or locked layers. Saves immediately.",
+        obj("revision", revision, "width", integer(1000, 3200, "Preset width in pixels."),
+            "height", integer(1000, 3200, "Preset height in pixels.")),
+        ["revision", "width", "height"], true, true);
 
     auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked artwork layer. Specify mask IDs explicitly.");
     add("layers", "Inspect drawing layers",
@@ -223,7 +230,7 @@ J[] catalog(bool readOnly)
         "Returns surviving target IDs in drawing order after a saved edit, including new fragments.",
         obj("revision", revision, "ids", arrayOf(id, 1, 512, "Distinct painted curve IDs."),
             "diameter", integer(1, 96, "Eraser diameter in document pixels."),
-            "points", arrayOf(point, 1, 128, "Ordered [x, y] samples on the 1600 by 1000 page.")),
+            "points", arrayOf(point, 1, 128, "Ordered [x, y] samples on the current page.")),
         ["revision", "ids", "diameter", "points"], true, true);
 
     auto pressure = integer(1, 100, "Percentage of the chosen width before taper.");
@@ -240,8 +247,8 @@ J[] catalog(bool readOnly)
         "and nine pressure percentages. The artist manages the saved slots.", obj(), []);
     auto symmetry = choices("vertical", "horizontal", "radial", "kaleidoscope");
     auto sectors = integer(2, 16, "Includes the original. Radial uses 2–16 (default 6). Kaleidoscope uses even counts 4–16 (default 8).");
-    auto center = arrayOf(delta, 2, 2, "Radial or kaleidoscope. Pivot [x,y], X from 0 to 1600, Y from 0 to 1000. Defaults to [800,500].");
-    auto axisPosition = integer(0, 1600, "Mirror only. X for vertical or Y up to 1000 for horizontal. Defaults to page center.");
+    auto center = arrayOf(delta, 2, 2, "Radial or kaleidoscope. Pivot [x,y] on the page. Defaults to page center.");
+    auto axisPosition = integer(0, 3200, "Mirror only. X for vertical or Y for horizontal. Defaults to page center.");
     enum symmetryHelp = " Optional symmetry reflects across a vertical or horizontal axis, or rotates around " ~
         "a center. Use position for a mirror, sectors and center for radial or kaleidoscope. " ~
         "Kaleidoscope mirrors alternating sectors. Start just clockwise from the upward ray. " ~
@@ -265,7 +272,7 @@ J[] catalog(bool readOnly)
         "stroke order. Multiple pieces share a group and one coat of ink. Defaults to width 16, both ends tapered, 100 percent " ~
         "opacity and smooth fitting. Fine mode follows small changes more closely. Optional stabilizer " ~
         "low or high reduces jitter before fitting and preserves endpoints. It defaults to off." ~ symmetryHelp,
-        obj("revision", revision, "layer", layerId, "points", arrayOf(point, 2, 128, "Ordered [x, y] samples on the 1600 by 1000 page."),
+        obj("revision", revision, "layer", layerId, "points", arrayOf(point, 2, 128, "Ordered [x, y] samples on the current page."),
             "color", rgb, "width", width, "taper", taper, "opacity", opacity, "mode", choices("smooth", "fine"),
             "stabilizer", choices("off", "low", "high"), "symmetry", symmetry, "position", axisPosition,
             "sectors", sectors, "center", center,
@@ -278,7 +285,7 @@ J[] catalog(bool readOnly)
         "Returns source and copy IDs in drawing order. The whole selection must fit on the page.",
         obj("revision", revision, "ids", arrayOf(id, 1, 256, "Unique IDs to copy together."),
             "axis", choices("vertical", "horizontal"),
-            "position", integer(0, 1600, "Guide coordinate in pixels. X up to 1600 or Y up to 1000.")),
+            "position", integer(0, 3200, "Guide coordinate in pixels. X or Y within the current page.")),
         ["revision", "ids", "axis"], true);
 
     add("transform_set", "Transform a set of objects as one edit",

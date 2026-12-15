@@ -138,7 +138,7 @@ struct Writer
 
 void writeLayers(ref Writer w, ref const LayerStack layers)
 {
-    const includeEyes = layers.hiddenFolders();
+    const includeEyes = layers.page != Page.init || layers.hiddenFolders();
     const includeFolder = includeEyes || layers.folders();
     const includeMask = includeFolder || layers.masked();
     const includeClip = includeMask || layers.clipping();
@@ -189,14 +189,15 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         if (s.coat) states = groups = opacity = gradients = stops = coats = true;
     }
     if (layered) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
-    w.add(layers.hiddenFolders() ? "GenesisArtStudio 16" :
+    w.add(layers.page != Page.init ? "GenesisArtStudio 17" : layers.hiddenFolders() ? "GenesisArtStudio 16" :
           layers.folders() ? "GenesisArtStudio 15" : layers.masked() ? "GenesisArtStudio 14" : layers.clipping() ? "GenesisArtStudio 13" :
           layers.blended() ? "GenesisArtStudio 12" : layers.translucent() ? "GenesisArtStudio 11" :
           layered ? "GenesisArtStudio 10" : pressures ? "GenesisArtStudio 9" : ranges ? "GenesisArtStudio 8" :
           coats ? "GenesisArtStudio 7" : stops ? "GenesisArtStudio 6" :
           gradients ? "GenesisArtStudio 5" : opacity ? "GenesisArtStudio 4" :
           groups ? "GenesisArtStudio 3" : states ? "GenesisArtStudio 2" : signature);
-    w.add("\ncanvas 1600 1000\nobjects ");
+    w.add("\ncanvas "); w.number(layers.page.width); w.put(' '); w.number(layers.page.height);
+    w.add("\nobjects ");
     w.number(cast(uint)items.length);
     w.put('\n');
     if (layered) writeLayers(w,layers);
@@ -462,7 +463,7 @@ struct Reader
         return take("off");
     }
 
-    bool item(ref Stroke s, RecordForm form = RecordForm.plain)
+    bool item(ref Stroke s, RecordForm form = RecordForm.plain, Page page = Page.init)
     {
         size_t start = pos;
         const shape = take("shape");
@@ -591,14 +592,14 @@ struct Reader
                 if (!take("node")) return false;
                 auto n = &s.loop.nodes[i];
                 n.anchor = point(); n.incoming = point(); n.outgoing = point();
-                if (!inPage(n.anchor)) return false;
+                if (!inPage(n.anchor,page)) return false;
             }
         }
         else
         {
             if (!take("cubic")) return false;
             s.a = point(); s.h1 = point(); s.h2 = point(); s.b = point();
-            if (!inPage(s.a) || !inPage(s.b)) return false;
+            if (!inPage(s.a,page) || !inPage(s.b,page)) return false;
         }
         return !failed && s.validTaper() && s.pressure.valid(s.closed());
     }
@@ -688,14 +689,23 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '6';
+    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '7';
     if (!layered && (n.length != 1 || n[0] < '1' || n[0] > '9')) return false;
     const form = layered ? RecordForm.pressures : cast(RecordForm)(n[0]-'1');
-    if (!r.take("canvas") || !r.take("1600") || !r.take("1000") || !r.take("objects"))
-        return false;
+    if (!r.take("canvas")) return false;
+    Page page;
+    if (layered && n[1] == '7')
+    {
+        page.width = r.number(maxPageEdge);
+        page.height = r.number(maxPageEdge);
+        if (r.failed || !page.valid()) return false;
+    }
+    else if (!r.take("1600") || !r.take("1000")) return false;
+    if (!r.take("objects")) return false;
     const count = r.number(maxCurves);
     doc.layers = LayerStack.init;
     if (layered && !readLayers(r,doc.layers,10+n[1]-'0')) return false;
+    doc.layers.page = page;
     int rank;
     foreach (i; 0 .. count)
     {
@@ -706,7 +716,7 @@ bool parse(const(char)[] bytes, ref Document doc)
             if (next < rank) return false;
             rank = next;
         }
-        if (!r.item(doc.items[i],form)) return false;
+        if (!r.item(doc.items[i],form,page)) return false;
         doc.layers.bind(rank,doc.items[i]);
         foreach (j; 0 .. i) if (doc.items[j].id == doc.items[i].id) return false;
     }

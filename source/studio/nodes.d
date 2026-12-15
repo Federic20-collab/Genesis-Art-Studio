@@ -135,14 +135,14 @@ NodeHit locate(ref const Contour path, Point p, double radius)
     return search.best;
 }
 
-private bool splitEdge(ref Contour path, int i, double t)
+private bool splitEdge(ref Contour path, int i, double t, Page page)
 {
     if (path.count == maxNodes || !(t > 0 && t < 1)) return false;
     const c = segment(path,i);
     Point left,right;
     Node middle;
     c.divide(t,left,middle,right);
-    if (!inPage(middle.anchor) || length(minus(middle.anchor,c.a)) < 1e-7 ||
+    if (!inPage(middle.anchor,page) || length(minus(middle.anchor,c.a)) < 1e-7 ||
         length(minus(middle.anchor,c.d)) < 1e-7) return false;
     path.nodes[i].outgoing = left;
     path.nodes[path.next(i)].incoming = right;
@@ -186,14 +186,14 @@ private void rejoin(ref Node a, ref const Node n, ref Node b)
     }
 }
 
-bool refine(ref Contour path, NodeOp op, int i, double t = 0)
+bool refine(ref Contour path, NodeOp op, int i, double t = 0, Page page = Page.init)
 {
     if (path.count < 2 || i < 0 || i >= path.count) return false;
     auto n = &path.nodes[i], a = &path.nodes[i ? i-1 : path.count-1], b = &path.nodes[path.next(i)];
     final switch (op)
     {
         case NodeOp.none: return false;
-        case NodeOp.split: return splitEdge(path,i,t);
+        case NodeOp.split: return splitEdge(path,i,t,page);
         case NodeOp.remove:
             if (path.count <= 2) return false;
             rejoin(*a,*n,*b);

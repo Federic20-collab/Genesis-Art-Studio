@@ -441,6 +441,13 @@ private int runTests()
     Pixel p;
     if (!map.prepare(&renderPixels,ui.editor.scene(),false) || !map.read(Point(300,300),p) ||
         p.rgb != 0x804000 || p.alpha != 255) return 71;
+    ui.togglePreview();
+    ui.editor.load(null);
+    ui.editor.layers.page = Page(2000,3200);
+    ui.syncPage();
+    if (!ui.preview || ui.view.page != ui.editor.layers.page || ui.view.center != Point(1000,1600)) return 72;
+    ui.togglePreview();
+    if (ui.preview || !ui.view.fitted || ui.view.page != ui.editor.layers.page || ui.view.center != Point(1000,1600)) return 73;
     return 0;
 }
 

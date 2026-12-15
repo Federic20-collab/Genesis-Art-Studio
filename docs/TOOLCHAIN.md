@@ -38,7 +38,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 37 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 38 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
@@ -101,6 +101,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 039](PHASE-039.md) checks independent copies at the layer and object limits. The document tests include group and coat separation, ID wraparound, UTF-16 names and clipped artwork with two masks. Live and MCP verify ID mappings and rejection of invalid edits. Draft recovery restores a hidden copy beside an unfinished mask path.
 
 [Phase 040](PHASE-040.md) checks [Amber Orbit](../art/orbit-001/Amber-Orbit.genart) in the editor model. The test verifies eight layer rows, three clips, two blend modes and the expected locks. It duplicates the Planet light folder, undoes the change, reopens the saved example and checks the exact file bytes. Both editor screenshots are 1266 × 853 JPEG captures of the Windows build. The register identifies the source drawing for each capture.
+
+[Phase 041](PHASE-041.md) checks drawing format 17, all six canvas sizes and the original format restrictions. A portrait test checks SVG bounds, transparent PNG pixels and the eyedropper at Y = 1500. Recovery restores a path below Y = 1000. The bridge changes an empty drawing to portrait, previews it, saves a stroke and rejects resizing that would affect artwork.
 
 ## Windows downloads
 

@@ -141,16 +141,22 @@ private void writePaths(ref Writer w, const(Stroke)[] items)
     if (sharedInk) w.add("  </g>\n");
 }
 
+private void sizeAttributes(ref Writer w, Page page)
+{
+    w.add(" width=\""); w.number(page.width);
+    w.add("\" height=\""); w.number(page.height); w.put('"');
+}
+
 // Keep the editable mask paths in the SVG. A white field with black ink
 // subtracts coverage. White ink on an empty field reveals the artwork.
-private void layerMask(ref Writer w, const(Stroke)[] items, size_t first, size_t end)
+private void layerMask(ref Writer w, const(Stroke)[] items, size_t first, size_t end, Page page)
 {
     const art = &items[first];
     if (art.layerMask == Mask.none) return;
     const hide = art.layerMask == Mask.hide;
-    w.add("  <defs>\n    <mask maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1600\" height=\"1000\"");
+    w.add("  <defs>\n    <mask maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\""); sizeAttributes(w,page);
     w.add(" mask-type=\"luminance\" id=\"mask-"); w.number(art.layer); w.add("\">\n");
-    if (hide) w.add("      <rect width=\"1600\" height=\"1000\" fill=\"white\"/>\n");
+    if (hide) { w.add("      <rect"); sizeAttributes(w,page); w.add(" fill=\"white\"/>\n"); }
     if (end < items.length && items[end].maskFor == art.layer)
     {
         const mask = &items[end];
@@ -191,12 +197,12 @@ private void writeLayer(ref Writer w, const(Stroke)[] items)
 // Reuse the base paths twice. The mask supplies their original coverage,
 // while the filtered copy supplies the underlying color for clipped paints.
 // Applying the mask last keeps translucent edges from becoming more opaque.
-private void openMask(ref Writer w, const(Stroke)[] base)
+private void openMask(ref Writer w, const(Stroke)[] base, Page page)
 {
     const id = base[0].layer;
     w.add("  <defs>\n    <g id=\"base-"); w.number(id); w.add("\">\n");
     writePaths(w,base);
-    w.add("    </g>\n    <mask maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1600\" height=\"1000\"");
+    w.add("    </g>\n    <mask maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\""); sizeAttributes(w,page);
     w.add(" mask-type=\"alpha\" id=\"clip-"); w.number(id);
     w.add("\"><use xlink:href=\"#base-"); w.number(id); w.add("\"/></mask>\n  </defs>\n");
     openLayer(w,base[0]);
@@ -204,7 +210,7 @@ private void openMask(ref Writer w, const(Stroke)[] base)
     w.add("      <use xlink:href=\"#base-"); w.number(id); w.add("\" filter=\"url(#base-color)\"/>\n");
 }
 
-bool writeSvg(const(wchar)* path, const(Stroke)[] items)
+bool writeSvg(const(wchar)* path, const(Stroke)[] items, Page page = Page.init)
 {
     Block block;
     // At most 512 expanded outlines with 2,050 vertices each.
@@ -214,7 +220,7 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
     bool masks;
     foreach (ref s; items) if (s.clipBase) { masks = true; break; }
     w.add("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    w.add("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1600\" height=\"1000\" viewBox=\"0 0 1600 1000\" overflow=\"hidden\"");
+    w.add("<svg xmlns=\"http://www.w3.org/2000/svg\""); sizeAttributes(w,page); w.add(" viewBox=\"0 0 "); w.number(page.width); w.put(' '); w.number(page.height); w.add("\" overflow=\"hidden\"");
     if (masks) w.add(" xmlns:xlink=\"http://www.w3.org/1999/xlink\"");
     foreach (ref s; items) if (!s.invisible() && s.layerBlend != Blend.normal)
     {
@@ -228,7 +234,7 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
         foreach (tone; ["black","white"])
         {
             w.add("    <filter id=\"mask-"); w.add(tone);
-            w.add("\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1600\" height=\"1000\">\n");
+            w.add("\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\""); sizeAttributes(w,page); w.add(">\n");
             w.add("      <feColorMatrix type=\"matrix\" values=\"");
             foreach (i; 0 .. 3) w.add(tone == "black" ? "0 0 0 0 0 " : "0 0 0 0 1 ");
             w.add("0 0 0 1 0\"/>\n    </filter>\n");
@@ -240,7 +246,7 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
     if (masks)
     {
         w.add("  <defs>\n    <filter id=\"base-color\" color-interpolation-filters=\"sRGB\"");
-        w.add(" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1600\" height=\"1000\">\n");
+        w.add(" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\""); sizeAttributes(w,page); w.add(">\n");
         w.add("      <feComponentTransfer><feFuncA type=\"linear\" slope=\"255\"/></feComponentTransfer>\n    </filter>\n");
         defs = true;
     }
@@ -258,17 +264,17 @@ bool writeSvg(const(wchar)* path, const(Stroke)[] items)
         limit = skipMasks(items,artEnd);
         const row = &items[first];
         if (row.maskFor || row.clipBase || row.layerHidden) continue;
-        layerMask(w,items,first,artEnd);
+        layerMask(w,items,first,artEnd,page);
         if (limit == items.length || items[limit].clipBase != row.layer)
         {
             writeLayer(w,items[first..artEnd]);
             continue;
         }
-        openMask(w,items[first..artEnd]);
+        openMask(w,items[first..artEnd],page);
         while (limit < items.length && items[limit].clipBase == row.layer)
         {
             const end = layerEnd(items,limit);
-            if (!items[limit].layerHidden) layerMask(w,items,limit,end);
+            if (!items[limit].layerHidden) layerMask(w,items,limit,end,page);
             writeLayer(w,items[limit..end]);
             limit = skipMasks(items,end);
         }

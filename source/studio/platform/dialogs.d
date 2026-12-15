@@ -7,6 +7,7 @@ import core.sys.windows.commdlg;
 import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW;
 import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
+import studio.view : pagePresets;
 import studio.editor;
 import studio.nodes;
 import studio.contour : maxNodes;
@@ -16,7 +17,13 @@ import studio.platform.files;
 import studio.platform.png;
 import studio.platform.recovery;
 
-enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about }
+enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
+               portrait, square, hd, large, largePortrait }
+
+bool newCanvas(Command cmd)
+{
+    return cmd == Command.blank || (cmd >= Command.portrait && cmd <= Command.largePortrait);
+}
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi)
@@ -24,7 +31,19 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
     scope(exit) DestroyMenu(menu);
-    AppendMenuW(menu,0,Command.blank,"&New\tCtrl+N"w.ptr);
+    AppendMenuW(menu,0,Command.blank,"&New  1600 × 1000\tCtrl+N"w.ptr);
+    auto sizes = CreatePopupMenu();
+    if (sizes)
+    {
+        static assert(Command.largePortrait-Command.portrait+2 == pagePresets.length);
+        AppendMenuW(sizes,0,Command.portrait,"&Portrait  1000 × 1600"w.ptr);
+        AppendMenuW(sizes,0,Command.square,"&Square  1600 × 1600"w.ptr);
+        AppendMenuW(sizes,0,Command.hd,"&Full HD  1920 × 1080"w.ptr);
+        AppendMenuW(sizes,0,Command.large,"Large &landscape  3200 × 2000"w.ptr);
+        AppendMenuW(sizes,0,Command.largePortrait,"Lar&ge portrait  2000 × 3200"w.ptr);
+        if (!AppendMenuW(menu,MF_POPUP,cast(UINT_PTR)sizes,"New &canvas size"w.ptr))
+            DestroyMenu(sizes);
+    }
     AppendMenuW(menu,0,Command.open,"&Open…\tCtrl+O"w.ptr);
     AppendMenuW(menu,0,Command.recover,"Recover &draft…\tCtrl+Shift+R"w.ptr);
     if (failed) AppendMenuW(menu,0,Command.retry,"Retry recovery cop&y"w.ptr);
@@ -285,7 +304,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 040\r\nWindows x64   ·   Version 0.40.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 041\r\nWindows x64   ·   Version 0.41.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
@@ -295,13 +314,15 @@ struct Projects
         if (cmd == Command.none || !ready(owner,e)) return false;
         if (cmd == Command.save || cmd == Command.saveAs)
             return save(owner,e,cmd == Command.saveAs);
-        if (cmd == Command.blank)
+        if (newCanvas(cmd))
         {
             if (!canLeave(owner,e)) return false;
             baseline.free();
             path[0] = 0;
             initialized = false;
-            e.load(null);
+            typeof(e.layers) stack;
+            if (cmd != Command.blank) stack.page = pagePresets[1+cmd-Command.portrait];
+            e.load(null,stack);
             return true;
         }
         FilePath target = 0;
@@ -321,7 +342,7 @@ struct Projects
         if (cmd != Command.png && cmd != Command.svg) return false;
         if (!choose(owner,cmd,target,path.ptr,afterRecovery)) return false;
         const items = e.strokes[0..e.count];
-        const ok = cmd == Command.png ? writePng(target.ptr,items) : writeSvg(target.ptr,items);
+        const ok = cmd == Command.png ? writePng(target.ptr,items,e.layers.page) : writeSvg(target.ptr,items,e.layers.page);
         if (!ok) error(owner,"Could not export. Check the output folder and available space."w);
         return ok;
     }

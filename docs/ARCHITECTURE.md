@@ -16,7 +16,7 @@ Two people can refine the same stroke in turn using a versioned drawing file. Th
 
 ## Current implementation
 
-[The Windows host](../source/app.d) owns one top-level window and one UI thread. It captures mouse drags and forwards input in client coordinates. The [view](../source/studio/view.d) is independent of Windows. It stores the document coordinate at the center of the viewport, a physical pixel zoom factor, and the monitor scale. The sheet size is fixed at 1600 × 1000 document pixels.
+[The Windows host](../source/app.d) owns one top-level window and one UI thread. It captures mouse drags and forwards input in client coordinates. The [view](../source/studio/view.d) is independent of Windows. It stores the document coordinate at the center of the viewport, a physical pixel zoom factor, and the monitor scale. [Phase 041](PHASE-041.md) stores the page size in the document's layer stack. A new drawing defaults to 1600 × 1000. Editing, history, file parsing, rendering and recovery use the page of the drawing they operate on. Changing dimensions refits both the editing view and any active preview. Format 17 includes the full layer table and accepts the six supported page sizes. Formats 1–16 require 1600 × 1000. The writer keeps the earliest compatible format for that size.
 
 The [workspace](../source/studio/workspace.d) draws the toolbar, a clipped viewport, a palette and a status bar. It uses original minimal D bindings for Direct2D and DirectWrite. The renderer reuses a brush and text formats. It resizes the window target as needed and retries once with a fresh target and brush if Direct2D reports device loss. A failed default target creation triggers a software fallback.
 

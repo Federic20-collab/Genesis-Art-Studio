@@ -264,7 +264,7 @@ struct Editor
             if (mask ? strokes[i].layer == activeLayer : !strokes[i].maskFor) targets.add(i);
         cuts.sweep(originalScene,lastErase,p,diameter,&targets);
         lastErase = p;
-        if (cuts.changed) cuts.build(originalScene,staged,nextId,eraseSeed);
+        if (cuts.changed) cuts.build(originalScene,staged,nextId,eraseSeed,layers.page);
     }
 
     private Pressure brush, oldBrush;
@@ -331,6 +331,7 @@ struct Editor
 
     bool setSymmetry(bool on, PencilGuide guide)
     {
+        guide.axis.page = layers.page;
         if (tool != Tool.pencil || busy() || plotting() || !guide.valid()) return false;
         pencilGuide = guide;
         symmetric = on;
@@ -374,14 +375,14 @@ struct Editor
 
     private bool beginPencil(ref const View view, Point p, bool fine, ubyte level)
     {
-        if (!inPage(p) || !layers.writable(activeLayer)) return false;
+        if (!inPage(p,layers.page) || !layers.writable(activeLayer)) return false;
         if (count == maxCurves) { full = true; return false; }
         snapshot();
         pieces = 0;
         pendingSamples = false;
         // Keep the feel consistent at different zoom levels and display DPIs.
         tolerance = clamp((fine ? 0.65 : 2.25)/view.scale(),0.001,100);
-        pencil.start(p,(fine ? 1.5 : 3.5)/view.scale(),steady,view.scale(),level);
+        pencil.start(p,(fine ? 1.5 : 3.5)/view.scale(),steady,view.scale(),level,layers.page);
         part = Part.pencil;
         return true;
     }
@@ -446,6 +447,7 @@ struct Editor
         if (changed)
         {
             layers = *stack;
+            if (pencilGuide.axis.page != layers.page) resetGuides();
             if (layers.find(activeLayer) < 0) activeLayer = layers.preferred();
         }
         pendingRedo = full = false;
@@ -562,6 +564,7 @@ struct Editor
     // touching the selection, document, recovery state or Undo history.
     bool mirrorCopy(MirrorAxis axis, bool previewOnly = false)
     {
+        axis.page = layers.page;
         if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
         Selection copies;
         uint seed;
@@ -601,7 +604,8 @@ struct Editor
     {
         if (selectionCount() > maxCurves-count) { full = true; return false; }
         Mapping m;
-        m.offset = chosen.translation(strokes[0..count],Point(16,16));
+        m.page = layers.page;
+        m.offset = chosen.translation(strokes[0..count],Point(16,16),layers.page);
         int pos = count;
         while (pos && !selectedAt(pos-1)) --pos;
         foreach (i; 0 .. pos) staged[i] = strokes[i];
@@ -644,6 +648,7 @@ struct Editor
 
     bool changeGeometry(Mapping m)
     {
+        m.page = layers.page;
         if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
         const before = strokes[selected];
         if (multiple())
@@ -698,6 +703,15 @@ struct Editor
     bool protectRedo() const { return pendingRedo && canRedo(); }
     void markSaved() { saved = history.current; pendingRedo = false; }
 
+    private void resetGuides()
+    {
+        symmetric = false;
+        pencilGuide = PencilGuide.init;
+        pencilGuide.axis.page = layers.page;
+        pencilGuide.axis.center(false);
+        pencilGuide.pivot = layers.page.middle();
+    }
+
     void load(const(Stroke)[] items, LayerStack stack = LayerStack.init)
     {
         layers = stack;
@@ -711,8 +725,7 @@ struct Editor
         pendingRedo = false;
         nextId = 1;
         pen = Style.init;
-        symmetric = false;
-        pencilGuide = PencilGuide.init;
+        resetGuides();
         tool = count ? Tool.edit : Tool.curve;
         part = Part.none;
         full = false;
@@ -865,14 +878,14 @@ struct Editor
         auto d = Point(16,16);
         if (s.closed())
         {
-            d = s.loop.translation(d);
+            d = s.loop.translation(d,layers.page);
             if (!s.gradient.shift(d)) return false;
             foreach (i; 0 .. s.loop.count) s.loop.nodes[i].shift(d);
         }
         else
         {
-            d.x = clamp(d.x,0,Sheet.width-(s.a.x > s.b.x ? s.a.x : s.b.x));
-            d.y = clamp(d.y,0,Sheet.height-(s.a.y > s.b.y ? s.a.y : s.b.y));
+            d.x = clamp(d.x,0,layers.page.width-(s.a.x > s.b.x ? s.a.x : s.b.x));
+            d.y = clamp(d.y,0,layers.page.height-(s.a.y > s.b.y ? s.a.y : s.b.y));
             s.a = plus(s.a,d);
             s.h1 = plus(s.h1,d);
             s.h2 = plus(s.h2,d);
@@ -992,7 +1005,7 @@ struct Editor
             return false;
         }
         const pos = view.document(p);
-        if (!inPage(pos) || (plotting() &&
+        if (!inPage(pos,layers.page) || (plotting() &&
             length(minus(draft.nodes[draft.count-1].anchor,pos)) < 0.01)) return false;
         if (!draft.add(pos)) return false;
         selected = -1;
@@ -1042,7 +1055,7 @@ struct Editor
     {
         if (!refining() || target.index < 0) return false;
         const old = strokes[selected];
-        if (!refine(strokes[selected].loop,op,target.index,target.vertex ? 0.5 : target.t)) return false;
+        if (!refine(strokes[selected].loop,op,target.index,target.vertex ? 0.5 : target.t,layers.page)) return false;
         record(selected,old,strokes[selected]);
         return true;
     }
@@ -1052,7 +1065,7 @@ struct Editor
         auto s = &strokes[selected];
         if (part == Part.draw)
         {
-            auto corner = onPage(pos);
+            auto corner = onPage(pos,layers.page);
             if (square)
             {
                 const dx = corner.x-origin.x, dy = corner.y-origin.y;
@@ -1066,7 +1079,7 @@ struct Editor
         }
         if (part == Part.body)
         {
-            d = original.loop.translation(d);
+            d = original.loop.translation(d,layers.page);
             auto g = original.gradient;
             if (!g.shift(d)) return;
             s.gradient = g;
@@ -1079,7 +1092,7 @@ struct Editor
         }
         auto n = &s.loop.nodes[nodeIndex];
         *n = original.loop.nodes[nodeIndex];
-        if (part == Part.vertex) n.shift(minus(onPage(plus(n.anchor,d)),n.anchor));
+        if (part == Part.vertex) n.shift(minus(onPage(plus(n.anchor,d),layers.page),n.anchor));
         else if (part == Part.incoming) n.incoming = plus(n.incoming,d);
         else if (part == Part.outgoing) n.outgoing = plus(n.outgoing,d);
         if (linked && (part == Part.incoming || part == Part.outgoing))
@@ -1131,6 +1144,7 @@ struct Editor
     private void travel(bool forward)
     {
         if (!history.travel(strokes,count,chosen,forward,&layers,&activeLayer)) return;
+        if (pencilGuide.axis.page != layers.page) resetGuides();
         if ((tool == Tool.eraser || tool == Tool.pencil) && selected >= 0) tool = Tool.edit;
         if (selected >= 0) pen = strokes[selected].style;
         full = false;
@@ -1589,7 +1603,7 @@ struct Editor
     int pick(ref const View view, Point p)
     {
         const point = view.document(p);
-        if (!inPage(point)) return -1;
+        if (!inPage(point,layers.page)) return -1;
         const mask = onMask();
         uint testedBase;
         bool covered;
@@ -1649,7 +1663,7 @@ struct Editor
         if (tool == Tool.eraser)
         {
             lastErase = view.document(p);
-            if (!inPage(lastErase)) return false;
+            if (!inPage(lastErase,layers.page)) return false;
             cuts.start(count);
             part = Part.eraser;
             eraseTo(lastErase);
@@ -1664,7 +1678,7 @@ struct Editor
             if (g == Grip.body) part = Part.body;
             else if (g != Grip.none)
             {
-                dragBox.begin(g,origin,selectionBounds());
+                dragBox.begin(g,origin,selectionBounds(),layers.page);
                 part = Part.transformBox;
             }
         }
@@ -1678,7 +1692,7 @@ struct Editor
             else
             {
                 if (tool == Tool.transformBox) tool = Tool.edit;
-                if (tool == Tool.edit || !inPage(origin)) return false;
+                if (tool == Tool.edit || !inPage(origin,layers.page)) return false;
                 const index = newRow();
                 if (index < 0) return false;
                 selected = index;
@@ -1703,7 +1717,7 @@ struct Editor
 
     void queuePen(ref const View view, Point p, ubyte level)
     {
-        if (part == Part.pencil && pencil.append(onPage(view.document(p)),level)) pendingSamples = true;
+        if (part == Part.pencil && pencil.append(onPage(view.document(p),layers.page),level)) pendingSamples = true;
     }
 
     void move(ref const View view, Point p, bool square = false, bool linked = false, ubyte level = 100)
@@ -1717,7 +1731,7 @@ struct Editor
         }
         if (part == Part.pencil)
         {
-            if (pencil.append(onPage(pos),level) || pendingSamples)
+            if (pencil.append(onPage(pos,layers.page),level) || pendingSamples)
             {
                 if (layers.count > 1) snapshot();
                 pieces = pencil.fit(staged,count,pen,tolerance,nextId,pencilSeed,brush,
@@ -1768,7 +1782,8 @@ struct Editor
         if (multiple())
         {
             Mapping m;
-            m.offset = chosen.translation(staged[0..count],d);
+            m.page = layers.page;
+            m.offset = chosen.translation(staged[0..count],d,layers.page);
             chosen.parts.apply(staged[0..count],strokes[0..count],m);
             return;
         }
@@ -1777,21 +1792,21 @@ struct Editor
         final switch (part)
         {
             case Part.pressure: case Part.eraser: case Part.pencil: break; // Handled before selection drags.
-            case Part.draw: s.span(origin,onPage(pos)); break;
+            case Part.draw: s.span(origin,onPage(pos,layers.page)); break;
             case Part.first: s.h1 = plus(original.h1,d); break;
             case Part.second: s.h2 = plus(original.h2,d); break;
             case Part.start:
-                s.a = onPage(plus(original.a,d));
+                s.a = onPage(plus(original.a,d),layers.page);
                 s.h1 = plus(original.h1,minus(s.a,original.a));
                 break;
             case Part.end:
-                s.b = onPage(plus(original.b,d));
+                s.b = onPage(plus(original.b,d),layers.page);
                 s.h2 = plus(original.h2,minus(s.b,original.b));
                 break;
             case Part.body:
                 const a = original.a, b = original.b;
-                d.x = clamp(d.x, -(a.x < b.x ? a.x : b.x), Sheet.width-(a.x > b.x ? a.x : b.x));
-                d.y = clamp(d.y, -(a.y < b.y ? a.y : b.y), Sheet.height-(a.y > b.y ? a.y : b.y));
+                d.x = clamp(d.x, -(a.x < b.x ? a.x : b.x), layers.page.width-(a.x > b.x ? a.x : b.x));
+                d.y = clamp(d.y, -(a.y < b.y ? a.y : b.y), layers.page.height-(a.y > b.y ? a.y : b.y));
                 s.a = plus(a,d);
                 s.b = plus(b,d);
                 s.h1 = plus(original.h1,d);

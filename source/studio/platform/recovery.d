@@ -5,6 +5,7 @@ import core.sys.windows.windef;
 import core.sys.windows.winbase;
 import core.sys.windows.winnt;
 import studio.contour;
+import studio.view : Page;
 import studio.curves;
 import studio.document;
 import studio.editor;
@@ -50,11 +51,18 @@ private bool decode(ref Reader r, ref Contour draft, ref Style style, out uint a
             n.anchor = r.point();
             n.incoming = r.point();
             n.outgoing = r.point();
-            if (r.failed || !inPage(n.anchor)) return false;
+            // The embedded document that follows the draft carries its page size.
+            if (r.failed) return false;
         }
     }
     r.skip();
     return r.pos < r.text.length;
+}
+
+private bool fitsPage(ref const Contour draft, Page page)
+{
+    foreach (i; 0 .. draft.count) if (!inPage(draft.nodes[i].anchor,page)) return false;
+    return true;
 }
 
 private bool encode(ref Writer w, ref const Editor e)
@@ -103,7 +111,7 @@ private bool encode(ref Writer w, ref const Editor e)
     Style pen;
     uint active;
     if (!decode(r,test,pen,active) || (active && active != e.activeLayer) || test.count != e.draft.count) return false;
-    if (test.count && e.pen != pen) return false;
+    if (!fitsPage(test,e.layers.page) || (test.count && e.pen != pen)) return false;
     foreach (i; 0 .. test.count) if (test.nodes[i] != e.draft.nodes[i]) return false;
     return matchesDocument(r.text[r.pos..$],items,e.layers);
 }
@@ -392,6 +400,7 @@ struct Recovery
             auto r = Reader(slot.baseline.bytes);
             if (decode(r,candidate.draft,candidate.pen,candidate.activeLayer) &&
                 parse(r.text[r.pos..$],candidate.drawing) &&
+                fitsPage(candidate.draft,candidate.drawing.layers.page) &&
                 (!candidate.activeLayer || candidate.drawing.layers.find(candidate.activeLayer) >= 0) &&
                 (!candidate.draft.count || candidate.drawing.layers.writable(candidate.activeLayer ? candidate.activeLayer : 1)) &&
                 (!candidate.draft.count || candidate.drawing.count < maxCurves)) return true;

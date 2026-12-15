@@ -4,7 +4,7 @@ module studio.curves;
 import studio.palette : Paint;
 import studio.contour : Contour;
 import core.math : sqrt;
-import studio.view : Point, Sheet;
+import studio.view : Point, Page;
 
 enum Profile { even, start, end, both }
 enum Mask : ubyte { none, hide, reveal }
@@ -55,8 +55,8 @@ Point times(Point a, double s) { return Point(a.x*s, a.y*s); }
 double dot(Point a, Point b) { return a.x*b.x + a.y*b.y; }
 double length(Point a) { return sqrt(dot(a,a)); }
 double clamp(double n, double lo, double hi) { return n < lo ? lo : (n > hi ? hi : n); }
-Point onPage(Point p) { return Point(clamp(p.x,0,Sheet.width), clamp(p.y,0,Sheet.height)); }
-bool inPage(Point p) { return p.x >= 0 && p.x <= Sheet.width && p.y >= 0 && p.y <= Sheet.height; }
+Point onPage(Point p, Page page = Page.init) { return Point(clamp(p.x,0,page.width), clamp(p.y,0,page.height)); }
+bool inPage(Point p, Page page = Page.init) { return p.x >= 0 && p.x <= page.width && p.y >= 0 && p.y <= page.height; }
 
 enum nameLimit = 48;
 alias ObjectName = wchar[nameLimit+1];

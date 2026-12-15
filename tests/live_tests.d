@@ -38,10 +38,10 @@ private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const Raster
 
 private __gshared int renders;
 
-private bool fakePixels(ref Block pixels, const(Stroke)[] items, bool paper)
+private bool fakePixels(ref Block pixels, const(Stroke)[] items, bool paper, Page page)
 {
     ++renders;
-    if (!pixels.allocate(Sheet.width*Sheet.height*4)) return false;
+    if (!pixels.allocate(page.width*page.height*4)) return false;
     auto first = cast(ubyte*)pixels.bytes.ptr;
     first[0] = 0x56;
     first[1] = 0x34;
@@ -56,6 +56,10 @@ private int runTests()
     if (!saveProject(project.ptr,null,&baseline)) return 2;
     session.revision = 42;
     if (!expect("status\n","ok 42 ready objects 0")) return 3;
+    if (!expect("42 canvas 1600 1000\n","ok 42 unchanged") ||
+        !expect("42 canvas 1600 1601\n","invalid 42") ||
+        !expect("42 canvas 3200 2000 extra\n","invalid 42") ||
+        !expect("41 canvas 1000 1600\n","stale 42")) return 201;
     if (!expect("42 put curve 10 \"Line\" width 8 taper both stroke #234567 on fill #ffaa88 off cubic 100 200 200 80 300 400 500 200\n","ok 43 saved",true)) return 4;
     if (e.dirty() || !e.canUndo() || !unchanged(project.ptr,baseline) || e.count != 1) return 5;
     if (!expect("43 width 10 8\n","ok 43 unchanged")) return 28;
@@ -746,6 +750,19 @@ private int runTests()
         !unchanged(project.ptr,baseline) || e.dirty()) return 198;
     e.undo();
     if (e.layers != doc.layers || e.scene() != doc.content() || !e.dirty()) return 199;
+
+    e.load(null);
+    if (!saveProject(project.ptr,null,&baseline,true) ||
+        !expect("167 canvas 2000 3200\n","ok 168 saved",true) ||
+        !loadProject(project.ptr,doc) || doc.layers != e.layers || e.layers.page != Page(2000,3200) ||
+        e.symmetryAxis().position != 1000 || e.symmetryGuide().pivot != Point(1000,1600)) return 202;
+    e.undo();
+    if (e.layers.page != Page.init || !e.dirty() || e.symmetryAxis().position != 800 ||
+        !expect("168 canvas 1600 1600\n","paused 168")) return 203;
+    e.redo();
+    if (e.layers.page != doc.layers.page || e.dirty() || e.symmetryGuide().pivot != Point(1000,1600) ||
+        !expect("168 layer 1 lock\n","ok 169 saved",true) ||
+        !expect("169 canvas 1600 1600\n","locked 169") || !unchanged(project.ptr,baseline)) return 204;
     return 0;
 }
 

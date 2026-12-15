@@ -1140,6 +1140,50 @@ private int copyLimits()
     return 0;
 }
 
+private int canvasSizes()
+{
+    foreach (page; pagePresets)
+    {
+        LayerStack stack;
+        stack.page = page;
+        e.load(null,stack);
+        v.page = page;
+        v.resize(page.width,page.height,0,1);
+        v.actualSize();
+        if (e.symmetryAxis().position != page.width/2 || !drag(page.width-120,page.height-100,page.width-5,page.height-5))
+            return 251;
+        if (e.strokes[0].b != Point(page.width-5,page.height-5)) return 252;
+        auto w = Writer(scratch[]);
+        if (!serialize(w,e.scene(),stack) || !parse(scratch[0..w.used],doc) || doc.layers != stack ||
+            doc.count != 1 || doc.items[0] != e.strokes[0]) return 253;
+        if (page == Page.init) continue;
+        if (scratch[signature.length] != '7') return 254;
+        scratch[signature.length] = '6';
+        if (parse(scratch[0..w.used],doc)) return 255;
+        scratch[signature.length] = '7';
+        scratch["GenesisArtStudio 17\ncanvas ".length] = '9';
+        if (parse(scratch[0..w.used],doc)) return 256;
+    }
+    LayerStack portrait;
+    portrait.page = Page(1000,1600);
+    e.load(null,portrait);
+    v.page = portrait.page;
+    v.resize(1000,1600,0,1);
+    v.actualSize();
+    e.use(Tool.box);
+    if (!drag(830,1400,970,1560)) return 257;
+    e.appearance(false,true);
+    e.strokes[0].style.paint.fill = 0x184b92;
+    PixelMap map;
+    scope(exit) map.clear();
+    Pixel p;
+    if (!map.prepare(&renderPixels,e.scene(),false,v.page) || !map.read(Point(900,1500),p) ||
+        p.rgb != 0x184b92 || p.alpha != 255 || map.read(Point(1000,1500),p)) return 258;
+    if (!writePng("phase041-portrait.png"w.ptr,e.scene(),v.page) ||
+        !writeSvg("phase041-portrait.svg"w.ptr,e.scene(),v.page)) return 259;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -1158,5 +1202,6 @@ extern(C) void documentTestEntry()
     if (!status) status = folderControls();
     if (!status) status = directOrdering();
     if (!status) status = copyLimits();
+    if (!status) status = canvasSizes();
     ExitProcess(status);
 }
