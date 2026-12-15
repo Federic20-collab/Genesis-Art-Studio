@@ -100,6 +100,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 039](PHASE-039.md) checks independent copies at the layer and object limits. The document tests include group and coat separation, ID wraparound, UTF-16 names and clipped artwork with two masks. Live and MCP verify ID mappings and rejection of invalid edits. Draft recovery restores a hidden copy beside an unfinished mask path.
 
+[Phase 040](PHASE-040.md) checks [Amber Orbit](../art/orbit-001/Amber-Orbit.genart) in the editor model. The test verifies eight layer rows, three clips, two blend modes and the expected locks. It duplicates the Planet light folder, undoes the change, reopens the saved example and checks the exact file bytes. Both editor screenshots are 1266 × 853 JPEG captures of the Windows build. The register identifies the source drawing for each capture.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

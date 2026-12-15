@@ -16,7 +16,7 @@ import studio.platform.files;
 import studio.platform.png;
 import studio.platform.recovery;
 
-enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox }
+enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about }
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi)
@@ -40,6 +40,8 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,0,Command.preview,"&Clean view\tF4"w.ptr);
     AppendMenuW(menu,objects ? MF_CHECKED : 0,Command.objects,"O&bjects\tF3"w.ptr);
     AppendMenuW(menu,0,Command.search,"&Find object…\tCtrl+F"w.ptr);
+    AppendMenuW(menu,MF_SEPARATOR,0,null);
+    AppendMenuW(menu,0,Command.about,"Ab&out Genesis Art Studio…"w.ptr);
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
     return cast(Command)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
@@ -281,6 +283,15 @@ struct Projects
 
     bool execute(HWND owner, ref Editor e, Command cmd)
     {
+        if (cmd == Command.about)
+        {
+            enum details = "Genesis Art Studio   ·   Phase 040\r\nWindows x64   ·   Version 0.40.0\r\n\r\n"w ~
+                           "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
+                           "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
+                           "Your drawings are yours to license."w;
+            MessageBoxW(owner,details.ptr,"About Genesis Art Studio"w.ptr,MB_OK);
+            return false;
+        }
         if (cmd == Command.none || !ready(owner,e)) return false;
         if (cmd == Command.save || cmd == Command.saveAs)
             return save(owner,e,cmd == Command.saveAs);

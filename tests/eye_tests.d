@@ -160,16 +160,38 @@ private int prism()
     return changed == 7 ? 0 : 35;
 }
 
+// The public workshop drawing should behave exactly as the release guide describes.
+private int amberOrbit()
+{
+    if (!loadProject("../../art/orbit-001/Amber-Orbit.genart"w.ptr,a) ||
+        a.count != 110 || a.layers.count != 8 || !a.layers.ordered(a.content())) return 36;
+    foreach (i; 3 .. 7)
+        if (a.layers.rows[i].folderLabel() != "Planet light"w || a.layers.rows[i].collapsed ||
+            a.layers.hiddenAt(i) || a.layers.clipBase(i) != (i == 3 ? 0 : 4)) return 37;
+    if (a.layers.rows[5].blend != Blend.multiply || a.layers.rows[6].blend != Blend.screen ||
+        !a.layers.rows[0].locked || !a.layers.rows[7].locked) return 38;
+    edit.load(a.content(),a.layers);
+    if (edit.activeLayer != 7 || !edit.duplicateLayer(true) || edit.count != 133 ||
+        edit.layers.count != 12 || edit.activeLayer != 12 || edit.layers.clipBase(10) != 9) return 39;
+    edit.undo();
+    if (edit.dirty() || edit.layers != a.layers || edit.scene() != a.content()) return 40;
+    if (!saveProject("Amber-Orbit.genart"w.ptr,edit.scene(),null,false,edit.layers) ||
+        !loadProject("Amber-Orbit.genart"w.ptr,copy) || copy.layers != a.layers ||
+        copy.content() != a.content()) return 41;
+    return 0;
+}
+
 extern(C) void eyeTestEntry()
 {
     foreach (name; ["A.genart"w, "B.genart"w, "A.svg"w, "B.svg"w, "A.png"w, "B.png"w, "pair.png"w,
                    "Gradient.genart"w, "Gradient.svg"w, "Gradient.png"w,
-                   "Prism.genart"w, "Prism.svg"w, "Prism.png"w])
+                   "Prism.genart"w, "Prism.svg"w, "Prism.png"w, "Amber-Orbit.genart"w])
         if (GetFileAttributesW(name.ptr) != uint.max) ExitProcess(19);
     int status = verify(a,"../../art/eye-001/Lagoon-A.genart"w,"A.genart"w,"A.svg"w,"A.png"w);
     if (!status) status = verify(b,"../../art/eye-001/Lagoon-B.genart"w,"B.genart"w,"B.svg"w,"B.png"w);
     if (!status) status = compare();
     if (!status) status = reflection();
     if (!status) status = prism();
+    if (!status) status = amberOrbit();
     ExitProcess(status);
 }

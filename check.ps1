@@ -34,8 +34,10 @@ function Get-ProjectChecksums {
             if ($digest -cne $record.sha256) { throw 'The 0BSD license text changed.' }
         } elseif ($path -ceq 'LICENSE-CC0') {
             if ($digest -ne $record.upstream_sha256) { throw 'The CC0 legal text changed.' }
-        } elseif ($path -cin 'docs/Studio-018.jpg','docs/Studio-019.jpg','docs/Studio-020.jpg') {
-            if ($record.format -cne 'jpg' -or $record.inputs[0] -cne 'art/eye-001/Lagoon-Prism.genart') {
+        } elseif ($path -cmatch '^docs/Studio-(018|019|020|040(?:-Brushes)?)\.jpg$') {
+            $drawing = if ($path -clike 'docs/Studio-040*') { 'art/orbit-001/Amber-Orbit.genart' }
+                       else { 'art/eye-001/Lagoon-Prism.genart' }
+            if ($record.format -cne 'jpg' -or $record.inputs[0] -cne $drawing) {
                 throw 'Incorrect Studio screenshot record.'
             }
             Add-Type -AssemblyName System.Drawing
@@ -46,6 +48,11 @@ function Get-ProjectChecksums {
                     throw 'Studio screenshot format or dimensions changed.'
                 }
             } finally { $capture.Dispose() }
+        } elseif ($path -ceq 'art/orbit-001/Amber-Orbit.genart') {
+            if ($record.format -cne 'genart' -or
+                (Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8) -cne 'GenesisArtStudio 15') {
+                throw 'Expected the layered Amber Orbit example in format 15.'
+            }
         } elseif ($path -match '^art/eye-001/Lagoon-(?:[AB]|Gradient|Prism|pair)\.(genart|png|svg)$') {
             # The native drawing and export formats have their own required headers.
             $format = $Matches[1]
@@ -469,7 +476,7 @@ function Test-StudioFiles([string]$exe, [string]$target) {
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
     $files = if ($target -eq 'eye_tests') {
         'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png','Gradient.genart','Gradient.svg','Gradient.png',
-        'Prism.genart','Prism.svg','Prism.png'
+        'Prism.genart','Prism.svg','Prism.png','Amber-Orbit.genart'
     } elseif ($target -eq 'live_tests') { 'live-test.genart' }
       elseif ($target -eq 'preset_tests') { 'personal.gaspalette' }
       elseif ($target -eq 'brush_tests') { 'test.gasbrushes' } else { @() }
@@ -479,11 +486,13 @@ function Test-StudioFiles([string]$exe, [string]$target) {
         if ($LASTEXITCODE) { throw "$target failed with exit code $LASTEXITCODE. See tests/$target.d." }
         if ($target -eq 'eye_tests') {
             foreach ($file in $files) {
-                $saved = Join-Path $PSScriptRoot "art/eye-001/Lagoon-$file"
+                $saved = if ($file -ceq 'Amber-Orbit.genart') { Join-Path $PSScriptRoot "art/orbit-001/$file" }
+                         else { Join-Path $PSScriptRoot "art/eye-001/Lagoon-$file" }
                 if ((Get-FileHash -LiteralPath $saved).Hash -cne (Get-FileHash -LiteralPath $file).Hash) {
-                    throw "Local rendering differs from the recorded Lagoon-$file. Review the output and toolchain."
+                    throw "Test output differs from $saved. Review the example and toolchain."
                 }
             }
+            Write-Host 'PASS  Amber Orbit, 110 objects, eight layers, folder duplication, Undo and exact saved bytes'
             Write-Host 'PASS  137 objects, one changed anchor, radial reflection, seven Prism gradients and matching art exports'
         }
     } finally {

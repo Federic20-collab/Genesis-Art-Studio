@@ -149,7 +149,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information"
       ]
     },
     {
@@ -260,7 +261,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information"
       ]
     },
     {
@@ -349,7 +351,8 @@
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
         "Phase 035 editable layer masks, saved Live actions and rendering checks",
         "Phase 036 collapsible layer folders and saved Live actions",
-        "Phase 037 whole-folder movement, visibility and saved Live checks"
+        "Phase 037 whole-folder movement, visibility and saved Live checks",
+        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information"
       ]
     },
     {
@@ -824,7 +827,8 @@
         "Phase 011 scaling, rotation, reflection and precise movement",
         "Phase 012 closed path refinement and exact cubic subdivision",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
+        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -969,7 +973,8 @@
         "source/studio/svg.d",
         "Phase 015 pixel comparison of the grouped Lagoon drawing",
         "art/eye-001/Lagoon-Gradient.genart",
-        "art/eye-001/Lagoon-Prism.genart"
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1314,7 +1319,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
-        "Phase 039 layer and folder duplication including masks and clipping"
+        "Phase 039 layer and folder duplication including masks and clipping",
+        "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2545,6 +2551,70 @@
         "tests/recovery_tests.d",
         "tests/workspace_tests.d"
       ]
+    },
+    {
+      "path": "art/orbit-001/Amber-Orbit.genart",
+      "created": "2026-12-15",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Original Amber Orbit vector drawing made through Studio Live in Phase 034. Phase 040 opens the Planet light folder to show the three clipped layers above the planet. No external images or personal drawing data.",
+      "inputs": [
+        "Original CC0-1.0 Amber Orbit study, Phase 034, SHA-256 8abedace5cef9d2705f3da1b3a986e80272421d06af8b4be7626809b6877e15a",
+        "Phase 039 folder verification copy, SHA-256 a7074849baa43805964d1346ac74d0ee80d688ffb1286aa7e32ecd6b2b61b8f0",
+        "source/studio/live.d",
+        "source/studio/document.d",
+        "source/studio/layers.d"
+      ],
+      "format": "genart"
+    },
+    {
+      "path": "docs/PHASE-040.md",
+      "created": "2026-12-15",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Windows milestone notes, layered drawing walkthrough and compatibility guidance for Phases 022 through 040",
+      "inputs": [
+        "docs/PHASE-022.md through docs/PHASE-039.md",
+        "art/orbit-001/Amber-Orbit.genart",
+        "source/studio/platform/dialogs.d",
+        "tests/eye_tests.d",
+        "check.ps1",
+        ".github/workflows/windows-release.yml"
+      ]
+    },
+    {
+      "path": "docs/Studio-040.jpg",
+      "created": "2026-12-15",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Unedited Phase 040 editor capture of Amber Orbit with the Layers panel visible. Windows UI elements retain their own terms.",
+      "inputs": [
+        "art/orbit-001/Amber-Orbit.genart",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/layers.d",
+        "Phase 040 local DMD build, SHA-256 7c7aa8424b7aa923ef5a973c7a24941e5d8334589c1db0076a39feebea2e7fc2"
+      ],
+      "format": "jpg",
+      "width": 1266,
+      "height": 853
+    },
+    {
+      "path": "docs/Studio-040-Brushes.jpg",
+      "created": "2026-12-15",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Unedited Phase 040 editor capture of Amber Orbit with the Pencil brush library visible. Windows UI elements retain their own terms.",
+      "inputs": [
+        "art/orbit-001/Amber-Orbit.genart",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/brushes.d",
+        "Phase 040 local DMD build, SHA-256 7c7aa8424b7aa923ef5a973c7a24941e5d8334589c1db0076a39feebea2e7fc2"
+      ],
+      "format": "jpg",
+      "width": 1266,
+      "height": 853
     }
   ],
   "local_only": [
@@ -3158,6 +3228,20 @@
             "check.ps1"
           ],
           "source": "Local editor backup and verification under 0BSD. Private duplication checks on copies of the original CC0-1.0 Amber Orbit drawing.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-15"
+        },
+        {
+          "path": "build/phase040-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "art/orbit-001/Amber-Orbit.genart",
+            "source/studio/platform/dialogs.d",
+            "tests/eye_tests.d",
+            "check.ps1",
+            ".github/workflows/windows-release.yml"
+          ],
+          "source": "Local editor backup, standalone and public download checks, staging copies of the project, editor screenshots and example. Third-party dependencies and Windows elements retain their own terms.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-15"
         }

@@ -1,17 +1,21 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio
 
-Genesis Art Studio is a vector drawing app written in D for Windows x64. Draw tapered lines and layered shapes, refine Bézier curves, and paint with translucent gradients. Save an editable `.genart` file or export SVG and transparent PNG.
+Genesis Art Studio is a vector drawing app written in D for Windows x64. Sketch with a pressure-sensitive Pencil, refine Bézier curves and paint with layers, masks and gradients. Save an editable `.genart` drawing or export SVG and transparent PNG.
 
 [**Download Genesis Art Studio for Windows x64**](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest/download/Genesis-Art-Studio.exe) · [Releases and checksums](https://github.com/Federic20-collab/Genesis-Art-Studio/releases) · [Build from source](#build-and-check)
 
-![Genesis Art Studio sampling a mint highlight in Lagoon Prism with the eyedropper, Objects panel and Lagoon Library visible](docs/Studio-020.jpg)
+![Amber Orbit open in Genesis Art Studio with the Planet light folder expanded, clipped layers and Screen blending selected](docs/Studio-040.jpg)
+
+[**Try the Amber Orbit drawing**](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/orbit-001/Amber-Orbit.genart) · [What's new in Phase 040](docs/PHASE-040.md) · [Explore Lagoon Prism](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/eye-001/Lagoon-Prism.genart)
 
 ## Get started
 
 1. Download `Genesis-Art-Studio.exe` above and run it. The standalone editor needs no installer or compiler. The builds are unsigned.
-2. Draw on the blank canvas or download [Lagoon Prism](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/eye-001/Lagoon-Prism.genart) and choose **File → Open**. Choose **Save as** to make a working copy.
-3. Press **I** and move over the artwork to inspect a color. Click to use it or press **Esc** to cancel. **Shift+I** includes the white page. See the [eyedropper guide](docs/PHASE-020.md).
+2. Press **N** to sketch on the blank page. Press **Shift+B** to try a brush, or **W** to adjust pressure.
+3. To explore layers, download **Amber Orbit** above and choose **File → Open**. Press **Shift+F3**, then toggle the eye beside **Cloud belts** to see how the stripes fit the planet. Use **File → Save as** for a working copy.
+
+Check **File → About Genesis Art Studio** for the version. Amber Orbit uses drawing format 15. Use the current download if you still have the Phase 021 editor.
 
 [Draw and edit](#draw-and-edit) · [Export](#editable-drawings-and-export) · [Live editing](#live-editing-with-an-assistant) · [0BSD code and CC0 art and docs](#licenses)
 
@@ -75,6 +79,8 @@ Choose **Pencil** (`N`), press **Shift+Y**, then **K** for [Kaleidoscope](docs/P
 
 ### Save and reuse a brush
 
+![The Pencil tool with the coral brush selected, its width profile open and six starter brushes visible](docs/Studio-040-Brushes.jpg)
+
 Open **Library → Brushes** (`Shift+B`). Click a sample to draw with it. Adjust the width, color, opacity, taper, [pressure](docs/PHASE-026.md) or stabilization, then **Shift-click** a slot to save your brush for other drawings. To restyle an existing line, select it with **Edit** (`V`) and **Ctrl-click** a brush. The [brush guide](docs/PHASE-027.md) covers the six starter settings, replacing slots and assistant tools.
 
 ### Vary the width along a stroke
@@ -94,6 +100,8 @@ New Pencil strokes apply opacity once, including at corners and crossings. For a
 Draw on the left half of the page and press **M** with one or more objects selected. Drag the guide to preview a reflection. Press **Enter** to make independent copies or **Esc** to cancel. **Shift+M** reflects from top to bottom. [Mirror Copy](docs/PHASE-021.md) also works through Live.
 
 ## Reusing colors and gradients
+
+Press **I** and move over the artwork to inspect a color. Click to use it or press **Esc** to cancel. **Shift+I** includes the white page. See the [eyedropper guide](docs/PHASE-020.md).
 
 Press **L** or click **Library**. Select a filled shape, choose **Lagoon → Prism** and press **J** to edit the stops. On **Personal**, Shift-click a color or gradient slot to store the current color or gradient for other drawings. See [Phase 019](docs/PHASE-019.md) for all 18 built-in gradients, personal storage and Live controls.
 
@@ -151,7 +159,7 @@ See [Live editing](docs/LIVE.md) for the PowerShell client, Qwen and other assis
 
 ## Editable drawings and export
 
-Open **`build/Genesis Art Studio.exe`** on Windows x64. If the build folder is missing, run the check command below to recreate it.
+Run the downloaded `Genesis-Art-Studio.exe` on Windows x64. If you [build from source](#build-and-check), open `build\Genesis Art Studio.exe`.
 
 Use **File** to start a new page, reopen a drawing, save an editable copy or export the whole page. A star in the title marks unsaved edits.
 
