@@ -183,7 +183,8 @@
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
-        "Phase 073 inspect light and shadow with grayscale display"
+        "Phase 073 inspect light and shadow with grayscale display",
+        "Phase 074 request grayscale through the read-only preview tools"
       ]
     },
     {
@@ -269,7 +270,8 @@
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
-        "Phase 073 inspect light and shadow with grayscale display"
+        "Phase 073 inspect light and shadow with grayscale display",
+        "Phase 074 request grayscale through the read-only preview tools"
       ]
     },
     {
@@ -361,7 +363,8 @@
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
-        "Phase 073 inspect light and shadow with grayscale display"
+        "Phase 073 inspect light and shadow with grayscale display",
+        "Phase 074 request grayscale through the read-only preview tools"
       ]
     },
     {
@@ -1005,7 +1008,8 @@
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
-        "Phase 073 inspect light and shadow with grayscale display"
+        "Phase 073 inspect light and shadow with grayscale display",
+        "Phase 074 request grayscale through the read-only preview tools"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1064,7 +1068,8 @@
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
-        "Phase 073 inspect light and shadow with grayscale display"
+        "Phase 073 inspect light and shadow with grayscale display",
+        "Phase 074 request grayscale through the read-only preview tools"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1389,7 +1394,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
-        "Phase 070 follow Live edits in the editor"
+        "Phase 070 follow Live edits in the editor",
+        "Phase 074 request grayscale through the read-only preview tools"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1458,7 +1464,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
-        "Phase 070 follow Live edits in the editor"
+        "Phase 070 follow Live edits in the editor",
+        "Phase 074 request grayscale through the read-only preview tools"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1666,7 +1673,8 @@
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
-        "Phase 073 inspect light and shadow with grayscale display"
+        "Phase 073 inspect light and shadow with grayscale display",
+        "Phase 074 request grayscale through the read-only preview tools"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1714,7 +1722,8 @@
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
-        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture"
+        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
+        "Phase 074 request grayscale through the read-only preview tools"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1773,7 +1782,8 @@
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
-        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture"
+        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
+        "Phase 074 request grayscale through the read-only preview tools"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1846,7 +1856,8 @@
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
-        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture"
+        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
+        "Phase 074 request grayscale through the read-only preview tools"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1923,7 +1934,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 074 request grayscale through the read-only preview tools"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -4067,6 +4079,38 @@
         "source/studio/palette.d",
         "docs/PHASE-047.md",
         "docs/PHASE-071.md",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 074 request grayscale through the read-only preview tools"
+      ]
+    },
+    {
+      "path": "docs/PHASE-074.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Add an optional grayscale argument to the Live and MCP PNG preview. Test colored and grayscale requests against the same revision, transparent trim, fit, exact size, unchanged drawing and invalid options.",
+      "inputs": [
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/LIVE.md",
+        "docs/PHASE-073.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/preview.d",
+        "source/studio/platform/png.d",
+        "source/studio/platform/dialogs.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "source/studio/live.d",
+        "source/studio/platform/link.d",
+        "source/studio/workspace.d",
+        "source/studio/view.d",
+        "source/studio/document.d",
+        "tests/bridge_fixture.d",
+        "live.ps1",
+        "check.ps1",
+        "docs/PHASE-010.md",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -5598,6 +5642,37 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 072 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase074-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/LIVE.md",
+            "docs/PHASE-073.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/preview.d",
+            "source/studio/platform/png.d",
+            "source/studio/platform/dialogs.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "source/studio/live.d",
+            "source/studio/platform/link.d",
+            "source/studio/workspace.d",
+            "source/studio/view.d",
+            "source/studio/document.d",
+            "tests/bridge_fixture.d",
+            "live.ps1",
+            "check.ps1",
+            "docs/PHASE-010.md",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 073 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

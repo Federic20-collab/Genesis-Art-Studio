@@ -697,6 +697,11 @@ private struct Client
             command ~= " trim";
             result["trim"] = true;
         }
+        if (a.field("grayscale",J(false)).boolean)
+        {
+            command ~= " grayscale";
+            result["grayscale"] = true;
+        }
         auto r = request(command,revision);
         uint size;
         ubyte[] png;

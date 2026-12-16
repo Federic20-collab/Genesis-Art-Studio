@@ -117,6 +117,8 @@ J[] catalog(bool readOnly)
         "transparent (default for output) or white to match the editor's PNG export options. " ~
         "In Studio 0.53.0+ choose one of scale, pixelWidth or pixelHeight for a crop. " ~
         "A single pixel dimension keeps proportions. Do not mix these with output. " ~
+        "In Studio 0.74.0+ set grayscale to true to compare light and shadow after layer blending. " ~
+        "The editor display and saved colors stay unchanged. " ~
         "In Studio 0.48.0+ set trim to true to remove fully transparent " ~
         "outer rows and columns after rendering. This implies transparent, rejects white or empty " ~
         "images and returns the final dimensions in pixels. No writes. Maximum encoded PNG size is 8 MiB.",
@@ -132,6 +134,7 @@ J[] catalog(bool readOnly)
             "pixelHeight", integer(1,3200,"Exact crop output height. Width rounds to the nearest pixel."),
             "scale", obj("type", "integer", "minimum", 50, "maximum", 400, "enum", [50,100,200,400],
         "description", "Percent. Keep the crop on the page and each scaled side within 3200 pixels."),
+            "grayscale", obj("type","boolean","description","Return a grayscale preview with the same alpha. Defaults to false."),
             "trim", obj("type","boolean","description","Trim transparent margins. Defaults to false."),
             "background", choices("white", "transparent")),
         []);

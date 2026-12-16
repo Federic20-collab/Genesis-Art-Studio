@@ -100,6 +100,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 073](PHASE-073.md) applies a display-only weighted grayscale conversion to the premultiplied bitmap after the layer composite. The display mode is part of the bitmap cache key for the working view, Navigator and reference. Sampling and export take their normal color paths.
 
+[Phase 074](PHASE-074.md) adds a final optional grayscale flag to the Live preview request and to the existing read-only MCP tool. Only in-memory previews can opt into this conversion. The renderer reuses the display conversion after composition and before trimming. Color requests keep their original wire format.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

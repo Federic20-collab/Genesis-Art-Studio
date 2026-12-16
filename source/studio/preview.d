@@ -18,6 +18,7 @@ struct RasterFrame
     bool trim; // Remove transparent margins at the rendered resolution.
 
     Point cropExtent; // Fractional right and bottom edges for a rounded custom size.
+    bool grayscale; // Optional in-memory Live preview. Independent of the workspace.
 
     bool crop(Page source, PageRegion region, RegionScale scale = RegionScale.init)
     {
@@ -105,8 +106,15 @@ private bool background(ref Reader r, ref RasterFrame area)
     area.paper = r.take("white");
     if (!area.paper) { r.pos = saved; if (!r.take("transparent")) return false; }
     if (finished(r)) return true;
-    area.trim = !area.paper && r.take("trim");
-    return area.trim && finished(r);
+    const suffix = r.pos;
+    if (!area.paper && r.take("trim"))
+    {
+        area.trim = true;
+        if (finished(r)) return true;
+    }
+    else r.pos = suffix;
+    area.grayscale = r.take("grayscale");
+    return area.grayscale && finished(r);
 }
 
 private bool parseArea(ref Reader r, ref RasterFrame area)

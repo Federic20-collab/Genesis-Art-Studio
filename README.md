@@ -49,6 +49,8 @@ In Phase 047 or newer, press **F5** or choose **File → [Transparency grid](doc
 
 In Phase 073 or newer, press **Shift+F5** for [Grayscale view](docs/PHASE-073.md) to check light and shadow. Press it again for color. The eyedropper, swatches and exported files keep their original colors.
 
+An assistant can request an independent [grayscale preview](docs/PHASE-074.md) with `studio_preview` and `grayscale` set to `true`. Your own display stays as you set it.
+
 In Phase 054 or newer, press **F6** for the [Navigator](docs/PHASE-054.md). It shows the whole drawing while you work on a detail. Drag across the thumbnail to move around the page at the current zoom. Scroll over a detail to center it and zoom.
 
 ## Drawing a reference sheet

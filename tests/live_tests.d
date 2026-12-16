@@ -67,7 +67,7 @@ private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const Raster
     else if (frame.height != 500 || !frame.paper || frame.offset != Point.init) return false;
     *info = frame.trim ? PngResult(21,37) : PngResult(frame.width,frame.height);
     if (!pixels.allocate(6001)) return false;
-    pixels.bytes[] = 'a';
+    pixels.bytes[] = frame.grayscale ? 'g' : 'a';
     return true;
 }
 
@@ -198,6 +198,17 @@ private int runTests()
         !e.strokes[0].hidden || !expect("60 visible 10 on\n","ok 61 saved",true) ||
         e.strokes[0].hidden || !expect("get 10\n","ok 61 GenesisArtStudio 1")) return 38;
     session.preview.render = &fakeImage;
+    if (!expect("preview fit 800 800 bottom transparent trim grayscale\n","ok 61 png 21 37 6001 0 Z2dn") ||
+        !expect("preview-next 61 6000\n","ok 61 png 21 37 6001 6000 Zw==") ||
+        !expect("preview 0 0 1600 1000 50 white grayscale\n","ok 61 png 800 500 6001 0 Z2dn") ||
+        !expect("preview-next 61 6000\n","ok 61 png 800 500 6001 6000 Zw==") ||
+        session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 287;
+    foreach (bad; ["preview fit 800 800 center white trim grayscale\n",
+                   "preview 0 0 1600 1000 50 white grayscale trim\n",
+                   "preview fit 800 800 bottom transparent grayscale trim\n",
+                   "preview fit 800 800 bottom transparent trim grayscale grayscale\n",
+                   "preview 0 0 1600 1000 50 transparent grayscale extra\n"])
+        if (!expect(bad,"invalid 61")) return 288;
     if (!expect("preview fit 800 800 center white\n","ok 61 png 800 800 6001 0 YWFh") ||
         !expect("preview-next 61 6000\n","ok 61 png 800 800 6001 6000 YQ==") ||
         !expect("preview fit 800 800 bottom transparent\n","paused 61",false,true) ||

@@ -111,6 +111,8 @@ private void protocol()
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
+        if (tool["name"].str == "studio_preview")
+            assert(tool["inputSchema"]["properties"]["grayscale"]["type"].str == "boolean");
         assert(["studio_preview","studio_status","studio_selection","studio_objects","studio_get",
                 "studio_palette","studio_sample","studio_brushes","studio_layers","studio_guides"].canFind(tool["name"].str));
     }
@@ -216,6 +218,8 @@ private void runTests()
         auto start = sends;
         auto text = call("preview", args);
         assert(text["revision"].integer == revision && !text.has("image"));
+        if (args.field("grayscale",J(false)).boolean) assert(text["grayscale"].boolean);
+        else assert(!text.has("grayscale"));
         if (args.field("trim",J(false)).boolean)
         {
             assert(text["trim"].boolean && text["background"].str == "transparent");
@@ -346,7 +350,12 @@ private void runTests()
     const clearPng = render(obj("output",obj("width",1137,"height",701)),1137,701);
     const whitePng = render(obj("output",obj("width",1137,"height",701),"background","white"),1137,701);
     assert(clearPng != whitePng);
+    assert(clearPng != render(obj("output",obj("width",1137,"height",701),"grayscale",true),1137,701));
+    assert(clearPng == render(obj("output",obj("width",1137,"height",701),"grayscale",false),1137,701));
+    render(obj("output",obj("width",1137,"height",701),"grayscale",true,"trim",true),1137,701);
     auto region = obj("x",881,"y",1279,"width",91,"height",241);
+    assert(render(obj("crop",region,"pixelWidth",91,"grayscale",true),91,241) !=
+           render(obj("crop",region,"pixelWidth",91),91,241));
     assert(render(obj("crop",region,"scale",100,"background","transparent"),91,241) !=
            render(obj("crop",region,"scale",100,"background","white"),91,241));
     assert(clearPng != render(obj("output",obj("width",1137,"height",701),"trim",true),1137,701));
@@ -361,6 +370,7 @@ private void runTests()
     auto beforeFit = sends;
     call("preview",obj("background","white","trim",true),true);
     call("preview",obj("trim","yes"),true);
+    call("preview",obj("grayscale",1),true);
     reject("preview",obj("output",obj("width",800,"height",800),"background","none"));
     reject("preview",obj("output",obj("width",0,"height",800)));
     reject("preview",obj("output",obj("width",100,"height",3201)));

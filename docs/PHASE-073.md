@@ -16,6 +16,6 @@ On 16 December 2026 the Windows candidate opened the isolated Lagoon Prism test 
 
 ## Next check
 
-An assistant evaluating the same shadows still receives a color preview. Test an optional grayscale request for local Live and MCP previews. Keep the default preview in color, preserve alpha and confirm that a read-only request leaves the artist’s display and drawing untouched.
+An assistant evaluating the same shadows still receives a color preview. Test an optional grayscale request for local Live and MCP previews. Keep the default preview in color, preserve alpha and confirm that a read-only request leaves the artist’s display and drawing untouched. [Phase 074](PHASE-074.md) adds opt-in grayscale to both read-only preview paths.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

@@ -441,6 +441,7 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
 {
     if (result) *result = PngResult.init;
     if (area.trim && (raw || area.paper)) return false;
+    if (area.grayscale && (raw || !memory)) return false;
     if (CoInitializeEx(null,2) < 0) return false;
     scope(exit) CoUninitialize();
     Imaging factory;
@@ -467,6 +468,7 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     const clipCrop = area.cropExtent.x > 0;
     if (clipCrop) clip = Box(0,0,cast(float)area.cropExtent.x,cast(float)area.cropExtent.y);
     if (!compose(factory,drawing,bitmap,ink,page,items,area.paper,area.clipPage || clipCrop ? &clip : null)) return false;
+    if (area.grayscale && !grayscaleBitmap(bitmap,area.width,area.height)) return false;
     Region region;
     if (area.trim)
     {
