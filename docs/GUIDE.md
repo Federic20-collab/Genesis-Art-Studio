@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 166** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 167** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -112,6 +112,8 @@ For [body proportions](PHASE-164.md), select the pelvis for **Hips**, the neck f
 Press **V** or click **Forms** for [rib cage and pelvis guides](PHASE-165.md). Select a form with **C**. Press **D** to cycle through width, height, depth and turn. Use **J** and **K** to reduce or increase the displayed value by 5, or 10 with **Shift**. The joint positions stay fixed. **Done** closes the controls and leaves the guides visible. **Remove** clears both, with **Ctrl+Z** to restore them. A visible pose with forms in the original view saves as layout version 6. Use **Ctrl+F8** with a new filename to preserve the original.
 
 With Forms open, press **W** or choose [View](PHASE-166.md). **High**, **Level** and **Low** set the pitch to 30°, 0° and −30° at 60% perspective. Choose **D** to switch between pitch and perspective, then **J** or **K** to adjust the value. The cross shows the shared focus. The horizontal line appears when the horizon falls on the page. **Back** returns to the form controls and **Done** leaves the guides visible. A custom view saves in layout version 7. Set pitch to 15° and perspective to 0% for the original parallel view.
+
+Choose [Head](PHASE-167.md) or press **N** in the pose editor. Select **Tilt**, **Turn**, **Eye line** or **Spacing**. Use **−** and **+** or **J** and **K** to change the value by one, or hold **Shift** for ten. **D** cycles settings. **Front** resets tilt and turn while keeping the eye proportions. **Done**, **N** or **Esc** closes the controls. **Remove** restores the simple oval. **Ctrl+F8** saves a separate version 8 guide layout when the head guide is present.
 
 Use **Save** or **Ctrl+F8** while the pose is visible to keep it in a separate `.gasguides` file. **Enter** leaves a tracing guide behind the ink. **Esc** hides the pose and keeps it available in this window. A pose is absent from drawing files, recovery copies and artwork exports. Try [Weight Shift](../art/pose-001/Weight-Shift.gasguides) on a 1000 × 2000 canvas with **Ctrl+F7**. See [pose controls and limits](PHASE-160.md).
 

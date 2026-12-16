@@ -241,9 +241,10 @@ struct LandmarkLayout
     }
 }
 
-enum PoseAction { none, undo, redo, reset, fit, pivot, pins, save, trace, hide, side, cap, applyBend, feet, plant, lift, smaller, dimension, larger,
+enum PoseAction { none, undo, redo, reset, fit, pivot, pins, head, save, trace, hide, side, cap, applyBend, feet, plant, lift, smaller, dimension, larger,
                   forms, ribs, pelvis, camera, less, setting, more, clearForms,
-                  highView, levelView, lowView, backForms }
+                  highView, levelView, lowView, backForms,
+                  front, headTilt, headTurn, headLevel, headSpacing, headLess, headValue, headMore, headRemove }
 
 struct Workspace
 {
@@ -261,7 +262,7 @@ struct Workspace
         view.fit();
         focus = Action.none;
         posePressed = PoseAction.none;
-        formPanel = false;
+        formPanel = headPanel = false;
         space = false;
         report = null;
         return true;
@@ -282,6 +283,57 @@ struct Workspace
     {
         return pose.visible && pose.pose.present && !pose.editing && !preview &&
                !region.active && !picking() && !mirroring && !comparing;
+    }
+
+    bool headPanel;
+    int headField;
+    bool adjustingHead() const { return headPanel && pose.pose.headGuide.present; }
+
+    void headAction(PoseAction a, bool big)
+    {
+        if (!canPose(a)) return;
+        auto next = pose.pose.headGuide;
+        if (a == PoseAction.head)
+        {
+            if (adjustingHead) { headPanel = false; return; }
+            if (!next.present)
+            {
+                next.present = true;
+                if (!pose.setHead(next)) return;
+                headField = 0;
+            }
+            formPanel = false;
+            headPanel = true;
+            return;
+        }
+        if (a == PoseAction.headRemove)
+        {
+            const off = HeadGuide.init;
+            if (pose.setHead(off)) headPanel = false;
+            return;
+        }
+        if (a == PoseAction.front)
+        {
+            next.settings[HeadField.tilt] = next.settings[HeadField.turn] = 0;
+        }
+        else if (a >= PoseAction.headTilt && a <= PoseAction.headSpacing)
+        {
+            headField = a-PoseAction.headTilt;
+            return;
+        }
+        else if (a == PoseAction.headValue)
+        {
+            headField = (headField+(big ? headCount-1 : 1))%headCount;
+            return;
+        }
+        else
+        {
+            ref n = next.settings[headField];
+            n += (a == PoseAction.headLess ? -1 : 1)*(big ? 10 : 1);
+            if (n < headMin[headField]) n = headMin[headField];
+            if (n > headMax[headField]) n = headMax[headField];
+        }
+        pose.setHead(next);
     }
 
     bool formPanel;
@@ -332,6 +384,7 @@ struct Workspace
                 if (!pose.setForms(next)) return;
                 formPart = formField = 0;
             }
+            headPanel = false;
             formPanel = true;
             viewPanel = false;
             return;
@@ -395,6 +448,15 @@ struct Workspace
     bool canPose(PoseAction a) const
     {
         if (!pose.editing || pose.dragging || dragging) return false;
+        if (a >= PoseAction.front)
+        {
+            if (!adjustingHead) return false;
+            const n = pose.pose.headGuide.settings[headField];
+            if (a == PoseAction.headLess) return n > headMin[headField];
+            if (a == PoseAction.headMore) return n < headMax[headField];
+            return true;
+        }
+        if (a >= PoseAction.side && adjustingHead) return false;
         if (a == PoseAction.forms) return true;
         if (a > PoseAction.forms)
         {
@@ -442,6 +504,13 @@ struct Workspace
         if (a >= PoseAction.side)
         {
             const y = cast(float)(view.top+view.height);
+            if (a >= PoseAction.front)
+            {
+                static immutable float[10] edges = [0,70,128,186,266,346,390,470,514,598];
+                const index = a-PoseAction.front;
+                const x = (cast(float)windowWidth-598)/2;
+                return Box(x+edges[index]+2,y+5,x+edges[index+1]-2,y+35);
+            }
             if (a >= PoseAction.forms)
             {
                 // Leave the normal status line and pose controls intact
@@ -476,7 +545,15 @@ struct Workspace
     {
         if (!pose.editing) return PoseAction.none;
         const limb = limbOf(pose.selected);
-        foreach (k; 1 .. cast(int)PoseAction.clearForms+1)
+        if (adjustingHead)
+            foreach (k; cast(int)PoseAction.front .. cast(int)PoseAction.headRemove+1)
+            {
+                const a = cast(PoseAction)k;
+                const b = poseButton(a);
+                if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return a;
+            }
+        const last = adjustingHead ? PoseAction.hide : PoseAction.clearForms;
+        foreach (k; 1 .. cast(int)last+1)
         {
             const a = formSlot(cast(PoseAction)k);
             if (a > PoseAction.forms && !adjustingForms) continue;
@@ -3494,6 +3571,42 @@ struct Renderer
         }
     }
 
+    private void drawHead(ref const Workspace ui, bool trace)
+    {
+        const f = ui.pose.pose.projectHead(ui.view.page);
+        const outline = trace ? 0x227e90u : 0x7654a6u;
+        XY spot(Point p)
+        {
+            const q = ui.view.screen(p);
+            return XY(cast(float)q.x,cast(float)q.y);
+        }
+        // Sample both halves of the oval and the front half of the turned
+        // meridian from crown to chin. Equal angle steps resolve the poles.
+        enum ca = 0.9978589232386035, sa = 0.06540312923014306;
+        double x = 0, y = -1;
+        auto a = spot(f.plane(0,-1)), b = a, m = a;
+        foreach (step; 1 .. 49)
+        {
+            const u = x*ca-y*sa, v = y*ca+x*sa;
+            const left = spot(f.plane(-u,v)), right = spot(f.plane(u,v));
+            const mid = spot(f.plane(u*f.turnSin,v));
+            target.line(a,left,ink(outline,trace ? 0.4f : 0.95f),trace ? 1f : 2f,null);
+            target.line(b,right,ink(outline,trace ? 0.4f : 0.95f),trace ? 1f : 2f,null);
+            target.line(m,mid,ink(trace ? 0x227e90 : 0xab3e61,trace ? 0.42f : 1f),trace ? 1f : 1.8f,null);
+            x = u; y = v; a = left; b = right; m = mid;
+        }
+        import core.math : sqrt;
+        const chord = sqrt(1-f.eyeY*f.eyeY);
+        target.line(spot(f.plane(-chord,f.eyeY)),spot(f.plane(chord,f.eyeY)),
+                    ink(trace ? 0x227e90 : 0x156c87,trace ? 0.42f : 1f),trace ? 1f : 1.6f,null);
+        foreach (right; [false,true])
+        {
+            const mark = Oval(spot(f.eye(right)),3.6f,3.6f);
+            target.fillEllipse(&mark,ink(trace ? 0x227e90 : 0x00536b,trace ? 0.6f : 1f));
+            if (!trace) target.ellipse(&mark,ink(0xe4fdff),1.2f,null);
+        }
+    }
+
     private void drawPose(ref const Workspace ui, bool trace)
     {
         const model = &ui.pose;
@@ -3507,7 +3620,7 @@ struct Renderer
         // Shoulder and hip axes show the tilt independently of the spine.
         foreach (i; [Joint.leftShoulder,Joint.leftHip])
             target.line(points[i],points[i+3],ink(0x415766,trace ? 0.30f : 0.65f),1.5f,null);
-        if (!trace && !ui.adjustingForms && ui.bodyMeasure >= 0)
+        if (!trace && !ui.adjustingForms && !ui.adjustingHead && ui.bodyMeasure >= 0)
         {
             const axis = ui.bodyMeasure;
             const a = axis == Measure.shoulders ? Joint.leftShoulder :
@@ -3529,7 +3642,8 @@ struct Renderer
         const radius = cast(float)clamp(ui.view.page.height*ui.view.scale()*0.061,4,
                                        ui.view.page.width*ui.view.scale()*0.16+4);
         const skull = Oval(head,radius*0.78f,radius);
-        target.ellipse(&skull,ink(trace ? 0x227e90 : 0x7654a6,trace ? 0.4f : 0.9f),2,null);
+        const guided = model.pose.headGuide.present;
+        if (!guided) target.ellipse(&skull,ink(trace ? 0x227e90 : 0x7654a6,trace ? 0.4f : 0.9f),2,null);
         foreach (j; 0 .. jointCount)
         {
             // Draw the selected handle last, including over a coincident joint.
@@ -3544,7 +3658,8 @@ struct Renderer
                 const p = points[i];
                 target.line(XY(p.x-10,p.y+10),XY(p.x+10,p.y+10),ink(0x146e62),3,null);
             }
-            target.fillEllipse(&mark,ink(trace ? 0x227e90 : on ? 0xffbe88 : pinned ? 0x67d9b4 : 0xf6fafb,trace ? 0.55f : 1f));
+            if (!guided || i != Joint.head)
+                target.fillEllipse(&mark,ink(trace ? 0x227e90 : on ? 0xffbe88 : pinned ? 0x67d9b4 : 0xf6fafb,trace ? 0.55f : 1f));
             if (!trace) target.ellipse(&mark,ink(0x182737),2,null);
             if (on || i == over)
             {
@@ -3552,20 +3667,22 @@ struct Renderer
                 target.ellipse(&ring,ink(model.rejected ? 0xcf213d : 0xde5d27),1.5f,null);
             }
         }
+        if (guided) drawHead(ui,trace);
     }
 
     private void poseTools(ref const Workspace ui)
     {
         static immutable wstring[4] pinNames = ["Pins"w,"Pin L"w,"Pin R"w,"Both"w];
         static immutable wstring[PoseAction.hide] tools = [
-            "Undo"w,"Redo"w,"Reset"w,"Fit"w,"Pivot"w,"Pins"w,"Save"w,"Trace"w,"Hide"w
+            "Undo"w,"Redo"w,"Reset"w,"Fit"w,"Pivot"w,"Pins"w,"Head"w,"Save"w,"Trace"w,"Hide"w
         ];
-        static immutable wstring[PoseAction.max] tips = [
+        static immutable wstring[PoseAction.backForms] tips = [
             "Undo the last pose change   /   Ctrl + Z"w, "Redo a pose change   /   Ctrl + Y"w,
             "Reset to a standing pose using the current landmark levels   /   R"w,
             "Fit the whole page   /   F"w,
             "Pivot elbows, wrists, knees and ankles at fixed length   /   P"w,
             "Keep ankles in place   /   A cycles left, right, both, off"w,
+            "N   /   Head tilt, turn, eye line and spacing"w,
             "Save this pose in a guide layout   /   Ctrl + F8"w,
             "Draw over a faint guide   /   Enter"w, "Hide the pose and return to drawing   /   Esc"w,
             "B   /   Auto, left or right of the limb axis"w,
@@ -3608,12 +3725,39 @@ struct Renderer
             const enabled = ui.canPose(a);
             const hot = enabled && a == over;
             const main = a == PoseAction.trace;
-            const active = (a == PoseAction.pivot && ui.pose.pivots) || (a == PoseAction.pins && ui.pose.pins);
-            const captionText = a == PoseAction.pins ? pinNames[ui.pose.pins] : name;
+            const active = (a == PoseAction.pivot && ui.pose.pivots) || (a == PoseAction.pins && ui.pose.pins) ||
+                                (a == PoseAction.head && ui.pose.pose.headGuide.present);
+            const captionText = a == PoseAction.head && ui.adjustingHead ? "Done"w : a == PoseAction.pins ? pinNames[ui.pose.pins] : name;
             panel(b,6,main ? (hot ? 0xffb792 : accent) : active ? (hot ? 0x93ebce : 0x67d9b4) :
                   hot ? 0x494c59 : 0x333640);
             if (ui.posePressed == a) panel(b,6,0xffd0ac,true);
             label(captionText,b.right-b.left < 58 ? keyFont : buttonFont,b,main || active ? pad : enabled ? light : 0x868995);
+        }
+        if (ui.adjustingHead)
+        {
+            const i = ui.headField;
+            const n = ui.pose.pose.headGuide.settings[i];
+            Label value;
+            if (n < 0) value.add("−"w);
+            value.number(cast(uint)(n < 0 ? -n : n));
+            value.add(i < HeadField.eyeLevel ? "°  ›"w : "%  ›"w);
+            foreach (k; cast(int)PoseAction.front .. cast(int)PoseAction.headRemove+1)
+            {
+                const a = cast(PoseAction)k;
+                const b = ui.poseButton(a);
+                const field = k-cast(int)PoseAction.headTilt;
+                const name = a == PoseAction.front ? "Front"w : a == PoseAction.headRemove ? "Remove"w :
+                             a == PoseAction.headLess ? "−"w : a == PoseAction.headMore ? "+"w :
+                             a == PoseAction.headValue ? value.text() : headNames[field];
+                const enabled = ui.canPose(a);
+                const selected = field == i || a == PoseAction.headValue;
+                panel(b,5,selected ? 0xadd6ff : enabled && over == a ? 0x494c59 : 0x333640);
+                if (ui.posePressed == a) panel(b,5,0xffd0ac,true);
+                label(name,keyFont,b,selected ? pad : enabled ? light : 0x868995);
+            }
+            if (w >= 1000)
+                label("J K   /   Adjust    Shift   /   10"w,keyFont,Box(ui.poseButton(PoseAction.headRemove).right,h,w,h+ExportRegion.bottom),muted);
+            return;
         }
         const formButton = ui.poseButton(PoseAction.forms);
         const showForms = ui.pose.pose.forms.present;

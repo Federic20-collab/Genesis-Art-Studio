@@ -17,7 +17,7 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phase 166](docs/PHASE-166.md)
+[Latest development notes · Phase 167](docs/PHASE-167.md)
 
 ## Draw with Mira
 
@@ -54,6 +54,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Adjust body proportions](docs/PHASE-164.md) | In the pose editor, press **S** to cycle between shoulder spacing, torso length and hip spacing. Use **J** and **K** to change the highlighted distance while the ankles stay fixed. |
 | [Sketch torso volume](docs/PHASE-165.md) | Press **V** in the pose editor. Adjust the rib cage and pelvis separately, then trace over their faint outlines. |
 | [Compare viewpoints](docs/PHASE-166.md) | Choose **Forms → View** in the pose editor. Compare High, Level and Low on the same stance, or adjust pitch and perspective independently. |
+| [Tilt a head](docs/PHASE-167.md) | Choose **Head** in the pose editor. Turn the face, adjust the eye line and spacing, then trace over the guide. |
 | [Control a bend](docs/PHASE-162.md) | Select a limb in the pose editor. **B** changes bend direction, **L** changes the angle limit and **X** applies the side with both endpoints fixed. |
 | [Pivot and plant](docs/PHASE-161.md) | In the pose editor press **P** to rotate limbs at fixed length. Press **A** to pin the left, right or both ankles while moving the hips. |
 | [Plan a pose](docs/PHASE-160.md) | On a 1000 × 2000 page, load [Weight Shift](art/pose-001/Weight-Shift.gasguides) with **Ctrl+F7**. Press **Ctrl+Shift+F9** to move the joints, then **Enter** to trace. Save the guide separately with **Ctrl+F8**. |
@@ -107,7 +108,7 @@ Use **Ctrl+S** to keep editable paths, layers, masks and gradients in a `.genart
 
 Open a saved working copy and press **Ctrl+L** to enable Live for a trusted local client. Studio checks, saves and redraws each committed drawing edit as it arrives. Pose moves update the separate guide. Unsaved manual changes pause assistant writes. Press **Ctrl+L** again to disconnect.
 
-The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **75 tools**, including **16** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. You provide the compatible assistant. It can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
+The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **76 tools**, including **16** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. You provide the compatible assistant. It can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
 
 ## Build and check
 

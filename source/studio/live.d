@@ -5,7 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.layers;
 import studio.view;
-import studio.pose : BodyForms, formKeys, fieldKeys, fieldCount, formMin, formMax, measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
+import studio.pose : HeadGuide, headCount, headMin, headMax, headKeys, BodyForms, formKeys, fieldKeys, fieldCount, formMin, formMax, measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
@@ -1687,11 +1687,11 @@ struct Session
                 w.point(mark.pixels(page));
             }
         // Keep the 0.160 reply unchanged in free mode.
-        if (pose.pivots || pose.pins || pose.hasBends || pose.pose.ground.present || pose.pose.forms.present)
+        if (pose.pivots || pose.pins || pose.hasBends || pose.pose.ground.present || pose.pose.forms.present || pose.pose.headGuide.present)
         {
             w.add(" locks "); w.number(pose.pivots ? 1 : 0);
             w.put(' '); w.number(pose.pins);
-            if (pose.hasBends || pose.pose.ground.present || pose.pose.forms.present)
+            if (pose.hasBends || pose.pose.ground.present || pose.pose.forms.present || pose.pose.headGuide.present)
             {
                 w.add(" bends");
                 foreach (limb; 0 .. limbCount)
@@ -1717,6 +1717,52 @@ struct Session
             pose.pose.forms.writeTo(w,' ');
             if (pose.pose.forms.view.custom) pose.pose.forms.view.writeTo(w,' ');
         }
+        if (pose.pose.headGuide.present) pose.pose.headGuide.writeTo(w,' ');
+    }
+
+    private bool poseHead(const(char)[] expected, ref Reader r, ref Writer w, Page page,
+                          const(wchar)* path, ref Block baseline)
+    {
+        auto check = Reader(expected);
+        const drawing = check.number(uint.max);
+        const token = r.number(uint.max);
+        const action = r.token();
+        const setting = equal(action,"set");
+        bool[headCount] seen;
+        int[headCount] values;
+        if (setting)
+        {
+            do
+            {
+                const field = r.token();
+                int j = -1;
+                foreach (i,label; headKeys) if (equal(field,label)) j = cast(int)i;
+                if (j < 0 || seen[j]) { answer(w,"invalid"); return false; }
+                seen[j] = true;
+                const n = r.decimal();
+                if (r.failed || !(n >= headMin[j] && n <= headMax[j]) || cast(int)n != n)
+                { answer(w,"invalid"); return false; }
+                values[j] = cast(int)n;
+                r.skip();
+            } while (r.pos < r.text.length);
+        }
+        else if (!equal(action,"add") && !equal(action,"remove")) { answer(w,"invalid"); return false; }
+        if (!complete(check) || !drawing || !token || !complete(r)) { answer(w,"invalid"); return false; }
+        if (drawing != revision) { answer(w,"stale"); return false; }
+        if (!pose || !pose.editing) { answer(w,"pose-closed"); return false; }
+        if (token != pose.revision) { answer(w,"pose-changed"); return false; }
+        if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
+        auto next = pose.pose.headGuide;
+        if (setting)
+        {
+            if (!next.present) { answer(w,"head-off"); return false; }
+            foreach (i,provided; seen) if (provided) next.settings[i] = values[i];
+        }
+        else if (equal(action,"remove")) next = HeadGuide.init;
+        else next.present = true;
+        if (!pose.setHead(next)) { answer(w,"invalid"); return false; }
+        poseReply(w,page);
+        return token != pose.revision;
     }
 
     private bool poseForms(const(char)[] expected, ref Reader r, ref Writer w, Page page,
@@ -1934,6 +1980,9 @@ struct Session
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-view"))
             return poseForms(word,probe,w,e.layers.page,path,baseline,true);
+        probe = r;
+        if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-head"))
+            return poseHead(word,probe,w,e.layers.page,path,baseline);
         if (pose && pose.editing) { answer(w,"paused"); return false; }
         if (equal(word,"propose-edit") || equal(word,"review-edit") ||
             equal(word,"edit-image") || equal(word,"resolve-edit"))

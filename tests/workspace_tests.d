@@ -2103,6 +2103,46 @@ private int poseWorkspace()
         if (desk.adjustingView || !desk.adjustingForms || desk.pose.pose != volumes) return 550;
         desk.formAction(PoseAction.forms,false);
         if (desk.adjustingForms || desk.pose.pose != volumes || !desk.canPose(PoseAction.lift)) return 535;
+        desk.headAction(PoseAction.head,false);
+        if (!desk.adjustingHead || desk.adjustingForms || desk.canPose(PoseAction.camera) ||
+            desk.canPose(PoseAction.plant) || !renderer.paint(null,size,desk)) return 551;
+        last = 0;
+        foreach (n; cast(int)PoseAction.front .. cast(int)PoseAction.headRemove+1)
+        {
+            const a = cast(PoseAction)n;
+            const b = desk.poseButton(a);
+            if (b.left < last || b.right > desk.windowWidth || b.right-b.left < 38 ||
+                !desk.canPose(a) || desk.poseHit(Point((b.left+b.right)/2,b.top+15)) != a) return 552;
+            last = b.right;
+        }
+        const front = desk.pose.pose.projectHead(desk.view.page);
+        foreach (right; [false,true])
+            if (pixel(desk.view.screen(front.eye(right))) != 0x00536b) return 553;
+        foreach (k; 0 .. 3) desk.headAction(PoseAction.headMore,true);
+        desk.headAction(PoseAction.headValue,false);
+        desk.headAction(PoseAction.headLess,true);
+        desk.headAction(PoseAction.headLevel,false);
+        desk.headAction(PoseAction.headLess,false);
+        desk.headAction(PoseAction.headSpacing,false);
+        desk.headAction(PoseAction.headMore,true);
+        const angled = desk.pose.pose;
+        const frame = angled.projectHead(desk.view.page);
+        if (angled.headGuide.settings != [30,-10,47,60] || !renderer.paint(null,size,desk) ||
+            angled.forms != volumes.forms || angled.joints != volumes.joints || angled.ground != volumes.ground ||
+            pixel(bar) != 0x16916d) return 554;
+        foreach (right; [false,true])
+            if (pixel(desk.view.screen(frame.eye(right))) != 0x00536b) return 555;
+        desk.headAction(PoseAction.front,false);
+        if (desk.pose.pose.headGuide.settings != [0,0,47,60] ||
+            !desk.pose.history(false) || desk.pose.pose != angled) return 556;
+        desk.headAction(PoseAction.head,false);
+        if (desk.adjustingHead || desk.pose.pose != angled || !desk.canPose(PoseAction.forms)) return 557;
+        desk.headAction(PoseAction.head,false);
+        desk.headAction(PoseAction.headRemove,false);
+        if (desk.adjustingHead || desk.pose.pose != volumes || !desk.pose.history(false) ||
+            desk.pose.pose != angled) return 558;
+        foreach (i; 0 .. 7) if (!desk.pose.history(false)) return 559;
+        if (desk.pose.pose != volumes || desk.pose.undoCount() != 5) return 560;
         desk.formAction(PoseAction.forms,false);
         desk.formAction(PoseAction.clearForms,false);
         if (desk.adjustingForms || desk.pose.pose != grounded || !renderer.paint(null,size,desk)) return 536;

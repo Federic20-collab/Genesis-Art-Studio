@@ -159,6 +159,73 @@ immutable string[fieldCount] fieldKeys = ["width","height","depth","turn"];
 immutable wstring[fieldCount] fieldNames = ["Width","Height","Depth","Turn"];
 immutable int[fieldCount] formMin = [40,10,10,-60], formMax = [160,80,100,60];
 
+enum HeadField : int { tilt, turn, eyeLevel, spacing }
+enum headCount = HeadField.max+1;
+immutable string[headCount] headKeys = ["tilt","turn","eyeLevel","spacing"];
+immutable wstring[headCount] headNames = ["Tilt","Turn","Eye line","Spacing"];
+immutable int[headCount] headMin = [-60,-45,35,25], headMax = [60,45,65,65];
+
+struct HeadGuide
+{
+    bool present;
+    int[headCount] settings = [0,0,48,50];
+
+    bool valid() const
+    {
+        if (!present) return this == HeadGuide.init;
+        foreach (i,n; settings) if (n < headMin[i] || n > headMax[i]) return false;
+        return true;
+    }
+
+    void writeTo(W)(ref W w, char separator) const
+    {
+        w.put(separator); w.add("head-guide");
+        foreach (n; settings)
+        {
+            w.put(' ');
+            if (n < 0) w.put('-');
+            w.number(cast(uint)(n < 0 ? -n : n));
+        }
+    }
+
+    bool readFrom(R)(ref R r)
+    {
+        if (!r.take("head-guide")) return false;
+        HeadGuide next;
+        next.present = true;
+        foreach (i, ref n; next.settings)
+        {
+            const v = r.decimal();
+            if (r.failed || !(v >= headMin[i] && v <= headMax[i]) || cast(int)v != v) return false;
+            n = cast(int)v;
+        }
+        this = next;
+        return true;
+    }
+}
+
+// Turn the facial meridian on a unit sphere, stretch to the head oval,
+// then roll the entire frame about the joint. Y increases down the page.
+struct HeadProjection
+{
+    Point center, across, down;
+    double turnCos, turnSin, eyeY, gap;
+
+    Point plane(double x, double y) const
+    {
+        return plus(center,plus(times(across,x),times(down,y)));
+    }
+
+    Point surface(double fraction, double y) const
+    {
+        const chord = sqrt(1-y*y);
+        return plane(chord*(fraction*turnCos + sqrt(1-fraction*fraction)*turnSin),y);
+    }
+
+    // At 45 degrees even the widest spacing stays on the visible hemisphere.
+    Point eye(bool right) const { return surface(right ? gap : -gap,eyeY); }
+}
+
 struct FormView
 {
     int pitch = 15;       // positive looks down
@@ -324,6 +391,18 @@ struct Pose
     JointPoint[jointCount] joints;
     FootGuide ground;
     BodyForms forms;
+    HeadGuide headGuide;
+
+    HeadProjection projectHead(Page page) const
+    {
+        const row = headGuide.settings;
+        const tilt = row[HeadField.tilt], turn = row[HeadField.turn];
+        const c = angleCos(tilt), s = tilt ? angleCos(90-tilt) : 0.0;
+        const ry = page.height*0.061 < page.width*0.16 ? page.height*0.061 : page.width*0.16;
+        return HeadProjection(joints[Joint.head].pixels(page),Point(c*ry*0.78,s*ry*0.78),
+                              Point(-s*ry,c*ry),angleCos(turn),turn ? angleCos(90-turn) : 0.0,
+                              row[HeadField.eyeLevel]/50.0-1,row[HeadField.spacing]/100.0);
+    }
 
     FormCamera formCamera(Page page) const
     {
@@ -433,7 +512,7 @@ struct Pose
     {
         if (!present) return this == Pose.init;
         foreach (p; joints) if (!p.valid()) return false;
-        return ground.valid && forms.valid;
+        return ground.valid && forms.valid && headGuide.valid;
     }
 
     // Center one full-page skeleton. Bound horizontal reach on narrow
@@ -903,6 +982,15 @@ struct PoseEditor
         rejected = false;
         advance();
         return true;
+    }
+
+    bool setHead(ref const HeadGuide desired)
+    {
+        if (!editing || dragging || !desired.valid()) return false;
+        auto next = steps[cursor];
+        next.pose.headGuide = desired;
+        rejected = false;
+        return next.pose == pose || commit(next);
     }
 
     bool setForms(ref const BodyForms desired)

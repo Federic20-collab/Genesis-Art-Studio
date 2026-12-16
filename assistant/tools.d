@@ -2,7 +2,7 @@
 module assistant.tools;
 
 import assistant.catalog;
-import studio.pose : formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
+import studio.pose : headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
@@ -35,6 +35,7 @@ private string reason(string code)
         case "pose-closed": return "Open the pose guide in Studio with Ctrl+Shift+F9 before moving a joint.";
         case "pose-changed": return "The pose changed. Read studio_pose again before moving a joint.";
         case "pose-constraint": return "Check the joint, reach, bend limits, pins and canvas. Use reach on a wrist or ankle and plant on the pelvis. Read studio_pose for active locks.";
+        case "head-off": return "Use studio_pose_head with action add before editing the tilted head guide.";
         case "forms-off": return "Use studio_pose_forms with action add before editing rib cage or pelvis settings.";
         case "feet-off": return "Use studio_pose_feet with action add before moving a heel, toe or floor.";
         case "pose-size": return "Check the canvas edges, knee limits and coincident endpoints in studio_pose. Try a smaller change.";
@@ -274,11 +275,13 @@ private J readPose(Reply r)
         reader.skip();
     }
     J forms = J(null);
-    if (reader.pos < reader.text.length)
+    probe = reader;
+    if (reader.pos < reader.text.length && probe.take("forms"))
     {
         check(n == jointCount && reader.take("forms") && guide.forms.readFrom(reader));
         reader.skip();
-        if (reader.pos < reader.text.length) check(guide.forms.view.readFrom(reader));
+        probe = reader;
+        if (reader.pos < reader.text.length && probe.take("view")) check(guide.forms.view.readFrom(reader));
         const v = guide.forms.view;
         const camera = guide.formCamera(page);
         forms = obj("view",obj("pitch",v.pitch,"perspective",v.perspective,"focus",pair(camera.focus),
@@ -298,13 +301,24 @@ private J readPose(Reply r)
         }
         reader.skip();
     }
+    J head = J(null);
+    if (reader.pos < reader.text.length)
+    {
+        check(n == jointCount && guide.headGuide.readFrom(reader));
+        const h = guide.projectHead(page);
+        head = obj("center",pair(h.center),"crown",pair(h.plane(0,-1)),"chin",pair(h.plane(0,1)),
+                   "eyeLineCenter",pair(h.surface(0,h.eyeY)),
+                   "leftEye",pair(h.eye(false)),"rightEye",pair(h.eye(true)));
+        foreach (i,key; headKeys) head[key] = guide.headGuide.settings[i];
+        reader.skip();
+    }
     check(!reader.failed && reader.pos == reader.text.length);
     // Derive distances from the returned guide so even an older editor
     // can provide measurements without changing the pose reply format.
     auto sizes = obj();
     if (n) foreach (i, name; measureKeys) sizes[name] = guide.measure(cast(int)i,page);
     return obj("revision",r.revision,"poseRevision",versionId,"mode",mode,"bends",bends,"feet",feet,
-               "proportions",n ? sizes : J(null),"forms",forms,
+               "proportions",n ? sizes : J(null),"forms",forms,"headGuide",head,
                "pivot",pivot != 0,"pins",["off","left","right","both"][pins],
                "canvas",obj("width",page.width,"height",page.height),"undo",undo,"redo",redo,"joints",joints);
 }
@@ -1365,6 +1379,19 @@ J callTool(Send send, J tool, J args)
     {
         case "status": return client.status();
         case "pose": return readPose(client.request("pose"));
+        case "pose_head":
+        {
+            const action = args["action"].str;
+            auto line = token(args["revision"]) ~ " pose-head " ~ token(args["poseRevision"]) ~ " " ~ action;
+            bool any;
+            foreach (key; headKeys) if (args.has(key))
+            {
+                line ~= " " ~ key ~ " " ~ token(args[key]);
+                any = true;
+            }
+            check(any == (action == "set"),"Specify head fields with set only. Omit settings for add or remove.");
+            return readPose(client.request(line,asUint(args["revision"])));
+        }
         case "pose_view":
         {
             check(args.has("pitch") || args.has("perspective"),"Specify pitch or perspective or both.");

@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 75);
+    assert(tools.length == 76);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -500,7 +500,35 @@ private void runTests()
                up["front"][1].get!double > down["front"][1].get!double &&
                up["rimCenter"] != up["center"] && up["depthWeights"].array.length == 3);
     }
-    look["poseRevision"] = belowPose["poseRevision"];
+    auto headRequest = obj("revision",revision,"poseRevision",belowPose["poseRevision"],"action","add");
+    assert(belowPose["headGuide"].type == Kind.null_);
+    auto frontal = call("pose_head",headRequest);
+    assert(frontal["headGuide"]["tilt"].integer == 0 && frontal["headGuide"]["spacing"].integer == 50 &&
+           frontal["headGuide"]["leftEye"][1] == frontal["headGuide"]["rightEye"][1] &&
+           frontal["forms"] == belowPose["forms"] && frontal == call("pose"));
+    assert(call("pose_head",headRequest,true).str.canFind("studio_pose"));
+    headRequest["poseRevision"] = frontal["poseRevision"];
+    headRequest["tilt"] = 20;
+    call("pose_head",headRequest,true);
+    headRequest["action"] = "set";
+    headRequest["tilt"] = 61;
+    call("pose_head",headRequest,true);
+    headRequest["tilt"] = -30;
+    headRequest["turn"] = 25;
+    headRequest["eyeLevel"] = 52;
+    headRequest["spacing"] = 43;
+    auto tilted = call("pose_head",headRequest);
+    auto faceGuide = tilted["headGuide"];
+    assert(tilted["undo"].integer == frontal["undo"].integer+1 &&
+           tilted["joints"] == frontal["joints"] && tilted["forms"] == frontal["forms"] &&
+           faceGuide["tilt"].integer == -30 && faceGuide["turn"].integer == 25 &&
+           faceGuide["spacing"].integer == 43 && faceGuide["eyeLevel"].integer == 52 &&
+           faceGuide["leftEye"][1].get!double > faceGuide["eyeLineCenter"][1].get!double &&
+           faceGuide["eyeLineCenter"][1].get!double > faceGuide["rightEye"][1].get!double &&
+           faceGuide["crown"][0].get!double < faceGuide["chin"][0].get!double);
+    headRequest["poseRevision"] = tilted["poseRevision"];
+    assert(call("pose_head",headRequest) == tilted && drawing() == baseline);
+    look["poseRevision"] = tilted["poseRevision"];
     look["pitch"] = 15;
     look["perspective"] = 0;
     auto normalPose = call("pose_view",look);
@@ -512,6 +540,11 @@ private void runTests()
     assert(call("pose_view",look,true).str.canFind("action add"));
     formRequest["poseRevision"] = clearedForms["poseRevision"];
     assert(call("pose_forms",formRequest,true).str.canFind("action add") && drawing() == baseline);
+    assert(clearedForms["headGuide"] == faceGuide && normalPose["headGuide"] == faceGuide);
+    auto noHead = call("pose_head",obj("revision",revision,"poseRevision",clearedForms["poseRevision"],"action","remove"));
+    assert(noHead["headGuide"].type == Kind.null_ && noHead["joints"] == tilted["joints"]);
+    headRequest["poseRevision"] = noHead["poseRevision"];
+    assert(call("pose_head",headRequest,true).str.canFind("action add"));
     assert(send("fixture-toggle-pose") == "toggled");
     assert(call("pose")["mode"].str == "tracing" && call("status") == initial && drawing() == baseline);
     const beforeCapacity = sends;

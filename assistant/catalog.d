@@ -219,6 +219,7 @@ J[] catalog(bool readOnly)
         "Read proportions for shoulder, hip and pelvis-to-neck distances in pixels. " ~
         "Inspect forms for ribs and pelvis settings, centers and projected radius vectors (0.165.0+). " ~
         "Read forms.view for pitch, perspective, focus and horizon. Use rimCenter for each outline (0.166.0+). " ~
+        "Read headGuide for tilt, turn, eye level, spacing and projected landmarks in pixels (0.167.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -242,6 +243,17 @@ J[] catalog(bool readOnly)
             "single",obj("type","boolean","default",false)),
         ["revision","poseRevision","joint","position"],true);
 
+    add("pose_head", "Adjust the head and eyes",
+        "In the open Studio 0.167.0+ pose editor add the head guide, then set one or more fields in one Undo step. " ~
+        "Omit fields for add or remove. Read headGuide for projected leftEye, eyeLineCenter and rightEye. " ~
+        "Eyes follow the head joint independently of the torso view. Save the separate guide with Ctrl+F8.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "action",obj("type","string","enum",["add","set","remove"]),
+            "tilt",integer(-60,60,"Clockwise degrees on the page."),
+            "turn",integer(-45,45,"Degrees toward local right before tilt."),
+            "eyeLevel",integer(35,65,"Percent down from the crown."),
+            "spacing",integer(25,65,"Percent of the frontal eye line between eye centers.")),
+        ["revision","poseRevision","action"],true);
     add("pose_view", "Set the shared view of the torso forms",
         "In the open Studio 0.166.0+ pose editor enable forms first. Set pitch, perspective or both in one Undo step. " ~
         "High, level and low presets use pitch 30, 0 and -30 with perspective 60. Restore the original " ~

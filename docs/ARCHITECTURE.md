@@ -288,6 +288,10 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 166](PHASE-166.md) adds a shared viewpoint to both forms. Its principal point is halfway between neck and pelvis. With perspective above zero, focal distance in pixels is 200 times the longest shoulder, hip or torso span divided by the percentage. Both centers stay anchored in the drawing plane. The largest radius is at most 80% of that span, so perspective division stays bounded. Project a unit sphere point p to `center + Vp / (1 − k·p)` where V contains the three offset-adjusted radius vectors and k their depth weights. With d = 1 − k·k, the ellipse center shifts by s = Vk/d. Its shape matrix is VVᵀ/d + ssᵀ. Factor this matrix to obtain the outline vectors. Surface normals use the eye position for visible arcs. Parallel projection bypasses this division. Version 7 adds one signed pitch and perspective record to the form layout. Default views still use version 6.
 
+[Phase 167](PHASE-167.md) attaches an optional head frame to the head joint. In document pixels its vertical radius is the smaller of 6.1% of page height and 16% of page width. The horizontal radius is 78% of that. At local height y in [−1, 1], the chord has half-width √(1 − y²). Multiply this by sin(turn + asin(fraction)) to place the centerline (fraction zero) or either eye (signed spacing fraction). The chosen bounds keep both eyes on the front hemisphere. Scale to the oval and rotate clockwise about the joint. The renderer and assistant use the same projection. It is independent of the torso camera and the sheet face grid.
+
+Guide layout 8 requires the feet and forms presence flags. When forms are present a custom flag follows the ribs and pelvis records and a custom view follows only when flagged. The final head-guide record holds four integers. Without the guide the writer uses the previous schema. The drawing format is unchanged.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

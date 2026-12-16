@@ -44,4 +44,4 @@ Custom views save in layout version 7 with or without feet. The original 15° vi
 
 This is a construction aid for the torso. It has no depth model for the limbs, head or clothing. A large turn can put a curve beyond the page or make forms overlap. Review the silhouette before tracing.
 
-[User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)
+[Next · Tilted head and eyes](PHASE-167.md) · [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)
