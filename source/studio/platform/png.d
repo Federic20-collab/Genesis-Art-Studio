@@ -11,7 +11,7 @@ import core.sys.windows.winbase : GlobalLock, GlobalUnlock;
 import studio.curves;
 import studio.ink;
 import studio.view;
-import studio.preview : RasterFrame, PngResult;
+import studio.preview : RasterFrame, PngResult, PreviewMap, PixelTrace;
 
 enum PngMode { transparent = 1, white, trimmed }
 import studio.platform.files;
@@ -453,6 +453,121 @@ private bool encode(Imaging factory, Converter pixels, IStream stream, uint widt
            frame.source(pixels,region) >= 0 && frame.commit() >= 0 && encoder.commit() >= 0;
 }
 
+// Render one output pixel through the same transforms and compositing path
+// as PNG. Measure row alpha after masking, then trace coverage within
+// visible rows. No object colors are used as IDs.
+private bool alphaAt(Bitmap bitmap, out ubyte alpha)
+{
+    Access pixels;
+    scope(exit) release(pixels.handle);
+    if (!pixels.open(bitmap,1,1,1)) return false;
+    alpha = pixels.data[3];
+    return true;
+}
+
+bool tracePixel(const(Stroke)[] items, ref const PreviewMap map, uint x, uint y, ref PixelTrace result)
+{
+    import studio.layers : maxLayers;
+    if (items.length > maxCurves || x >= map.image.width || y >= map.image.height) return false;
+    if (CoInitializeEx(null,2) < 0) return false;
+    scope(exit) CoUninitialize();
+    Imaging imaging;
+    auto cls = factoryClass, iid = factoryInterface;
+    if (CoCreateInstance(&cls,null,1,&iid,cast(void**)&imaging) < 0) return false;
+    scope(exit) release(imaging);
+    Bitmap bitmap, mask;
+    if (imaging.bitmap(1,1,&pbgra,2,&bitmap) < 0) return false;
+    scope(exit) { release(bitmap); release(mask); }
+    auto factory = createFactory();
+    if (factory is null) return false;
+    scope(exit) release(factory);
+    scope(exit) { ink.trim(0); ink.crop = InkCrop.init; }
+    View page;
+    page.page = map.frame.page;
+    page.resize(1,1,0,1);
+    page.zoom = map.frame.zoom;
+    page.center = map.document(x,y);
+    ink.crop = InkCrop(page);
+    const left = map.frame.offset.x-x-map.image.trimX;
+    const top = map.frame.offset.y-y-map.image.trimY;
+    auto bounds = Box(cast(float)left,cast(float)top,
+                      cast(float)(left+map.frame.sourceRect.width*page.zoom),
+                      cast(float)(top+map.frame.sourceRect.height*page.zoom));
+    const(Box)* clip = map.frame.clipPage || map.frame.cropExtent.x > 0 ? &bounds : null;
+    if (!compose(imaging,factory,bitmap,ink,page,items,false,clip) ||
+        !alphaAt(bitmap,result.alpha)) return false;
+    if (!result.alpha) return true;
+
+    struct Row { size_t start, end; ubyte alpha; }
+    Row[maxLayers] rows;
+    int count;
+    for (size_t i; i < items.length;)
+    {
+        if (count == maxLayers) return false;
+        auto row = &rows[count++];
+        row.start = i;
+        row.end = layerEnd(items,i);
+        if (!items[i].maskFor && !items[i].layerHidden && items[i].layerOpacity)
+        {
+            if (!paintLayer(imaging,factory,bitmap,mask,ink,page,items,i,row.end,clip) ||
+                !alphaAt(bitmap,row.alpha)) return false;
+        }
+        i = row.end;
+    }
+
+    bool includeRow(int index)
+    {
+        const row = rows[index];
+        foreach_reverse (i; row.start .. row.end)
+        {
+            const s = &items[i];
+            if (s.invisible() || !s.layerOpacity || ink.crop.outside(*s)) continue;
+            // Opacity is applied to the row as a whole. Isolate geometry
+            // at full row opacity to stop behind an opaque upper path.
+            Stroke[1] isolated = void;
+            isolated[0] = *s;
+            isolated[0].layerOpacity = 100;
+            ubyte a;
+            if (!paintRange(factory,bitmap,ink,page,isolated[],0,1,false,clip) ||
+                !alphaAt(bitmap,a)) return false;
+            if (!a) continue;
+            result.included[i] = true;
+            result.coverage[i] = a;
+            if (a < 255 || s.coat || s.layerBlend != Blend.normal) result.uncertain = true;
+            if (a == 255) break;
+        }
+        return true;
+    }
+
+    // Work front to back. Clipped paint needs its base coverage even
+    // when it is opaque. A blend can depend on the underlying colors.
+    for (int end = count; end > 0;)
+    {
+        int base = end-1;
+        while (base >= 0 && (items[rows[base].start].maskFor || items[rows[base].start].clipBase)) --base;
+        if (base < 0) break;
+        const anchor = &items[rows[base].start];
+        if (rows[base].alpha)
+        {
+            bool covered;
+            foreach_reverse (j; base .. end)
+            {
+                const s = &items[rows[j].start];
+                if (s.maskFor || !rows[j].alpha || (j != base && (covered || s.clipBase != anchor.layer))) continue;
+                if (!includeRow(j)) return false;
+                if (s.layerMask != Mask.none && j+1 < end && items[rows[j+1].start].maskFor == s.layer)
+                {
+                    if (!includeRow(j+1)) return false;
+                }
+                if (rows[j].alpha == 255 && s.layerBlend == Blend.normal) covered = true;
+            }
+            if (rows[base].alpha == 255 && anchor.layerBlend == Blend.normal) break;
+        }
+        end = base;
+    }
+    return true;
+}
+
 private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, ref const RasterFrame area,
                      bool raw = false, PngResult* result = null, size_t byteLimit = 8*1024*1024)
 {
@@ -534,7 +649,7 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
         if (end.QuadPart > byteLimit || !memory.allocate(end.QuadPart)) return false;
         memory.bytes[] = (cast(const(char)*)first)[0..end.QuadPart];
     }
-    if (result) *result = PngResult(width,height);
+    if (result) *result = PngResult(width,height,false,cast(uint)region.x,cast(uint)region.y);
     return true;
 }
 

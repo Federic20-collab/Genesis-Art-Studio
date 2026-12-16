@@ -65,7 +65,7 @@ private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const Raster
         if (frame.height != 800 || frame.offset != Point(0,frame.paper ? 150 : 300)) return false;
     }
     else if (frame.height != 500 || !frame.paper || frame.offset != Point.init) return false;
-    *info = frame.trim ? PngResult(21,37) : PngResult(frame.width,frame.height);
+    *info = frame.trim ? PngResult(21,37,false,14,319) : PngResult(frame.width,frame.height);
     if (!pixels.allocate(6001)) return false;
     pixels.bytes[] = frame.grayscale ? 'g' : 'a';
     return true;
@@ -226,6 +226,17 @@ private int runTests()
         !e.strokes[0].hidden || !expect("60 visible 10 on\n","ok 61 saved",true) ||
         e.strokes[0].hidden || !expect("get 10\n","ok 61 GenesisArtStudio 1")) return 38;
     session.preview.render = &fakeImage;
+    if (!expect("preview-map fit 800 800 bottom transparent trim","ok 61 png 21 37 6001 0 map 1 0 0 1600 1000 0.5 0 300 14 319 ") ||
+        !expect("preview-next 61 6000","ok 61 png 21 37 6001 6000") ||
+        session.mapping.document(3,6) != Point(35,51) ||
+        !expect("inspect-pixel 61 1 21 0 0","invalid 61") ||
+        !expect("inspect-pixel 61 1 3 6 0","paused 61",false,true) ||
+        !expect("inspect-pixel 61 1 3 6 0 extra","invalid 61") ||
+        !expect("inspect-pixel 61 1 3 6 0","render-failed 61") ||
+        !expect("preview-map fit 800 800 center white","ok 61 png 800 800 6001 0 map 2 ") ||
+        !expect("inspect-pixel 61 1 3 6 0","stale-preview 61") ||
+        !expect("inspect-pixel 61 2 3 6 0","ok 61 pixel 2 7 -287 0 padding 0 0") ||
+        e.dirty() || !unchanged(project.ptr,baseline)) return 311;
     if (!expect("preview fit 800 800 bottom transparent trim grayscale\n","ok 61 png 21 37 6001 0 Z2dn") ||
         !expect("preview-next 61 6000\n","ok 61 png 21 37 6001 6000 Zw==") ||
         !expect("preview 0 0 1600 1000 50 white grayscale\n","ok 61 png 800 500 6001 0 Z2dn") ||
@@ -277,6 +288,7 @@ private int runTests()
     if (!expect("preview 0 0 1600 1000 50 white\n","paused 61",false,true) ||
         !expect("preview 0 0 1600 1000 50 white\n","ok 61 png") ||
         !expect("61 width 10 5\n","ok 62 saved",true) ||
+        !expect("inspect-pixel 62 2 3 6 0","stale-preview 62") ||
         !expect("preview-next 61 6000\n","stale 62") ||
         !expect("preview-next 62 6000\n","invalid 62")) return 42;
     foreach (cmd; ["62 transform 10 0 1 90\n","62 transform 10 65 1 90\n",

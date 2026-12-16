@@ -260,6 +260,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 152](PHASE-152.md) uses a circular index for up to 128 history steps alongside the existing 4,096 changed positions. Dropping a step advances the head without copying older layer and selection snapshots. Branching rewinds the write position to the first discarded change. A reused entry clears its layer flag before recording a new change. The File menu and Live share a read-only count of stored paths, layer rows, peak closed-path anchors and available Undo and Redo actions.
 
+[Phase 153](PHASE-153.md) keeps the most recent mapped preview’s revision, framing, trim origin and expression choices across connections. PNG bytes remain local to the transfer. A one-pixel Direct2D render reuses the preview transform, tests effective layer coverage and checks individual paths in front-to-back order. An opaque normal row occludes rows behind it. Masks and clipping bases retain their own identities. The read-only query does not use a selection or change history.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

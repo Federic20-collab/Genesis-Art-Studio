@@ -1144,6 +1144,60 @@ struct Session
     Preview preview;
     PixelRenderer renderPixels;
     PixelMap samples;
+    PreviewMap mapping;
+    TracePixel trace;
+    private uint[maxVariantFolders] mappedVariants;
+    private uint mappedCount;
+
+    private void inspectPixel(ref Reader r, ref Writer w, ref Editor e)
+    {
+        const expected = r.number(uint.max), ticket = r.number(uint.max);
+        const x = r.number(maxPageEdge-1), y = r.number(maxPageEdge-1);
+        const offset = r.number(maxCurves);
+        if (!expected || !ticket || !complete(r)) { answer(w,"invalid"); return; }
+        if (expected != revision || mapping.revision != revision || ticket != mapping.id)
+        {
+            answer(w,"stale-preview");
+            return;
+        }
+        if (x >= mapping.image.width || y >= mapping.image.height) { answer(w,"invalid"); return; }
+        const(Stroke)[] items = e.scene();
+        if (mappedCount)
+        {
+            const status = next.previewVariants(items,e.layers,mappedVariants[0..mappedCount]);
+            if (status != Placement.ready && status != Placement.unchanged) { answer(w,"stale-preview"); return; }
+            items = next.content();
+        }
+        const padding = mapping.outside(x,y);
+        PixelTrace point;
+        if (!padding && (!trace || !trace(items,mapping,x,y,point))) { answer(w,"render-failed"); return; }
+        uint total;
+        foreach (i; 0 .. items.length) if (point.included[i]) ++total;
+        if (offset && offset >= total) { answer(w,"invalid"); return; }
+        const p = mapping.document(x,y);
+        answer(w,"ok");
+        w.add(" pixel "); w.number(ticket); w.put(' '); w.decimal(p.x); w.put(' '); w.decimal(p.y);
+        w.put(' '); w.number(point.alpha); w.put(' ');
+        w.add(padding ? "padding" : !point.alpha ? "transparent" :
+              total != 1 || point.uncertain ? "ambiguous" : "single");
+        w.put(' '); w.number(total); w.put(' '); w.number(offset);
+        // Up to 96 records, including quoted UTF-8 group names, fit a Live line.
+        uint seen;
+        foreach_reverse (i; 0 .. items.length)
+        {
+            if (!point.included[i] || seen++ < offset) continue;
+            const s = &items[i];
+            w.put(' '); w.number(s.id); w.put(' '); w.number(s.layer);
+            w.put(' '); w.number(s.maskFor); w.put(' '); w.add(maskNames[s.layerMask]);
+            w.put(' '); w.number(s.clipBase); w.put(' '); w.add(blendNames[s.layerBlend]);
+            w.put(' '); w.number(s.layerOpacity); w.put(' '); w.number(point.coverage[i]);
+            w.add(" \"");
+            if (s.groupName.length) w.name(s.groupName);
+            w.put('"');
+            if (seen == offset+96) break;
+        }
+    }
+
 
     private bool sampleAt(ref const SampleRequest request, ref const Editor e, out Pixel pixel)
     {
@@ -1154,6 +1208,7 @@ struct Session
     void advance()
     {
         preview.clear();
+        mapping.revision = 0;
         samples.clear();
         if (!++revision) ++revision;
     }
@@ -1266,6 +1321,11 @@ struct Session
             return false;
         }
         if (blocked) { answer(w,"paused"); return false; }
+        if (equal(word,"inspect-pixel"))
+        {
+            inspectPixel(r,w,e);
+            return false;
+        }
         if (equal(word,"capacity") && complete(r))
         {
             import studio.contour : maxNodes;
@@ -1379,7 +1439,8 @@ struct Session
             return false;
         }
         const propose = equal(word,"show-variants");
-        if (propose || equal(word,"preview-variants"))
+        const variantMap = equal(word,"preview-map-variants");
+        if (propose || variantMap || equal(word,"preview-variants"))
         {
             const expected = r.number(uint.max);
             const count = r.number(maxVariantFolders);
@@ -1404,7 +1465,20 @@ struct Session
                 else { answer(w,"ok"); w.add(" shown"); }
                 return false;
             }
-            preview.request(r,w,next.content(),revision,false,next.layers.page);
+            const last = mapping.id;
+            preview.request(r,w,next.content(),revision,false,next.layers.page,variantMap ? &mapping : null);
+            if (last != mapping.id)
+            {
+                mappedCount = count;
+                mappedVariants[0..count] = choices[];
+            }
+            return false;
+        }
+        if (equal(word,"preview-map"))
+        {
+            const last = mapping.id;
+            preview.request(r,w,e.scene(),revision,false,e.layers.page,&mapping);
+            if (last != mapping.id) mappedCount = 0;
             return false;
         }
         if (equal(word,"preview") || equal(word,"preview-next"))

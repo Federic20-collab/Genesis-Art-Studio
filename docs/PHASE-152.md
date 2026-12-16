@@ -31,6 +31,6 @@ Previously, retiring the oldest step in a full history moved up to 127 records, 
 
 ## Next check
 
-Test whether a scaled or trimmed preview can locate a visible point in drawing coordinates. Include overlapping and masked paths and verify that inspection leaves the revision untouched.
+Test whether a scaled or trimmed preview can locate a visible point in drawing coordinates. Include overlapping and masked paths and verify that inspection leaves the revision untouched. [Phase 153](PHASE-153.md) maps an assistant preview back to editable artwork.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

@@ -32,6 +32,7 @@ private string reason(string code)
         case "needs-paint": return "Choose visible artwork outside masks with the requested stroke or fill enabled. Check studio_get.";
         case "wrong-view": return "Inspect the objects and studio_guides. The paths must fit in the stated source view.";
         case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
+        case "stale-preview": return "This image is out of date. Call studio_preview again and use its revision and mapping.previewId.";
         case "stale": return "The revision changed. Read the drawing and reassess the edit.";
         case "review-busy": return "Studio cannot open a comparison now. Let the artist finish the current review or gesture and leave room for both panes.";
         case "conflict": return "The file changed on disk. Ask the artist to resolve the conflict.";
@@ -818,6 +819,67 @@ private struct Client
         return next;
     }
 
+    // The encoder supplies the actual trim origin. Output dimensions
+    // alone cannot recover asymmetric transparent margins.
+    J framing(ref string data, uint width, uint height, uint w, uint h, Page canvas)
+    {
+        check(take(data) == "map");
+        const id = number(data);
+        const x = number(data), y = number(data);
+        const sw = number(data), sh = number(data);
+        const zoom = take(data).to!double;
+        const left = take(data).to!double, top = take(data).to!double;
+        const tx = number(data), ty = number(data);
+        check(id && PageRegion(x,y,sw,sh).valid(canvas) && zoom > 0 && zoom <= maxPageEdge &&
+              left >= -1e-8 && left < w && top >= -1e-8 && top < h &&
+              width && height && width <= w && height <= h && tx <= w-width && ty <= h-height);
+        return obj("previewId",id,"source",obj("x",x,"y",y,"width",sw,"height",sh),
+                   "scale",zoom,"padding",obj("x",left,"y",top),"trimOffset",obj("x",tx,"y",ty),
+                   "framePixels",[w,h]);
+    }
+
+    J inspectPixel(J a)
+    {
+        const revision = asUint(a["revision"]), ticket = asUint(a["previewId"]);
+        const x = asUint(a["x"]), y = asUint(a["y"]);
+        const offset = asUint(a.field("offset",J(0)));
+        auto r = request(format!"inspect-pixel %s %s %s %s %s"(revision,ticket,x,y,offset),revision);
+        check(take(r.body) == "pixel" && number(r.body) == ticket);
+        const dx = take(r.body).to!double, dy = take(r.body).to!double;
+        const alpha = number(r.body);
+        const state = take(r.body);
+        const count = number(r.body);
+        check(abs(dx) <= 1e8 && abs(dy) <= 1e8 && alpha <= 255 && count <= maxCurves &&
+              (!offset || offset < count) && number(r.body) == offset);
+        check(alpha ? state == "ambiguous" || (state == "single" && count == 1) :
+                      !count && (state == "padding" || state == "transparent"));
+        J[] hits;
+        foreach (i; offset .. min(count,offset+96))
+        {
+            const id = number(r.body), layer = number(r.body), maskFor = number(r.body);
+            const mask = take(r.body);
+            const clip = number(r.body);
+            const blend = take(r.body);
+            const opacity = number(r.body), coverage = number(r.body);
+            check(id && id < uint.max && layer && layer < uint.max && maskNames[].canFind(mask) &&
+                  blendNames[].canFind(blend) && opacity && opacity <= 100 && coverage && coverage <= 255);
+            check(r.body.length >= 2 && r.body[0] == '"');
+            size_t end = 1;
+            while (end < r.body.length && r.body[end] != '"') ++end;
+            check(end < r.body.length && (end+1 == r.body.length || r.body[end+1] == ' '));
+            auto group = r.body[1..end];
+            r.body = end+1 == r.body.length ? null : r.body[end+2..$];
+            hits ~= obj("id",id,"layer",layer,"group",group.length ? J(group) : J.init,
+                        "maskFor",nullableID(maskFor),"layerMask",mask,"clipBase",nullableID(clip),
+                        "layerBlend",blend,"layerOpacity",opacity,"pathAlpha",coverage);
+        }
+        check(!r.body.length);
+        const next = offset+hits.length;
+        return obj("revision",revision,"previewId",ticket,"pixel",[x,y],"document",[dx,dy],
+                   "state",state,"artAlpha",alpha,"count",count,"contributors",hits,
+                   "nextOffset",next < count ? J(cast(uint)next) : J.init);
+    }
+
     J preview(J a)
     {
         const fit = a.has("output");
@@ -844,7 +906,7 @@ private struct Client
             w = asUint(output["width"]);
             h = asUint(output["height"]);
             auto anchor = output.field("anchor",J("center")).str;
-            command = format!"preview fit %s %s %s %s"(w,h,anchor,background);
+            command = format!"preview-map fit %s %s %s %s"(w,h,anchor,background);
             result["output"] = obj("width",w,"height",h,"anchor",anchor);
         }
         else
@@ -863,7 +925,7 @@ private struct Client
             w = pixels.width;
             h = pixels.height;
             const prefix = byWidth ? "width " : byHeight ? "height " : "";
-            command = format!"preview %s %s %s %s %s%s %s"(x,y,width,height,prefix,scale.value,background);
+            command = format!"preview-map %s %s %s %s %s%s %s"(x,y,width,height,prefix,scale.value,background);
             result["crop"] = crop;
             result[byWidth ? "pixelWidth" : byHeight ? "pixelHeight" : "scale"] = scale.value;
         }
@@ -880,11 +942,12 @@ private struct Client
         if (a.has("variants"))
         {
             auto ids = a["variants"];
-            command = format!"preview-variants %s %s %s %s"(revision,ids.array.length,
-                                                            token(ids),command["preview ".length..$]);
+            command = format!"preview-map-variants %s %s %s %s"(revision,ids.array.length,
+                                                                token(ids),command["preview-map ".length..$]);
             result["variants"] = ids;
         }
         auto r = request(command,revision);
+        const frameW = w, frameH = h;
         uint size;
         ubyte[] png;
         for (;;)
@@ -901,6 +964,8 @@ private struct Client
             uint total = number(r.body);
             if (!size) size = total;
             check(size > 32 && size <= 8*1024*1024 && size == total && number(r.body) == png.length);
+            if (!png.length)
+                result["mapping"] = framing(r.body,w,h,frameW,frameH,Page(fullWidth,fullHeight));
             auto block = Base64.decode(r.body);
             check(block.length == min(6000, total-png.length) && Base64.encode(block) == r.body);
             png ~= block;
@@ -965,6 +1030,7 @@ J callTool(Send send, J tool, J args)
                        "background", args.field("background", J("transparent")),
                        "color", alpha ? J(color) : J.init, "alpha", alpha);
         case "preview": return client.preview(args);
+        case "inspect_pixel": return client.inspectPixel(args);
         case "show_variants":
             auto choices = args["layers"];
             const inspected = asUint(args["revision"]);

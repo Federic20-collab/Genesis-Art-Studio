@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 152** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 153** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -346,6 +346,8 @@ Press **Ctrl+F**, type `iris dark` or `#55` in [Lagoon A](../art/eye-001/Lagoon-
 The frontmost object appears first. **Page Up** and **Page Down** step through the matches. **Ctrl+D** makes a copy above the original. **Ctrl+]** moves forward and **Ctrl+[** moves backward. Hold Shift with either shortcut to go all the way. See [Phase 006](PHASE-006.md).
 
 ## Lagoon and live editing
+
+Ask a read-only assistant to [inspect a preview pixel](PHASE-153.md) before editing an overlap. It can name candidate objects, show their layer and group and distinguish a mask from colored artwork. Use the original PNG coordinates. A newer preview or drawing revision requires a fresh inspection.
 
 ![Original Lagoon eye, relaxed and lifted](../art/eye-001/Lagoon-pair.png)
 

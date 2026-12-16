@@ -8,7 +8,7 @@ import core.sys.windows.winbase;
 import studio.document;
 import studio.editor;
 import studio.live;
-import studio.platform.png : renderPng, renderPixels;
+import studio.platform.png : renderPng, renderPixels, tracePixel;
 import studio.platform.files;
 
 private __gshared Editor editor;
@@ -55,6 +55,7 @@ private int runTests()
         !loadProject(project.ptr,verify,&baseline)) return 2;
     session.revision = 100;
     session.preview.render = &renderPng;
+    session.trace = &tracePixel;
     session.renderPixels = &renderPixels;
     size_t used;
     for (;;)

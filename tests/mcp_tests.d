@@ -108,7 +108,7 @@ private void protocol()
     assert(replies.length == 11);
     assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
     auto tools = replies[1]["result"]["tools"].array;
-    assert(tools.length == 13);
+    assert(tools.length == 14);
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
@@ -117,7 +117,7 @@ private void protocol()
                    tool["inputSchema"]["properties"]["eyeCenters"]["type"].str == "boolean");
         if (tool["name"].str == "studio_preview")
             assert(tool["inputSchema"]["properties"]["grayscale"]["type"].str == "boolean");
-        assert(["studio_preview","studio_status","studio_capacity","studio_selection","studio_objects","studio_get",
+        assert(["studio_preview","studio_inspect_pixel","studio_status","studio_capacity","studio_selection","studio_objects","studio_get",
                 "studio_palette","studio_sample","studio_brushes","studio_layers","studio_guides","studio_find_color","studio_measure"].canFind(tool["name"].str));
     }
     error(replies[2], -32602);
@@ -183,7 +183,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 64);
+    assert(tools.length == 65);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -294,6 +294,100 @@ private void runTests()
     call("guides",obj("waist",50),true);
     assert(sends == beforeGuides+1);
     assert(call("preview",obj("trim",true),true).str.canFind("No visible pixels to trim"));
+    // Four original rectangles. The front paint is translucent, a reveal
+    // mask restricts it, and an invisible opaque shape must never be picked.
+    {
+        int panel(string name, int layer, int x, int y, int right, int bottom, int opacity)
+        {
+            return cast(int)edit("create_shape",obj("name",name,"layer",layer,
+                "fill",layer == 1 ? "#146BA3" : "#FFB120","fillOpacity",opacity,
+                "nodes",[obj("anchor",[x,y]),obj("anchor",[right,y]),
+                         obj("anchor",[right,bottom]),obj("anchor",[x,bottom])]))["id"].integer;
+        }
+        const back = panel("Base",1,100,80,260,200,100);
+        edit("layer",obj("action","add","layer",2,"name","Overlay"));
+        const front = panel("Light",2,140,90,240,180,50);
+        edit("group",obj("ids",[front],"group","Éclat & light"));
+        const hidden = panel("Hidden",2,50,40,300,220,100);
+        edit("visible",obj("id",hidden,"visible",false));
+        edit("layer",obj("action","mask","layer",2));
+        const gate = panel("Window",3,170,100,230,155,100);
+        edit("layer",obj("action","reveal","layer",3));
+        const original = drawing();
+        auto budget = call("capacity");
+        auto state = call("status");
+        server.finish();
+        server = new Server(true,execute,emit);
+        J inspect(J image, int x, int y, bool fails = false)
+        {
+            return call("inspect_pixel",obj("revision",image["revision"],"previewId",image["mapping"]["previewId"],
+                        "x",x,"y",y),fails);
+        }
+        auto full = call("preview",obj("scale",100));
+        assert(full["mapping"]["source"] == obj("x",0,"y",0,"width",1600,"height",1000));
+        auto hit = inspect(full,180,110);
+        point(hit["document"],180.5,110.5);
+        assert(hit["artAlpha"].integer == 255 && hit["state"].str == "ambiguous",hit.toString);
+        auto parts = hit["contributors"].array;
+        assert(parts.length == 3 && parts[0]["id"].integer == gate && parts[0]["maskFor"].integer == 2 &&
+               parts[1]["id"].integer == front && parts[1]["layer"].integer == 2 &&
+               parts[1]["group"].str == "Éclat & light" && parts[1]["layerMask"].str == "reveal" &&
+               parts[2]["id"].integer == back && hit["nextOffset"].type == Kind.null_,hit.toString);
+        auto baseOnly = inspect(full,150,110);
+        assert(baseOnly["state"].str == "single" && baseOnly["count"].integer == 1 &&
+               baseOnly["contributors"][0]["id"].integer == back,baseOnly.toString);
+        auto empty = inspect(full,60,55);
+        assert(empty["state"].str == "transparent" && !empty["artAlpha"].integer &&
+               !empty["contributors"].array.length);
+        auto rect = obj("x",100,"y",60,"width",160,"height",150);
+        auto cropped = call("preview",obj("crop",rect,"scale",200));
+        assert(cropped["mapping"]["source"] == rect && cropped["mapping"]["scale"].get!double == 2);
+        auto close = inspect(cropped,161,101);
+        point(close["document"],180.75,110.75);
+        assert(close["contributors"] == hit["contributors"]);
+        assert(inspect(full,180,110,true).str.canFind("out of date"));
+        inspect(cropped,320,0,true);
+        auto fitted = call("preview",obj("output",obj("width",800,"height",800)));
+        assert(fitted["mapping"]["padding"]["y"].get!double == 150);
+        auto fitPoint = inspect(fitted,90,55+150);
+        point(fitPoint["document"],181,111);
+        assert(fitPoint["contributors"] == hit["contributors"]);
+        assert(inspect(fitted,90,100)["state"].str == "padding");
+        auto trimmed = call("preview",obj("trim",true,"scale",100,"grayscale",true));
+        assert(trimmed["mapping"]["trimOffset"] == obj("x",100,"y",80),trimmed.toString);
+        assert(trimmed["pixels"] == J([160,120]));
+        auto inner = inspect(trimmed,80,30);
+        point(inner["document"],180.5,110.5);
+        assert(inner["contributors"] == hit["contributors"]);
+        auto custom = call("preview",obj("crop",rect,"pixelWidth",173));
+        auto fractional = inspect(custom,87,54);
+        import std.math : abs;
+        auto at = fractional["document"];
+        const ratio = custom["mapping"]["scale"].get!double;
+        assert(abs((at[0].get!double-100)*ratio-87.5) < 1e-8 &&
+               abs((at[1].get!double-60)*ratio-54.5) < 1e-8);
+        assert(fractional["contributors"] == hit["contributors"]);
+        assert(drawing() == original && call("status") == state && call("capacity") == budget);
+        server.finish();
+        server = new Server(false,execute,emit);
+        edit("visible",obj("id",hidden,"visible",true));
+        assert(inspect(custom,87,54,true).str.canFind("out of date"));
+        auto covered = inspect(call("preview",obj("scale",100)),180,110);
+        assert(covered["count"].integer == 2 && covered["contributors"][1]["id"].integer == hidden);
+        edit("remove",obj("id",hidden));
+        edit("remove",obj("id",gate));
+        edit("layer",obj("action","release","layer",3));
+        edit("layer",obj("action","remove","layer",3));
+        edit("layer",obj("action","clip","layer",2));
+        auto clipped = inspect(call("preview",obj("scale",100)),180,110);
+        assert(clipped["count"].integer == 2 && clipped["contributors"][0]["clipBase"].integer == 1);
+        edit("remove",obj("id",front));
+        edit("layer",obj("action","remove","layer",2));
+        edit("remove",obj("id",back));
+        assert(drawing() == baseline);
+        server.finish();
+        server = new Server(false,execute,emit);
+    }
     reject("canvas",obj("width",1600,"height",0));
     reject("canvas",obj("width",8193,"height",1100));
     reject("canvas",obj("width",2.5,"height",1000));
@@ -1297,6 +1391,19 @@ private void runTests()
     const originalView = render(viewArgs,640,400);
     const trialView = render(obj("variants",[7,13],"revision",revision,"output",thumb,"grayscale",true),640,400);
     assert(originalView != trialView);
+    // Inspect an unapplied expression after another read has used the
+    // session's scratch document. No candidate geometry becomes current.
+    auto facePoint = obj("x",115,"y",305,"width",12,"height",12);
+    auto activeFrame = call("preview",obj("crop",facePoint,"scale",100));
+    auto activeHit = call("inspect_pixel",obj("revision",revision,
+        "previewId",activeFrame["mapping"]["previewId"],"x",5,"y",5));
+    assert(activeHit["contributors"][0]["id"].integer == restId,activeHit.toString);
+    auto otherFrame = call("preview",obj("variants",[7,13],"revision",revision,"crop",facePoint,"scale",100));
+    get(restId);
+    auto otherHit = call("inspect_pixel",obj("revision",revision,
+        "previewId",otherFrame["mapping"]["previewId"],"x",5,"y",5));
+    foreach (part; otherHit["contributors"].array) assert(part["id"].integer != restId);
+    assert(drawing() == beforeSet);
     call("preview",obj("variants",[7,13]),true);
     reject("preview",obj("variants",[7,13],"revision",revision-1));
     reject("preview",obj("variants",[7,11]));
@@ -1547,6 +1654,26 @@ private void runTests()
     manyIds ~= 1234;
     reject("resize_objects",obj("ids",manyIds,"width",90));
     assert(sends == batchStart+1);
+    server.finish();
+    server = new Server(false,execute,emit);
+    // Dense translucency can require multiple bounded replies for one pixel.
+    edit("layer",obj("action","add","layer",15,"name","Thin glaze"));
+    const glaze = cast(int)edit("create_shape",obj("name","Film","layer",15,"fill","#123456","fillOpacity",2,
+        "nodes",[obj("anchor",[1390,920]),obj("anchor",[1450,920]),
+                 obj("anchor",[1450,980]),obj("anchor",[1390,980])]))["id"].integer;
+    auto glazeCopies = edit("repeat_grid",obj("ids",[glaze],"columns",10,"rows",10,"step",[1,1]));
+    auto beforeGlaze = drawing();
+    auto glazeFrame = call("preview",obj("crop",obj("x",1400,"y",940,"width",1,"height",1),"scale",100));
+    auto query = obj("revision",revision,"previewId",glazeFrame["mapping"]["previewId"],"x",0,"y",0);
+    auto pageOne = call("inspect_pixel",query);
+    assert(pageOne["contributors"].array.length == 96 && pageOne["nextOffset"].integer == 96);
+    assert(pageOne["contributors"][0]["id"] == glazeCopies["copies"][98]["id"]);
+    query["offset"] = 96;
+    auto pageTwo = call("inspect_pixel",query);
+    assert(pageTwo["contributors"][3]["id"].integer == glaze && pageTwo["count"] == pageOne["count"]);
+    query["offset"] = pageOne["count"];
+    call("inspect_pixel",query,true);
+    assert(beforeGlaze == drawing());
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

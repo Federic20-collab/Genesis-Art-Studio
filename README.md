@@ -17,7 +17,7 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phase 152](docs/PHASE-152.md)
+[Latest development notes · Phase 153](docs/PHASE-153.md)
 
 ## Draw with Mira
 
@@ -45,6 +45,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 
 | Task | Try it in Studio |
 | --- | --- |
+| [Trace a preview pixel](docs/PHASE-153.md) | Ask a local assistant to locate the paths, groups and masks behind a point in its latest preview. Works in read-only mode. |
 | [Check drawing capacity](docs/PHASE-152.md) | Choose **File → Drawing capacity…** to see free object and layer slots, full contours and available Undo and Redo steps. |
 | [Make room for a full figure](docs/PHASE-151.md) | Work with **64 layers including masks** and canvases up to **8192 × 8192 px**. Choose **File → Resize canvas…** and anchor the drawing at the top to add room below. |
 | [Reuse a detail](docs/PHASE-150.md) | Press **F1** to save selected paths, insert a saved detail or export the selection as PNG or SVG. |
@@ -96,7 +97,7 @@ Use **Ctrl+S** to keep editable paths, layers, masks and gradients in a `.genart
 
 Open a saved working copy and press **Ctrl+L** to enable Live for a trusted local client. Studio checks, saves and redraws each accepted edit as it arrives. Unsaved manual changes pause assistant writes. Press **Ctrl+L** again to disconnect.
 
-The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **64 tools**, including **13** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. You provide the compatible assistant. It can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
+The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **65 tools**, including **14** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. You provide the compatible assistant. It can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
 
 ## Build and check
 

@@ -108,8 +108,18 @@ J[] catalog(bool readOnly)
             "x", pixelX, "y", pixelY, "background", backdrop),
         ["revision", "id", "target", "x", "y"], true);
 
+    add("inspect_pixel", "Locate artwork in a preview",
+        "Use revision and mapping.previewId from the latest studio_preview. Supply zero-based PNG " ~
+        "pixel indices. Returns document coordinates at the pixel center, artwork alpha before paper, " ~
+        "and front-to-back path and mask candidates. Inspect ambiguous mixtures before editing. " ~
+        "Continue with nextOffset if present. Requires Studio 0.153.0+.",
+        obj("revision",revision,"previewId",integer(1,4294967295,"Latest mapped preview ID."),
+            "x",integer(0,8191,"PNG column from the left."),"y",integer(0,8191,"PNG row from the top."),
+            "offset",integer(0,maxCurves-1,"Continue from the previous result's nextOffset.")),
+        ["revision","previewId","x","y"]);
+
     add("preview", "Inspect the rendered drawing",
-        "Return PNG pixels of the artwork. In Studio 0.101.0+ supply variants together with revision " ~
+        "Return PNG pixels and mapping for studio_inspect_pixel. Supply variants together with revision " ~
         "to try one base per folder from studio_layers without switching the drawing. " ~
         "The default is a half-size white page. Crop in " ~
         "document coordinates to magnify a detail. To match Export PNG region use crop with the " ~

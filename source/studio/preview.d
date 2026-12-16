@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: 0BSD
 module studio.preview;
 
-import studio.curves : Stroke;
+import studio.curves : Stroke, maxCurves;
 import studio.document : Reader, Writer;
 import studio.platform.files : Block;
 import studio.view : Sheet, Point, Page, PageFit, PageRegion, RegionScale, ResizeAnchor, resizeNames, maxPageEdge;
@@ -20,11 +20,14 @@ struct RasterFrame
     Point cropExtent; // Fractional right and bottom edges for a rounded custom size.
     bool grayscale; // Optional in-memory Live preview. Independent of the workspace.
 
+    PageRegion sourceRect; // Exact document edges before scaling or trimming.
+
     bool crop(Page source, PageRegion region, RegionScale scale = RegionScale.init)
     {
         const output = region.pixels(source,scale);
         if (!output.valid()) return false;
         this = RasterFrame(region.x,region.y,output.width,output.height,scale.factor(region),false,source);
+        sourceRect = region;
         if (scale.exact())
         {
             const w = region.width*zoom, h = region.height*zoom;
@@ -38,6 +41,7 @@ struct RasterFrame
         if (!source.valid() || !output.valid() || cast(uint)anchor >= resizeNames.length) return false;
         const fit = PageFit(source,output,anchor);
         this = RasterFrame(0,0,output.width,output.height,fit.scale(),false,source,fit.offset,source.width*output.height != source.height*output.width);
+        sourceRect = PageRegion(0,0,source.width,source.height);
         return true;
     }
 }
@@ -46,7 +50,53 @@ struct PngResult
 {
     uint width, height; // Encoded image dimensions, possibly smaller than the frame.
     bool empty; // No nonzero alpha at this resolution.
+    uint trimX, trimY; // First retained pixel in the untrimmed frame.
 }
+
+// Keep only the transform after a PNG transfer. The image buffer still
+// belongs to a single connection, while this ticket spans tool calls.
+struct PreviewMap
+{
+    uint id, revision;
+    RasterFrame frame;
+    PngResult image;
+
+    Point document(uint x, uint y) const
+    {
+        return Point(frame.x+(x+image.trimX+0.5-frame.offset.x)/frame.zoom,
+                     frame.y+(y+image.trimY+0.5-frame.offset.y)/frame.zoom);
+    }
+
+    bool outside(uint x, uint y) const
+    {
+        const left = frame.offset.x, top = frame.offset.y;
+        const u = x+image.trimX, v = y+image.trimY;
+        return u+1 <= left || v+1 <= top ||
+               u >= left+frame.sourceRect.width*frame.zoom ||
+               v >= top+frame.sourceRect.height*frame.zoom;
+    }
+
+    void header(ref Writer w) const
+    {
+        const r = frame.sourceRect;
+        w.add(" map "); w.number(id);
+        w.put(' '); w.number(r.x); w.put(' '); w.number(r.y);
+        w.put(' '); w.number(r.width); w.put(' '); w.number(r.height);
+        w.put(' '); w.decimal(frame.zoom);
+        w.put(' '); w.decimal(frame.offset.x); w.put(' '); w.decimal(frame.offset.y);
+        w.put(' '); w.number(image.trimX); w.put(' '); w.number(image.trimY);
+    }
+}
+
+struct PixelTrace
+{
+    ubyte alpha; // Artwork coverage before paper.
+    ubyte[maxCurves] coverage; // Isolated path coverage, before layer effects.
+    bool[maxCurves] included;
+    bool uncertain;
+}
+
+alias TracePixel = bool function(const(Stroke)[], ref const PreviewMap, uint, uint, ref PixelTrace);
 
 alias Rasterizer = bool function(ref Block, const(Stroke)[], ref const RasterFrame, PngResult*);
 
@@ -191,7 +241,8 @@ struct Preview
         w.number(revision);
     }
 
-    void request(ref Reader r, ref Writer w, const(Stroke)[] items, uint revision, bool more, Page page = Page.init)
+    void request(ref Reader r, ref Writer w, const(Stroke)[] items, uint revision, bool more, Page page = Page.init,
+                 PreviewMap* mapped = null)
     {
         if (more)
         {
@@ -210,11 +261,19 @@ struct Preview
             if (!parseArea(r,area)) { answer(w,"invalid",revision); return; }
             if (!render || !render(image,items,area,&output) || !image.bytes.length || image.bytes.length > 8*1024*1024 ||
                 !output.width || !output.height || output.width > area.width || output.height > area.height ||
+                output.trimX > area.width-output.width || output.trimY > area.height-output.height ||
                 (!area.trim && (output.width != area.width || output.height != area.height)))
             {
                 clear();
                 answer(w,area.trim && output.empty ? "empty-preview" : "render-failed",revision);
                 return;
+            }
+            if (mapped)
+            {
+                if (!++mapped.id) ++mapped.id;
+                mapped.revision = revision;
+                mapped.frame = area;
+                mapped.image = output;
             }
         }
         const total = cast(uint)image.bytes.length;
@@ -224,6 +283,7 @@ struct Preview
         w.put(' '); w.number(output.height);
         w.put(' '); w.number(total);
         w.put(' '); w.number(offset);
+        if (!more && mapped) mapped.header(w);
         w.put(' ');
         base64(w,image.bytes[offset..end]);
         offset = end;

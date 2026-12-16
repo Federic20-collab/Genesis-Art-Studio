@@ -1552,7 +1552,7 @@ private int trimCases()
     if (!writePng(full.ptr,e.scene(),stack.page) || !trimExport(trimmed.ptr,stack.page)) return 296;
     PngResult size;
     if (!writePngAtSize("phase048-one.png"w.ptr,shapes[2..3],stack.page,stack.page,
-                        ResizeAnchor.center,PngMode.trimmed,&size) || size != PngResult(1,1)) return 297;
+                        ResizeAnchor.center,PngMode.trimmed,&size) || size != PngResult(1,1,false,51,36)) return 297;
 
     // Empty and invisible drawings must not replace an existing destination.
     Block baseline;

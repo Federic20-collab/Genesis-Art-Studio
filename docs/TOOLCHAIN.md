@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 152 checks 64 MCP tools, including 13 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 153 checks 65 MCP tools, including 14 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -329,6 +329,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 151](PHASE-151.md) tests a sleeve mask and new layer on the [Mira example](MIRA.md), undo and redo, 64 rows at 2400 × 8192, copy and mask suffixes, the last pixel of an 8192-square page, native controls for 32 variant folders and long UTF-8 preset names.
 
 [Phase 152](PHASE-152.md) checks the capacity report on the 559-object example and after adding a mask. It also checks read-only access, branching after history wrap, resetting a drawing and reverting a full history of one-pixel nudges. The capacity test prints warm median nudge time on 1,024 objects. Only correctness determines the result.
+
+[Phase 153](PHASE-153.md) uses four original rectangles to test an overlap, a reveal mask and hidden artwork. It checks fitted margins, trimming, custom scales, stale images, read-only state, clipping, temporary expressions and a 100-path overlap across two responses. The suite also checks legacy preview framing.
 
 ## Windows downloads
 
