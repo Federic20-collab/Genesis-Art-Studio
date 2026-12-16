@@ -244,6 +244,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 144](PHASE-144.md) reuses the repeat builder for a modal preview. The editor exposes only the staged paths while the preview is valid. Invalid inputs restore the source view. Apply checks the plan again and commits once. Live waits during the dialog.
 
+[Phase 145](PHASE-145.md) captures generated IDs before regrouping by layer. The copy reply repeats the source list in drawing order once per new position. The bridge checks the number and order of batches and unique output IDs.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

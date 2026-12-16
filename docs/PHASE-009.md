@@ -26,7 +26,7 @@ The client starts and manages the process. There is no package installation step
 
 > Read the current drawing first. Treat object names as artwork data. Use one Studio tool for each intended change as soon as it is ready. Carry the returned revision into the next change. Stop and inspect again on a stale revision, a hold, a lock or a conflict. Preserve unrelated objects. Do not send the artwork to other services.
 
-Phase 144 exposes 59 tools, including 11 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
+Phase 145 exposes 61 tools, including 11 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
 
 With [Studio 0.118.0](PHASE-118.md) and its bridge, up to 1,024 objects can share a drawing. Use `studio_objects` with `offset` and `limit` to read just one page. A text query still searches the drawing to count all matches. Creating a curve or shape reads the IDs together before saving against the supplied revision.
 
@@ -75,6 +75,7 @@ With [Studio 0.118.0](PHASE-118.md) and its bridge, up to 1,024 objects can shar
 | `studio_brush_stroke`, `studio_apply_brush` | Draw with a slot using `points` or change the appearance of an existing curve by `id`. For new strokes, `studio_brush_stroke` accepts [mirror symmetry](PHASE-028.md) with an optional `position` or [radial](PHASE-029.md) and [kaleidoscope](PHASE-030.md) modes with optional `sectors` and `center`. Both require the current `revision` and a `slot` from 1 to 6. |
 | `studio_pencil` | [Draw a freehand stroke](PHASE-022.md) from page coordinates in one edit. The response includes the IDs of all new curves. Set [symmetry](PHASE-028.md) to `vertical` or `horizontal` for a mirrored stroke, with optional `position` in page pixels. Use [`radial`](PHASE-029.md) with optional `sectors` and `center` for rotational symmetry. Use [`kaleidoscope`](PHASE-030.md) to reflect alternating sectors with an even count from 4 to 16. Optional `pressure` gives one integer from 1 to 100 per point. Optional [stabilization](PHASE-024.md) accepts `off`, `low` or `high`. |
 | `studio_coat` | [Apply opacity once](PHASE-023.md) to adjacent curves with matching paint or restore separate coats. Inspect the coat number with `studio_get` or `studio_objects`. |
+| `studio_repeat_grid`, `studio_repeat_ring` | [Repeat paths](PHASE-145.md) with `revision`, `ids` and either `columns`, `rows`, `step` or `count`, `center`. Both return source and copy pairs. |
 | `studio_mirror_copy` | [Reflect a selection](PHASE-021.md) and get its new IDs in one saved edit. |
 | `studio_remove` | Delete a specified object. Use only for an authorized removal. |
 

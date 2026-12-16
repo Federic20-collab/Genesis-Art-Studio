@@ -24,7 +24,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 ## Connecting another assistant
 
-Studio 0.144.0 provides [59 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.145.0 provides [61 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
@@ -127,6 +127,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV brush-stroke SLOT MODE N X1 Y1 … XN YN [pressure P1 … PN] [symmetry GUIDE]` | Draw using the indicated brush. Use `smooth` or `fine` and 2–128 page points. Optional pressure values multiply the stored profile. The saved reply has the same IDs as a Pencil reply. |
 | `REV apply-brush ID SLOT` | Give one visible, unlocked open curve the brush's color, opacity, width, taper and pressure. Keeps geometry, name, group, coat and stacking order. |
 | `REV pencil WIDTH TAPER COLOR OPACITY MODE N X1 Y1 … XN YN [steady LEVEL] [pressure P1 … PN] [symmetry GUIDE]` | Draw 2–128 ordered samples in one edit. Set width from 1 to 96, taper to `even`, `start`, `end` or `both`, color to `#RRGGBB`, opacity from 0 to 100 and mode to `smooth` or `fine`. The optional [stabilizer](PHASE-024.md) accepts `off` (default), `low` or `high`. Supply one optional pressure percentage per point, after the stabilizer if present. See [Pencil](PHASE-022.md). |
+| `REV repeat-grid N IDS… COLS ROWS DX DY` | [Repeat a selection](PHASE-145.md) with signed step distances. Counts include the originals. |
+| `REV repeat-ring N IDS… COUNT X Y` | [Rotate copies clockwise](PHASE-145.md) around a page point. The count includes the original. |
 | `REV mirror-copy N IDS… AXIS [POSITION]` | Reflect N unique visible, unlocked objects across `vertical` (X) or `horizontal` (Y). The optional whole-pixel guide defaults to the page center. See [Mirror Copy](PHASE-021.md). |
 | `REV copy-view N IDS… COLUMNS FROM TO` | [Copy a set to another view](PHASE-065.md) in one save. Requires the current column count and named source and destination. Returns `copies N SOURCE ID … saved` in drawing order. |
 | `REV align-guide N IDS… GUIDE POSITION` | [Align one set of visible editable IDs](PHASE-062.md) using the reported guide coordinate. Returns `guide-changed` if that position or column is no longer available. |

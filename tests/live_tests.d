@@ -1427,11 +1427,36 @@ private int primitiveChecks()
     return e.count == 0 ? 0 : 365;
 }
 
+private int repeatChecks()
+{
+    static __gshared Stroke[1] single;
+    single[0].id = uint.max-1;
+    single[0].defaultName();
+    single[0].span(Point(0,0),Point(5,5));
+    e.load(single[]);
+    if (!saveProject(project.ptr,single[],&baseline)) return 366;
+    session.revision = 42;
+    session.disk = Disk.current;
+    enum base = "42 repeat-grid 1 4294967294 ";
+    if (!expect(base ~ "32 33 10 10","repeat-full 42") ||
+        !expect(base ~ "2 2 -10 10","repeat-outside 42") ||
+        !expect(base ~ "2 2 0 0","invalid 42") ||
+        !expect(base ~ "2 2 12 12","paused 42",false,true) ||
+        !expect("41 repeat-ring 1 4294967294 4 200 200","stale 42") ||
+        !unchanged(project.ptr,baseline) || e.count != 1) return 367;
+    if (!expect(base ~ "32 32 10 10","ok 43 copies 1023 4294967294 ",true) ||
+        e.count != maxCurves || !loadProject(project.ptr,doc) || doc.count != maxCurves ||
+        !e.strokes[1023].equivalent(doc.items[1023]) || e.strokes[1023].a != Point(310,310)) return 368;
+    e.undo();
+    return e.scene() == single[] ? 0 : 369;
+}
+
 extern(C) void liveTestEntry()
 {
     int code = runTests();
     if (!code) code = colorQueries();
     if (!code) code = primitiveChecks();
+    if (!code) code = repeatChecks();
     session.preview.clear();
     session.samples.clear();
     baseline.free();

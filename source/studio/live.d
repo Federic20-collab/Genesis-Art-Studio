@@ -503,6 +503,43 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         next.count += copySources.count;
         return true;
     }
+    if (equal(op,"repeat-grid") || equal(op,"repeat-ring"))
+    {
+        if (!readSet(r,e,copySources,locked)) return false;
+        RepeatPlan plan;
+        if (equal(op,"repeat-grid"))
+        {
+            plan.columns = r.number(maxCurves);
+            const rows = r.number(maxCurves);
+            plan.total = plan.columns*rows;
+            plan.step = r.point();
+            if (!plan.columns || !rows || !plan.validGrid()) return false;
+        }
+        else
+        {
+            plan.radial = true;
+            plan.total = r.number(maxCurves);
+            plan.pivot = r.point();
+            if (!inPage(plan.pivot,next.layers.page)) return false;
+        }
+        if (!complete(r) || plan.total < 2) return false;
+        if (plan.total-1 > (maxCurves-e.count)/copySources.count)
+        {
+            error = "repeat-full";
+            return false;
+        }
+        Selection copies;
+        uint seed;
+        if (!repeatCopies(e.strokes[0..e.count],next.items,copySources,next.layers.page,
+                          plan,e.copySeed(),copies,seed))
+        {
+            error = "repeat-outside";
+            return false;
+        }
+        insertion = e.count;
+        next.count += copies.parts.count;
+        return true;
+    }
     if (equal(op,"mirror-copy"))
     {
         if (!readSet(r,e,copySources,locked)) return false;
@@ -1352,12 +1389,15 @@ struct Session
         LayerCopy copied;
         if (!modify(r,next,e,this,error,copySources,penciled,erased,insertion,copied))
         { answer(w,error.length ? error : "invalid"); return false; }
+        const copyCount = copySources.count ? next.count-e.count : 0;
         uint[maxCurves] copyIds = void;
         if (copySources.count)
         {
             int pos = e.count;
-            while (pos && !copySources.has(pos-1)) --pos;
-            foreach (k; 0 .. copySources.count) copyIds[k] = next.items[pos+k].id;
+            if (!insertion) while (pos && !copySources.has(pos-1)) --pos;
+            if (copyCount <= 0 || copyCount%copySources.count || pos+copyCount > next.count)
+            { answer(w,"invalid"); return false; }
+            foreach (k; 0 .. copyCount) copyIds[k] = next.items[pos+k].id;
             if (!next.layers.regroup(next.items[0..next.count])) { answer(w,"invalid"); return false; }
         }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
@@ -1404,10 +1444,10 @@ struct Session
         }
         if (copySources.count)
         {
-            w.add(" copies "); w.number(copySources.count);
-            foreach (k; 0 .. sourceCount)
+            w.add(" copies "); w.number(copyCount);
+            foreach (k; 0 .. copyCount)
             {
-                w.put(' '); w.number(sourceIds[k]);
+                w.put(' '); w.number(sourceIds[k%sourceCount]);
                 w.put(' '); w.number(copyIds[k]);
             }
         }

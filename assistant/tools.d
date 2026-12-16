@@ -24,6 +24,8 @@ private string reason(string code)
     switch (code)
     {
         case "paused": return "A manual edit or a gesture is in progress. Wait for the artist to finish.";
+        case "repeat-full": return "Reduce the number of copies to fit the 1,024-object limit.";
+        case "repeat-outside": return "Some artwork would leave the page. Reduce the step or move the center.";
         case "appearance-kind": return "Match open paths to open paths or closed shapes to closed shapes.";
         case "needs-gradients": return "Use visible, unlocked shapes with gradient fills. Check each ID with studio_get.";
         case "color-mismatch": return "Every target must match the source paint. Read studio_find_color again and check the IDs.";
@@ -572,6 +574,7 @@ private string editCommand(string tool, J a)
         case "match_stops":
         case "reverse_gradients":
         case "copy_view":
+        case "repeat_grid": case "repeat_ring":
         case "mirror_copy":
         case "align_guide":
         case "resize_objects":
@@ -633,6 +636,21 @@ private string editCommand(string tool, J a)
                 {
                     check(val("from") != val("to"),"Choose two different views.");
                     return "copy-view " ~ ids ~ values("columns from to");
+                }
+                if (tool == "repeat_grid")
+                {
+                    const cols = asUint(a["columns"]), rows = asUint(a["rows"]);
+                    check(cols*rows > 1 && cols*rows <= maxCurves/used.length,
+                          "Choose at least two positions within the object limit.");
+                    check((cols == 1 || a["step"][0].get!double != 0) &&
+                          (rows == 1 || a["step"][1].get!double != 0),
+                          "Each repeated direction requires a nonzero step.");
+                    return "repeat-grid " ~ ids ~ values("columns rows step");
+                }
+                if (tool == "repeat_ring")
+                {
+                    check(asUint(a["count"]) <= maxCurves/used.length,"Too many copies.");
+                    return "repeat-ring " ~ ids ~ values("count") ~ " " ~ coord(a["center"]);
                 }
                 if (tool == "mirror_copy")
                 {
@@ -948,11 +966,17 @@ J callTool(Send send, J tool, J args)
     }
     const layersCopied = name == "layer" &&
         (args["action"].str == "duplicate" || args["action"].str == "duplicate-folder");
-    if (name == "mirror_copy" || name == "copy_view" || layersCopied)
+    const repeats = name == "repeat_grid" || name == "repeat_ring";
+    if (name == "mirror_copy" || name == "copy_view" || repeats || layersCopied)
     {
         check(take(saved.body) == (layersCopied ? "layer-copies" : "copies"));
         const count = number(saved.body);
         if (layersCopied) check(count && count <= 8);
+        else if (repeats)
+        {
+            const total = name == "repeat_grid" ? asUint(args["columns"])*asUint(args["rows"]) : asUint(args["count"]);
+            check(count == (total-1)*args["ids"].array.length && count < maxCurves);
+        }
         else check(count == args["ids"].array.length);
         J[] copies;
         foreach (i; 0 .. count)
@@ -970,9 +994,11 @@ J callTool(Send send, J tool, J args)
                 }
                 check(requested);
             }
+            if (repeats && i >= args["ids"].array.length)
+                check(source == asUint(copies[i%args["ids"].array.length]["source"]));
             foreach (ref pair; copies)
-                check(source != asUint(pair["source"]) && source != asUint(pair["id"]) &&
-                      id != asUint(pair["source"]) && id != asUint(pair["id"]));
+                check(((repeats && i >= args["ids"].array.length) || source != asUint(pair["source"])) &&
+                      source != asUint(pair["id"]) && id != asUint(pair["source"]) && id != asUint(pair["id"]));
             copies ~= obj("source", source, "id", id);
         }
         check(saved.body == "saved");

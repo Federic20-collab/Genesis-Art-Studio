@@ -15,6 +15,6 @@ Each input change redraws the preview. If a number is invalid, an anchor crosses
 
 ## Next check
 
-An assistant should be able to request the same patterns with explicit source IDs and receive the new IDs in repeat order. Check large replies and revision conflicts.
+An assistant should be able to request the same patterns with explicit source IDs and receive the new IDs in repeat order. Check large replies and revision conflicts. [Phase 145](PHASE-145.md) adds revision-checked grid and ring operations with copy IDs.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

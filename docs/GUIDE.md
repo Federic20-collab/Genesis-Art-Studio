@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 144** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 145** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -322,6 +322,8 @@ To [paste appearance](PHASE-128.md), copy a source with **Ctrl+C**. Select one o
 A writable assistant can [match appearance](PHASE-129.md) between objects in the current drawing. Give it the source ID and the destination IDs. The editor clipboard stays private.
 
 Use [studio_create_primitive](PHASE-140.md) to draw a preset shape. The assistant supplies its bounding corners in drawing pixels and can specify a gradient or stroke.
+
+To [repeat existing details](PHASE-145.md), use `studio_repeat_grid` or `studio_repeat_ring`. Each command saves the whole set once and returns the new IDs.
 
 ## Finding and arranging objects
 

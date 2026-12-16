@@ -183,7 +183,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 59);
+    assert(tools.length == 61);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1500,6 +1500,20 @@ private void runTests()
     const roundId = cast(int)edit("create_primitive",obj("name","Badge","layer",13,"kind","rounded",
         "start",[220,140],"end",[20,40],"stroke","#112233"))["id"].integer;
     point(get(roundId)["nodes"][0]["anchor"],40,40);
+    const repeatStart = drawing();
+    reject("repeat_grid",obj("ids",[roundId],"columns",2,"rows",1,"step",[0,0]));
+    reject("repeat_grid",obj("ids",[starId,starId],"columns",2,"rows",2,"step",[30,40]));
+    reject("repeat_ring",obj("ids",[starId],"count",4,"center",[0,0]));
+    reject("repeat_grid",obj("ids",[roundId],"columns",2,"rows",1,"step",[-500,0]));
+    assert(drawing() == repeatStart);
+    auto gridCopies = edit("repeat_grid",obj("ids",[roundId,starId],"columns",2,"rows",2,"step",[45.5,50]))["copies"].array;
+    assert(gridCopies.length == 6 && gridCopies[0]["source"] == gridCopies[4]["source"] &&
+           gridCopies[0]["id"] != gridCopies[4]["id"]);
+    foreach (pair; gridCopies[4..6]) if (pair["source"].integer == roundId)
+        point(get(cast(int)pair["id"].integer)["nodes"][0]["anchor"],85.5,90);
+    auto ringCopies = edit("repeat_ring",obj("ids",[roundId],"count",4,"center",[120,120]))["copies"].array;
+    assert(ringCopies.length == 3 && ringCopies[0]["source"].integer == roundId);
+    point(get(cast(int)ringCopies[0]["id"].integer)["nodes"][0]["anchor"],200,40);
     // A valid 1,024-ID request reaches Studio and fails there on missing IDs.
     // The bridge must reject an over-limit array before writing to the pipe.
     uint[] manyIds;

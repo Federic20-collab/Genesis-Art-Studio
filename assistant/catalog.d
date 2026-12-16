@@ -470,6 +470,20 @@ J[] catalog(bool readOnly)
             "from",view, "to",view),
         ["revision","ids","columns","from","to"],true);
 
+    add("repeat_grid", "Repeat artwork in a grid",
+        "Create editable copies in row-major order on their source layers. Counts include the originals. " ~
+        "Supply a signed step [dx,dy] in pixels, including the original width or height. " ~
+        "Each repeated axis needs a nonzero step. Requires Studio 0.145.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,1,maxCurves-1,"Unique editable source IDs."),
+            "columns",integer(1,maxCurves,"Columns."), "rows",integer(1,maxCurves,"Rows."), "step",arrayOf(delta,2,2,"Signed [dx,dy] displacement in drawing pixels.")),
+        ["revision","ids","columns","rows","step"],true);
+    add("repeat_ring", "Repeat artwork around a point",
+        "Rotate copies clockwise around a center. Count includes the originals. " ~
+        "All paths must fit. Returns source and new ID pairs. Requires Studio 0.145.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,1,maxCurves-1,"Unique editable source IDs."),
+            "count",integer(2,maxCurves,"Total positions."), "center",point),
+        ["revision","ids","count","center"],true);
+
     add("mirror_copy", "Make reflected copies across a guide",
         "Reflect visible, unlocked objects in one saved edit. Use vertical for left/right or horizontal " ~
         "for top/bottom. The guide defaults to the page center. Copies have new IDs and independent groups. " ~
