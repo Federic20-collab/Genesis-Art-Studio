@@ -345,6 +345,15 @@ private int guideChecks()
         const target = cast(FigureTarget)(FigureTarget.shoulders+i);
         if (!guideOffset(box,page,g,marks,target,d) || !same(d,Point(0,997*marks.percent[i]/100.0-225))) return 64;
     }
+    FaceGuides face = FaceGuides([42,68,85]);
+    foreach (i; 0 .. FaceGuides.count)
+    {
+        const target = cast(FigureTarget)(FigureTarget.eyes+i);
+        if (!guideOffset(box,page,g,marks,target,d,face) ||
+            !same(d,Point(0,997*face.percent[i]/750.0-225))) return 66;
+    }
+    face.percent[0] = 91;
+    if (guideOffset(box,page,g,marks,FigureTarget.eyes,d,face)) return 67;
     marks.percent[2] = 20;
     if (guideOffset(box,page,g,marks,FigureTarget.hips,d)) return 65;
     return 0;

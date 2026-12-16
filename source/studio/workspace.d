@@ -622,7 +622,7 @@ struct Workspace
     bool alignToGuide(FigureTarget target)
     {
         Point delta;
-        if (!canAlign() || !guideOffset(editor.selectionBounds(),view.page,figures,landmarks,target,delta))
+        if (!canAlign() || !guideOffset(editor.selectionBounds(),view.page,figures,landmarks,target,delta,face))
         {
             report = "Choose editable objects and an available guide"w;
             return false;
@@ -635,6 +635,7 @@ struct Workspace
         }
         figuresVisible = true;
         if (target >= FigureTarget.shoulders && target <= FigureTarget.knees) landmarksVisible = true;
+        if (target >= FigureTarget.eyes) faceVisible = true;
         report = move ? "Aligned to guide   /   Ctrl + Z to undo"w : "Already aligned to guide"w;
         return true;
     }

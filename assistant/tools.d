@@ -5,7 +5,7 @@ import assistant.catalog;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, blendNames, maskNames;
-import studio.view : Point, Page, PageRegion, RegionScale, maxPageEdge, FigureGuides, Landmarks;
+import studio.view : Point, Page, PageRegion, RegionScale, maxPageEdge, FigureGuides, Landmarks, FaceGuides;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
 import std.ascii : isDigit;
@@ -189,7 +189,7 @@ private J brushes(Reply r)
     return obj("revision",r.revision,"brushes",list);
 }
 
-private J guides(Reply r)
+private J guides(Reply r, bool includeFace)
 {
     uint fieldNumber(string name)
     {
@@ -242,11 +242,29 @@ private J guides(Reply r)
         check(marks.percent[i] >= 1 && marks.percent[i] <= 99);
         lines[key] = obj("percent",marks.percent[i],"y",position(marks.level(page,g,cast(int)i)));
     }
-    check(!r.body.length && marks.valid());
-    return obj("revision",r.revision,"canvas",obj("width",page.width,"height",page.height),
+    check(marks.valid());
+    auto result = obj("revision",r.revision,"canvas",obj("width",page.width,"height",page.height),
                "visible",visible,"columns",views,"heightInHeads",g.halves/2.0,
                "marginPercent",g.margin,"halfDivisions",g.subdivisions,"levels",levels,
                "landmarksVisible",show,"landmarks",lines);
+    if (includeFace)
+    {
+        const showFace = flag("face");
+        check(visible || !showFace);
+        FaceGuides face;
+        auto features = obj();
+        foreach (i,key; ["eyes","nose","mouth"])
+        {
+            face.percent[i] = fieldNumber(key);
+            check(face.percent[i] >= 1 && face.percent[i] <= 99);
+            features[key] = obj("percent",face.percent[i],"y",position(face.level(page,g,cast(int)i)));
+        }
+        check(face.valid());
+        result["faceVisible"] = showFace;
+        result["face"] = features;
+    }
+    check(!r.body.length);
+    return result;
 }
 
 private J palette(Reply r, string name)
@@ -756,7 +774,9 @@ J callTool(Send send, J tool, J args)
     switch (name)
     {
         case "status": return client.status();
-        case "guides": return guides(client.request("guides"));
+        case "guides":
+            const includeFace = args.field("face",J(false)).boolean;
+            return guides(client.request(includeFace ? "guides face" : "guides"),includeFace);
         case "layers": return layerList(client.request("layers"));
         case "selection": return selection(client.request("selection"));
         case "find_color":

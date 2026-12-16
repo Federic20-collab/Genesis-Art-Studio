@@ -98,6 +98,13 @@ private int runTests()
         "axes 200 600 1000 1400 levels 100 150 200 250 300 350 400 450 500 550 600 650 700 750 800 850 900 " ~
         "shoulders 18 244 waist 44 452 hips 51 508 knees 75 700") || session.revision != 42 ||
         session.updates || e.dirty() || !unchanged(project.ptr,baseline)) return 232;
+    session.guides.face = FaceGuides([42,68,85]);
+    session.guides.faceVisible = true;
+    if (!expect("guides face","ok 42 guides canvas 1600 1000 visible 1 columns 4 halves 16 margin 10 divisions 0 landmarks 1 " ~
+        "axes 200 600 1000 1400 levels 100 150 200 250 300 350 400 450 500 550 600 650 700 750 800 850 900 " ~
+        "shoulders 18 244 waist 44 452 hips 51 508 knees 75 700 face 1 eyes 42 142 nose 68 168 mouth 85 185") ||
+        !expect("guides face extra","invalid 42") || !expect("guides face","paused 42",false,true) ||
+        session.revision != 42 || session.updates || e.dirty() || !unchanged(project.ptr,baseline)) return 294;
     session.guides.visible = false;
     if (!expect("guides","invalid 42")) return 233;
     session.guides = GuideState.init;
@@ -913,6 +920,13 @@ private int runTests()
     const beforeAlign = e.strokes[0];
     session.guides = GuideState.init;
     if (!expect("guides","ok 174 guides canvas 800 800")) return 240;
+    const oldEye = session.guides.face.level(e.layers.page,session.guides.figures,0);
+    session.guides.face.percent[0] = 45;
+    char[100] oldRequest;
+    auto stale = Writer(oldRequest[]);
+    stale.add("174 align-guide 1 10 eyes "); stale.decimal(oldEye);
+    if (stale.failed || !expect(oldRequest[0..stale.used],"guide-changed 174") ||
+        e.strokes[0] != beforeAlign || !unchanged(project.ptr,baseline)) return 295;
     session.guides.landmarks.place(1,45);
     if (!expect("174 align-guide 1 10 waist 315.52","guide-changed 174") ||
         !expect("174 align-guide 1 10 three-quarter 700","guide-changed 174") ||

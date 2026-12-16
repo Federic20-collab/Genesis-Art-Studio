@@ -203,7 +203,8 @@
         "Phase 090 record automatic content provenance in 2D and 3D view exports",
         "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
-        "Phase 093 keep custom face levels in portable layouts and measured exports"
+        "Phase 093 keep custom face levels in portable layouts and measured exports",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ]
     },
     {
@@ -309,7 +310,8 @@
         "Phase 090 record automatic content provenance in 2D and 3D view exports",
         "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
-        "Phase 093 keep custom face levels in portable layouts and measured exports"
+        "Phase 093 keep custom face levels in portable layouts and measured exports",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ]
     },
     {
@@ -421,7 +423,8 @@
         "Phase 090 record automatic content provenance in 2D and 3D view exports",
         "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
-        "Phase 093 keep custom face levels in portable layouts and measured exports"
+        "Phase 093 keep custom face levels in portable layouts and measured exports",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ]
     },
     {
@@ -566,7 +569,8 @@
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 062 share guide names with the assistant through the existing view module",
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
-        "Phase 093 keep custom face levels in portable layouts and measured exports"
+        "Phase 093 keep custom face levels in portable layouts and measured exports",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ]
     },
     {
@@ -666,7 +670,8 @@
         "Phase 084 step through object changes in a saved comparison",
         "Phase 085 restore selected paths from a saved comparison",
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
-        "Phase 093 keep custom face levels in portable layouts and measured exports"
+        "Phase 093 keep custom face levels in portable layouts and measured exports",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ]
     },
     {
@@ -761,7 +766,8 @@
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
         "Phase 087 export aligned textured reference planes for offline 3D modeling",
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
-        "Phase 093 keep custom face levels in portable layouts and measured exports"
+        "Phase 093 keep custom face levels in portable layouts and measured exports",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ]
     },
     {
@@ -1040,7 +1046,8 @@
         "Phase 090 record automatic content provenance in 2D and 3D view exports",
         "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
-        "Phase 093 keep custom face levels in portable layouts and measured exports"
+        "Phase 093 keep custom face levels in portable layouts and measured exports",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1188,7 +1195,8 @@
         "Phase 090 record automatic content provenance in 2D and 3D view exports",
         "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
-        "Phase 093 keep custom face levels in portable layouts and measured exports"
+        "Phase 093 keep custom face levels in portable layouts and measured exports",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1431,7 +1439,8 @@
         "Phase 070 follow Live edits in the editor",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "Phase 081 replace one exact RGB value through Live and MCP"
+        "Phase 081 replace one exact RGB value through Live and MCP",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1529,7 +1538,8 @@
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "Phase 081 replace one exact RGB value through Live and MCP"
+        "Phase 081 replace one exact RGB value through Live and MCP",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1602,7 +1612,8 @@
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "Phase 081 replace one exact RGB value through Live and MCP"
+        "Phase 081 replace one exact RGB value through Live and MCP",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1881,7 +1892,8 @@
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "Phase 081 replace one exact RGB value through Live and MCP"
+        "Phase 081 replace one exact RGB value through Live and MCP",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1944,7 +1956,8 @@
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "Phase 081 replace one exact RGB value through Live and MCP"
+        "Phase 081 replace one exact RGB value through Live and MCP",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2021,7 +2034,8 @@
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "Phase 081 replace one exact RGB value through Live and MCP"
+        "Phase 081 replace one exact RGB value through Live and MCP",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2139,7 +2153,8 @@
         "Phase 061 align a selection to figure guides in one undoable move",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 069 frame the last saved Live edit without changing the selection",
-        "Phase 076 allow the native preview callback to read current selection membership without throwing"
+        "Phase 076 allow the native preview callback to read current selection membership without throwing",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2153,7 +2168,8 @@
         "History and viewport model",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 061 align a selection to figure guides in one undoable move"
+        "Phase 061 align a selection to figure guides in one undoable move",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2922,7 +2938,8 @@
         "Phase 083 compare a saved drawing beside the working canvas",
         "Phase 084 step through object changes in a saved comparison",
         "Phase 085 restore selected paths from a saved comparison",
-        "Phase 092 add adjustable facial construction lines to synchronized figure views"
+        "Phase 092 add adjustable facial construction lines to synchronized figure views",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
       ]
     },
     {
@@ -5095,6 +5112,66 @@
         "docs/PHASE-090.md",
         "tests/view_tests.d",
         "tests/workspace_tests.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 094 read and align to current facial levels from the canvas and Live"
+      ]
+    },
+    {
+      "path": "docs/PHASE-094.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Extend figure alignment to the measured eye, nose and mouth lines. Offer the extra coordinates in one opt-in read-only query and reject stale edits. Keep the original reply and preserve the drawing on failed or repeated alignment.",
+      "inputs": [
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-093.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/platform/dialogs.d",
+        "source/studio/document.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "docs/LIVE.md",
+        "source/app.d",
+        "source/studio/live.d",
+        "source/studio/transform.d",
+        "source/studio/workspace.d",
+        "source/studio/view.d",
+        "tests/transform_tests.d",
+        "tests/workspace_tests.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "source/studio/platform/files.d",
+        "source/studio/platform/recovery.d",
+        "source/studio/platform/link.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/history.d",
+        "source/studio/layers.d",
+        "check.ps1",
+        "docs/PHASE-007.md",
+        "source/studio/preview.d",
+        "source/studio/platform/png.d",
+        "source/studio/platform/swatchfile.d",
+        "docs/PHASE-059.md",
+        "source/studio/ink.d",
+        "source/studio/platform/direct2d.d",
+        "docs/PHASE-058.md",
+        "docs/PHASE-086.md",
+        "source/studio/platform/viewset.d",
+        "source/studio/contour.d",
+        "docs/PHASE-052.md",
+        "docs/PHASE-089.md",
+        "docs/PHASE-055.md",
+        "docs/PHASE-056.md",
+        "docs/PHASE-071.md",
+        "tests/document_tests.d",
+        "docs/PHASE-061.md",
+        "docs/PHASE-062.md",
+        "docs/PHASE-092.md",
+        "tests/bridge_fixture.d",
+        "assistant/server.d",
+        "assistant/pipe.d",
+        "source/studio/selection.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -7419,6 +7496,65 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 092 backup and original verification scripts under 0BSD. Isolated Lagoon Prism copy and derived test archives under CC0-1.0. Optional offline import check using locally installed Blender in a separate empty background process. Blender and its bundled components retain their own terms and are not distributed or required by Studio.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase094-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-093.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/platform/dialogs.d",
+            "source/studio/document.d",
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "docs/LIVE.md",
+            "source/app.d",
+            "source/studio/live.d",
+            "source/studio/transform.d",
+            "source/studio/workspace.d",
+            "source/studio/view.d",
+            "tests/transform_tests.d",
+            "tests/workspace_tests.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "source/studio/platform/files.d",
+            "source/studio/platform/recovery.d",
+            "source/studio/platform/link.d",
+            "source/studio/curves.d",
+            "source/studio/editor.d",
+            "source/studio/history.d",
+            "source/studio/layers.d",
+            "check.ps1",
+            "docs/PHASE-007.md",
+            "source/studio/preview.d",
+            "source/studio/platform/png.d",
+            "source/studio/platform/swatchfile.d",
+            "docs/PHASE-059.md",
+            "source/studio/ink.d",
+            "source/studio/platform/direct2d.d",
+            "docs/PHASE-058.md",
+            "docs/PHASE-086.md",
+            "source/studio/platform/viewset.d",
+            "source/studio/contour.d",
+            "docs/PHASE-052.md",
+            "docs/PHASE-089.md",
+            "docs/PHASE-055.md",
+            "docs/PHASE-056.md",
+            "docs/PHASE-071.md",
+            "tests/document_tests.d",
+            "docs/PHASE-061.md",
+            "docs/PHASE-062.md",
+            "docs/PHASE-092.md",
+            "tests/bridge_fixture.d",
+            "assistant/server.d",
+            "assistant/pipe.d",
+            "source/studio/selection.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 093 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

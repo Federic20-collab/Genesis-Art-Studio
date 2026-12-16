@@ -89,7 +89,7 @@ private bool alignGuide(ref Reader r, ref Document next, ref const Editor e, ref
     m.page = next.layers.page;
     // Guide changes do not advance the drawing revision. Check the actual
     // requested axis, even when the overlay is hidden or the column went away.
-    const position = guideCoordinate(m.page,guides.figures,guides.landmarks,target);
+    const position = guideCoordinate(m.page,guides.figures,guides.landmarks,target,guides.face);
     if (position < 0 || expected < position-1e-8 || expected > position+1e-8)
     {
         error = "guide-changed";
@@ -97,7 +97,7 @@ private bool alignGuide(ref Reader r, ref Document next, ref const Editor e, ref
     }
     const items = e.strokes[0..e.count];
     foreach (i, ref s; items) if (parts.has(cast(int)i) && !s.editable()) return false;
-    if (!guideOffset(parts.bounds(items),m.page,guides.figures,guides.landmarks,target,m.offset)) return false;
+    if (!guideOffset(parts.bounds(items),m.page,guides.figures,guides.landmarks,target,m.offset,guides.face)) return false;
     return m.offset == Point.init || parts.apply(items,next.items[0..next.count],m);
 }
 
@@ -848,13 +848,15 @@ struct GuideState
     FigureGuides figures;
     Landmarks landmarks;
     bool visible, marksVisible;
+    FaceGuides face;
+    bool faceVisible;
 
     bool valid() const
     {
-        return figures.valid() && landmarks.valid() && (visible || !marksVisible);
+        return figures.valid() && landmarks.valid() && face.valid() && (visible || (!marksVisible && !faceVisible));
     }
 
-    void write(ref Writer w, Page page) const
+    void write(ref Writer w, Page page, bool includeFace) const
     {
         w.add(" guides canvas "); w.number(page.width); w.put(' '); w.number(page.height);
         w.add(" visible "); w.number(visible);
@@ -872,6 +874,14 @@ struct GuideState
         {
             w.add(names[i]); w.number(p); w.put(' ');
             w.decimal(landmarks.level(page,figures,cast(int)i));
+        }
+        // Keep the original reply exact for clients with a fixed grammar.
+        if (!includeFace) return;
+        w.add(" face "); w.number(faceVisible);
+        foreach (i,key; [" eyes "," nose "," mouth "])
+        {
+            w.add(key); w.number(face.percent[i]); w.put(' ');
+            w.decimal(face.level(page,figures,cast(int)i));
         }
     }
 }
@@ -1085,9 +1095,14 @@ struct Session
         if (blocked) { answer(w,"paused"); return false; }
         if (equal(word,"guides"))
         {
-            if (!complete(r) || !guides.valid()) { answer(w,"invalid"); return false; }
+            const includeFace = !complete(r);
+            if ((includeFace && (!r.take("face") || !complete(r))) || !guides.valid())
+            {
+                answer(w,"invalid");
+                return false;
+            }
             answer(w,"ok");
-            guides.write(w,e.layers.page);
+            guides.write(w,e.layers.page,includeFace);
             return false;
         }
         if (equal(word,"sample"))

@@ -28,6 +28,6 @@ On 16 December 2026 both visible and hidden custom values survived a save and re
 
 ## Next check
 
-An assistant can read body landmarks but lacks the custom face levels. Include current facial percentages and exact page positions in Live inspection so an assistant can place an edit without estimating heights from an image. Check read-only access and existing clients.
+An assistant can read body landmarks but lacks the custom face levels. Include current facial percentages and exact page positions in Live inspection so an assistant can place an edit without estimating heights from an image. Check read-only access and existing clients. [Phase 094](PHASE-094.md) adds an optional read and guarded alignment to those levels.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

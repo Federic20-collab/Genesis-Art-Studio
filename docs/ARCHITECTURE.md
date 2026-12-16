@@ -140,6 +140,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 093](PHASE-093.md) extends the portable guide format only for enabled or customized face levels. Version 1 defaults to hidden face lines. Both view packs carry the layout. Enabled face guides use shared page positions and arm lengths in the overlay, JSON and optional OBJ.
 
+[Phase 094](PHASE-094.md) adds eyes, nose and mouth to the shared alignment targets. An opt-in extension to the Live guide read includes all three coordinates in one response. The assistant checks the percentages, order and calculated heights. Alignment checks the current target again before applying a single edit.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

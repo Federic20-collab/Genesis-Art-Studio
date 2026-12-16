@@ -91,6 +91,8 @@ In Phase 061 or newer, select one or more objects and press **A** to [align them
 
 An assistant can [align several objects in one Live edit](docs/PHASE-062.md) with `studio_align_guide`. The editor checks the target position and drawing revision before saving.
 
+Press **A** to [center selected paths on the eyes, nose or mouth](docs/PHASE-094.md). Assistants can request `face` in `studio_guides` and use the same positions.
+
 In Phase 064 or newer, select a detail within one column and press **Shift+A** to [copy it to another view](docs/PHASE-064.md). Its position relative to the column center stays the same. The copy is selected for editing.
 
 For the same operation through Live, [`studio_copy_view`](docs/PHASE-065.md) returns the ID of each new object alongside its original ID.

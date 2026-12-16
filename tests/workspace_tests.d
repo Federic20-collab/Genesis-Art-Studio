@@ -698,6 +698,19 @@ private int alignmentChecks()
         e.strokes[0].gradient.end != Point(460,470) || e.strokes[1].b != Point(800,600)) return 264;
     e.undo();
     e.undo();
+    import studio.curves : length, minus;
+    ui.face = FaceGuides([60,68,85]);
+    ui.displayFace(false);
+    ui.showFigures(false);
+    if (!ui.alignToGuide(FigureTarget.eyes) || !ui.showFace() ||
+        length(minus(e.selectionBounds().center(),Point(300,130.4))) > 1e-8 || e.strokes[2] != items[2] ||
+        length(minus(e.strokes[0].gradient.start,Point(140,50.4))) > 1e-8) return 427;
+    const faceRevision = e.revision();
+    if (!ui.alignToGuide(FigureTarget.eyes) || e.revision() != faceRevision) return 428;
+    e.undo();
+    if (e.dirty() || e.canUndo() || e.strokes[0..3] != items[] || !e.multiple()) return 429;
+    ui.displayFace(false);
+    ui.face = FaceGuides.init;
     if (!e.toggleMember(2) || ui.alignToGuide(FigureTarget.front) || e.strokes[0..3] != items[] ||
         e.dirty() || e.canUndo()) return 265;
     e.strokes[0].locked = true;

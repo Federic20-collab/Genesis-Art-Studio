@@ -111,6 +111,8 @@ private void protocol()
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
+        if (tool["name"].str == "studio_guides")
+            assert(tool["inputSchema"]["properties"]["face"]["type"].str == "boolean");
         if (tool["name"].str == "studio_preview")
             assert(tool["inputSchema"]["properties"]["grayscale"]["type"].str == "boolean");
         assert(["studio_preview","studio_status","studio_selection","studio_objects","studio_get",
@@ -272,6 +274,8 @@ private void runTests()
            guides["levels"][15]["y"].get!double == 940);
     assert(guides["landmarks"]["knees"]["percent"].integer == 75 &&
            guides["landmarks"]["knees"]["y"].get!double == 720);
+    assert(!guides.has("face") && !guides.has("faceVisible"));
+    call("guides",obj("face","yes"),true);
     call("guides",obj("waist",50),true);
     assert(sends == beforeGuides+1);
     assert(call("preview",obj("trim",true),true).str.canFind("No visible pixels to trim"));
@@ -321,6 +325,34 @@ private void runTests()
     assert(call("sample",obj("x",1536,"y",899))["alpha"].integer > 0);
     render(obj("crop",obj("x",1536,"y",910,"width",1,"height",1),"scale",100),1,1);
     reject("canvas",obj("width",3200,"height",3200));
+    // Inspect and align in the same live fixture, using an odd page height
+    // so the facial coordinates cannot be rounded to an integer pixel.
+    server.finish();
+    server = new Server(false, execute, emit);
+    const beforeFace = drawing();
+    const faceSends = sends;
+    const faceSheet = call("guides",obj("face",true));
+    assert(sends == faceSends+1 && drawing() == beforeFace &&
+           !faceSheet["faceVisible"].boolean && faceSheet["revision"].integer == revision);
+    import std.math : abs;
+    foreach (i, key; ["eyes","nose","mouth"])
+    {
+        const feature = faceSheet["face"][key];
+        const percent = [50,70,82][i];
+        const y = feature["y"].get!double;
+        assert(feature["percent"].integer == percent && abs(y-(54.66+911*0.88*percent/750)) < 1e-8);
+        auto requestFace = obj("ids",[oddStroke],"guide",key,"position",y);
+        auto stale = obj("revision",revision,"ids",[oddStroke],"guide",key,"position",y+1);
+        const previous = drawing();
+        assert(call("align_guide",stale,true).str.canFind("studio_guides") && previous == drawing());
+        edit("align_guide",requestFace);
+        assert(abs(get(oddStroke)["nodes"][0]["anchor"][1].get!double-(y-15)) < 1e-8);
+        requestFace["revision"] = revision;
+        assert(call("align_guide",requestFace)["result"].str == "unchanged");
+    }
+    point(get(reflectedId)["nodes"][0]["anchor"],1536,880);
+    server.finish();
+    server = new Server(false, execute, emit);
     edit("remove",obj("id",oddStroke));
     edit("remove",obj("id",reflectedId));
     auto portrait = edit("canvas",obj("width",1000,"height",1600));

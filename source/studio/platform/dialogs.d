@@ -142,6 +142,10 @@ FigureTarget alignmentMenu(HWND owner, int x, int y, int count)
     AppendMenuW(menu,0,FigureTarget.hips,"Center on &hips"w.ptr);
     AppendMenuW(menu,0,FigureTarget.knees,"Center on &knees"w.ptr);
     AppendMenuW(menu,0,FigureTarget.ground,"Align bottom to &ground"w.ptr);
+    AppendMenuW(menu,MF_SEPARATOR,0,null);
+    AppendMenuW(menu,0,FigureTarget.eyes,"Center on &eyes"w.ptr);
+    AppendMenuW(menu,0,FigureTarget.nose,"Center on &nose"w.ptr);
+    AppendMenuW(menu,0,FigureTarget.mouth,"Center on &mouth"w.ptr);
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
     return cast(FigureTarget)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
@@ -1491,7 +1495,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 093\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 094\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

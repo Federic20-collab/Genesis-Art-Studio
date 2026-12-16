@@ -317,15 +317,19 @@ struct Members
     }
 }
 
-enum FigureTarget { none, front, side, back, threeQuarter, top, shoulders, waist, hips, knees, ground }
+enum FigureTarget { none, front, side, back, threeQuarter, top, shoulders, waist, hips, knees, ground,
+                    eyes, nose, mouth }
 
-static assert(guideNames.length == FigureTarget.ground);
+static assert(guideNames.length == FigureTarget.mouth);
 
 // A negative coordinate means this target is unavailable on the sheet.
-double guideCoordinate(Page page, ref const FigureGuides g, ref const Landmarks marks, FigureTarget target)
+double guideCoordinate(Page page, ref const FigureGuides g, ref const Landmarks marks, FigureTarget target,
+                       FaceGuides face = FaceGuides.init)
 {
     if (!page.valid() || !g.valid() || !marks.valid() ||
-        target < FigureTarget.front || target > FigureTarget.ground) return -1;
+        target < FigureTarget.front || target > FigureTarget.mouth) return -1;
+    if (target >= FigureTarget.eyes)
+        return face.valid() ? face.level(page,g,target-FigureTarget.eyes) : -1;
     if (target <= FigureTarget.threeQuarter)
     {
         const col = target-FigureTarget.front;
@@ -339,9 +343,9 @@ double guideCoordinate(Page page, ref const FigureGuides g, ref const Landmarks 
 // Measure path extrema, independent of stroke thickness, zoom and PNG rounding.
 // Return a zero offset when the selection already meets the requested guide.
 bool guideOffset(Bounds box, Page page, ref const FigureGuides g, ref const Landmarks marks,
-                 FigureTarget target, out Point offset)
+                 FigureTarget target, out Point offset, FaceGuides face = FaceGuides.init)
 {
-    const position = guideCoordinate(page,g,marks,target);
+    const position = guideCoordinate(page,g,marks,target,face);
     if (position < 0 || !(box.left <= box.right && box.top <= box.bottom)) return false;
     const horizontal = target <= FigureTarget.threeQuarter;
     const delta = position-(horizontal ? box.center().x : target == FigureTarget.top ? box.top :
