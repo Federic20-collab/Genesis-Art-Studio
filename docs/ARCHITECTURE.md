@@ -88,6 +88,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 067](PHASE-067.md) uses the primary selected shape as the gradient source. The selection header shows its ID when all parts qualify. Both Live and the editor validate all gradients, keep source data intact and copy colors, stop positions and alpha into the existing destination axes. Each destination retains its own kind, handles and paint strength.
 
+[Phase 068](PHASE-068.md) extends the axis gesture to multiple gradient fills in Edit. The editor snapshots the set on press and uses absolute page coordinates for both ends. The drawing shows the active shape’s handles while every gradient updates. Cancel and short drags restore the originals. The committed drag uses one group history entry. Live uses the same coordinate validation.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

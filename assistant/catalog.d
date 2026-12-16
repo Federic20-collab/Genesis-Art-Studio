@@ -313,6 +313,14 @@ J[] catalog(bool readOnly)
             "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);
 
+    add("gradient_axis", "Set an axis across gradient fills",
+        "Place the same start and end on one or more gradient shapes, preserving each kind, colors and opacity. " ~
+        "For radial fills the start is the center. Handles must be at least 0.01 pixel apart. " ~
+        "One saved edit. Requires Studio 0.68.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of visible unlocked gradient shapes."),
+            "start",gradientPoint, "end",gradientPoint),
+        ["revision","ids","start","end"],true);
+
     add("match_stops", "Match gradient colors and opacity to a source",
         "Copy all gradient stops from one source shape to the listed destination IDs in one edit. " ~
         "Each shape must have a visible unlocked gradient fill. Keep the source out of ids. " ~

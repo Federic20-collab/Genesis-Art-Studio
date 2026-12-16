@@ -210,6 +210,18 @@ bool matchStops(Stroke[] items, ref const Members parts, int source)
     return true;
 }
 
+// Allow handles outside the page, using the same limits as stored gradients.
+bool setGradientAxis(Stroke[] items, ref const Members parts, Point start, Point end)
+{
+    if (!Gradient(FillKind.linear,0,start,end).valid() || !editableGradients(items,parts)) return false;
+    foreach (i, ref s; items) if (parts.has(cast(int)i))
+    {
+        s.gradient.start = start;
+        s.gradient.end = end;
+    }
+    return true;
+}
+
 enum CoatState { invalid, separate, combined }
 
 CoatState coatState(const(Stroke)[] items, ref const Members parts)

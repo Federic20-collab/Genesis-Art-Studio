@@ -176,7 +176,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 match-stops 10 1 75\n","57 reverse-gradients 1 10\n","57 copy-view 1 10 3 front side\n","57 align-guide 1 10 side 800\n","57 mirror-copy 1 10 vertical\n","57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 gradient-axis 1 10 0 0 100 200\n","57 match-stops 10 1 75\n","57 reverse-gradients 1 10\n","57 copy-view 1 10 3 front side\n","57 align-guide 1 10 side 800\n","57 mirror-copy 1 10 vertical\n","57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -977,6 +977,22 @@ private int runTests()
         !doc.items[3].equivalent(e.strokes[3]) || e.strokes[2] != origin || e.dirty()) return 257;
     e.undo();
     if (!e.dirty() || e.strokes[3] != light || e.strokes[2] != origin) return 258;
+    e.redo();
+    if (!expect("185 gradient-axis 2 1001 1002 40 60 40 60","invalid 185") ||
+        !expect("185 gradient-axis 2 1001 1002 0 0 0.001 0","invalid 185") ||
+        !expect("185 gradient-axis 2 1001 1002 1 2 3 100001","invalid 185") ||
+        !expect("185 gradient-axis 2 1001 10 1 2 3 4","needs-gradients 185") ||
+        !expect("185 gradient-axis 1 1001 1 2 3 4 extra","invalid 185") ||
+        !expect("185 gradient-axis 1 1001 1 2 3 4","paused 185",false,true) ||
+        e.strokes[2] != origin || !unchanged(project.ptr,baseline)) return 259;
+    if (!expect("185 gradient-axis 2 1001 1002 -33.5 24 650 512","ok 186 saved",true) ||
+        !expect("185 gradient-axis 2 1001 1002 0 0 100 100","stale 186") ||
+        !expect("186 gradient-axis 2 1001 1002 -33.5 24 650 512","ok 186 unchanged") ||
+        !loadProject(project.ptr,doc) || doc.items[2].gradient.start != Point(-33.5,24) ||
+        doc.items[3].gradient.end != Point(650,512) || doc.items[2].gradient.middle != origin.gradient.middle ||
+        doc.items[2].gradient.kind != FillKind.radial || doc.items[3].gradient.kind != FillKind.linear) return 260;
+    e.undo();
+    if (!e.dirty() || e.strokes[2] != origin || e.strokes[3].gradient.start != origin.gradient.start) return 261;
     return 0;
 }
 

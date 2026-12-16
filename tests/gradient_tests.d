@@ -98,6 +98,46 @@ private int runTests()
     e.toggleGradient();
     e.load(sample[]);
     if (e.editingGradient() || e.dirty()) return 30;
+    if (!e.selectAll() || e.press(v,Point(90,310),true,true) || e.busy() ||
+        e.selectionCount() != 2 || e.canUndo()) return 31;
+    sample[0] = radial;
+    sample[1] = radial;
+    sample[1].id = 11;
+    sample[1].gradient = Gradient(FillKind.linear,0x33aaff,Point(20,30),Point(400,60));
+    sample[1].gradient.interior = 1;
+    sample[1].gradient.middle[0] = ColorStop(39,0x27a599,54);
+    const a = Point(-10.5,50), b = Point(430,360.5);
+    v.zoomAt(v.midpoint(),2);
+    v.center = Point(200,180);
+    e.load(sample[]);
+    if (!e.selectAll() || !e.press(v,v.screen(a),true,true) || e.part != Part.fillAxis) return 32;
+    e.move(v,v.screen(b));
+    foreach (i; 0 .. 2)
+    {
+        Stroke changed = sample[i];
+        changed.gradient.start = a;
+        changed.gradient.end = b;
+        if (e.strokes[i] != changed) return 33;
+    }
+    e.cancel();
+    if (e.busy() || e.dirty() || e.canUndo() || e.strokes[0..2] != sample[]) return 34;
+    if (!e.press(v,v.screen(a),true,true)) return 35;
+    e.move(v,v.screen(b));
+    e.move(v,v.screen(Point(a.x+1,a.y)));
+    e.finish();
+    if (e.dirty() || e.canUndo() || e.strokes[0..2] != sample[]) return 36;
+    if (!e.press(v,v.screen(a),true,true)) return 37;
+    e.move(v,v.screen(b));
+    e.move(v,v.screen(Point(100001,0)));
+    if (e.strokes[0..2] != sample[]) return 38;
+    e.move(v,v.screen(b));
+    e.finish();
+    if (!e.canUndo() || !e.dirty() || !e.multiple() || e.strokes[0].gradient.start != a ||
+        e.strokes[1].gradient.end != b) return 39;
+    e.undo();
+    if (e.dirty() || e.canUndo() || !e.multiple() || e.strokes[0..2] != sample[]) return 40;
+    e.redo();
+    if (e.strokes[1].gradient.start != a || e.strokes[0].gradient.end != b) return 41;
     return 0;
 }
 

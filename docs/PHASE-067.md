@@ -27,6 +27,6 @@ On 16 December 2026 the compiled bridge and Windows candidate opened a separate 
 
 ## Next check
 
-Placing a new gradient axis currently takes separate gestures for its ends. Test drawing both endpoints in one drag while keeping colors and opacity. Escape should cancel the gesture, and the assistant should be able to set the same two coordinates without reconstructing the stops.
+A single gradient already accepts an axis drag away from the handles. Several shapes still need separate gestures to align their shading. Check one shared drag with cancellation and a matching Live change that preserves all stops. [Phase 068](PHASE-068.md) adds the shared gesture and the corresponding assistant tool.
 
 [Assistant guide](PHASE-009.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

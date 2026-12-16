@@ -1712,6 +1712,14 @@ struct Editor
     // or an active transform grip still wins over Shift selection.
     bool press(ref const View view, Point p, bool shift, bool control, ubyte level = 100)
     {
+        if (tool == Tool.edit && multiple() && shift && control)
+        {
+            if (!canReverseSelection()) return false;
+            snapshot();
+            origin = view.document(p);
+            part = Part.fillAxis;
+            return true;
+        }
         if (editingGradient() && !busy())
         {
             original = strokes[selected];
@@ -1845,6 +1853,14 @@ struct Editor
             const change = 100*dot(axis,d)/dot(axis,axis);
             const offset = clamp(g.at(stopIndex(),0).position+change,0,100);
             strokes[selected].gradient.moveStop(stopIndex(),cast(int)(offset+0.5));
+            return;
+        }
+        if (part == Part.fillAxis && multiple())
+        {
+            // Moving back to the press point clears the preview instead of
+            // committing the last long axis when the artist releases.
+            if (length(d)*view.scale() < 3 || !setGradientAxis(strokes[0..count],chosen.parts,origin,pos))
+                foreach (i; 0 .. count) if (selectedAt(i)) strokes[i].gradient = staged[i].gradient;
             return;
         }
         if (part == Part.fillStart || part == Part.fillEnd || part == Part.fillAxis)

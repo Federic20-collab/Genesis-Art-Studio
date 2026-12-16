@@ -124,6 +124,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV preset ID PAGE TARGET SLOT` | Use color slots 1–16 for `stroke` or `fill`, or slots 1–6 for `gradient` on a filled shape. See [Phase 019](PHASE-019.md) and `studio_preset`. |
 | `REV reverse-gradients N IDS…` | [Reverse colors, stop positions and individual stop opacities](PHASE-066.md) without moving handles. A solid shape, disabled fill or open stroke returns `needs-gradients` and leaves the set untouched. |
 | `REV match-stops SOURCE N IDS…` | [Match the source gradient stops](PHASE-067.md) on the listed destination gradients in one saved change. Keep the source ID separate from destination IDs. |
+| `REV gradient-axis N IDS… X0 Y0 X1 Y1` | [Set the same gradient axis](PHASE-068.md) across the listed gradient fills, retaining all stops, colors, opacity and fill kinds. |
 | `REV stops ID N POS RGB ALPHA …` | Replace all stops on an existing gradient. Supply 2–8 ordered triples including positions 0 and 100. Use whole percentages and `#RRGGBB`. A `gradient` command may also end with `stops N …` to set geometry and colors together. See [Phase 018](PHASE-018.md) and `studio_stops`. |
 | `REV width ID N` / `REV taper ID PROFILE` | Set width from 1 to 96 px or an open curve's taper. |
 | `REV visible ID on` / `REV visible ID off` | Show or hide an unlocked object on the canvas and in exports. |

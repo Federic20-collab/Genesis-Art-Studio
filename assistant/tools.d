@@ -495,6 +495,7 @@ private string editCommand(string tool, J a)
         case "group":
         case "erase":
         case "coat":
+        case "gradient_axis":
         case "match_stops":
         case "reverse_gradients":
         case "copy_view":
@@ -523,6 +524,7 @@ private string editCommand(string tool, J a)
                 if (tool == "coat") return "coat " ~ ids ~ values("mode");
                 if (tool == "group")
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
+                if (tool == "gradient_axis") return "gradient-axis " ~ ids ~ values("start end");
                 if (tool == "match_stops")
                 {
                     check((asUint(a["source"]) in used) is null,"Keep the source out of the destination list.");

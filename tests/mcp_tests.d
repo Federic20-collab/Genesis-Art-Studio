@@ -175,7 +175,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 44);
+    assert(tools.length == 45);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -502,6 +502,18 @@ private void runTests()
            destination["gradient"]["mode"].str == "linear" && get(2) == layered);
     point(destination["gradient"]["start"],12,48);
     point(destination["gradient"]["end"],240,90);
+    auto axisRequest = obj("ids",[destId,2],"start",[-24.5,100.0],"end",[415,250]);
+    reject("gradient_axis",obj("ids",[2,1],"start",[0,0],"end",[50,70]));
+    reject("gradient_axis",obj("ids",[2],"start",[0,0],"end",[0,0]));
+    reject("gradient_axis",obj("ids",[2],"start",[-100001,0],"end",[1,0]));
+    const beforeAxis = sends;
+    assert(edit("gradient_axis",axisRequest)["ids"] == J([destId,2]) && sends == beforeAxis+1);
+    auto axisLight = get(destId)["gradient"], axisShade = get(2)["gradient"];
+    assert(axisLight["mode"].str == "linear" && axisShade["mode"].str == "radial" &&
+           axisLight["stops"] == J(stops) && axisShade["stops"] == J(stops));
+    point(axisLight["start"],-24.5,100);
+    point(axisShade["end"],415,250);
+    edit("gradient_axis",obj("ids",[2],"start",[175,200],"end",[265,290]));
     edit("remove",obj("id",destId));
     assert(drawing() == rampBefore);
     auto linear = radial(2);

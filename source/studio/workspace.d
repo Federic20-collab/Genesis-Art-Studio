@@ -2017,7 +2017,7 @@ struct Renderer
                  ui.editor.tool != Tool.pan && !ui.dragging)
         {
             const s = &ui.editor.strokes[ui.editor.selected];
-            if (ui.editor.editingGradient()) gradientControls(ui,*s);
+            if (ui.editor.editingGradient() || ui.editor.part == Part.fillAxis) gradientControls(ui,*s);
             else if (ui.editor.transforming()) transformControls(ui);
             else if (ui.editor.multiple())
             {
@@ -4095,6 +4095,7 @@ struct Renderer
             ui.editor.part == Part.pencil ? "Release to finish the stroke   /   Esc to cancel"w :
             hit == Action.symmetry ? "Y   /   Toggle Pencil symmetry"w :
             hit == Action.symmetryGuide ? "Shift + Y   /   Mirror, radial or kaleidoscope"w :
+            ui.editor.part == Part.fillAxis && ui.editor.multiple() ? "Shared gradient axis   /   Esc cancels"w :
             ui.editor.part == Part.marquee ? "Drag around the parts to select. Esc cancels."w :
             hit == Action.rename && ui.editor.protectedSelection() ? "Show and unlock this object to rename it"w :
             hit == Action.rename ? "Rename the selected object   /   F2"w :
@@ -4109,7 +4110,7 @@ struct Renderer
                 "Shift locks proportions or snaps rotation. Esc exits."w :
             ui.editor.full ? "Not enough space. Maximum 512 objects."w :
             ui.editor.multiple() && hit == Action.none && !ui.isPan() ?
-                (ui.editor.canReverseSelection() ? "Shift + J match stops   /   Shift + X reverse"w :
+                (ui.editor.canReverseSelection() ? "Ctrl + Shift + drag for a shared gradient axis"w :
                  coat == CoatState.combined ? "One coat   /   Ctrl + Shift + J to separate"w :
                  coat == CoatState.separate ? "Ctrl + J for one coat   /   T to transform"w :
                  "Drag a selected part to move all. T transforms."w) :

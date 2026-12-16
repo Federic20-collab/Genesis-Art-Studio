@@ -624,6 +624,7 @@ private struct Studio
             const moving = ui.region.hit(ui.view,ui.pointer) == ExportRegion.Part.move;
             SetCursor(ui.dragging || ui.space || (!held && moving) ? move : cross);
         }
+        else if (ui.editor.part == Part.fillAxis) SetCursor(cross);
         else if (ui.layerDrag.moving || ui.dragging || (ui.isPan() && inView)) SetCursor(move);
         else if (((button == Action.width || button == Action.opacity || button == Action.layerOpacity || button == Action.stopStrip) && ui.enabled(button)) ||
                  ui.editor.part == Part.width || ui.editor.part == Part.opacity || ui.editor.part == Part.layerOpacity || ui.editor.part == Part.stopStrip) SetCursor(slider);
@@ -841,6 +842,9 @@ private struct Studio
             }
             else if (!ui.picking() && !ui.editor.press(ui.view,p,GetKeyState(VK_SHIFT) < 0,GetKeyState(VK_CONTROL) < 0,level))
             {
+                if (ui.editor.tool == Tool.edit && ui.editor.multiple() && GetKeyState(VK_SHIFT) < 0 &&
+                    GetKeyState(VK_CONTROL) < 0 && !ui.editor.canReverseSelection())
+                    ui.report = "Select only editable gradient fills to share an axis"w;
                 // A click on the first path node can complete an edit on button down.
                 refresh();
                 return;
@@ -1421,6 +1425,8 @@ private struct Studio
             case 'C': if (!ui.editor.closedSelection()) ui.activate(Action.closePath); break;
             case 'J':
                 if (GetKeyState(VK_SHIFT) < 0 && GetKeyState(VK_CONTROL) >= 0) ui.matchShading();
+                else if (ui.editor.multiple() && ui.editor.canReverseSelection())
+                    ui.report = "Ctrl + Shift + drag for an axis   /   Shift + J match stops"w;
                 else if (ui.editor.canGradient()) ui.activate(Action.closePath);
                 else ui.report = "Select one unlocked shape with a fill"w;
                 break;

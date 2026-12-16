@@ -9,7 +9,7 @@ import studio.transform;
 import studio.mirror;
 import studio.pencil;
 import studio.eraser;
-import studio.selection : Selection, assignCoat, reverseFills, matchStops;
+import studio.selection : Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis;
 import studio.palette : Channel;
 import studio.presets;
 import studio.brushes;
@@ -482,6 +482,17 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     }
     if (equal(op,"align-guide")) return alignGuide(r,next,e,session.guides,locked,error);
     if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
+    if (equal(op,"gradient-axis"))
+    {
+        Members parts;
+        if (!readSet(r,e,parts,locked)) return false;
+        const start = r.point();
+        const end = r.point();
+        if (!complete(r)) return false;
+        auto items = next.items[0..next.count];
+        if (!editableGradients(items,parts)) { error = "needs-gradients"; return false; }
+        return setGradientAxis(items,parts,start,end);
+    }
     if (equal(op,"reverse-gradients") || equal(op,"match-stops"))
     {
         const match = equal(op,"match-stops");

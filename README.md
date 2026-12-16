@@ -153,6 +153,8 @@ Press **Shift+X** to [reverse the gradients](docs/PHASE-066.md) on one or more s
 
 To [match gradient colors](docs/PHASE-067.md), select the receiving shapes first and add the source last. Press **Shift+J**. The stops match and each shape keeps its own handles, kind and overall opacity.
 
+With multiple gradients selected in Edit, [hold **Ctrl+Shift** and drag](docs/PHASE-068.md) to set both handles on all of them. The gesture preserves each shape’s own colors and opacity.
+
 ## Painting a gradient
 
 Select one filled shape and click **Gradient** at bottom right or press **J**. Choose **Linear** for a sweep of color or **Radial** for a highlight. Drag either handle on the canvas. Click **Start** or **End** and choose a swatch. Press **J** again to finish. **Solid** keeps the start color and removes the gradient. See [Phase 017](docs/PHASE-017.md) for examples and assistant controls.
@@ -258,7 +260,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 44 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 45 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 
