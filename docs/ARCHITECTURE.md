@@ -204,6 +204,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 124](PHASE-124.md) applies a dominant-axis constraint to the original drag displacement before page limits and group translation. A Shift transition refreshes the preview without accumulating offsets or recording an extra step.
 
+[Phase 125](PHASE-125.md) constructs a centered box or ellipse by reflecting the cursor around the press. Both corners stay inside the page. A temporary crosshair belongs to the workspace overlay.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

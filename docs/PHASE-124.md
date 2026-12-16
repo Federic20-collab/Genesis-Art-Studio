@@ -17,6 +17,6 @@ The [selection tests](../tests/selection_tests.d) cover a curve and gradient sha
 
 ## Next check
 
-An ellipse positioned from a corner takes a second adjustment when the intended center is known. Add a center origin for Box and Oval and check page-edge behavior.
+An ellipse positioned from a corner takes a second adjustment when the intended center is known. Add a center origin for Box and Oval and check page-edge behavior. [Phase 125](PHASE-125.md) adds center-out construction with symmetric limits for Box and Oval.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

@@ -33,6 +33,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Check a saved version](docs/PHASE-083.md) | Save a copy with **Ctrl+Shift+V**. During a comparison, use **F12** to review a change and **Ctrl+F12** to select it. [Restore selected paths](docs/PHASE-085.md) from a related version. |
 | [Draw a larger scene](docs/PHASE-118.md) | Studio 0.118.0 holds up to **1,024 objects** across all layers. Use this version or later to open drawings above the previous 512-object limit. [Phase 119](docs/PHASE-119.md) reduces rendering storage and [Phase 120](docs/PHASE-120.md) speeds up zoomed redraws. |
 | [Select behind a shape](docs/PHASE-122.md) | In **Edit**, point at overlapping objects. Press **Q** to step through them or **Shift+Q** to go back. [Hollow outlines](docs/PHASE-121.md) let you click through. |
+| [Draw from the center](docs/PHASE-125.md) | Choose Oval or Box and press **D**. Drag outward from the center. Hold **Shift** for a circle or square. |
 | [Draw precise angles](docs/PHASE-123.md) | Hold **Shift** for 15° steps with Curve and Path. Hold it after starting a drag to [move along one axis](docs/PHASE-124.md). |
 | [Bend a curve](docs/PHASE-117.md) | Select one path with **V** and **Ctrl+drag** between anchors to reshape the edge. |
 | [Position an anchor](docs/PHASE-115.md) | Select one path with **V**. Right-click a square to move its anchor or a [round handle](docs/PHASE-116.md) to adjust the bend. |

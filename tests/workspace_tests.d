@@ -1609,6 +1609,19 @@ private int storageChecks()
     if (!renderer.paint(null,size,scene) || renderer.pathRows() || renderer.otherRows()) return 450;
     scene.editor.load(pieces[0..1]);
     if (!renderer.paint(null,size,scene) || renderer.pathRows() != 16) return 451;
+    scene.editor.load(null);
+    scene.editor.use(Tool.ellipse);
+    scene.editor.pen.paint.fill = 0xfe2020;
+    scene.editor.pen.paint.solid = true;
+    const center = scene.view.midpoint();
+    if (!scene.editor.toggleOrigin(scene.view,center,false) || !scene.editor.begin(scene.view,center))
+        return 473;
+    scene.editor.move(scene.view,Point(center.x+120,center.y+80),true);
+    if (!renderer.paint(null,size,scene)) return 474;
+    const marker = probe.rgb(cast(uint)center.x,cast(uint)center.y);
+    scene.editor.finish();
+    if (!renderer.paint(null,size,scene) || marker == 0xfe2020 ||
+        probe.rgb(cast(uint)center.x,cast(uint)center.y) != 0xfe2020) return 475;
     renderer.discard();
     if (renderer.pathRows() || renderer.blendRows() || renderer.otherRows()) return 452;
     return 0;

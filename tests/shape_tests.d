@@ -251,6 +251,45 @@ private int pathAngles()
     return 0;
 }
 
+private int centeredShapes()
+{
+    import studio.transform : boundsOf;
+    e.load(null);
+    v.resize(1600,1000,0,1);
+    v.actualSize();
+    const a = Point(80,140), b = Point(340,280);
+    if (e.toggleOrigin(v,a,false) || e.fromCenter) return 80;
+    e.use(Tool.box);
+    if (!e.begin(v,a)) return 81;
+    e.move(v,b);
+    if (e.strokes[0].a != a || e.strokes[0].b != b || !e.toggleOrigin(v,b,false)) return 82;
+    auto bounds = boundsOf(e.strokes[0]);
+    if (bounds.center() != a || bounds.left != 0 || bounds.top != 0 ||
+        bounds.right != 160 || bounds.bottom != 280) return 83;
+    if (!e.toggleOrigin(v,b,false) || e.strokes[0].a != a || e.strokes[0].b != b ||
+        !e.toggleOrigin(v,b,true)) return 84;
+    bounds = boundsOf(e.strokes[0]);
+    if (bounds.center() != a || bounds.height() != 160 || bounds.width() != 160) return 85;
+    e.finish();
+    const first = e.strokes[0];
+    e.undo();
+    if (e.count || e.dirty() || !e.fromCenter) return 86;
+    e.redo();
+    if (e.count != 1 || e.strokes[0] != first) return 87;
+    e.use(Tool.ellipse);
+    if (!e.begin(v,a,false,true)) return 88;
+    e.move(v,Point(10,110),true);
+    bounds = boundsOf(e.strokes[1]);
+    if (bounds.center() != a || bounds.width() != 60 || bounds.height() != 60) return 89;
+    e.cancel();
+    if (!e.begin(v,Point(1600,880),false,true)) return 90;
+    e.move(v,Point(1400,980));
+    e.finish();
+    if (e.count != 1 || e.strokes[0] != first) return 91;
+    e.load(null);
+    return e.fromCenter ? 92 : 0;
+}
+
 extern(C) void shapeTestEntry()
 {
     v.resize(1140,700,114,1.25);
@@ -260,5 +299,6 @@ extern(C) void shapeTestEntry()
     if (!status) status = testLimitsAndCancel();
     if (!status) status = edgePicking();
     if (!status) status = pathAngles();
+    if (!status) status = centeredShapes();
     ExitProcess(status);
 }

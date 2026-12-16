@@ -67,7 +67,8 @@
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ]
     },
     {
@@ -261,7 +262,8 @@
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ]
     },
     {
@@ -399,7 +401,8 @@
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ]
     },
     {
@@ -543,7 +546,8 @@
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ]
     },
     {
@@ -694,7 +698,8 @@
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ]
     },
     {
@@ -843,7 +848,8 @@
         "2026-12-16 Phase 120 speed up zoomed redraws and preserve pane and selection boundaries",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ]
     },
     {
@@ -961,7 +967,8 @@
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ]
     },
     {
@@ -1110,7 +1117,8 @@
         "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1213,7 +1221,8 @@
         "source/studio/palette.d",
         "Phase 003 behavior",
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
-        "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments"
+        "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1296,7 +1305,8 @@
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1479,7 +1489,8 @@
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1961,7 +1972,8 @@
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2508,7 +2520,8 @@
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3408,7 +3421,8 @@
         "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage",
         "2026-12-16 Phase 120 speed up zoomed redraws and preserve pane and selection boundaries",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ]
     },
     {
@@ -6083,7 +6097,8 @@
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
         "2026-12-16 Phase 122 cycle editable paths beneath the canvas pointer",
         "2026-12-16 Phase 123 snap new curve and path segments to 15 degree increments",
-        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift"
+        "2026-12-16 Phase 124 lock selection and anchor drags to the dominant axis with Shift",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
       ]
     },
     {
@@ -6922,7 +6937,36 @@
         "source/studio/view.d",
         "source/studio/curves.d",
         "tests/transform_tests.d",
-        "tests/node_tests.d"
+        "tests/node_tests.d",
+        "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits"
+      ]
+    },
+    {
+      "path": "docs/PHASE-125.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Provide center-out construction with a visible center, an interactive origin switch and square and circle constraints.",
+      "inputs": [
+        "docs/PHASE-124.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/app.d",
+        "source/studio/editor.d",
+        "source/studio/workspace.d",
+        "tests/shape_tests.d",
+        "tests/workspace_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/transform.d",
+        "source/studio/curves.d",
+        "source/studio/contour.d",
+        "source/studio/platform/png.d",
+        "source/studio/view.d",
+        "tests/document_tests.d"
       ]
     }
   ],
@@ -10474,6 +10518,37 @@
             "tests/node_tests.d",
             "check.ps1",
             "Local verified Phase 123 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase125-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-124.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/app.d",
+            "source/studio/editor.d",
+            "source/studio/workspace.d",
+            "tests/shape_tests.d",
+            "tests/workspace_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/transform.d",
+            "source/studio/curves.d",
+            "source/studio/contour.d",
+            "source/studio/platform/png.d",
+            "source/studio/view.d",
+            "tests/document_tests.d",
+            "check.ps1",
+            "Local verified Phase 124 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

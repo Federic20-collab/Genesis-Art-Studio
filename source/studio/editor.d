@@ -914,6 +914,7 @@ struct Editor
     {
         layers = stack;
         activeLayer = layers.preferred();
+        fromCenter = false;
         gradientId = 0;
         count = cast(int)items.length;
         selected = -1;
@@ -1113,7 +1114,17 @@ struct Editor
 
     bool plotting() const { return draft.count > 0; }
     bool closedSelection() const { return selected >= 0 && strokes[selected].closed(); }
-    bool shapeTool() const { return tool == Tool.ellipse || tool == Tool.box || tool == Tool.path; }
+    bool fromCenter;
+    bool regularShape() const { return tool == Tool.ellipse || tool == Tool.box; }
+    bool shapeTool() const { return regularShape() || tool == Tool.path; }
+
+    bool toggleOrigin(ref const View view, Point cursor, bool square)
+    {
+        if (!regularShape() || (busy() && part != Part.draw)) return false;
+        fromCenter = !fromCenter;
+        if (part == Part.draw) move(view,cursor,square);
+        return true;
+    }
     bool shapeStyle() const { return selected >= 0 ? closedSelection() : shapeTool(); }
     bool canHide(Channel ch) const
     {
@@ -1339,6 +1350,13 @@ struct Editor
         if (part == Part.draw)
         {
             auto corner = onPage(pos,layers.page);
+            if (fromCenter)
+            {
+                // Both the pointed corner and its reflection must fit.
+                const rx = origin.x < layers.page.width-origin.x ? origin.x : layers.page.width-origin.x;
+                const ry = origin.y < layers.page.height-origin.y ? origin.y : layers.page.height-origin.y;
+                corner = plus(origin,Point(clamp(d.x,-rx,rx),clamp(d.y,-ry,ry)));
+            }
             if (square)
             {
                 const dx = corner.x-origin.x, dy = corner.y-origin.y;
@@ -1346,8 +1364,9 @@ struct Editor
                 const side = ax < ay ? ax : ay;
                 corner = plus(origin,Point(dx < 0 ? -side : side,dy < 0 ? -side : side));
             }
-            s.b = corner;
-            s.loop.box(origin,corner,tool == Tool.ellipse);
+            s.a = fromCenter ? onPage(minus(origin,minus(corner,origin)),layers.page) : origin;
+            s.b = onPage(corner,layers.page);
+            s.loop.box(s.a,s.b,tool == Tool.ellipse);
             return;
         }
         if (part == Part.body)

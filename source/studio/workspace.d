@@ -2490,7 +2490,12 @@ struct Renderer
                 target.rectangle(&r,ink(0xffffff,0.85f),2.6f,null);
                 target.rectangle(&r,ink(0xd95122),1.2f,null);
             }
-            else if (s.closed()) contourControls(ui,s.loop,false);
+            else if (s.closed())
+            {
+                contourControls(ui,s.loop,false);
+                if (ui.editor.part == Part.draw && ui.editor.fromCenter)
+                    crosshair(ui.view.screen(times(plus(s.a,s.b),0.5)));
+            }
             else controls(ui,*s);
             if (ui.editor.part == Part.bend)
             {
@@ -4804,11 +4809,13 @@ struct Renderer
             hit == Action.undo ? "Undo the last change   /   Ctrl + Z"w :
             hit == Action.redo ? "Redo the last change   /   Ctrl + Y"w :
             hit == Action.path || ui.editor.tool == Tool.path ? "Path   /   P     Place points, then click the first to close"w :
-            hit == Action.box ? "Box   /   R     Hold Shift for a square"w :
-            hit == Action.ellipse ? "Oval   /   O     Hold Shift for a circle"w :
+            hit == Action.box ? "Box   /   R     Shift square   /   D center"w :
+            hit == Action.ellipse ? "Oval   /   O     Shift circle   /   D center"w :
             hit >= Action.outlineOnly ? "Choose an outline, a solid fill or both"w :
             hit >= Action.even ? "Choose which ends taper to a point"w :
-            ui.editor.shapeTool() && ui.editor.selected < 0 ? "Drag to draw. Hold Ctrl to draw over another shape."w :
+            ui.editor.regularShape() && (ui.editor.selected < 0 || ui.editor.part == Part.draw) ?
+                (ui.editor.fromCenter ? "Center   /   D corner   /   Ctrl draws on top"w :
+                 "Corner   /   D center   /   Ctrl draws on top"w) :
             ui.editor.part == Part.incoming || ui.editor.part == Part.outgoing ?
                 "Ctrl links handles. Ctrl + Shift mirrors them."w :
             ui.editor.tool == Tool.eraser ? "Drag to erase   /   [ ] for size   /   Ctrl + Z to undo"w :
