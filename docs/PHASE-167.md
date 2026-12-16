@@ -41,4 +41,4 @@ The [tests](TOOLCHAIN.md) also cover the angle and proportion limits, movement a
 
 The guide uses a fixed oval and an independent turn. It has no upward or downward head pitch, profile view, eyelids, nose, mouth or ears. The separate sheet face grid remains unchanged. Marks can overlap at low zoom or fall outside the page near an edge. Zoom in and check the shape before tracing. These measurements establish guide placement only. Character appearance still needs artistic review.
 
-[Previous · Torso viewpoint](PHASE-166.md) · [User guide](GUIDE.md) · [Project page](../README.md)
+[Previous · Torso viewpoint](PHASE-166.md) · [Next · Facial landmarks](PHASE-168.md) · [User guide](GUIDE.md) · [Project page](../README.md)

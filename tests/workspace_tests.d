@@ -2132,6 +2132,62 @@ private int poseWorkspace()
             pixel(bar) != 0x16916d) return 554;
         foreach (right; [false,true])
             if (pixel(desk.view.screen(frame.eye(right))) != 0x00536b) return 555;
+        const beforeMarks = desk.pose.undoCount();
+        desk.headAction(PoseAction.headFace,false);
+        if (!desk.adjustingFeatures || desk.canPose(PoseAction.front) ||
+            !desk.canPose(PoseAction.faceNose) || !renderer.paint(null,size,desk)) return 561;
+        last = 0;
+        foreach (a; [PoseAction.faceNose,PoseAction.faceMouth,PoseAction.faceWidth,PoseAction.faceEars,
+                     PoseAction.faceHeight,PoseAction.headLess,PoseAction.headValue,PoseAction.headMore,
+                     PoseAction.headFace,PoseAction.headRemove])
+        {
+            const b = desk.poseButton(a);
+            if (b.left < last || b.right > desk.windowWidth || b.right-b.left < 38 ||
+                !desk.canPose(a) || desk.poseHit(Point((b.left+b.right)/2,b.top+15)) != a) return 562;
+            last = b.right;
+        }
+        desk.headAction(PoseAction.headLess,true);
+        desk.headAction(PoseAction.headLess,true);
+        if (desk.pose.pose.headGuide.features.settings[0] != 51 || desk.canPose(PoseAction.headLess)) return 563;
+        desk.headAction(PoseAction.headMore,true);
+        desk.headAction(PoseAction.headValue,false);
+        desk.headAction(PoseAction.headMore,false);
+        desk.headAction(PoseAction.faceWidth,false);
+        desk.headAction(PoseAction.headMore,true);
+        desk.headAction(PoseAction.faceEars,false);
+        desk.headAction(PoseAction.headMore,false);
+        desk.headAction(PoseAction.faceHeight,false);
+        desk.headAction(PoseAction.headMore,true);
+        const withMarks = desk.pose.pose;
+        if (withMarks.headGuide.features.settings != [61,84,42,60,32] || withMarks.joints != angled.joints ||
+            withMarks.ground != angled.ground || withMarks.forms != angled.forms ||
+            withMarks.headGuide.settings != angled.headGuide.settings) return 564;
+        desk.headAction(PoseAction.headFace,false);
+        if (desk.adjustingFeatures || !desk.adjustingHead || desk.canPose(PoseAction.faceWidth)) return 565;
+        desk.headAction(PoseAction.headLevel,false);
+        desk.headAction(PoseAction.headMore,true);
+        if (desk.pose.pose.headGuide.settings[2] != 57 || desk.canPose(PoseAction.headMore) ||
+            !desk.pose.history(false) || desk.pose.pose != withMarks) return 566;
+        foreach (neutral; [false,true])
+        {
+            if (neutral) desk.headAction(PoseAction.front,false);
+            const h = desk.pose.pose.projectHead(desk.view.page);
+            if (!renderer.paint(null,size,desk) || pixel(bar) != 0x16916d ||
+                pixel(desk.view.screen(h.nose)) != 0xb14b10 ||
+                pixel(desk.view.screen(h.mouth)) != 0x92345e) return 567;
+            foreach (right; [false,true])
+            {
+                if (!h.farEar(right) && pixel(desk.view.screen(h.ear(right))) != 0x12634f) return 568;
+                if (pixel(desk.view.screen(h.eye(right))) != 0x00536b) return 569;
+            }
+        }
+        if (!desk.pose.history(false) || desk.pose.pose != withMarks) return 570;
+        desk.headAction(PoseAction.headFace,false);
+        desk.headAction(PoseAction.headRemove,false);
+        if (desk.adjustingFeatures || !desk.adjustingHead || desk.pose.pose != angled ||
+            !desk.pose.history(false) || desk.pose.pose != withMarks) return 571;
+        while (desk.pose.undoCount() > beforeMarks) if (!desk.pose.history(false)) return 572;
+        if (desk.pose.pose != angled || desk.adjustingFeatures || !desk.adjustingHead) return 573;
         desk.headAction(PoseAction.front,false);
         if (desk.pose.pose.headGuide.settings != [0,0,47,60] ||
             !desk.pose.history(false) || desk.pose.pose != angled) return 556;

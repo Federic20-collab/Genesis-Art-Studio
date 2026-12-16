@@ -797,6 +797,120 @@ private int headChecks(ref const GuideLayout layout)
     return 0;
 }
 
+private Point[10] facialPoints(ref const HeadProjection h)
+{
+    return [h.nose,h.mouth(-1),h.mouth,h.mouth(1),
+            h.ear(false,-1),h.ear(false),h.ear(false,1),
+            h.ear(true,-1),h.ear(true),h.ear(true,1)];
+}
+
+private int featureChecks(ref const GuideLayout layout)
+{
+    const page = Page(1000,2000);
+    // Independent longitudes relative to the turn: 0 at the nose and
+    // mouth center, +/- asin(width) at corners and +/- 90 at the ears.
+    static immutable int[4][5] frames = [[0,0,48,50],[30,25,48,50],[-30,-25,48,50],[60,-45,35,65],[-60,45,65,25]];
+    static immutable int[5][5] marks = [[70,83,32,59,22],[70,83,32,59,22],[70,83,32,59,22],[50,60,60,40,8],[80,94,10,75,36]];
+    static immutable double[20][5] expected = [
+        [471.000000,284.800000,448.123061,316.520000,471.000000,316.520000,493.876939,316.520000,
+         375.916158,231.120000,377.394285,257.960000,383.784419,284.800000,
+         566.083842,231.120000,564.605715,257.960000,558.215581,284.800000],
+        [478.520741,296.691488,437.573748,309.677832,456.905367,320.838947,473.485307,330.411380,
+         398.810065,188.686183,386.550226,212.600124,378.145750,238.739960,
+         548.069935,274.861409,533.489774,297.435712,515.054250,317.784120],
+        [463.479259,296.691488,468.514693,330.411380,485.094633,320.838947,504.426252,309.677832,
+         393.930065,274.861409,408.510226,297.435712,426.945750,317.784120,
+         543.189935,188.686183,555.449774,212.600124,563.854250,238.739960],
+        [437.355859,177.726639,403.718833,168.265600,416.904589,191.104000,443.276102,236.780800,
+         468.285053,162.977573,459.166629,166.704000,450.277587,170.827729,
+         532.881803,274.862427,525.095411,280.896000,517.079636,286.532271],
+        [561.308372,225.981311,578.278459,264.908258,579.956569,262.001687,581.474476,259.372595,
+         452.478917,302.239456,494.690869,316.966211,544.694981,318.196548,
+         519.104510,186.840544,552.964230,216.033789,579.031790,258.723452]];
+    foreach (mode; 0 .. 6)
+    {
+        guide = PoseEditor.init;
+        guide.load(layout.pose);
+        if (!guide.begin(page,layout.figures,layout.landmarks)) return 232;
+        if ((mode & 1) && !guide.feet(FootAction.add,page)) return 233;
+        BodyForms forms;
+        forms.present = mode >= 2;
+        if (mode >= 4) forms.view = FormView(-30,60);
+        if (!guide.setForms(forms)) return 234;
+        foreach (step, row; frames)
+        {
+            HeadGuide head;
+            head.present = true;
+            head.settings = row;
+            if (!guide.setHead(head)) return 235;
+            const base = guide.pose;
+            const count = guide.undoCount();
+            const token = guide.revision;
+            GuideLayout state = layout, again;
+            state.pose = base;
+            char[2048] legacy = void;
+            auto old = Writer(legacy[]);
+            enum at = "GenesisArtStudioGuides ".length;
+            if (!writeLayout(old,state) || legacy[at] != '8') return 236;
+
+            head.features.present = true;
+            head.features.settings = marks[step];
+            if (!guide.setHead(head) || !guide.setHead(head) || guide.revision != token+1 ||
+                guide.undoCount() != count+1 || guide.pose.joints != base.joints ||
+                guide.pose.ground != base.ground || guide.pose.forms != base.forms) return 237;
+            const changed = guide.pose;
+            const h = changed.projectHead(page);
+            const eyes = base.projectHead(page);
+            foreach (right; [false,true])
+                if (h.eye(right) != eyes.eye(right) || h.farEar(right) != (right ? row[1] > 0 : row[1] < 0))
+                    return 238;
+            state.pose = changed;
+            if (!saveLayout(copy.ptr,state) || !loadLayout(copy.ptr,again) || again != state) return 239;
+            const half = again.pose.projectHead(Page(500,1000));
+            const scaled = facialPoints(half);
+            if (!guide.move(Joint.head,page,Point(501,286),true)) return 240;
+            const moved = guide.pose.projectHead(page);
+            const shifted = facialPoints(moved);
+            foreach (i,p; facialPoints(h))
+            {
+                if (!(distance(p,Point(expected[step][2*i],expected[step][2*i+1])) < 0.001)) return 241;
+                if (!(distance(p,Point(2*scaled[i].x,2*scaled[i].y)) < 0.001)) return 242;
+                if (!(distance(shifted[i],Point(p.x+30,p.y+50)) < 0.001)) return 243;
+            }
+            if (!guide.history(false) || guide.pose != changed || !guide.history(false) || guide.pose != base)
+                return 244;
+            const saved = guide.revision;
+            foreach (i; 0 .. featureCount)
+            foreach (bad; [featureMin[i]-1,featureMax[i]+1])
+            {
+                auto invalid = head;
+                invalid.features.settings[i] = bad;
+                if (guide.setHead(invalid) || guide.revision != saved) return 245;
+            }
+            auto crossed = head;
+            crossed.features.settings[0] = 77;
+            crossed.features.settings[1] = 80;
+            if (guide.setHead(crossed) || !guide.history(true) || guide.pose != changed) return 246;
+            char[2048] bytes = void;
+            auto w = Writer(bytes[]);
+            if (!writeLayout(w,state) || bytes[at] != '9' ||
+                parseLayout(bytes[0..w.used-4],again) || again != state) return 247;
+            bytes[at] = '8';
+            if (parseLayout(bytes[0..w.used],again) || again != state) return 248;
+            bytes[at] = '9';
+            bytes[w.used-2] = '9';
+            bytes[w.used-3] = '9';
+            if (parseLayout(bytes[0..w.used],again) || again != state) return 249;
+            head.features = FaceMarks.init;
+            if (!guide.setHead(head) || guide.pose != base) return 250;
+            state.pose = guide.pose;
+            auto back = Writer(bytes[]);
+            if (!writeLayout(back,state) || bytes[0..back.used] != legacy[0..old.used]) return 251;
+        }
+    }
+    return 0;
+}
+
 private int liveChecks(ref const GuideLayout layout)
 {
     LayerStack layers;
@@ -939,14 +1053,38 @@ private int liveChecks(ref const GuideLayout layout)
         guide.pose.headGuide.settings != [-30,25,52,42] || guide.pose.forms != noHead.forms ||
         !expect("42 pose-head 38 set tilt -30","ok 42 pose 38 editing") ||
         !expect("42 pose-head 38 remove","ok 42 pose 39 editing",true) || guide.pose != noHead) return 231;
+    if (!expect("42 pose-face 39 add","head-off 42") ||
+        !expect("42 pose-head 39 add","ok 42 pose 40 editing",true) ||
+        !expect("42 pose-face 40 set noseLevel 62","face-off 42") ||
+        !expect("41 pose-face 40 add","stale 42") || !expect("42 pose-face 39 add","pose-changed 42") ||
+        !expect("42 pose-face 40 add","paused 42",false,true) ||
+        !expect("42 pose-face 40 add","ok 42 pose 41 editing",true) ||
+        !expect("42 pose-face 41 add","ok 42 pose 41 editing")) return 252;
+    foreach (line; ["42 pose-face 41 set","42 pose-face 41 set earHeight 37","42 pose-face 41 set earLevel 39",
+                    "42 pose-face 41 set mouthWidth 60.5","42 pose-face 41 set mouthLevel 95",
+                    "42 pose-face 41 set noseLevel 62 noseLevel 64","42 pose-face 41 remove earLevel 50",
+                    "42 pose-face 41 set tilt 20"])
+        if (!expect(line,"invalid 42")) return 253;
+    if (!expect("42 pose-face 41 set noseLevel 51","face-order 42") ||
+        !expect("42 pose-face 41 set mouthLevel 73","face-order 42") ||
+        !expect("42 pose-face 41 set mouthWidth 60 earHeight 20 mouthLevel 70 noseLevel 56 earLevel 58",
+                "ok 42 pose 42 editing",true) ||
+        !expect("42 pose-head 42 set eyeLevel 53","face-order 42") ||
+        !expect("42 pose-head 42 set eyeLevel 52 turn -25","ok 42 pose 43 editing",true) ||
+        !expect("42 pose-face 43 set earLevel 58","ok 42 pose 43 editing") ||
+        guide.pose.headGuide.features.settings != [56,70,60,58,20] ||
+        !expect("42 pose-face 43 remove","ok 42 pose 44 editing",true) ||
+        guide.pose.headGuide.features.present || !guide.history(false) || !guide.pose.headGuide.features.present ||
+        !expect("42 pose-head 45 remove","ok 42 pose 46 editing",true) || guide.pose != noHead) return 254;
     guide.close(true);
-    if (!expect("42 pose-head 40 add","pose-closed 42") ||
-        !expect("42 pose-view 40 perspective 0","pose-closed 42") ||
-        !expect("42 pose-forms 40 add","pose-closed 42") ||
-        !expect("42 pose-proportions 40 hips 200","pose-closed 42") ||
-        !expect("42 pose-feet 40 lift-right","pose-closed 42") ||
-        !expect("42 pose-move 40 head 60 60 single","pose-closed 42") ||
-        !expect("pose","ok 42 pose 40 tracing") || !expect("status","ok 42 ready") ||
+    if (!expect("42 pose-face 47 add","pose-closed 42") ||
+        !expect("42 pose-head 47 add","pose-closed 42") ||
+        !expect("42 pose-view 47 perspective 0","pose-closed 42") ||
+        !expect("42 pose-forms 47 add","pose-closed 42") ||
+        !expect("42 pose-proportions 47 hips 200","pose-closed 42") ||
+        !expect("42 pose-feet 47 lift-right","pose-closed 42") ||
+        !expect("42 pose-move 47 head 60 60 single","pose-closed 42") ||
+        !expect("pose","ok 42 pose 47 tracing") || !expect("status","ok 42 ready") ||
         editor.revision() != before || editor.capacity() != counts || editor.dirty() ||
         session.updates || session.revision != 42 || !unchanged(drawing.ptr,baseline)) return 46;
     return 0;
@@ -966,8 +1104,10 @@ private int run()
     if (const failed = formChecks(layout)) return failed;
     if (const failed = viewChecks(layout)) return failed;
     if (const failed = headChecks(layout)) return failed;
+    if (const failed = featureChecks(layout)) return failed;
     if (const failed = liveChecks(layout)) return failed;
-    enum report = "Head frames=5 combinations=6 tolerance_px=0.001 scale=1/2 joints=exact undo=exact layouts=4..8\n" ~
+    enum report = "Face frames=5 combinations=6 landmarks=10 tolerance_px=0.001 scale=1/2 eyes=fixed undo=exact layouts=8,9\n" ~
+                  "Head frames=5 combinations=6 tolerance_px=0.001 scale=1/2 joints=exact undo=exact layouts=4..8\n" ~
                   "View pitch=30/0/-30 perspective=60 projections=12 tolerance_px=0.001 joints=exact feet=fixed undo=exact layouts=6,7\n" ~
                   "Forms ribs=90/55/60/30 pelvis=120/35/75/-25 builds=A,B silhouette=exact joints=exact feet=fixed undo=exact layout=6\n" ~
                   "Proportions shoulders/hips/torso A=440/200/610 B=340/264/670 contacts=fixed pins=both undo=exact layout=half rollback=exact\n" ~

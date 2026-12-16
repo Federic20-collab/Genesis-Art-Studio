@@ -5,7 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.layers;
 import studio.view;
-import studio.pose : HeadGuide, headCount, headMin, headMax, headKeys, BodyForms, formKeys, fieldKeys, fieldCount, formMin, formMax, measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
+import studio.pose : featureKeys, featureMin, featureMax, headCount, headMin, headMax, headKeys, BodyForms, formKeys, fieldKeys, fieldCount, formMin, formMax, measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
@@ -1720,7 +1720,7 @@ struct Session
         if (pose.pose.headGuide.present) pose.pose.headGuide.writeTo(w,' ');
     }
 
-    private bool poseHead(const(char)[] expected, ref Reader r, ref Writer w, Page page,
+    private bool poseHead(bool face)(const(char)[] expected, ref Reader r, ref Writer w, Page page,
                           const(wchar)* path, ref Block baseline)
     {
         auto check = Reader(expected);
@@ -1728,19 +1728,31 @@ struct Session
         const token = r.number(uint.max);
         const action = r.token();
         const setting = equal(action,"set");
-        bool[headCount] seen;
-        int[headCount] values;
+        static if (face)
+        {
+            alias keys = featureKeys;
+            alias low = featureMin;
+            alias high = featureMax;
+        }
+        else
+        {
+            alias keys = headKeys;
+            alias low = headMin;
+            alias high = headMax;
+        }
+        bool[keys.length] seen;
+        int[keys.length] values;
         if (setting)
         {
             do
             {
                 const field = r.token();
                 int j = -1;
-                foreach (i,label; headKeys) if (equal(field,label)) j = cast(int)i;
+                foreach (i,label; keys) if (equal(field,label)) j = cast(int)i;
                 if (j < 0 || seen[j]) { answer(w,"invalid"); return false; }
                 seen[j] = true;
                 const n = r.decimal();
-                if (r.failed || !(n >= headMin[j] && n <= headMax[j]) || cast(int)n != n)
+                if (r.failed || !(n >= low[j] && n <= high[j]) || cast(int)n != n)
                 { answer(w,"invalid"); return false; }
                 values[j] = cast(int)n;
                 r.skip();
@@ -1753,13 +1765,20 @@ struct Session
         if (token != pose.revision) { answer(w,"pose-changed"); return false; }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
         auto next = pose.pose.headGuide;
-        if (setting)
+        static if (face)
         {
             if (!next.present) { answer(w,"head-off"); return false; }
-            foreach (i,provided; seen) if (provided) next.settings[i] = values[i];
+            auto target = &next.features;
         }
-        else if (equal(action,"remove")) next = HeadGuide.init;
-        else next.present = true;
+        else auto target = &next;
+        if (setting)
+        {
+            if (!target.present) { answer(w,face ? "face-off" : "head-off"); return false; }
+            foreach (i,provided; seen) if (provided) target.settings[i] = values[i];
+        }
+        else if (equal(action,"remove")) *target = typeof(*target).init;
+        else target.present = true;
+        if (!next.valid()) { answer(w,"face-order"); return false; }
         if (!pose.setHead(next)) { answer(w,"invalid"); return false; }
         poseReply(w,page);
         return token != pose.revision;
@@ -1982,7 +2001,10 @@ struct Session
             return poseForms(word,probe,w,e.layers.page,path,baseline,true);
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-head"))
-            return poseHead(word,probe,w,e.layers.page,path,baseline);
+            return poseHead!false(word,probe,w,e.layers.page,path,baseline);
+        probe = r;
+        if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-face"))
+            return poseHead!true(word,probe,w,e.layers.page,path,baseline);
         if (pose && pose.editing) { answer(w,"paused"); return false; }
         if (equal(word,"propose-edit") || equal(word,"review-edit") ||
             equal(word,"edit-image") || equal(word,"resolve-edit"))

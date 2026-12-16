@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 167 checks 76 MCP tools, including 16 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 168 checks 77 MCP tools, including 16 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -359,6 +359,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 166](PHASE-166.md) compares 12 high, level and low projections against independent measurements of each front pole and three pairs of silhouette extrema. The tests keep joints, support and both form settings fixed. They cover Undo and Redo, version 7 with and without feet, half-size reuse, malformed input and a byte-identical return to version 6. Direct2D probes check viewpoint controls, horizon, outlines and support across six window and DPI combinations. Live and bridge checks cover partial changes, stale and invalid requests, view reset and unchanged drawing bytes.
 
 [Phase 167](PHASE-167.md) checks five head configurations against independent landmark coordinates with six combinations of feet and torso settings. It covers head motion, half-size reuse, exact history, malformed files, version 8 and byte-identical return to earlier pose layouts. Direct2D probes test footer hit zones and both rendered eye centers on narrow and wide windows at 96, 144 and 192 DPI. Live and bridge checks exercise stale revisions, invalid fields, partial edits, no-ops, removal and unchanged drawing bytes.
+
+[Phase 168](PHASE-168.md) checks ten projected points across five head and face configurations and six combinations of feet and forms. The reference uses independent longitude calculations. Tests cover both far-ear flags, movement, eye and body stability, Undo and Redo, half-size reuse, invalid input and version 9 round trips with byte-identical restoration of version 8. Direct2D probes cover Face controls and displayed landmarks at two window sizes and three display scales. The D bridge and Live tests check revision guards, coupled height limits, partial changes, removal and unchanged drawing bytes.
 
 ## Windows downloads
 

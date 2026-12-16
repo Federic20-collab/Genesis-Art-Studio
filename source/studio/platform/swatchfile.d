@@ -136,7 +136,9 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
     // Retain byte compatibility when the extra fields carry no information.
     const extended = layout.pose.present || layout.showFace || layout.face != FaceGuides.init;
     const customGap = layout.pose.present || layout.face.spacing != FaceGuides.init.spacing;
-    w.add("GenesisArtStudioGuides "); w.number(layout.pose.headGuide.present ? 8 : layout.pose.forms.view.custom ? 7 : layout.pose.forms.present ? 6 :
+    w.add("GenesisArtStudioGuides ");
+    w.number(layout.pose.headGuide.features.present ? 9 : layout.pose.headGuide.present ? 8 :
+        layout.pose.forms.view.custom ? 7 : layout.pose.forms.present ? 6 :
         layout.pose.ground.present ? 5 : layout.pose.present ? 4 : customGap ? 3 : extended ? 2 : 1);
     w.add("\ncolumns "); w.number(layout.figures.columns);
     w.add("\nhalfHeads "); w.number(layout.figures.halves);
@@ -192,7 +194,7 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
     auto r = Reader(bytes);
     if (!r.take("GenesisArtStudioGuides")) return false;
     const schema = r.token();
-    if (schema.length != 1 || schema[0] < '1' || schema[0] > '8' ||
+    if (schema.length != 1 || schema[0] < '1' || schema[0] > '9' ||
         (schema[0] < '4' && bytes.length > 512)) return false;
     GuideLayout next;
     if (!r.take("columns")) return false;
@@ -246,7 +248,7 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
                 p.x = r.number(poseUnit); p.y = r.number(poseUnit);
             }
         }
-        const head = schema[0] == '8';
+        const head = schema[0] >= '8';
         if (head && !r.take("forms")) return false;
         if (schema[0] >= '6' && (!head || r.number(1)))
         {
@@ -255,6 +257,7 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
                 (!next.pose.forms.view.readFrom(r) || !next.pose.forms.view.custom)) return false;
         }
         if (head && !next.pose.headGuide.readFrom(r)) return false;
+        if (schema[0] == '9' && !next.pose.headGuide.readFeatures(r)) return false;
     }
     r.skip();
     if (r.failed || r.pos != bytes.length || !next.valid()) return false;

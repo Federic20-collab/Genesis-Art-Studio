@@ -244,7 +244,8 @@ struct LandmarkLayout
 enum PoseAction { none, undo, redo, reset, fit, pivot, pins, head, save, trace, hide, side, cap, applyBend, feet, plant, lift, smaller, dimension, larger,
                   forms, ribs, pelvis, camera, less, setting, more, clearForms,
                   highView, levelView, lowView, backForms,
-                  front, headTilt, headTurn, headLevel, headSpacing, headLess, headValue, headMore, headRemove }
+                  front, headTilt, headTurn, headLevel, headSpacing, headLess, headValue, headMore, headFace, headRemove,
+                  faceNose, faceMouth, faceWidth, faceEars, faceHeight }
 
 struct Workspace
 {
@@ -289,6 +290,46 @@ struct Workspace
     int headField;
     bool adjustingHead() const { return headPanel && pose.pose.headGuide.present; }
 
+    bool featurePanel;
+    int featureField;
+    bool adjustingFeatures() const { return adjustingHead && featurePanel && pose.pose.headGuide.features.present; }
+
+    PoseAction headSlot(PoseAction a) const
+    {
+        if (adjustingFeatures && a >= PoseAction.front && a <= PoseAction.headSpacing)
+            return cast(PoseAction)(a-PoseAction.front+PoseAction.faceNose);
+        return a;
+    }
+
+    private void featureAction(PoseAction a, bool big)
+    {
+        auto next = pose.pose.headGuide;
+        if (a == PoseAction.headFace) { featurePanel = false; return; }
+        if (a == PoseAction.headRemove)
+        {
+            next.features = FaceMarks.init;
+            if (pose.setHead(next)) featurePanel = false;
+            return;
+        }
+        if (a >= PoseAction.faceNose)
+        {
+            featureField = a-PoseAction.faceNose;
+            return;
+        }
+        if (a == PoseAction.headValue)
+        {
+            featureField = (featureField+(big ? featureCount-1 : 1))%featureCount;
+            return;
+        }
+        const lo = next.features.minimum(featureField,next.settings[HeadField.eyeLevel]);
+        const hi = next.features.maximum(featureField);
+        ref n = next.features.settings[featureField];
+        n += (a == PoseAction.headLess ? -1 : 1)*(big ? 10 : 1);
+        if (n < lo) n = lo;
+        if (n > hi) n = hi;
+        pose.setHead(next);
+    }
+
     void headAction(PoseAction a, bool big)
     {
         if (!canPose(a)) return;
@@ -304,6 +345,19 @@ struct Workspace
             }
             formPanel = false;
             headPanel = true;
+            featurePanel = false;
+            return;
+        }
+        if (adjustingFeatures) { featureAction(a,big); return; }
+        if (a == PoseAction.headFace)
+        {
+            if (!next.features.present)
+            {
+                next.features.present = true;
+                if (!pose.setHead(next)) return;
+                featureField = 0;
+            }
+            featurePanel = true;
             return;
         }
         if (a == PoseAction.headRemove)
@@ -331,7 +385,7 @@ struct Workspace
             ref n = next.settings[headField];
             n += (a == PoseAction.headLess ? -1 : 1)*(big ? 10 : 1);
             if (n < headMin[headField]) n = headMin[headField];
-            if (n > headMax[headField]) n = headMax[headField];
+            if (n > next.maximum(headField)) n = next.maximum(headField);
         }
         pose.setHead(next);
     }
@@ -451,9 +505,19 @@ struct Workspace
         if (a >= PoseAction.front)
         {
             if (!adjustingHead) return false;
-            const n = pose.pose.headGuide.settings[headField];
+            const head = &pose.pose.headGuide;
+            if (adjustingFeatures)
+            {
+                if (a <= PoseAction.headSpacing) return false;
+                const n = head.features.settings[featureField];
+                if (a == PoseAction.headLess) return n > head.features.minimum(featureField,head.settings[HeadField.eyeLevel]);
+                if (a == PoseAction.headMore) return n < head.features.maximum(featureField);
+                return true;
+            }
+            if (a >= PoseAction.faceNose) return false;
+            const n = head.settings[headField];
             if (a == PoseAction.headLess) return n > headMin[headField];
-            if (a == PoseAction.headMore) return n < headMax[headField];
+            if (a == PoseAction.headMore) return n < head.maximum(headField);
             return true;
         }
         if (a >= PoseAction.side && adjustingHead) return false;
@@ -506,8 +570,8 @@ struct Workspace
             const y = cast(float)(view.top+view.height);
             if (a >= PoseAction.front)
             {
-                static immutable float[10] edges = [0,70,128,186,266,346,390,470,514,598];
-                const index = a-PoseAction.front;
+                static immutable float[11] edges = [0,58,118,172,244,318,360,429,471,527,598];
+                const index = a >= PoseAction.faceNose ? a-PoseAction.faceNose : a-PoseAction.front;
                 const x = (cast(float)windowWidth-598)/2;
                 return Box(x+edges[index]+2,y+5,x+edges[index+1]-2,y+35);
             }
@@ -548,7 +612,7 @@ struct Workspace
         if (adjustingHead)
             foreach (k; cast(int)PoseAction.front .. cast(int)PoseAction.headRemove+1)
             {
-                const a = cast(PoseAction)k;
+                const a = headSlot(cast(PoseAction)k);
                 const b = poseButton(a);
                 if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return a;
             }
@@ -3599,6 +3663,44 @@ struct Renderer
         const chord = sqrt(1-f.eyeY*f.eyeY);
         target.line(spot(f.plane(-chord,f.eyeY)),spot(f.plane(chord,f.eyeY)),
                     ink(trace ? 0x227e90 : 0x156c87,trace ? 0.42f : 1f),trace ? 1f : 1.6f,null);
+        if (f.features.present)
+        {
+            // The far ear is a construction reference only. Exclude it from tracing.
+            foreach (right; [false,true])
+            {
+                const far = f.farEar(right);
+                if (far && trace) continue;
+                auto previous = spot(f.ear(right,-1));
+                foreach (step; 1 .. 17)
+                {
+                    const p = spot(f.ear(right,step/8.0-1));
+                    if (!far || (step-1)%4 < 2)
+                        target.line(previous,p,ink(trace ? 0x227e90 : 0x12634f,trace ? 0.45f : far ? 0.65f : 1f),
+                                    trace ? 1f : far ? 1.8f : 2.8f,null);
+                    previous = p;
+                }
+                if (!far)
+                {
+                    foreach (t; [-1,0,1])
+                    {
+                        const r = t ? 2f : 3f;
+                        const mark = Oval(spot(f.ear(right,t)),r,r);
+                        target.fillEllipse(&mark,ink(trace ? 0x227e90 : 0x12634f,trace ? 0.5f : 1f));
+                    }
+                }
+            }
+            target.line(spot(f.mouth(-1)),spot(f.mouth(1)),
+                        ink(trace ? 0x227e90 : 0x92345e,trace ? 0.45f : 1f),trace ? 1f : 2f,null);
+            foreach (side; [-1,0,1])
+            {
+                const r = side ? 2.1f : 3.2f;
+                const mark = Oval(spot(f.mouth(side)),r,r);
+                target.fillEllipse(&mark,ink(trace ? 0x227e90 : 0x92345e,trace ? 0.5f : 1f));
+            }
+            const nose = Oval(spot(f.nose),3.2f,3.2f);
+            target.fillEllipse(&nose,ink(trace ? 0x227e90 : 0xb14b10,trace ? 0.5f : 1f));
+            if (!trace) target.ellipse(&nose,ink(0xfff0d7),1f,null);
+        }
         foreach (right; [false,true])
         {
             const mark = Oval(spot(f.eye(right)),3.6f,3.6f);
@@ -3735,28 +3837,36 @@ struct Renderer
         }
         if (ui.adjustingHead)
         {
-            const i = ui.headField;
-            const n = ui.pose.pose.headGuide.settings[i];
+            const face = ui.adjustingFeatures;
+            const i = face ? ui.featureField : ui.headField;
+            const head = ui.pose.pose.headGuide;
+            const n = face ? head.features.settings[i] : head.settings[i];
             Label value;
             if (n < 0) value.add("−"w);
             value.number(cast(uint)(n < 0 ? -n : n));
-            value.add(i < HeadField.eyeLevel ? "°  ›"w : "%  ›"w);
+            value.add(!face && i < HeadField.eyeLevel ? "°  ›"w : "%  ›"w);
             foreach (k; cast(int)PoseAction.front .. cast(int)PoseAction.headRemove+1)
             {
-                const a = cast(PoseAction)k;
+                const a = ui.headSlot(cast(PoseAction)k);
                 const b = ui.poseButton(a);
-                const field = k-cast(int)PoseAction.headTilt;
+                const field = k-cast(int)(face ? PoseAction.front : PoseAction.headTilt);
                 const name = a == PoseAction.front ? "Front"w : a == PoseAction.headRemove ? "Remove"w :
+                             a == PoseAction.headFace ? (face ? "Back"w : "Face"w) :
                              a == PoseAction.headLess ? "−"w : a == PoseAction.headMore ? "+"w :
-                             a == PoseAction.headValue ? value.text() : headNames[field];
+                             a == PoseAction.headValue ? value.text() : face ? featureNames[field] : headNames[field];
                 const enabled = ui.canPose(a);
                 const selected = field == i || a == PoseAction.headValue;
-                panel(b,5,selected ? 0xadd6ff : enabled && over == a ? 0x494c59 : 0x333640);
+                const visible = a == PoseAction.headFace && !face && head.features.present;
+                panel(b,5,selected ? 0xadd6ff : visible ? 0x67d9b4 : enabled && over == a ? 0x494c59 : 0x333640);
                 if (ui.posePressed == a) panel(b,5,0xffd0ac,true);
-                label(name,keyFont,b,selected ? pad : enabled ? light : 0x868995);
+                label(name,keyFont,b,selected || visible ? pad : enabled ? light : 0x868995);
             }
             if (w >= 1000)
+            {
+                label(face ? "M   /   Back to head"w : "M   /   Facial landmarks"w,keyFont,
+                      Box(0,h,ui.poseButton(PoseAction.front).left,h+ExportRegion.bottom),muted);
                 label("J K   /   Adjust    Shift   /   10"w,keyFont,Box(ui.poseButton(PoseAction.headRemove).right,h,w,h+ExportRegion.bottom),muted);
+            }
             return;
         }
         const formButton = ui.poseButton(PoseAction.forms);

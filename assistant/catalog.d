@@ -220,6 +220,7 @@ J[] catalog(bool readOnly)
         "Inspect forms for ribs and pelvis settings, centers and projected radius vectors (0.165.0+). " ~
         "Read forms.view for pitch, perspective, focus and horizon. Use rimCenter for each outline (0.166.0+). " ~
         "Read headGuide for tilt, turn, eye level, spacing and projected landmarks in pixels (0.167.0+). " ~
+        "Read headGuide.features for nose, mouth and ear landmarks and far-ear flags (0.168.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -253,6 +254,18 @@ J[] catalog(bool readOnly)
             "turn",integer(-45,45,"Degrees toward local right before tilt."),
             "eyeLevel",integer(35,65,"Percent down from the crown."),
             "spacing",integer(25,65,"Percent of the frontal eye line between eye centers.")),
+        ["revision","poseRevision","action"],true);
+    add("pose_face", "Place nose, mouth and ear guides",
+        "In the open Studio 0.168.0+ pose editor enable the head first. Add facial marks, then set any fields " ~
+        "together in one Undo step. Omit fields for add or remove. Keep noseLevel at least four points below " ~
+        "eyeLevel and mouthLevel at least four below noseLevel. Read headGuide.features for projected positions.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "action",obj("type","string","enum",["add","set","remove"]),
+            "noseLevel",integer(50,80,"Nose position in percent down from the crown."),
+            "mouthLevel",integer(60,94,"Mouth position in percent down from the crown."),
+            "mouthWidth",integer(10,60,"Percent of the frontal width at mouth level."),
+            "earLevel",integer(40,75,"Center of both ears in percent down from the crown."),
+            "earHeight",integer(8,36,"Full ear height as percent of head height.")),
         ["revision","poseRevision","action"],true);
     add("pose_view", "Set the shared view of the torso forms",
         "In the open Studio 0.166.0+ pose editor enable forms first. Set pitch, perspective or both in one Undo step. " ~

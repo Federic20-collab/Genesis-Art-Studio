@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 76);
+    assert(tools.length == 77);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -528,7 +528,53 @@ private void runTests()
            faceGuide["crown"][0].get!double < faceGuide["chin"][0].get!double);
     headRequest["poseRevision"] = tilted["poseRevision"];
     assert(call("pose_head",headRequest) == tilted && drawing() == baseline);
-    look["poseRevision"] = tilted["poseRevision"];
+    assert(faceGuide["features"].type == Kind.null_);
+    auto marksRequest = obj("revision",revision,"poseRevision",tilted["poseRevision"],"action","add");
+    auto withMarks = call("pose_face",marksRequest);
+    auto defaults = withMarks["headGuide"]["features"];
+    assert(withMarks == call("pose") && defaults["noseLevel"].integer == 70 &&
+           defaults["mouthLevel"].integer == 83 && defaults["mouthWidth"].integer == 32 &&
+           defaults["earLevel"].integer == 59 && defaults["earHeight"].integer == 22 &&
+           !defaults["leftEar"]["far"].boolean && defaults["rightEar"]["far"].boolean);
+    assert(call("pose_face",marksRequest,true).str.canFind("studio_pose"));
+    marksRequest["poseRevision"] = withMarks["poseRevision"];
+    marksRequest["mouthWidth"] = 20;
+    call("pose_face",marksRequest,true);
+    marksRequest["action"] = "set";
+    marksRequest["earHeight"] = 37;
+    call("pose_face",marksRequest,true);
+    marksRequest["earHeight"] = 26;
+    marksRequest["noseLevel"] = 54;
+    assert(call("pose_face",marksRequest,true).str.canFind("four"));
+    assert(call("pose") == withMarks);
+    marksRequest["noseLevel"] = 66;
+    marksRequest["mouthLevel"] = 81;
+    marksRequest["earLevel"] = 57;
+    auto tuned = call("pose_face",marksRequest);
+    auto marks = tuned["headGuide"]["features"];
+    assert(tuned["joints"] == tilted["joints"] && tuned["forms"] == tilted["forms"] &&
+           tuned["undo"].integer == withMarks["undo"].integer+1 &&
+           tuned["headGuide"]["leftEye"] == faceGuide["leftEye"] &&
+           tuned["headGuide"]["rightEye"] == faceGuide["rightEye"] &&
+           marks["nose"] != defaults["nose"] && marks["mouthCenter"] != defaults["mouthCenter"] &&
+           marks["mouthLeft"][0].get!double < marks["mouthCenter"][0].get!double &&
+           marks["mouthCenter"][0].get!double < marks["mouthRight"][0].get!double &&
+           marks["leftEar"]["center"] != defaults["leftEar"]["center"] &&
+           marks["rightEar"]["top"][1].get!double < marks["rightEar"]["base"][1].get!double);
+    marksRequest["poseRevision"] = tuned["poseRevision"];
+    assert(call("pose_face",marksRequest) == tuned && drawing() == baseline);
+    auto changedWidth = call("pose_face",obj("action","set","revision",revision,
+        "poseRevision",tuned["poseRevision"],"mouthWidth",44));
+    auto wider = changedWidth["headGuide"]["features"];
+    assert(wider["nose"] == marks["nose"] && wider["mouthCenter"] == marks["mouthCenter"] &&
+           wider["mouthLeft"] != marks["mouthLeft"] && wider["mouthRight"] != marks["mouthRight"] &&
+           wider["leftEar"] == marks["leftEar"] && wider["rightEar"] == marks["rightEar"]);
+    auto clearedMarks = call("pose_face",obj("action","remove","revision",revision,
+        "poseRevision",changedWidth["poseRevision"]));
+    assert(clearedMarks["headGuide"] == faceGuide);
+    marksRequest["poseRevision"] = clearedMarks["poseRevision"];
+    assert(call("pose_face",marksRequest,true).str.canFind("action add"));
+    look["poseRevision"] = clearedMarks["poseRevision"];
     look["pitch"] = 15;
     look["perspective"] = 0;
     auto normalPose = call("pose_view",look);
@@ -543,6 +589,8 @@ private void runTests()
     assert(clearedForms["headGuide"] == faceGuide && normalPose["headGuide"] == faceGuide);
     auto noHead = call("pose_head",obj("revision",revision,"poseRevision",clearedForms["poseRevision"],"action","remove"));
     assert(noHead["headGuide"].type == Kind.null_ && noHead["joints"] == tilted["joints"]);
+    marksRequest["poseRevision"] = noHead["poseRevision"];
+    assert(call("pose_face",marksRequest,true).str.canFind("studio_pose_head"));
     headRequest["poseRevision"] = noHead["poseRevision"];
     assert(call("pose_head",headRequest,true).str.canFind("action add"));
     assert(send("fixture-toggle-pose") == "toggled");

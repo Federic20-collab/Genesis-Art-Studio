@@ -292,6 +292,10 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 Guide layout 8 requires the feet and forms presence flags. When forms are present a custom flag follows the ribs and pelvis records and a custom view follows only when flagged. The final head-guide record holds four integers. Without the guide the writer uses the previous schema. The drawing format is unchanged.
 
+[Phase 168](PHASE-168.md) extends the head frame with optional face marks. The nose and mouth center sit on the meridian. The mouth corners use opposite fractions of the local chord. Ear guides sample the side meridians at fractions −1 and +1 from the top of each ear to its base. The sign of the turn identifies the far ear. Both ears share a center level and full height. Keep the nose at least four percentage points below the eyes and the mouth at least four below the nose. Validate the entire change before committing a pose step.
+
+Layout 9 appends a required `face-marks` record with five integers after the version 8 head record. Omitting these marks restores version 8 with the earlier head settings intact. The optional final record also appears in Live replies. The shared head projection provides both the rendered guides and assistant coordinates.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
