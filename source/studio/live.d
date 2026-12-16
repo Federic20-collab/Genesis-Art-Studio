@@ -503,6 +503,24 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         next.count += copySources.count;
         return true;
     }
+    if (equal(op,"position-set"))
+    {
+        Members parts;
+        if (!readSet(r,e,parts,locked)) return false;
+        const mode = r.token();
+        const target = r.point();
+        if (!complete(r) || !(equal(mode,"center") || equal(mode,"upper-left"))) return false;
+        auto items = next.items[0..next.count];
+        foreach (i, ref s; items)
+            if (parts.has(cast(int)i) && (!s.editable() || s.maskFor)) return false;
+        const b = parts.bounds(items);
+        Mapping m;
+        m.page = next.layers.page;
+        m.offset = minus(target,equal(mode,"center") ? b.center() : Point(b.left,b.top));
+        if (m.offset == Point.init) return true;
+        if (!parts.apply(items,items,m)) { error = "out-of-range"; return false; }
+        return true;
+    }
     if (equal(op,"repeat-grid") || equal(op,"repeat-ring"))
     {
         if (!readSet(r,e,copySources,locked)) return false;
@@ -1295,6 +1313,22 @@ struct Session
             if (!page || !complete(r)) { answer(w,"invalid"); return false; }
             answer(w,"ok"); w.put(' ');
             writePalette(w,*page);
+            return false;
+        }
+        if (equal(word,"bounds"))
+        {
+            Members parts;
+            bool locked;
+            if (!readSet(r,e,parts,locked) || !complete(r))
+            { answer(w,locked ? "locked" : "invalid"); return false; }
+            foreach (i; 0 .. e.count)
+                if (parts.has(i) && (!e.strokes[i].editable() || e.strokes[i].maskFor))
+                { answer(w,"invalid"); return false; }
+            const b = parts.bounds(e.strokes[0..e.count]);
+            answer(w,"ok");
+            w.add(" bounds");
+            w.point(Point(b.left,b.top));
+            w.point(Point(b.right,b.bottom));
             return false;
         }
         if (equal(word,"find-color"))

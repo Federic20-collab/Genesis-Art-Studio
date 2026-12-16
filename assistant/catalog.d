@@ -229,6 +229,17 @@ J[] catalog(bool readOnly)
         obj(),
         []);
 
+    auto measured = arrayOf(id,1,maxCurves,"Unique visible, unlocked artwork IDs outside mask rows.");
+    add("measure", "Measure a set of drawing objects",
+        "Return the combined path bounds, center, width and height in drawing pixels. " ~
+        "Excludes outline thickness. Requires Studio 0.147.0 or newer.",
+        obj("ids",measured),["ids"]);
+    add("position", "Move artwork to an absolute position",
+        "Move the entire set to put its upper left or center at a precise point. " ~
+        "Use studio_measure first. Requires Studio 0.147.0 or newer.",
+        obj("revision",revision, "ids",measured, "reference",choices("upper-left","center"), "point",point),
+        ["revision","ids","reference","point"],true);
+
     add("find_color", "Find objects by paint color",
         "List visible, unlocked artwork IDs from back to front by exact enabled stroke or fill RGB. " ~
         "Includes gradient stops at any opacity. Each object appears once. Leaves the selection unchanged.",

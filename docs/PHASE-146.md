@@ -17,6 +17,6 @@ Editing only one axis keeps the original unrounded coordinate on the other. Inva
 
 ## Next check
 
-An assistant needs the same measurements and position controls for a set of IDs. Check that inspection is available read-only and a stale move leaves the drawing alone.
+An assistant needs the same measurements and position controls for a set of IDs. Check that inspection is available read-only and a stale move leaves the drawing alone. [Phase 147](PHASE-147.md) adds read-only measurements and revision-checked placement.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

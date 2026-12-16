@@ -574,6 +574,7 @@ private string editCommand(string tool, J a)
         case "match_stops":
         case "reverse_gradients":
         case "copy_view":
+        case "position":
         case "repeat_grid": case "repeat_ring":
         case "mirror_copy":
         case "align_guide":
@@ -637,6 +638,7 @@ private string editCommand(string tool, J a)
                     check(val("from") != val("to"),"Choose two different views.");
                     return "copy-view " ~ ids ~ values("columns from to");
                 }
+                if (tool == "position") return "position-set " ~ ids ~ values("reference point");
                 if (tool == "repeat_grid")
                 {
                     const cols = asUint(a["columns"]), rows = asUint(a["rows"]);
@@ -894,6 +896,17 @@ J callTool(Send send, J tool, J args)
             return guides(client.request(query),includeFace,eyeCenters);
         case "layers": return layerList(client.request("layers"));
         case "selection": return selection(client.request("selection"));
+        case "measure":
+            const total = args["ids"].array.length;
+            auto size = client.request("bounds " ~ total.to!string ~ " " ~ token(args["ids"]));
+            check(take(size.body) == "bounds");
+            auto input = Reader(size.body);
+            const first = input.point(), last = input.point();
+            input.skip();
+            check(!input.failed && input.pos == input.text.length && first.x <= last.x && first.y <= last.y);
+            return obj("revision",size.revision,"ids",args["ids"],"upperLeft",pair(first),"lowerRight",pair(last),
+                "center",pair(Point((first.x+last.x)/2,(first.y+last.y)/2)),
+                "width",last.x-first.x,"height",last.y-first.y);
         case "find_color":
             auto matches = client.request("find-color " ~ args["channel"].str ~ " " ~ args["color"].str);
             check(take(matches.body) == "matches");

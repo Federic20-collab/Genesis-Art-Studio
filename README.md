@@ -15,7 +15,7 @@ Press **N** to sketch, **Shift+B** to choose a brush or **V** to edit a path. Sc
 
 In **Phase 130** and later, press **F1** on the page for [Drawing actions and shortcuts](docs/PHASE-130.md). Copy a detail, paste it at the pointer or step through overlapping paths. The shortcut guide works offline.
 
-[Latest development notes · Phase 146](docs/PHASE-146.md)
+[Latest development notes · Phase 147](docs/PHASE-147.md)
 
 ## Try a saved expression
 
@@ -81,7 +81,7 @@ Use **Ctrl+S** to keep editable paths, layers, masks and gradients in a `.genart
 
 Open a saved working copy and press **Ctrl+L** to enable Live for a trusted local client. Studio checks, saves and redraws each accepted edit as it arrives. Unsaved manual changes pause assistant writes. Press **Ctrl+L** again to disconnect.
 
-The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **61 tools**, including **11** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. You provide the compatible assistant. It can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
+The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **63 tools**, including **12** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. You provide the compatible assistant. It can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
 
 ## Build and check
 

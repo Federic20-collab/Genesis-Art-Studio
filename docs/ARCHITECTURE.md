@@ -248,6 +248,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 146](PHASE-146.md) uses the selection bounds and the existing size-preview buffer for an independent translation. Only the edited coordinates contribute to the offset. Switching the reference point leaves the preview in place.
 
+[Phase 147](PHASE-147.md) reads the union of selected path extrema from explicit IDs. Absolute placement translates all paths from that same reference in the private candidate. The measurement tool is the twelfth read-only operation.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -1437,6 +1437,13 @@ private int repeatChecks()
     if (!saveProject(project.ptr,single[],&baseline)) return 366;
     session.revision = 42;
     session.disk = Disk.current;
+    if (!expect("bounds 1 4294967294","ok 42 bounds 0 0 5 5") ||
+        !expect("bounds 1 4294967294","paused 42",false,true) ||
+        !expect("bounds 2 4294967294 4294967294","invalid 42") ||
+        !expect("41 position-set 1 4294967294 center 43 90","stale 42") ||
+        !expect("42 position-set 1 4294967294 center 0 0","out-of-range 42") ||
+        !expect("42 position-set 1 4294967294 upper-left 0 0","ok 42 unchanged") ||
+        !unchanged(project.ptr,baseline) || e.dirty() || e.canUndo()) return 370;
     enum base = "42 repeat-grid 1 4294967294 ";
     if (!expect(base ~ "32 33 10 10","repeat-full 42") ||
         !expect(base ~ "2 2 -10 10","repeat-outside 42") ||

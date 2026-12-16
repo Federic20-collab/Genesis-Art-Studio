@@ -108,7 +108,7 @@ private void protocol()
     assert(replies.length == 11);
     assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
     auto tools = replies[1]["result"]["tools"].array;
-    assert(tools.length == 11);
+    assert(tools.length == 12);
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
@@ -118,7 +118,7 @@ private void protocol()
         if (tool["name"].str == "studio_preview")
             assert(tool["inputSchema"]["properties"]["grayscale"]["type"].str == "boolean");
         assert(["studio_preview","studio_status","studio_selection","studio_objects","studio_get",
-                "studio_palette","studio_sample","studio_brushes","studio_layers","studio_guides","studio_find_color"].canFind(tool["name"].str));
+                "studio_palette","studio_sample","studio_brushes","studio_layers","studio_guides","studio_find_color","studio_measure"].canFind(tool["name"].str));
     }
     error(replies[2], -32602);
     assert(replies[3]["result"]["supportedVersions"][0].str == "2026-07-28");
@@ -183,7 +183,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 61);
+    assert(tools.length == 63);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1514,6 +1514,18 @@ private void runTests()
     auto ringCopies = edit("repeat_ring",obj("ids",[roundId],"count",4,"center",[120,120]))["copies"].array;
     assert(ringCopies.length == 3 && ringCopies[0]["source"].integer == roundId);
     point(get(cast(int)ringCopies[0]["id"].integer)["nodes"][0]["anchor"],200,40);
+    const measuring = drawing();
+    auto measured = call("measure",obj("ids",[roundId]));
+    point(measured["upperLeft"],20,40);
+    point(measured["center"],120,90);
+    assert(measured["width"].get!double == 200 && measured["height"].get!double == 100);
+    reject("position",obj("ids",[roundId],"reference","center","point",[0,0]));
+    assert(drawing() == measuring);
+    edit("position",obj("ids",[roundId],"reference","center","point",[165.5,145]));
+    point(call("measure",obj("ids",[roundId]))["upperLeft"],65.5,95);
+    edit("position",obj("ids",[roundId,starId],"reference","upper-left","point",[50,55]));
+    point(call("measure",obj("ids",[roundId,starId]))["upperLeft"],50,55);
+    assert(get(roundId)["nodes"][0]["anchor"][1].get!double == 130);
     // A valid 1,024-ID request reaches Studio and fails there on missing IDs.
     // The bridge must reject an over-limit array before writing to the pipe.
     uint[] manyIds;
