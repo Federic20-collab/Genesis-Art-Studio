@@ -23,7 +23,7 @@ To check a preset before changing the drawing, use **File → [Compare saved exp
 
 ![The applied Amber Lift preset on the left raises the upper lid and changes the iris. The saved blue version is on the right.](docs/Studio-099-Review.jpg)
 
-To make your own combination, press **Ctrl+Shift+M**. Choose an alternative in each folder, then **Apply**. In Layers, choose **Folders → Save shown variants as…**. A [saved expression](docs/PHASE-099.md) records the chosen layers by ID and name. Keep the drawing with it.
+Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHASE-105.md) to review them first or **Apply** to change the drawing immediately. In Layers, choose **Folders → Save shown variants as…**. A [saved expression](docs/PHASE-099.md) records the chosen layers by ID and name. Keep the drawing with it.
 
 ## Recent features
 

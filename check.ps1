@@ -191,6 +191,12 @@ function Invoke-ProjectBuild {
     $swatchFile = "$platform/swatchfile.d"
     $presetTests = @('tests/preset_tests.d', $swatchFile, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'preset_tests' 'presetTestEntry' $presetTests @('kernel32')
+    $dialogTests = @('tests/expression_tests.d', "$platform/dialogs.d", "$platform/viewset.d",
+                     "$platform/recovery.d", $swatchFile, $d2d, 'source/studio/ink.d') + $testInputs + $documents
+    # Resolve unused dialog and export routines during linking. The finished
+    # test imports only Kernel32 and User32 after dead code removal.
+    Invoke-Target 'expression_tests' 'dialogCheckEntry' $dialogTests @('kernel32','user32') `
+        -LinkOnly @('comdlg32','ole32','d2d1','advapi32')
     $brushTests = @('tests/brush_tests.d', $swatchFile, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'brush_tests' 'brushTestEntry' $brushTests @('kernel32')
     $live = 'source/studio/live.d'
@@ -983,7 +989,7 @@ function Test-AssistantBridge {
 
 function Invoke-Target {
     param([string]$name, [string]$entry, [string[]]$sources, [string[]]$libraries,
-          [switch]$Windowed, [switch]$StandardD)
+          [switch]$Windowed, [switch]$StandardD, [string[]]$LinkOnly = @())
 
     $flags = @('-m64', '-O', '-w', '-c', '-Isource', "-deps=build/$name.imports.txt", "-of=build/$name.obj")
     if ($name -eq 'workspace_tests') { $flags += '-version=WorkspaceTests' }
@@ -1019,7 +1025,7 @@ function Invoke-Target {
         $linkOptions += @("/libpath:$lib64", "/libpath:$libs", "$lib64\phobos64.lib", "$libs\msvcrt.lib", "$libs\ucrtbase.lib")
     } else {
         $linkOptions += @('/NODEFAULTLIB', "/ENTRY:$entry")
-        $linkOptions += @($libraries | ForEach-Object { "$libs\$_.lib" })
+        $linkOptions += @(($libraries + $LinkOnly) | ForEach-Object { "$libs\$_.lib" })
     }
     $savedLib = $env:LIB
     try {

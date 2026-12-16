@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 104** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 105** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -142,6 +142,8 @@ Select a layer and choose **Folders → New folder from layer…**. Name it, the
 For expressions or alternate colors, put the alternatives in one folder on separate base layers. Choose **Folders → [Show only this variant](PHASE-096.md)** to switch the visible choice. Each variant keeps its masks and clipped shading. Press **Ctrl+Page Down** or **Ctrl+Page Up** to [step through variants](PHASE-097.md), even with the folder collapsed.
 
 Use **Ctrl+Shift+M** to [combine variants](PHASE-098.md) across folders. For example, choose an eye and a mouth together, leave colors alone and undo the whole expression with **Ctrl+Z**.
+
+Choose [Compare](PHASE-105.md) in that dialog to see **New expression** beside your drawing. **Keep current** leaves a folder out of the proposal. Use **Apply** to adopt the choices or **Close** to dismiss them. If Compare is unavailable, close any open comparison and make room for both panes.
 
 To [save an expression](PHASE-099.md), open **Layers** with **Shift+F3** and choose **Folders → Save shown variants as…**. Name the `.gaslook` file, then use **Ctrl+M** to recall it. Each eligible folder with one visible base contributes a choice.
 

@@ -8,7 +8,7 @@ import core.sys.windows.commdlg : ChooseColorW, CHOOSECOLORW, CC_FULLOPEN, CC_RG
 import studio.palette;
 import studio.platform.pen;
 import studio.presets;
-import studio.platform.swatchfile : SwatchFile, BrushFile, GuideLayout;
+import studio.platform.swatchfile : SwatchFile, BrushFile, GuideLayout, VariantPreset;
 import studio.brushes;
 import studio.curves : ObjectName, nameLimit;
 import studio.platform.dialogs;
@@ -229,8 +229,20 @@ private struct Studio
             return;
         choosingFolder = true;
         scope(exit) choosingFolder = false;
-        ui.report = combineVariants(window,ui.editor);
-        ui.list.reset();
+        VariantPreset proposal;
+        ui.report = combineVariants(window,ui.editor,ui.canShowExpression(),proposal);
+        if (proposal.count)
+        {
+            if (!ui.canShowExpression())
+            {
+                ui.report = "Close the comparison or widen Studio to compare"w;
+                return;
+            }
+            auto drawing = projects.proposedExpression(ui.editor,proposal.choices());
+            if (!ui.compareDrawing(drawing,"New expression"w,true))
+                ui.report = "Cannot compare these choices   /   Check the folders and locks"w;
+        }
+        else if (ui.report.length) ui.list.reset();
     }
 
     void folderMenu()

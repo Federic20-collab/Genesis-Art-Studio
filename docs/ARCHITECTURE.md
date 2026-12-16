@@ -164,6 +164,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 104](PHASE-104.md) stores the explicit choices of the comparison using the existing `.gaslook` format. Studio checks the chosen layer and folder names against the working drawing, validates the choices on the snapshot and writes only those IDs.
 
+[Phase 105](PHASE-105.md) passes the explicitly selected IDs from the native dialog to the comparison pane. Compare creates a snapshot, Apply uses the editor’s existing variant operation and Cancel returns neither an edit nor a proposal.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

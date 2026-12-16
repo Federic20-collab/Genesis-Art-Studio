@@ -25,6 +25,6 @@ The native test saved one base, reloaded it with each wing position and checked 
 
 ## Next check
 
-The manual combination dialog still applies its choices immediately. Let the artist compare a new combination before deciding to apply or save it, and verify that untouched folders stay out of an explicitly partial proposal.
+The manual combination dialog still applies its choices immediately. Let the artist compare a new combination before deciding to apply or save it, and verify that untouched folders stay out of an explicitly partial proposal. [Phase 105](PHASE-105.md) adds Compare to the manual chooser.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

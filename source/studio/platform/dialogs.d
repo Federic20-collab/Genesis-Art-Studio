@@ -864,9 +864,28 @@ private struct ScaleDialog
 
 // Resolve the eligible rows once while opening the modal dialog. Keep
 // layer IDs separate from the text displayed in the drop-down lists.
-private struct ExpressionDialog
+package struct ExpressionDialog
 {
     enum first = 580;
+    enum compare = first + 2*maxVariantFolders;
+    bool allowCompare;
+
+    const(wchar)[] finish(INT_PTR result, ref Editor e, out VariantPreset proposal) const
+    {
+        if (result == -1) return "Windows could not open Combine variants"w;
+        if (result == compare && allowCompare && selected)
+        {
+            proposal.count = selected;
+            proposal.ids[0..proposal.count] = choices[0..selected];
+            return null;
+        }
+        if (result != IDOK || !selected) return null;
+        const status = e.setVariants(choices[0..selected]);
+        if (status == Placement.ready) return "Variants combined   /   Ctrl + Z to undo"w;
+        if (status == Placement.unchanged) return "These variants are already visible"w;
+        return "Could not combine variants   /   Check the folders and locks"w;
+    }
+
     struct Row
     {
         ObjectName title;
@@ -900,13 +919,14 @@ private struct ExpressionDialog
         }
     }
 
-    static CanvasDialog build(int n)
+    static CanvasDialog build(int n, bool canCompare)
     {
         CanvasDialog d;
         const bottom = cast(uint)(46+24*n);
         d.begin("Combine variants"w,bottom,326);
         d.control(d.label,0xffff,SS_LEFT,12,10,302,24,
-            "Choose one layer per folder. Keep current leaves that folder alone. Only unlocked, complete sets of variants appear here."w);
+            canCompare ? "Choose one layer per folder. Keep current leaves a folder out. Compare shows the result beside your drawing."w :
+                         "Keep current leaves a folder out. To compare, close any open comparison and leave room for both panes."w);
         foreach (i; 0 .. n)
         {
             const y = 38+cast(uint)i*24;
@@ -915,6 +935,7 @@ private struct ExpressionDialog
             d.control(0x85,first+i,WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST | CBS_HASSTRINGS,
                       144,y,170,115,""w);
         }
+        d.control(d.button,compare,WS_TABSTOP,120,bottom,62,18,"&Compare"w);
         d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,186,bottom,62,18,"&Apply"w);
         d.control(d.button,IDCANCEL,WS_TABSTOP,252,bottom,62,18,"Cancel"w);
         return d;
@@ -929,6 +950,7 @@ private struct ExpressionDialog
             return 1;
         }
         const apply = msg == WM_COMMAND && id == IDOK;
+        const review = msg == WM_COMMAND && id == compare;
         if (msg == WM_INITDIALOG)
         {
             auto draft = cast(ExpressionDialog*)lp;
@@ -950,7 +972,7 @@ private struct ExpressionDialog
                 SendMessageW(box,CB_SETCURSEL,0,0);
             }
         }
-        else if (!apply && !(msg == WM_COMMAND && (wp >> 16) == CBN_SELCHANGE)) return 0;
+        else if (!apply && !review && !(msg == WM_COMMAND && (wp >> 16) == CBN_SELCHANGE)) return 0;
         auto draft = cast(ExpressionDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
         if (!draft) return 0;
         draft.selected = 0;
@@ -961,25 +983,22 @@ private struct ExpressionDialog
                 draft.choices[draft.selected++] = draft.rows[i].ids[k-1];
         }
         EnableWindow(GetDlgItem(window,IDOK),draft.selected != 0);
-        if (apply && draft.selected) EndDialog(window,IDOK);
+        EnableWindow(GetDlgItem(window,compare),draft.allowCompare && draft.selected != 0);
+        if (draft.selected && (apply || (review && draft.allowCompare))) EndDialog(window,id);
         return 1;
     }
 }
 
-const(wchar)[] combineVariants(HWND owner, ref Editor e)
+const(wchar)[] combineVariants(HWND owner, ref Editor e, bool canCompare, out VariantPreset proposal)
 {
     ExpressionDialog draft;
+    draft.allowCompare = canCompare;
     draft.collect(e);
     if (!draft.count) return "Choose a folder with at least two unlocked variants"w;
-    auto layout = ExpressionDialog.build(draft.count);
+    auto layout = ExpressionDialog.build(draft.count,canCompare);
     const result = DialogBoxIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
         owner,&ExpressionDialog.respond,cast(LPARAM)&draft);
-    if (result == -1) return "Windows could not open Combine variants"w;
-    if (result != IDOK) return null;
-    const status = e.setVariants(draft.choices[0..draft.selected]);
-    if (status == Placement.ready) return "Variants combined   /   Ctrl + Z to undo"w;
-    if (status == Placement.unchanged) return "These variants are already visible"w;
-    return "Could not combine variants   /   Check the folders and locks"w;
+    return draft.finish(result,e,proposal);
 }
 
 private struct LandmarkDialog(Marks)
@@ -1512,7 +1531,8 @@ struct Projects
         if (!ids.length || ids.length > next.ids.length) return null;
         next.count = cast(int)ids.length;
         next.ids[0..next.count] = ids[];
-        if (comparison.previewVariants(e.scene(),e.layers,ids) != Placement.ready) return null;
+        const status = comparison.previewVariants(e.scene(),e.layers,ids);
+        if (status != Placement.ready && status != Placement.unchanged) return null;
         compared = next;
         return &comparison;
     }
@@ -1719,7 +1739,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 104\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 105\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
