@@ -9,7 +9,33 @@ immutable uint[16] swatches = [
     0x5248be, 0x4777de, 0x77c8f2, 0x299eaa, 0x6ac99c, 0xb5d85e, 0xffcc53, 0x9b6348
 ];
 
-uint swapRedBlue(uint rgb)
+wchar[8] colorCode(uint rgb) nothrow
+{
+    wchar[8] text;
+    text[0] = '#';
+    foreach (i; 0 .. 6) text[6-i] = "0123456789ABCDEF"w[(rgb >> (4*i)) & 15];
+    text[7] = 0;
+    return text;
+}
+
+bool parseColorCode(const(wchar)[] text, out uint rgb) nothrow
+{
+    if (text.length == 7 && text[0] == '#') text = text[1..$];
+    if (text.length != 6) return false;
+    uint value;
+    foreach (c; text)
+    {
+        value <<= 4;
+        if (c >= '0' && c <= '9') value |= c-'0';
+        else if (c >= 'a' && c <= 'f') value |= c-'a'+10;
+        else if (c >= 'A' && c <= 'F') value |= c-'A'+10;
+        else return false;
+    }
+    rgb = value;
+    return true;
+}
+
+uint swapRedBlue(uint rgb) nothrow
 {
     return ((rgb & 255) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 255);
 }

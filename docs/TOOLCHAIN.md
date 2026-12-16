@@ -180,6 +180,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 079](PHASE-079.md) checks 512 ten-digit IDs in a single Live reply, duplicate gradient stops, the pause gate, invalid channels and color spelling. The bridge verifies empty and nonempty results, transparent stops, unchanged selection and validation before transport. Eleven tools are available in read-only mode.
 
+[Phase 080](PHASE-080.md) checks hex input, two channels, disabled paint, repeated stops, transparent stops, unchanged handles, the active search color and selection, preview pixels at multiple scales, cancellation, Undo and Redo. The Lagoon Prism regression replaces nine fills, compares every object and undoes the change.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

@@ -190,10 +190,10 @@ private int toneChecks()
         s.gradient.middle[0] = ColorStop(30,0x00aa55,82);
     }
     e.load(set[]);
-    if (e.beginTone() || !e.selectAll() || !e.beginTone() || !e.busy()) return 60;
+    if (e.beginPaintPreview() || !e.selectAll() || !e.beginPaintPreview() || !e.busy()) return 60;
     const rev = e.revision();
     if (!e.previewTone(Tone(50,true,true)) || e.dirty() || e.canUndo() ||
-        e.strokes[0..4] != set[] || e.beginTone()) return 61;
+        e.strokes[0..4] != set[] || e.beginPaintPreview()) return 61;
     foreach (i, ref s; e.scene())
     {
         auto expected = set[i];
@@ -211,8 +211,8 @@ private int toneChecks()
     foreach (bad; [Tone(0,true,false),Tone(-101,true,true),Tone(101,true,true),Tone(50,false,false)])
         if (e.previewTone(bad) || e.scene() != set[]) return 64;
     if (!e.previewTone(Tone(-100,true,true)) || e.scene()[1].gradient.middle[0].rgb ||
-        e.finishTone(false) || e.scene() != set[] || e.busy() || e.revision() != rev || e.dirty()) return 65;
-    if (!e.beginTone() || !e.previewTone(Tone(-50,true,false)) || !e.finishTone(true) ||
+        e.finishPaintPreview(false) || e.scene() != set[] || e.busy() || e.revision() != rev || e.dirty()) return 65;
+    if (!e.beginPaintPreview() || !e.previewTone(Tone(-50,true,false)) || !e.finishPaintPreview(true) ||
         e.strokes[0].style.paint.stroke != 0x102030 || e.strokes[2] != set[2] ||
         e.strokes[3].style.paint.stroke != 0x102030 || e.selectionCount() != 4 ||
         e.pen.paint.stroke != 0x102030 || !e.dirty()) return 66;
@@ -222,17 +222,17 @@ private int toneChecks()
     if (!e.dirty() || e.strokes[1].style.paint.stroke != 0x102030) return 68;
     e.undo();
     e.strokes[1].locked = true;
-    if (e.beginTone() || e.dirty() || e.strokes[0] != set[0]) return 69;
+    if (e.beginPaintPreview() || e.dirty() || e.strokes[0] != set[0]) return 69;
     e.load(set[]);
-    if (!e.selectId(4) || !e.beginTone() || e.previewTone(Tone(15,false,true)) ||
-        e.finishTone(true) || e.dirty()) return 70;
+    if (!e.selectId(4) || !e.beginPaintPreview() || e.previewTone(Tone(15,false,true)) ||
+        e.finishPaintPreview(true) || e.dirty()) return 70;
     e.strokes[3].maskFor = 1;
-    if (e.beginTone()) return 71;
+    if (e.beginPaintPreview()) return 71;
     e.load(set[]);
-    if (!e.selectId(1) || !e.beginTone() || !e.previewTone(Tone(100,true,true)) ||
-        !e.finishTone(true) || e.strokes[0].gradient.endColor != 0xffffff) return 72;
+    if (!e.selectId(1) || !e.beginPaintPreview() || !e.previewTone(Tone(100,true,true)) ||
+        !e.finishPaintPreview(true) || e.strokes[0].gradient.endColor != 0xffffff) return 72;
     const white = e.revision();
-    if (!e.beginTone() || !e.previewTone(Tone(100,true,true)) || !e.finishTone(true) ||
+    if (!e.beginPaintPreview() || !e.previewTone(Tone(100,true,true)) || !e.finishPaintPreview(true) ||
         e.revision() != white) return 73;
     e.undo();
     if (e.dirty() || e.scene() != set[]) return 74;
@@ -276,6 +276,63 @@ private int colorSelectionChecks()
     return 0;
 }
 
+private int replacementChecks()
+{
+    import studio.selection : ColorReplacement;
+    uint rgb;
+    if (!parseColorCode("#00aBff"w,rgb) || rgb != 0x00abff ||
+        !parseColorCode("Ff00Aa"w,rgb) || rgb != 0xff00aa) return 79;
+    const code = colorCode(0x00012a);
+    if (code[0..7] != "#00012A"w || code[7] != 0) return 80;
+    foreach (invalid; [""w,"#123"w,"#fffeeeff"w,"##aabbcc"w,"12345G"w," FF0000"w])
+        if (parseColorCode(invalid,rgb)) return 81;
+    static __gshared Stroke[5] set;
+    foreach (i, ref s; set)
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        s.style.paint = Paint(0xabcdef,0xabcdef,true,true,22,57);
+        if (i == 3) s.span(Point(90,80),Point(120,130));
+        else s.loop.box(Point(20,40),Point(260,300),false);
+    }
+    set[0].gradient = Gradient(FillKind.radial,0xabcdef,Point(90,110),Point(190,130));
+    set[0].gradient.interior = 2;
+    set[0].gradient.middle[0] = ColorStop(30,0xabcdef,0);
+    set[0].gradient.middle[1] = ColorStop(70,0xabcdee,80);
+    set[0].gradient.endOpacity = 10;
+    set[1].style.paint.solid = false;
+    set[2].style.paint.outline = false;
+    e.load(set[]);
+    immutable int[4] rows = [0,1,2,3];
+    if (!e.selectRows(rows[],0) || !e.beginPaintPreview()) return 82;
+    const rev = e.revision();
+    auto change = ColorReplacement(Channel.fill,0xabcdef,0x112233);
+    auto line = ColorReplacement(Channel.stroke,0xabcdef,0x001100);
+    if (e.previewReplacement(line) != 3 || e.scene()[2] != set[2] ||
+        e.scene()[3].style.paint.stroke != line.target || e.scene()[4] != set[4]) return 83;
+    if (e.previewReplacement(change) != 2 || e.strokes[0..5] != set[] || e.dirty() || e.canUndo()) return 84;
+    foreach (i, ref s; e.scene())
+    {
+        auto expected = set[i];
+        if (i == 0 || i == 2) expected.style.paint.fill = change.target;
+        if (i == 0) expected.gradient.endColor = expected.gradient.middle[0].rgb = change.target;
+        if (s != expected) return 85;
+    }
+    foreach (bad; [ColorReplacement.init,ColorReplacement(Channel.fill,0xabcdef,0x1000000),
+                   ColorReplacement(Channel.stroke,0xff0000,0x345678)])
+        if (e.previewReplacement(bad) || e.scene() != set[]) return 86;
+    if (!e.previewReplacement(line) || e.finishPaintPreview(false) ||
+        e.scene() != set[] || e.dirty() || e.revision() != rev) return 87;
+    if (!e.beginPaintPreview() || !e.previewReplacement(change) || !e.finishPaintPreview(true) ||
+        !e.dirty() || e.selectionCount() != 4 || e.selected != 0 ||
+        e.pen.paint.fill != change.target || e.strokes[0].gradient.middle[0].rgb != change.target) return 88;
+    e.undo();
+    if (e.scene() != set[] || e.dirty() || e.canUndo() || !e.canRedo() || e.selected != 0) return 89;
+    e.redo();
+    if (e.strokes[2].style.paint.fill != change.target || e.scene()[4] != set[4]) return 90;
+    return 0;
+}
+
 extern(C) void stopTestEntry()
 {
     const result = runTests();
@@ -283,5 +340,7 @@ extern(C) void stopTestEntry()
     const reverse = reverseSetChecks();
     if (reverse) ExitProcess(reverse);
     const tone = toneChecks();
-    ExitProcess(tone ? tone : colorSelectionChecks());
+    if (tone) ExitProcess(tone);
+    const search = colorSelectionChecks();
+    ExitProcess(search ? search : replacementChecks());
 }

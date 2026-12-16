@@ -382,6 +382,13 @@ private struct Studio
             }
         }
         else if (op == Command.sameColor) ui.selectMatchingColor();
+        else if (op == Command.replaceColor)
+        {
+            if (occupied() || ui.preview || ui.region.active ||
+                !replacePaint(window,ui.editor,ui.editor.editingGradient() ? Channel.fill : ui.channel,
+                              ui.replacementSource(),customColors.ptr))
+                ui.report = "Select visible, unlocked artwork outside masks"w;
+        }
         else if (op == Command.tone)
         {
             if (!adjustTone(window,ui.editor))
@@ -1173,9 +1180,10 @@ private struct Studio
         }
         if (ui.region.active) return regionKey(code);
         if (ui.mirroring) return mirrorKey(code);
-        if (code == 'K' && GetKeyState(VK_CONTROL) < 0 && GetKeyState(VK_SHIFT) >= 0)
+        if (code == 'K' && GetKeyState(VK_CONTROL) < 0)
         {
-            if (!held && !ui.preview && !ui.picking()) command(Command.sameColor);
+            if (!held && !ui.preview && !ui.picking())
+                command(GetKeyState(VK_SHIFT) < 0 ? Command.replaceColor : Command.sameColor);
             return true;
         }
         if (code == 'K' && GetKeyState(VK_SHIFT) < 0 && GetKeyState(VK_CONTROL) >= 0)

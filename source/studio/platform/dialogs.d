@@ -9,7 +9,8 @@ import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
 import studio.view : Landmarks, FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
 import studio.editor;
-import studio.selection : Tone;
+import studio.selection : Tone, ColorReplacement;
+import studio.palette : Channel, colorCode, parseColorCode, swapRedBlue;
 import studio.nodes;
 import studio.transform : FigureTarget;
 import studio.contour : maxNodes;
@@ -22,7 +23,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor }
 
 bool newCanvas(Command cmd)
 {
@@ -69,6 +70,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,selected && !multi ? 0 : MF_GRAYED,Command.rename,"&Rename object…\tF2"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.transformBox,"&Transform selection\tT"w.ptr);
     AppendMenuW(menu,0,Command.sameColor,"Select matching color\tCtrl+K"w.ptr);
+    AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.replaceColor,"Replace color in selection…\tCtrl+Shift+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.tone,"Lighten or darken selection…\tShift+K"w.ptr);
     AppendMenuW(menu,gradients ? 0 : MF_GRAYED,Command.reverseShading,"Reverse &gradients\tShift+X"w.ptr);
     AppendMenuW(menu,multi && gradients ? 0 : MF_GRAYED,Command.matchShading,"Match gradient sto&ps\tShift+J"w.ptr);
@@ -618,12 +620,121 @@ bool adjustTone(HWND owner, ref Editor editor)
 {
     static immutable layout = ToneDialog.build();
     auto draft = ToneDialog.Draft(owner,&editor,editor.availableTone());
-    if (!editor.beginTone()) return false;
+    if (!editor.beginPaintPreview()) return false;
     const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
         cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&ToneDialog.respond,cast(LPARAM)&draft);
-    const changed = editor.finishTone(result == IDOK);
+    const changed = editor.finishPaintPreview(result == IDOK);
     if (result == -1) error(owner,"Windows could not open the color adjustment."w);
     if (result == IDOK && !changed) error(owner,"Cannot apply the adjustment. The colors are unchanged."w);
+    return true;
+}
+
+private struct ReplaceDialog
+{
+    enum from = 520, to = 521, choose = 522, hint = 523, matches = 524, scopeLabel = 525;
+    struct Draft { HWND owner; Editor* editor; Channel channel; uint source; uint* custom; }
+
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("Replace color in selection"w,136);
+        d.control(d.label,scopeLabel,SS_LEFT,12,10,208,15,""w);
+        d.control(d.label,0xffff,SS_LEFT,12,33,48,13,"&Find"w);
+        d.control(d.edit,from,WS_TABSTOP | ES_AUTOHSCROLL,62,30,83,17,""w);
+        d.control(d.label,0xffff,SS_LEFT,12,56,48,13,"&With"w);
+        d.control(d.edit,to,WS_TABSTOP | ES_AUTOHSCROLL,62,53,83,17,""w);
+        d.control(d.button,choose,WS_TABSTOP,151,53,68,17,"&Choose…"w);
+        d.control(d.label,0xffff,SS_LEFT,12,79,100,14,"Matching objects"w);
+        d.control(d.label,matches,SS_RIGHT,148,79,70,14,""w);
+        d.control(d.label,hint,SS_LEFT,12,99,208,32,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,136,62,18,"&Replace"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,157,136,62,18,"Cancel"w);
+        return d;
+    }
+
+    static bool read(HWND window, int control, out uint value) nothrow
+    {
+        // Keep one spare character so a longer pasted string cannot pass
+        // validation as a truncated six-digit color.
+        wchar[9] text;
+        const n = GetDlgItemTextW(window,control,text.ptr,cast(int)text.length);
+        return parseColorCode(text[0..n],value);
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        const id = wp & 0xffff;
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        const apply = msg == WM_COMMAND && id == IDOK;
+        if (msg == WM_INITDIALOG)
+        {
+            auto initial = cast(Draft*)lp;
+            ToneDialog.place(window,initial.owner);
+            SetDlgItemTextW(window,scopeLabel,initial.channel == Channel.fill ?
+                "Selected fills and gradient stops"w.ptr : "Selected strokes"w.ptr);
+            const code = colorCode(initial.source);
+            SetDlgItemTextW(window,from,code.ptr);
+            SetDlgItemTextW(window,to,code.ptr);
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+        }
+        else if (!apply && !(msg == WM_COMMAND &&
+            (((id == from || id == to) && (wp >> 16) == EN_CHANGE) ||
+             (id == choose && (wp >> 16) == BN_CLICKED)))) return 0;
+        auto draft = cast(Draft*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!draft) return 0;
+        uint source, target;
+        const found = read(window,from,source);
+        const ready = read(window,to,target);
+        if (msg == WM_COMMAND && id == choose)
+        {
+            const start = ready ? target : found ? source : draft.source;
+            auto request = CHOOSECOLORW(CHOOSECOLORW.sizeof,window,null,swapRedBlue(start),
+                draft.custom,CC_FULLOPEN | CC_RGBINIT | CC_ANYCOLOR,0,null,null);
+            if (ChooseColorW(&request))
+            {
+                const code = colorCode(swapRedBlue(request.rgbResult));
+                SetDlgItemTextW(window,to,code.ptr);
+            }
+            return 1;
+        }
+        const valid = found && ready && source != target;
+        const count = draft.editor.previewReplacement(valid ?
+            ColorReplacement(draft.channel,source,target) : ColorReplacement.init);
+        if (apply && count) { EndDialog(window,IDOK); return 1; }
+        EnableWindow(GetDlgItem(window,IDOK),count != 0);
+        if (valid) SetDlgItemInt(window,matches,count,false);
+        else SetDlgItemTextW(window,matches,"—"w.ptr);
+        const message = !found || !ready ? "Enter six hex digits, for example #AACCFF."w :
+            !valid ? "Choose a new color or type its hex code."w :
+            !count ? "No selected object uses that color in this channel."w :
+            "Previewing on the canvas. Opacity stays the same. Replace creates one Undo step."w;
+        SetDlgItemTextW(window,hint,message.ptr);
+        InvalidateRect(draft.owner,null,FALSE);
+        UpdateWindow(draft.owner);
+        if (msg == WM_INITDIALOG)
+        {
+            SetFocus(GetDlgItem(window,to));
+            SendDlgItemMessageW(window,to,EM_SETSEL,0,-1);
+            return 0;
+        }
+        return 1;
+    }
+}
+
+bool replacePaint(HWND owner, ref Editor editor, Channel channel, uint source, uint* custom)
+{
+    static immutable layout = ReplaceDialog.build();
+    auto draft = ReplaceDialog.Draft(owner,&editor,channel,source,custom);
+    if (!editor.beginPaintPreview()) return false;
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
+        cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&ReplaceDialog.respond,cast(LPARAM)&draft);
+    const changed = editor.finishPaintPreview(result == IDOK);
+    if (result == -1) error(owner,"Windows could not open Replace color."w);
+    if (result == IDOK && !changed) error(owner,"Cannot replace the color. The drawing is unchanged."w);
     return true;
 }
 
@@ -1162,7 +1273,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 079\r\nWindows x64   ·   Version 0.79.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 080\r\nWindows x64   ·   Version 0.80.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

@@ -112,6 +112,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 079](PHASE-079.md) shares the editor’s paint search with Live. Each request scans the saved scene once, using membership to return each matching object ID once in drawing order. The bridge checks both selection and search replies for count, range, uniqueness and trailing data.
 
+[Phase 080](PHASE-080.md) uses the same staged scene for tone and exact replacement. The dialog validates both hex fields and reapplies the proposed change to the original objects on each edit. The preview is visible to the renderer. While it is open, Live pauses edits. Applying a valid change records a single group. A search remembers its color for the same selection, revision and channel so an interior stop can be used after selection expands.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

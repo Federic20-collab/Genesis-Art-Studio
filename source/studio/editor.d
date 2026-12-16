@@ -269,7 +269,7 @@ struct Editor
 
     private Selection chosen;
     private Stroke[maxCurves] staged;
-    private bool toneOpen, toneReady;
+    private bool paintOpen, paintReady;
     private Eraser cuts;
     private Point lastErase;
     private uint eraseSeed;
@@ -290,7 +290,7 @@ struct Editor
 
     const(Stroke)[] scene() const
     {
-        if (toneOpen || part == Part.layerOpacity) return staged[0..count];
+        if (paintOpen || part == Part.layerOpacity) return staged[0..count];
         if (part == Part.eraser && cuts.changed && cuts.error == EraseError.none)
             return staged[0..cuts.count()];
         return pencilPreview();
@@ -1169,7 +1169,7 @@ struct Editor
 
     bool canUndo() const { return plotting() || history.canUndo(); }
     bool canRedo() const { return !plotting() && history.canRedo(); }
-    bool busy() const { return toneOpen || part != Part.none; }
+    bool busy() const { return paintOpen || part != Part.none; }
     Style style() const { return selected >= 0 ? strokes[selected].style : pen; }
 
     private void record(int index, Stroke before, Stroke after, int destination = -1)
@@ -1498,7 +1498,7 @@ struct Editor
         if (editingGradient()) applySample(Channel.fill,rgb & 0xffffff);
     }
 
-    bool toning() const { return toneOpen; }
+    bool previewingPaint() const { return paintOpen; }
 
     Tone availableTone() const
     {
@@ -1506,33 +1506,40 @@ struct Editor
         return toneChannels(strokes[0..count],chosen.parts);
     }
 
-    bool beginTone()
+    bool beginPaintPreview()
     {
         const options = availableTone();
         if (!options.stroke && !options.fill) return false;
         snapshot();
-        toneOpen = true;
-        toneReady = false;
+        paintOpen = true;
+        paintReady = false;
         return true;
     }
 
-    bool previewTone(Tone settings) nothrow
+    // Each dialog change starts from the committed scene, including invalid
+    // input and no matches. A preview never accumulates previous changes.
+    private int stagePaint(T)(T settings) nothrow
     {
-        if (!toneOpen) return false;
-        toneReady = false;
+        if (!paintOpen) return 0;
+        int changed;
         foreach (i; 0 .. count) if (chosen.parts.has(i))
         {
             staged[i] = strokes[i];
-            if (settings.apply(staged[i])) toneReady = true;
+            if (settings.apply(staged[i])) ++changed;
         }
-        return toneReady;
+        paintReady = changed != 0;
+        return changed;
     }
 
-    bool finishTone(bool apply)
+    bool previewTone(Tone settings) nothrow { return stagePaint(settings) != 0; }
+
+    int previewReplacement(ColorReplacement change) nothrow { return stagePaint(change); }
+
+    bool finishPaintPreview(bool apply)
     {
-        if (!toneOpen) return false;
-        toneOpen = false;
-        if (!apply || !toneReady) return false;
+        if (!paintOpen) return false;
+        paintOpen = false;
+        if (!apply || !paintReady) return false;
         auto items = staged[0..count];
         if (items == strokes[0..count]) return true;
         return commitAs(items,chosen);

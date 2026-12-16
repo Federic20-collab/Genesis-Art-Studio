@@ -32,6 +32,6 @@ On 16 December 2026 a private D Live session loaded all 137 objects from Lagoon 
 
 ## Next check
 
-Changing a shared color with ordinary Fill misses interior stops. A tone adjustment also changes unrelated colors. Test replacing one exact RGB value on the selected objects, preserving the remaining stops, handles and opacity with one Undo.
+Changing a shared color with ordinary Fill misses interior stops. A tone adjustment also changes unrelated colors. Test replacing one exact RGB value on the selected objects, preserving the remaining stops, handles and opacity with one Undo. [Phase 080](PHASE-080.md) adds replacement with a live preview and one-step Undo.
 
 [Live protocol](LIVE.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

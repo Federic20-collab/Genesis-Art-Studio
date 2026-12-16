@@ -396,6 +396,25 @@ struct Workspace
     }
 
     private Label colorMatches;
+    private struct PaintSearch
+    {
+        ulong revision;
+        Members parts;
+        uint primary, rgb;
+        Channel channel;
+    }
+    private PaintSearch searchColor;
+
+    // Expanding a selection closes the gradient editor. Preserve the chosen
+    // middle or end stop only for the same channel, revision and selection.
+    uint replacementSource() const
+    {
+        if (editor.multiple() && channel == searchColor.channel &&
+            editor.revision() == searchColor.revision && editor.selectedMask() == searchColor.parts &&
+            editor.strokes[editor.selected].id == searchColor.primary)
+            return searchColor.rgb;
+        return currentColor();
+    }
 
     void selectMatchingColor()
     {
@@ -415,6 +434,8 @@ struct Workspace
             return;
         }
         channel = which;
+        searchColor = PaintSearch(editor.revision(),editor.selectedMask(),
+                                  editor.strokes[editor.selected].id,rgb,which);
         colorMatches.count = 0;
         colorMatches.add(which == Channel.fill ? "Fill "w : "Stroke "w);
         colorMatches.hexColor(rgb);
@@ -1847,8 +1868,8 @@ private struct Label
 
     void hexColor(uint rgb)
     {
-        data[count++] = '#';
-        foreach_reverse (k; 0 .. 6) data[count++] = "0123456789ABCDEF"w[(rgb>>(4*k)) & 15];
+        const code = colorCode(rgb);
+        foreach (c; code[0..7]) data[count++] = c;
     }
 
     void percent(double zoom)
@@ -2081,7 +2102,7 @@ struct Renderer
         if (!mix) blended.clear();
         const ok = mix ? blended.draw(factory,target,paths,ui.view,scene,ui.grayscale) :
                          paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
-        if (ok && !ui.editor.toning() && !ui.mirroring && !ui.preview && !ui.region.active && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
+        if (ok && !ui.editor.previewingPaint() && !ui.mirroring && !ui.preview && !ui.region.active && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
             paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
         target.popClip();
         if (ui.region.active) regionOverlay(ui,page);
@@ -2147,7 +2168,7 @@ struct Renderer
             target.rectangle(&r,ink(0xd95122),1.2f,null);
         }
         else if (!ui.preview && ui.editor.plotting()) contourControls(ui,ui.editor.draft,true);
-        else if (!ui.preview && !ui.editor.toning() && ui.editor.selected >= 0 && !ui.editor.protectedSelection() &&
+        else if (!ui.preview && !ui.editor.previewingPaint() && ui.editor.selected >= 0 && !ui.editor.protectedSelection() &&
                  ui.editor.tool != Tool.pan && !ui.dragging)
         {
             const s = &ui.editor.strokes[ui.editor.selected];

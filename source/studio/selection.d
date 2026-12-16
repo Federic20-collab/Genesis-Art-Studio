@@ -209,6 +209,42 @@ Selection matchingPaint(const(Stroke)[] items, Channel channel, uint rgb, int pr
     return result;
 }
 
+// Only active RGB fields are candidates, as in exact paint search.
+// The caller validates the whole selection before staging any changes.
+struct ColorReplacement
+{
+    Channel channel;
+    uint source, target;
+
+    bool valid() const nothrow
+    {
+        return source <= 0xffffff && target <= 0xffffff && source != target;
+    }
+
+    bool apply(ref Stroke s) const nothrow
+    {
+        if (!valid()) return false;
+        auto paint = &s.style.paint;
+        if (channel == Channel.stroke)
+        {
+            if (!paint.outline || paint.stroke != source) return false;
+            paint.stroke = target;
+            return true;
+        }
+        if (!s.loop.count || !paint.solid) return false;
+        bool changed;
+        if (paint.fill == source) { paint.fill = target; changed = true; }
+        auto g = &s.gradient;
+        if (g.kind != FillKind.solid)
+        {
+            if (g.endColor == source) { g.endColor = target; changed = true; }
+            foreach (ref stop; g.middle[0..g.interior])
+                if (stop.rgb == source) { stop.rgb = target; changed = true; }
+        }
+        return changed;
+    }
+}
+
 // Mix each enabled paint color with white or black. Opacity, pressure,
 // control points, gradient geometry and inactive paint remain independent.
 struct Tone

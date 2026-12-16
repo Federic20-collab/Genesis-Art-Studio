@@ -830,11 +830,18 @@ private int comparisonChecks()
         if (!renderer.attachProbe(probe,size) || !renderer.paint(null,size,ui) ||
             sample(false) != 0xc36a27 || sample(true) != 0x1268a0) return 303;
         import studio.selection : Tone;
-        if (!ui.editor.selectId(2) || !ui.editor.beginTone() ||
+        if (!ui.editor.selectId(2) || !ui.editor.beginPaintPreview() ||
             !ui.editor.previewTone(Tone(-50,true,false)) || !renderer.paint(null,size,ui) ||
             sample(false) != 0xc36a27 || sample(true) != 0x093450 ||
-            ui.editor.finishTone(false) || !renderer.paint(null,size,ui) ||
+            ui.editor.finishPaintPreview(false) || !renderer.paint(null,size,ui) ||
             sample(true) != 0x1268a0 || ui.editor.revision() != rev) return 354;
+        import studio.selection : ColorReplacement;
+        import studio.palette : Channel;
+        if (!ui.editor.beginPaintPreview() ||
+            ui.editor.previewReplacement(ColorReplacement(Channel.stroke,0x1268a0,0xc41d97)) != 1 ||
+            !renderer.paint(null,size,ui) || sample(false) != 0xc36a27 || sample(true) != 0xc41d97 ||
+            ui.editor.finishPaintPreview(false) || !renderer.paint(null,size,ui) ||
+            sample(true) != 0x1268a0 || ui.editor.revision() != rev) return 360;
         ui.editor.selected = -1;
         ui.view.zoomAt(ui.view.midpoint(),2*ui.view.pixelRatio);
         ui.view.pan(-32,14);
@@ -1064,7 +1071,11 @@ private int selectPaintChecks()
     ui.selectMatchingColor();
     if (ui.editor.selectionCount() != 2 || !ui.editor.selectedAt(1) || ui.editor.selected != 0 ||
         ui.editor.editingGradient() || ui.channel != Channel.fill || ui.report != "Fill #113355   × 2"w) return 356;
-    if (!ui.editor.selectId(3)) return 357;
+    if (ui.replacementSource() != 0x113355) return 361;
+    ui.channel = Channel.stroke;
+    if (ui.replacementSource() != set[0].style.paint.stroke) return 362;
+    ui.channel = Channel.fill;
+    if (!ui.editor.selectId(3) || ui.replacementSource() != ui.currentColor()) return 357;
     ui.channel = Channel.fill;
     ui.selectMatchingColor();
     if (ui.editor.selected != 2 || ui.editor.multiple()) return 358;

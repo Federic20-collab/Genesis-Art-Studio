@@ -166,6 +166,18 @@ private int prism()
     foreach (id; white)
         if (!edit.selectedAt(edit.find(id))) return 43;
     if (edit.dirty() || edit.canUndo() || edit.revision() != rev || edit.scene() != shaded.content()) return 44;
+    import studio.selection : ColorReplacement;
+    if (!edit.beginPaintPreview() ||
+        edit.previewReplacement(ColorReplacement(Channel.fill,0xffffff,0xadecfe)) != white.length ||
+        !edit.finishPaintPreview(true) || edit.selectionCount() != white.length) return 45;
+    foreach (i, ref s; edit.scene())
+    {
+        auto expected = shaded.items[i];
+        if (edit.selectedAt(cast(int)i)) expected.style.paint.fill = 0xadecfe;
+        if (s != expected) return 46;
+    }
+    edit.undo();
+    if (edit.dirty() || edit.canUndo() || edit.revision() != rev || edit.scene() != shaded.content()) return 47;
     return 0;
 }
 
