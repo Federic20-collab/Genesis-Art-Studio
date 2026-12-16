@@ -179,7 +179,7 @@ struct Editor
         copyCoats(original,copies);
     }
 
-    bool pastePaths(const(Stroke)[] source, int primary)
+    bool pastePaths(const(Stroke)[] source, int primary, Point offset = Point.init)
     {
         if (busy() || plotting() || primary < 0 || primary >= source.length ||
             source.length > maxCurves-count || !layers.writable(activeLayer)) return false;
@@ -188,6 +188,7 @@ struct Editor
         auto copies = staged[count..n];
         Mapping mapping;
         mapping.page = layers.page;
+        mapping.offset = offset;
         foreach (i,ref src; source)
             if (!src.editable() || src.coat > maxCurves || !mapping.apply(src,copies[i])) return false;
         uint seed = nextId;

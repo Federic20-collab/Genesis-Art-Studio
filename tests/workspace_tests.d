@@ -1544,6 +1544,64 @@ private int overlapChecks()
     return 0;
 }
 
+private int transferChecks()
+{
+    import studio.curves : Gradient, FillKind;
+    static __gshared Workspace desk;
+    static __gshared Stroke[3] src;
+    scope(exit) desk.clearCopied();
+    auto e = &desk.editor;
+    foreach (i, ref s; src)
+    {
+        s.id = cast(uint)(i+10);
+        s.defaultName();
+    }
+    src[0].span(Point(800,300),Point(840,340));
+    src[1].loop.box(Point(20,25),Point(90,110),true);
+    src[2].loop.box(Point(900,310),Point(1000,400),false);
+    src[2].gradient = Gradient(FillKind.linear,0x1166cc,Point(910,320),Point(970,380));
+    e.load(src[]);
+    if (!e.toggleMember(0) || !e.toggleMember(2) || !desk.copyPaths(true) ||
+        e.count != 1 || e.strokes[0] != src[1] || !e.dirty()) return 488;
+    e.undo();
+    if (e.scene() != src[] || e.dirty() || !e.multiple() || e.selected != 2) return 489;
+    e.redo();
+    if (e.count != 1 || !e.selectId(11)) return 490;
+    e.strokes[0].locked = true;
+    if (desk.copyPaths(true) || e.count != 1) return 491;
+    LayerStack target;
+    target.page = Page(440,320);
+    e.load(null,target);
+    desk.resize(1200,820,144);
+    desk.syncPage();
+    desk.view.fit();
+    if (desk.pastePaths() || desk.pastePaths(true) || e.dirty()) return 492;
+    desk.inside = true;
+    desk.pointer = desk.view.screen(Point(220,160));
+    if (!desk.pastePaths(true) || e.count != 2 || !e.multiple() || e.selected != 1 ||
+        e.strokes[0].a != Point(120,110) || e.strokes[1].loop.nodes[0].anchor != Point(220,120) ||
+        e.strokes[1].gradient.start != Point(230,130)) return 493;
+    e.undo();
+    desk.pointer = desk.view.screen(Point(15,309));
+    if (!desk.pastePaths(true) || e.strokes[0].a != Point(0,220) ||
+        e.strokes[1].loop.nodes[0].anchor != Point(100,230) ||
+        e.strokes[1].gradient.end != Point(170,300)) return 494;
+    e.undo();
+    if (e.count || e.dirty()) return 495;
+    target.page = Page(199,180);
+    e.load(null,target);
+    desk.syncPage();
+    desk.pointer = desk.view.screen(Point(100,80));
+    if (desk.pastePaths(true) || e.dirty() || e.canUndo()) return 496;
+    e.load(src[]);
+    if (!desk.pastePaths() || e.strokes[3].a != src[0].a ||
+        e.strokes[4].gradient != src[2].gradient) return 497;
+    if (!e.selectId(11) || !desk.copyPaths(true) || e.count != 4) return 498;
+    e.undo();
+    if (e.count != 5 || e.strokes[1] != src[1]) return 499;
+    return 0;
+}
+
 private int clipboardChecks()
 {
     import studio.curves : maxCurves;
@@ -1699,6 +1757,7 @@ private int runTests()
     if (const result = storageChecks()) return result;
     if (const result = overlapChecks()) return result;
     if (const result = clipboardChecks()) return result;
+    if (const result = transferChecks()) return result;
     ui.editor.load(null);
     ui.resize(1264,820,96);
     if (ui.enabled(Action.symmetry) || ui.enabled(Action.symmetryGuide)) return 1;

@@ -1238,7 +1238,7 @@ struct Workspace
                movingLandmark < 0 && !editor.busy() && !editor.plotting() && layerDrag.index < 0;
     }
 
-    bool copyPaths()
+    bool copyPaths(bool cut = false)
     {
         if (!transferReady()) return false;
         const n = editor.selectionCount();
@@ -1262,29 +1262,73 @@ struct Workspace
             rows[used++] = editor.strokes[i];
         }
         if (primary < 0 || used != n) { next.free(); return false; }
+        // Keep the previous clipboard until both the snapshot and the
+        // optional undoable removal have succeeded.
+        if (cut)
+        {
+            const before = editor.count;
+            editor.erase();
+            if (editor.count != before-n) { next.free(); return false; }
+            focus = Action.none;
+            if (list.opened) list.sync(editor,view.height,true);
+        }
         clearCopied();
         clipMemory = next;
         copied = rows;
         copiedPrimary = primary;
-        report = "Copied in Studio   /   Ctrl + V pastes in place"w;
+        report = cut ? "Cut in Studio   /   Ctrl + Z restores artwork"w :
+                       "Copied   /   Ctrl + V in place   /   Ctrl + Alt + V at pointer"w;
         return true;
     }
 
-    bool pastePaths()
+    bool pastePaths(bool atPointer = false)
     {
         if (!transferReady()) return false;
+        Point offset;
+        bool limited;
+        if (atPointer && copied.length)
+        {
+            const p = view.document(pointer);
+            if (!inside || !view.contains(pointer) || navigator().contains(pointer) ||
+                !inPage(p,editor.layers.page))
+            {
+                report = "Point at the destination on the drawing page"w;
+                return false;
+            }
+            // One translation for the entire stack. Do not squeeze a set
+            // to fit or move edge objects independently.
+            Bounds box;
+            foreach (ref s; copied)
+            {
+                const b = boundsOf(s);
+                box.includePoint(Point(b.left,b.top));
+                box.includePoint(Point(b.right,b.bottom));
+            }
+            const page = editor.layers.page;
+            if (box.width() > page.width || box.height() > page.height)
+            {
+                report = "The copied paths are larger than the page"w;
+                return false;
+            }
+            const requested = minus(p,box.center());
+            offset = Point(clamp(requested.x,-box.left,page.width-box.right),
+                           clamp(requested.y,-box.top,page.height-box.bottom));
+            limited = requested != offset;
+        }
         if (!copied.length) report = "Copy a selection in Studio with Ctrl + C"w;
         else if (!editor.layers.writable(editor.activeLayer))
             report = "Choose a visible, unlocked layer to paste"w;
         else if (copied.length > maxCurves-editor.count)
             report = "Not enough room for the whole selection"w;
-        else if (!editor.pastePaths(copied,copiedPrimary))
+        else if (!editor.pastePaths(copied,copiedPrimary,offset))
             report = "Copied artwork does not fit on this page"w;
         else
         {
             focus = Action.none;
             if (list.opened) list.sync(editor,view.height,true);
-            report = "Pasted on the active layer   /   Ctrl + Z undoes"w;
+            report = limited ? "Pasted inside the nearest page edge"w :
+                     atPointer ? "Pasted at the pointer   /   Ctrl + Z undoes"w :
+                     "Pasted on the active layer   /   Ctrl + Z undoes"w;
             return true;
         }
         return false;

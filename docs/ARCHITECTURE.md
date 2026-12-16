@@ -208,6 +208,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 126](PHASE-126.md) keeps a private selection snapshot in the workspace. It outlives a document change and is released on replacement or window exit. Paste stages the whole selection, assigns local IDs, groups and coats, then commits one layer insertion.
 
+[Phase 127](PHASE-127.md) keeps the previous clipboard until an optional cut succeeds. Paste at Pointer centers the actual path bounds and clamps one shared translation to the target page before staging the edit.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

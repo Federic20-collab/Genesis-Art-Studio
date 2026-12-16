@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 126 checks 57 MCP tools, including 11 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 127 checks 57 MCP tools, including 11 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -277,6 +277,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 125](PHASE-125.md) changes origins in mid-drag, limits centered shapes at the page edge and verifies a reversed circle, Cancel, Undo and Redo. A Direct2D test checks that the center marker disappears on release.
 
 [Phase 126](PHASE-126.md) covers a full clipboard, failed transfers, primary selection, ID wraparound, active-layer placement, group and coat isolation, Undo and Redo. A document round trip verifies a pasted gradient and pressure curve.
+
+[Phase 127](PHASE-127.md) cuts a nonconsecutive selection and a single object, verifies Undo and Redo and checks the clipboard after a locked cut. A 150% display test pastes onto a smaller canvas with both a centered and an edge-limited placement.
 
 ## Windows downloads
 

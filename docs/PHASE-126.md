@@ -25,6 +25,6 @@ A failed copy leaves the previous snapshot available. Insufficient capacity, a p
 
 ## Next check
 
-A smaller target page can reject a paste at the original location even when the artwork itself fits. Add a way to paste around the pointer with one shared translation and visible feedback at page edges.
+A smaller target page can reject a paste at the original location even when the artwork itself fits. Add a way to paste around the pointer with one shared translation and visible feedback at page edges. [Phase 127](PHASE-127.md) adds Cut and Paste at Pointer with single-step Undo for each operation.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)
