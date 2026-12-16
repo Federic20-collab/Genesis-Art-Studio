@@ -527,7 +527,7 @@ private int figureChecks()
             if (!guide(x,375) || !guide(x+88,400) || !guide(x+88,450) ||
                 at(x+88,375) != 0xffffff || at(x,500) != 0x673393) return 217;
         }
-        ui.face = FaceGuides([44,68,85]);
+        ui.face = FaceGuides([44,68,85],65);
         ui.displayFace(true);
         bool violet(double x, double y)
         {
@@ -540,6 +540,8 @@ private int figureChecks()
             foreach (y; [144,168,185]) if (!violet(x+10,y)) return 421;
             if (violet(x+24,168) || !violet(x+24,144) || violet(x+58,144)) return 422;
         }
+        foreach (x; [174,226])
+            if (!violet(x,139) || violet(x+400,139)) return 430;
         ui.showFigures(false);
         if (ui.showFace()) return 423;
         ui.showFigures(true);
@@ -709,6 +711,17 @@ private int alignmentChecks()
     if (!ui.alignToGuide(FigureTarget.eyes) || e.revision() != faceRevision) return 428;
     e.undo();
     if (e.dirty() || e.canUndo() || e.strokes[0..3] != items[] || !e.multiple()) return 429;
+    ui.face.spacing = 75;
+    foreach (right; [false,true])
+    {
+        const target = right ? FigureTarget.rightEye : FigureTarget.leftEye;
+        if (!e.selectId(1) || !ui.alignToGuide(target) || !ui.showFace() ||
+            length(minus(e.selectionBounds().center(),Point(ui.face.eyeX(ui.view.page,ui.figures,right),150))) > 1e-8 ||
+            e.strokes[1] != items[1]) return 431;
+        e.undo();
+        if (e.dirty() || e.canUndo() || e.strokes[0..3] != items[]) return 432;
+    }
+    if (!e.toggleMember(1)) return 433;
     ui.displayFace(false);
     ui.face = FaceGuides.init;
     if (!e.toggleMember(2) || ui.alignToGuide(FigureTarget.front) || e.strokes[0..3] != items[] ||

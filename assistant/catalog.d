@@ -151,7 +151,9 @@ J[] catalog(bool readOnly)
         "Check visible and landmarksVisible before relying on them. Settings can change without advancing " ~
         "the drawing revision. Read again before aligning an edit. Requires Studio 0.57.0 or newer. " ~
         "Set face to true in Studio 0.94.0+ to read eye, nose and mouth positions and faceVisible.",
-        obj("face",obj("type","boolean","description","Include face levels measured from crown to chin.")), []);
+        obj("face",obj("type","boolean","description","Include face levels measured from crown to chin."),
+            "eyeCenters",obj("type","boolean","description",
+                "Include face levels and both front eye X positions, from the viewer's left. Requires Studio 0.95.0+.")), []);
 
     add("canvas", "Choose a size for an empty canvas",
         "Choose whole pixel dimensions before drawing. Each side can be 1 to 3200 pixels. " ~
@@ -385,11 +387,13 @@ J[] catalog(bool readOnly)
     add("align_guide", "Align objects to a figure guide",
         "Use studio_guides first. Move visible, unlocked objects as one selection. Column names center X. " ~
         "Landmarks center Y. For eyes, nose or mouth request face=true first (Studio 0.94.0+). " ~
+        "For left-eye and right-eye, use eyeCenters=true and the corresponding leftX or rightX " ~
+        "for horizontal alignment on the front view (Studio 0.95.0+). " ~
         "Crown aligns the top edge and ground the bottom. Supply the original target " ~
         "coordinate to detect guide changes. One save and one Undo. Requires Studio 0.62.0 or newer.",
         obj("revision",revision, "ids",arrayOf(id,1,512,"Unique object IDs to align together."),
             "guide",choices(guideNames), "position",obj("type","number","minimum",0,"maximum",3200,
-            "description","Use centerX for a column, landmark or face y, or the first or last level y in page pixels.")),
+            "description","Use centerX, leftX, rightX, a landmark or face y, or the first or last level y in page pixels.")),
         ["revision","ids","guide","position"],true);
 
     add("transform_set", "Transform a set of objects as one edit",

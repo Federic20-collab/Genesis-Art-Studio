@@ -112,7 +112,8 @@ private void protocol()
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
         if (tool["name"].str == "studio_guides")
-            assert(tool["inputSchema"]["properties"]["face"]["type"].str == "boolean");
+            assert(tool["inputSchema"]["properties"]["face"]["type"].str == "boolean" &&
+                   tool["inputSchema"]["properties"]["eyeCenters"]["type"].str == "boolean");
         if (tool["name"].str == "studio_preview")
             assert(tool["inputSchema"]["properties"]["grayscale"]["type"].str == "boolean");
         assert(["studio_preview","studio_status","studio_selection","studio_objects","studio_get",
@@ -276,6 +277,7 @@ private void runTests()
            guides["landmarks"]["knees"]["y"].get!double == 720);
     assert(!guides.has("face") && !guides.has("faceVisible"));
     call("guides",obj("face","yes"),true);
+    call("guides",obj("eyeCenters",1),true);
     call("guides",obj("waist",50),true);
     assert(sends == beforeGuides+1);
     assert(call("preview",obj("trim",true),true).str.canFind("No visible pixels to trim"));
@@ -349,6 +351,25 @@ private void runTests()
         assert(abs(get(oddStroke)["nodes"][0]["anchor"][1].get!double-(y-15)) < 1e-8);
         requestFace["revision"] = revision;
         assert(call("align_guide",requestFace)["result"].str == "unchanged");
+    }
+    assert(!faceSheet.has("eyeCenters"));
+    const beforeEyes = sends;
+    const eyeSheet = call("guides",obj("eyeCenters",true));
+    assert(sends == beforeEyes+1 && eyeSheet["face"] == faceSheet["face"] &&
+           eyeSheet["eyeCenters"]["spacingPercent"].integer == 50);
+    foreach (right; [false,true])
+    {
+        const axis = right ? "rightX" : "leftX";
+        const guideName = right ? "right-eye" : "left-eye";
+        const x = eyeSheet["eyeCenters"][axis].get!double;
+        assert(abs(x-(1537.0/6+(right ? 1 : -1)*911.0*0.88/7.5*0.20)) < 1e-8);
+        const initialY = get(oddStroke)["nodes"][0]["anchor"][1].get!double;
+        const prior = drawing();
+        reject("align_guide",obj("ids",[oddStroke],"guide",guideName,"position",x+1));
+        assert(prior == drawing());
+        edit("align_guide",obj("ids",[oddStroke],"guide",guideName,"position",x));
+        const firstPoint = get(oddStroke)["nodes"][0]["anchor"];
+        assert(abs(firstPoint[0].get!double-x)<1e-8 && firstPoint[1].get!double == initialY);
     }
     point(get(reflectedId)["nodes"][0]["anchor"],1536,880);
     server.finish();

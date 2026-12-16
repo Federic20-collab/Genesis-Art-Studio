@@ -3437,6 +3437,15 @@ struct Renderer
                 if (y < clip.top || y > clip.bottom) continue;
                 const radius = cast(float)(face.radius(v.page,g,i)*v.scale());
                 line(x-radius,y,x+radius,y,0x9851ca,1.4f);
+                if (col == 0 && i == 0)
+                {
+                    const tick = span < 60 ? span/10 : 6;
+                    foreach (right; [false,true])
+                    {
+                        const px = cast(float)v.screen(Point(face.eyeX(v.page,g,right),0)).x;
+                        line(px,y-tick,px,y+tick,0x7534aa,1.6f);
+                    }
+                }
                 const start = x+eyeRadius+4;
                 if (head >= 145 && y-last >= 18 && start+48 < x+column/2 && start+48 < clip.right)
                 {

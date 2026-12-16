@@ -25,6 +25,6 @@ On 16 December 2026 the Windows tests verified a four-column custom response, a 
 
 ## Next check
 
-Centering both eyes leaves their horizontal spacing entirely manual. Give the front view adjustable paired eye positions measured from its own axis. Verify that changing the spacing preserves the other facial heights and leaves existing drawings alone.
+Centering both eyes leaves their horizontal spacing entirely manual. Give the front view adjustable paired eye positions measured from its own axis. Verify that changing the spacing preserves the other facial heights and leaves existing drawings alone. [Phase 095](PHASE-095.md) adds adjustable paired eye centers, horizontal alignment and measured X positions.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

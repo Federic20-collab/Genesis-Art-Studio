@@ -856,7 +856,7 @@ struct GuideState
         return figures.valid() && landmarks.valid() && face.valid() && (visible || (!marksVisible && !faceVisible));
     }
 
-    void write(ref Writer w, Page page, bool includeFace) const
+    void write(ref Writer w, Page page, bool includeFace, bool eyeCenters) const
     {
         w.add(" guides canvas "); w.number(page.width); w.put(' '); w.number(page.height);
         w.add(" visible "); w.number(visible);
@@ -882,6 +882,12 @@ struct GuideState
         {
             w.add(key); w.number(face.percent[i]); w.put(' ');
             w.decimal(face.level(page,figures,cast(int)i));
+        }
+        if (eyeCenters)
+        {
+            w.add(" spacing "); w.number(face.spacing);
+            w.add(" left-eye "); w.decimal(face.eyeX(page,figures,false));
+            w.add(" right-eye "); w.decimal(face.eyeX(page,figures,true));
         }
     }
 }
@@ -1096,13 +1102,15 @@ struct Session
         if (equal(word,"guides"))
         {
             const includeFace = !complete(r);
-            if ((includeFace && (!r.take("face") || !complete(r))) || !guides.valid())
+            const option = includeFace ? r.token() : null;
+            const eyeCenters = equal(option,"eyes");
+            if ((includeFace && !eyeCenters && !equal(option,"face")) || !complete(r) || !guides.valid())
             {
                 answer(w,"invalid");
                 return false;
             }
             answer(w,"ok");
-            guides.write(w,e.layers.page,includeFace);
+            guides.write(w,e.layers.page,includeFace,eyeCenters);
             return false;
         }
         if (equal(word,"sample"))

@@ -352,6 +352,13 @@ private int guideChecks()
         if (!guideOffset(box,page,g,marks,target,d,face) ||
             !same(d,Point(0,997*face.percent[i]/750.0-225))) return 66;
     }
+    face.spacing = 64;
+    foreach (right; [false,true])
+    {
+        const eye = right ? FigureTarget.rightEye : FigureTarget.leftEye;
+        const x = 1601.0/8+(right ? 1 : -1)*997.0/7.5*0.4*0.64;
+        if (!guideOffset(box,page,g,marks,eye,d,face) || !same(d,Point(x-300,0))) return 68;
+    }
     face.percent[0] = 91;
     if (guideOffset(box,page,g,marks,FigureTarget.eyes,d,face)) return 67;
     marks.percent[2] = 20;

@@ -306,6 +306,14 @@ function Test-ReferencePlanes([string]$path) {
         if ($layout -cnotmatch '^GenesisArtStudioGuides 2\n' -or
             $layout -cnotmatch '\nface 1\neyes 42\nnose 68\nmouth 85\n$') { throw 'Incorrect face layout.' }
         $head = ($meta.groundY-$meta.topY)/7.5
+        $halfGap = [Math]::Min([double]$head,[double]($meta.width/4))*0.40*0.50
+        if ($meta.eyeCenters.spacingPercent -ne 50 -or $model.eyeCenters.spacingPercent -ne 50 -or
+            [Math]::Abs($meta.eyeCenters.leftX-($meta.width/8-$halfGap)) -gt 0.000001 -or
+            [Math]::Abs($meta.eyeCenters.rightX-($meta.width/8+$halfGap)) -gt 0.000001 -or
+            [Math]::Abs($model.eyeCenters.leftX+$halfGap*$model.metersPerPixel) -gt 0.000001 -or
+            [Math]::Abs($model.eyeCenters.rightX-$halfGap*$model.metersPerPixel) -gt 0.000001) {
+            throw 'Front eye positions do not match page or model coordinates.'
+        }
         $expected = @{eyes=42; nose=68; mouth=85}
         foreach ($key in $expected.Keys) {
             $y = $meta.topY+$head*$expected[$key]/100

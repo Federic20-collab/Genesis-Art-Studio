@@ -189,7 +189,7 @@ private J brushes(Reply r)
     return obj("revision",r.revision,"brushes",list);
 }
 
-private J guides(Reply r, bool includeFace)
+private J guides(Reply r, bool includeFace, bool eyeCenters)
 {
     uint fieldNumber(string name)
     {
@@ -262,6 +262,15 @@ private J guides(Reply r, bool includeFace)
         check(face.valid());
         result["faceVisible"] = showFace;
         result["face"] = features;
+        if (eyeCenters)
+        {
+            face.spacing = fieldNumber("spacing");
+            check(face.valid() && take(r.body) == "left-eye");
+            const left = position(face.eyeX(page,g,false));
+            check(take(r.body) == "right-eye");
+            const right = position(face.eyeX(page,g,true));
+            result["eyeCenters"] = obj("spacingPercent",face.spacing,"leftX",left,"rightX",right);
+        }
     }
     check(!r.body.length);
     return result;
@@ -775,8 +784,10 @@ J callTool(Send send, J tool, J args)
     {
         case "status": return client.status();
         case "guides":
-            const includeFace = args.field("face",J(false)).boolean;
-            return guides(client.request(includeFace ? "guides face" : "guides"),includeFace);
+            const eyeCenters = args.field("eyeCenters",J(false)).boolean;
+            const includeFace = eyeCenters || args.field("face",J(false)).boolean;
+            const query = eyeCenters ? "guides eyes" : includeFace ? "guides face" : "guides";
+            return guides(client.request(query),includeFace,eyeCenters);
         case "layers": return layerList(client.request("layers"));
         case "selection": return selection(client.request("selection"));
         case "find_color":

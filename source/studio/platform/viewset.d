@@ -203,6 +203,15 @@ private void facePositions(ref Writer w, Page page, ref const GuideLayout layout
         w.decimal(scale ? modelFaceHeight(page,layout,*scale,index) :
                           layout.face.level(page,layout.figures,index));
     }
+    const axis = layout.figures.axis(page,0);
+    const unit = scale ? scale.metersPerPixel(page,layout) : 1.0;
+    w.add("},\"eyeCenters\":{\"spacingPercent\":"); w.number(layout.face.spacing);
+    foreach (right; [false,true])
+    {
+        const x = layout.face.eyeX(page,layout.figures,right);
+        w.add(right ? ",\"rightX\":" : ",\"leftX\":");
+        w.decimal(scale ? (x-axis)*unit : x);
+    }
 }
 
 private void positions(ref Writer w, Page page, ref const GuideLayout layout, bool planes, PlaneScale scale)

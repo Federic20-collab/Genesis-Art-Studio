@@ -166,6 +166,20 @@ private int test()
         foreach (i,val; custom.percent)
             if (!near(custom.level(sheet,profile,cast(int)i),100.1+800.8*2*val/(100*halves))) return 60;
     }
+    const narrow = Page(301,1001);
+    const four = FigureGuides(4,4,0);
+    foreach (gap; [1,37,50,99])
+    {
+        face.spacing = gap;
+        if (!face.valid() || !near(face.eyeX(narrow,four,false),37.625-30.1*gap/100) ||
+            !near(face.eyeX(narrow,four,true),37.625+30.1*gap/100) ||
+            !near(face.level(narrow,four,0),four.level(narrow,1))) return 61;
+    }
+    foreach (gap; [-1,0,100,101])
+    {
+        face.spacing = gap;
+        if (face.valid()) return 62;
+    }
     Landmarks marks;
     if (!marks.valid()) return 41;
     static immutable int[4][4] invalidMarks = [[0,20,30,40],[1,20,30,100],[7,8,8,9],[7,6,9,10]];

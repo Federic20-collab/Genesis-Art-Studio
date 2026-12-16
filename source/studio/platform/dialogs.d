@@ -146,6 +146,8 @@ FigureTarget alignmentMenu(HWND owner, int x, int y, int count)
     AppendMenuW(menu,0,FigureTarget.eyes,"Center on &eyes"w.ptr);
     AppendMenuW(menu,0,FigureTarget.nose,"Center on &nose"w.ptr);
     AppendMenuW(menu,0,FigureTarget.mouth,"Center on &mouth"w.ptr);
+    AppendMenuW(menu,0,FigureTarget.leftEye,"Front · &Left eye (horizontal)"w.ptr);
+    AppendMenuW(menu,0,FigureTarget.rightEye,"Front · &Right eye (horizontal)"w.ptr);
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
     return cast(FigureTarget)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
@@ -856,16 +858,16 @@ private struct ScaleDialog
 private struct LandmarkDialog(Marks)
 {
     enum face = is(Marks == FaceGuides);
-    enum buttons = face ? 141 : 163;
+    enum buttons = 163;
     enum first = 411, hint = 415, reset = 416;
     static CanvasDialog build()
     {
         CanvasDialog d;
         d.begin(face ? "Face levels"w : "Landmark heights"w,buttons);
         d.control(d.label,0xffff,SS_LEFT,12,10,208,24,face ?
-            "Measure down the first head unit from crown (0%) to chin (100%). All views share these lines."w :
+            "Heights run from crown to chin. Front spacing sets the gap between the two eye centers."w :
             "Measure down from the top of the figure (0%) to the ground (100%). All views share these lines."w);
-        static if (face) enum fields = ["&Eyes (%)"w,"&Nose (%)"w,"&Mouth (%)"w];
+        static if (face) enum fields = ["&Eyes (%)"w,"&Nose (%)"w,"&Mouth (%)"w,"Front &spacing (%)"w];
         else enum fields = ["&Shoulders (%)"w,"&Waist (%)"w,"&Hips (%)"w,"&Knees (%)"w];
         foreach (i,name; fields)
         {
@@ -893,6 +895,7 @@ private struct LandmarkDialog(Marks)
         {
             const initial = msg == WM_INITDIALOG ? *cast(const(Marks)*)lp : Marks.init;
             foreach (i,p; initial.percent) SetDlgItemInt(window,first+cast(int)i,p,false);
+            static if (face) SetDlgItemInt(window,first+Marks.count,initial.spacing,false);
             if (msg == WM_INITDIALOG) SetWindowLongPtrW(window,GWLP_USERDATA,lp);
         }
         else if (!apply && !(msg == WM_COMMAND && id >= first && id < hint && (wp >> 16) == EN_CHANGE))
@@ -906,6 +909,11 @@ private struct LandmarkDialog(Marks)
             p = BoundsDialog.value(window,first+cast(int)i);
             if (p < 1 || p > 99) range = true;
         }
+        static if (face)
+        {
+            request.spacing = BoundsDialog.value(window,first+Marks.count);
+            if (request.spacing < 1 || request.spacing > 99) range = true;
+        }
         if (apply && request.valid())
         {
             *draft = request;
@@ -915,8 +923,8 @@ private struct LandmarkDialog(Marks)
         {
             EnableWindow(GetDlgItem(window,IDOK),request.valid());
             const message = range ? "Enter a whole percentage from 1 to 99 for each line."w :
-                !request.valid() ? "Each percentage must be greater than the one above it."w :
-                face ? "Apply to show the three violet lines. Zoom in to see their labels."w :
+                !request.valid() ? "Each height must be greater than the one above it."w :
+                face ? "Spacing is a percentage of the eye line. Apply to show both marks in Front."w :
                 "Apply to show the landmarks. You can also drag their labels beside the page."w;
             SetDlgItemTextW(window,hint,message.ptr);
         }
@@ -1495,7 +1503,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 094\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 095\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

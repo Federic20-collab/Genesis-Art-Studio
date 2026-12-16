@@ -145,6 +145,16 @@ private int layouts()
     custom.face.percent[0] = 71;
     if (saveLayout(path.ptr,custom) || !unchanged(path.ptr,validFace) ||
         !parseLayout(oldBytes,loaded) || loaded != sheet) return 44;
+    custom = sheet;
+    custom.face.spacing = 65;
+    if (!saveLayout(path.ptr,custom) || !loadLayout(path.ptr,loaded) || loaded != custom ||
+        loaded.showFace || loaded.face.spacing != 65) return 46;
+    enum extended = "GenesisArtStudioGuides 3 columns 4 halfHeads 16 margin 10 divisions 0 landmarks 1 "~tail~
+                    " face 1 eyes 42 nose 68 mouth 85";
+    foreach (bad; [extended, extended~" spacing 0", extended~" spacing 100", extended~" spacing 65 trailing"])
+        if (parseLayout(bad,loaded) || loaded != custom) return 47;
+    if (!parseLayout(validFace.bytes,loaded) || loaded.face.spacing != 50 || !loaded.showFace ||
+        !parseLayout(oldBytes,loaded) || loaded != sheet) return 48;
     // Returning to a body-only layout must remove the extension completely.
     if (!saveLayout(path.ptr,loaded) || !unchanged(path.ptr,bytes)) return 45;
     return 0;

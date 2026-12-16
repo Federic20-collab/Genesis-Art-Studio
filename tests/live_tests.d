@@ -105,6 +105,12 @@ private int runTests()
         "shoulders 18 244 waist 44 452 hips 51 508 knees 75 700 face 1 eyes 42 142 nose 68 168 mouth 85 185") ||
         !expect("guides face extra","invalid 42") || !expect("guides face","paused 42",false,true) ||
         session.revision != 42 || session.updates || e.dirty() || !unchanged(project.ptr,baseline)) return 294;
+    session.guides.face.spacing = 65;
+    if (!expect("guides eyes","ok 42 guides canvas 1600 1000 visible 1 columns 4 halves 16 margin 10 divisions 0 landmarks 1 " ~
+        "axes 200 600 1000 1400 levels 100 150 200 250 300 350 400 450 500 550 600 650 700 750 800 850 900 " ~
+        "shoulders 18 244 waist 44 452 hips 51 508 knees 75 700 face 1 eyes 42 142 nose 68 168 mouth 85 185 " ~
+        "spacing 65 left-eye 174 right-eye 226") || !expect("guides eyes more","invalid 42") ||
+        !expect("guides eyes","paused 42",false,true) || !unchanged(project.ptr,baseline)) return 296;
     session.guides.visible = false;
     if (!expect("guides","invalid 42")) return 233;
     session.guides = GuideState.init;
@@ -927,6 +933,12 @@ private int runTests()
     stale.add("174 align-guide 1 10 eyes "); stale.decimal(oldEye);
     if (stale.failed || !expect(oldRequest[0..stale.used],"guide-changed 174") ||
         e.strokes[0] != beforeAlign || !unchanged(project.ptr,baseline)) return 295;
+    const oldLeft = session.guides.face.eyeX(e.layers.page,session.guides.figures,false);
+    session.guides.face.spacing = 45;
+    stale = Writer(oldRequest[]);
+    stale.add("174 align-guide 1 10 left-eye "); stale.decimal(oldLeft);
+    if (stale.failed || !expect(oldRequest[0..stale.used],"guide-changed 174") ||
+        e.strokes[0] != beforeAlign || !unchanged(project.ptr,baseline)) return 297;
     session.guides.landmarks.place(1,45);
     if (!expect("174 align-guide 1 10 waist 315.52","guide-changed 174") ||
         !expect("174 align-guide 1 10 three-quarter 700","guide-changed 174") ||

@@ -142,6 +142,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 094](PHASE-094.md) adds eyes, nose and mouth to the shared alignment targets. An opt-in extension to the Live guide read includes all three coordinates in one response. The assistant checks the percentages, order and calculated heights. Alignment checks the current target again before applying a single edit.
 
+[Phase 095](PHASE-095.md) centers a pair of ticks on the front eye line. The canvas, alignment targets, Live and view exports share one calculation. Custom spacing uses guide format 3. Older layouts retain their original format with the default spacing.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

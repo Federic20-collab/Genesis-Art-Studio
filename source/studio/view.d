@@ -137,7 +137,7 @@ immutable Page[6] pagePresets = [Page.init, Page(1000,1600), Page(1600,1600), Pa
 enum maxPageEdge = 3200;
 
 enum guideNames = ["front","side","back","three-quarter","crown","shoulders","waist","hips","knees","ground",
-                   "eyes","nose","mouth"];
+                   "eyes","nose","mouth","left-eye","right-eye"];
 
 // A head unit is an artist's measuring stick. Every column shares the same
 // vertical scale. Store half units as integers so the final line is exact.
@@ -223,6 +223,15 @@ struct FaceGuides
 {
     enum count = 3;
     int[count] percent = [50,70,82];
+    int spacing = 50; // Percentage of the entire eye line between both centers.
+
+    // Left and right are page directions. Only the front column has a
+    // symmetric pair. Other columns still use the common vertical level.
+    double eyeX(Page page, ref const FigureGuides g, bool right) const
+    {
+        const halfGap = radius(page,g,0)*spacing/100;
+        return g.axis(page,0)+(right ? halfGap : -halfGap);
+    }
 
     // The edit overlay and optional OBJ guide arms share the same span.
     double radius(Page page, ref const FigureGuides g, int index) const
@@ -233,7 +242,7 @@ struct FaceGuides
         return (head < column ? head : column)*extent[index];
     }
 
-    bool valid() const nothrow { return validLevels(percent[]); }
+    bool valid() const nothrow { return spacing > 0 && spacing < 100 && validLevels(percent[]); }
 
     double level(Page page, ref const FigureGuides g, int index) const
     {
