@@ -104,6 +104,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 075](PHASE-075.md) can show the working area in the opposite color mode in the read-only pane. Both cameras share the same center, size and scale. The full page supplies the clipping rectangle even when the figure layout contains several columns.
 
+[Phase 076](PHASE-076.md) uses a separate preview of the selected artwork while a native dialog is open. Each change starts with the stored RGB values. Only enabled paint and active fill stops participate. The working scene, reference and Navigator show the result, while history and serialization retain the originals until Apply.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -2053,7 +2053,7 @@ struct Renderer
         if (!mix) blended.clear();
         const ok = mix ? blended.draw(factory,target,paths,ui.view,scene,ui.grayscale) :
                          paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
-        if (ok && !ui.mirroring && !ui.preview && !ui.region.active && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
+        if (ok && !ui.editor.toning() && !ui.mirroring && !ui.preview && !ui.region.active && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
             paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
         target.popClip();
         if (ui.region.active) regionOverlay(ui,page);
@@ -2119,7 +2119,7 @@ struct Renderer
             target.rectangle(&r,ink(0xd95122),1.2f,null);
         }
         else if (!ui.preview && ui.editor.plotting()) contourControls(ui,ui.editor.draft,true);
-        else if (!ui.preview && ui.editor.selected >= 0 && !ui.editor.protectedSelection() &&
+        else if (!ui.preview && !ui.editor.toning() && ui.editor.selected >= 0 && !ui.editor.protectedSelection() &&
                  ui.editor.tool != Tool.pan && !ui.dragging)
         {
             const s = &ui.editor.strokes[ui.editor.selected];

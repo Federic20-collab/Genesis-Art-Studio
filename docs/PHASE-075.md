@@ -16,6 +16,6 @@ On 16 December 2026 a standalone Windows session opened an isolated Lagoon Prism
 
 ## Next check
 
-After finding a highlight or shadow that needs adjusting, an artist may need to change several gradient stops and flat colors individually. Test lightening and darkening a selection together while preserving transparency, gradient geometry and existing layer relationships. Verify one-step Undo and the behavior of locked artwork.
+After finding a highlight or shadow that needs adjusting, an artist may need to change several gradient stops and flat colors individually. Test lightening and darkening a selection together while preserving transparency, gradient geometry and existing layer relationships. Verify one-step Undo and the behavior of locked artwork. [Phase 076](PHASE-076.md) adds an adjustable preview for selected strokes, fills and gradient stops.
 
 [Grayscale view](PHASE-073.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

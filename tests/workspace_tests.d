@@ -829,6 +829,13 @@ private int comparisonChecks()
         }
         if (!renderer.attachProbe(probe,size) || !renderer.paint(null,size,ui) ||
             sample(false) != 0xc36a27 || sample(true) != 0x1268a0) return 303;
+        import studio.selection : Tone;
+        if (!ui.editor.selectId(2) || !ui.editor.beginTone() ||
+            !ui.editor.previewTone(Tone(-50,true,false)) || !renderer.paint(null,size,ui) ||
+            sample(false) != 0xc36a27 || sample(true) != 0x093450 ||
+            ui.editor.finishTone(false) || !renderer.paint(null,size,ui) ||
+            sample(true) != 0x1268a0 || ui.editor.revision() != rev) return 354;
+        ui.editor.selected = -1;
         ui.view.zoomAt(ui.view.midpoint(),2*ui.view.pixelRatio);
         ui.view.pan(-32,14);
         const other = ui.referenceView();

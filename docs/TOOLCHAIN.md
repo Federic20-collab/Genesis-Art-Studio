@@ -172,6 +172,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 075](PHASE-075.md) compares the same location in color and grayscale through camera movement and a replacement scene at three display scales. Tests cover a single column, fitted and zoomed views, swapping sides, returning from Clean view and both Multiply and Screen layering.
 
+[Phase 076](PHASE-076.md) checks exact channel rounding, mixed solid and gradient objects, transparent stops, disabled paint, locks, mask protection, repeated preview, cancellation, unchanged colors, selection retention, Undo and Redo. A rendered reference test checks a temporary darkening and cancellation at three display scales.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

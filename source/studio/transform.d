@@ -264,7 +264,7 @@ struct Members
     private bool[maxCurves] flags;
     int count;
 
-    bool has(int i) const { return i >= 0 && i < maxCurves && flags[i]; }
+    bool has(int i) const nothrow { return i >= 0 && i < maxCurves && flags[i]; }
 
     bool add(int i)
     {

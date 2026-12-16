@@ -185,7 +185,8 @@
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
-        "Phase 075 compare the same detail in color and grayscale"
+        "Phase 075 compare the same detail in color and grayscale",
+        "Phase 076 lighten or darken selected artwork with a live preview"
       ]
     },
     {
@@ -273,7 +274,8 @@
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
-        "Phase 075 compare the same detail in color and grayscale"
+        "Phase 075 compare the same detail in color and grayscale",
+        "Phase 076 lighten or darken selected artwork with a live preview"
       ]
     },
     {
@@ -367,7 +369,8 @@
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
-        "Phase 075 compare the same detail in color and grayscale"
+        "Phase 075 compare the same detail in color and grayscale",
+        "Phase 076 lighten or darken selected artwork with a live preview"
       ]
     },
     {
@@ -596,7 +599,8 @@
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
-        "Phase 075 compare the same detail in color and grayscale"
+        "Phase 075 compare the same detail in color and grayscale",
+        "Phase 076 lighten or darken selected artwork with a live preview"
       ]
     },
     {
@@ -680,7 +684,8 @@
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
-        "Phase 075 compare the same detail in color and grayscale"
+        "Phase 075 compare the same detail in color and grayscale",
+        "Phase 076 lighten or darken selected artwork with a live preview"
       ]
     },
     {
@@ -806,7 +811,8 @@
         "Phase 064 copy an editable selection to another view on a reference sheet",
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
-        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture"
+        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
+        "Phase 076 lighten or darken selected artwork with a live preview"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1075,7 +1081,8 @@
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
-        "Phase 075 compare the same detail in color and grayscale"
+        "Phase 075 compare the same detail in color and grayscale",
+        "Phase 076 lighten or darken selected artwork with a live preview"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1681,7 +1688,8 @@
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
-        "Phase 075 compare the same detail in color and grayscale"
+        "Phase 075 compare the same detail in color and grayscale",
+        "Phase 076 lighten or darken selected artwork with a live preview"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1981,7 +1989,8 @@
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 061 align a selection to figure guides in one undoable move",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
-        "Phase 069 frame the last saved Live edit without changing the selection"
+        "Phase 069 frame the last saved Live edit without changing the selection",
+        "Phase 076 allow the native preview callback to read current selection membership without throwing"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2092,7 +2101,8 @@
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
-        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture"
+        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
+        "Phase 076 lighten or darken selected artwork with a live preview"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2252,7 +2262,8 @@
         "source/studio/editor.d",
         "source/studio/transform.d",
         "Phase 066 reverse selected gradients in one manual or Live operation",
-        "Phase 067 match gradient stops while preserving shape-specific shading"
+        "Phase 067 match gradient stops while preserving shape-specific shading",
+        "Phase 076 lighten or darken selected artwork with a live preview"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2747,7 +2758,8 @@
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
-        "Phase 075 compare the same detail in color and grayscale"
+        "Phase 075 compare the same detail in color and grayscale",
+        "Phase 076 lighten or darken selected artwork with a live preview"
       ]
     },
     {
@@ -4151,6 +4163,42 @@
         "docs/PHASE-072.md",
         "docs/PHASE-071.md",
         "source/studio/live.d",
+        "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 076 lighten or darken selected artwork with a live preview"
+      ]
+    },
+    {
+      "path": "docs/PHASE-076.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Adjust selected stroke and fill colors by a percentage toward white or black, including interior gradient stops. Show the tentative result without changing saved data and preserve geometry, layers, transparency and history on cancellation. Apply in one undoable step.",
+      "inputs": [
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-075.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/editor.d",
+        "source/studio/selection.d",
+        "tests/stop_tests.d",
+        "tests/workspace_tests.d",
+        "source/studio/curves.d",
+        "source/studio/history.d",
+        "source/studio/layers.d",
+        "source/studio/ink.d",
+        "source/studio/document.d",
+        "source/studio/palette.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/objects.d",
+        "source/studio/preview.d",
+        "source/studio/view.d",
+        "source/studio/live.d",
+        "live.ps1",
+        "check.ps1",
         "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
@@ -5746,6 +5794,41 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 074 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase076-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-075.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/workspace.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/editor.d",
+            "source/studio/selection.d",
+            "tests/stop_tests.d",
+            "tests/workspace_tests.d",
+            "source/studio/curves.d",
+            "source/studio/history.d",
+            "source/studio/layers.d",
+            "source/studio/ink.d",
+            "source/studio/document.d",
+            "source/studio/palette.d",
+            "source/studio/platform/direct2d.d",
+            "source/studio/objects.d",
+            "source/studio/preview.d",
+            "source/studio/view.d",
+            "source/studio/live.d",
+            "live.ps1",
+            "check.ps1",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 075 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

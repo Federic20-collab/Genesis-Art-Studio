@@ -117,6 +117,8 @@ Open **Layers** with **Shift+F3**, select the sketch and drag [Layer opacity](do
 
 Press **Shift+F3**, add a layer above colored artwork and choose [Multiply or Screen](docs/PHASE-033.md). Use **Multiply** for shadows or **Screen** for highlights. Adjust **Layer opacity** to soften the effect. Files using either mode require Phase 033 or later.
 
+Select one or more objects and press **Shift+K** to [lighten or darken their colors](docs/PHASE-076.md). Preview a percentage toward white or black and choose Stroke, Fill and stops, or both. **Apply** makes one undoable edit.
+
 ### Paint inside a shape
 
 Draw a filled shape on its own layer. Open **Layers** with **Shift+F3**, choose **+ New** and click [Clip below](docs/PHASE-034.md). Draw a stripe across the shape. The stripe stops at the edge, and you can move it later. Choose **Unclip** to reveal the whole stripe. Clipped drawings require Phase 034 or later.

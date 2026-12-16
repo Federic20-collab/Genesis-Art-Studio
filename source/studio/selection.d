@@ -183,6 +183,66 @@ bool editableGradients(const(Stroke)[] items, ref const Members parts)
     return seen == parts.count;
 }
 
+// Mix each enabled paint color with white or black. Opacity, pressure,
+// control points, gradient geometry and inactive paint remain independent.
+struct Tone
+{
+    int percent;
+    bool stroke, fill;
+
+    bool valid() const nothrow
+    {
+        return percent >= -100 && percent <= 100 && percent != 0 && (stroke || fill);
+    }
+
+    private uint mix(uint rgb) const nothrow
+    {
+        const amount = cast(uint)(percent < 0 ? -percent : percent);
+        const base = percent > 0 ? 255*amount : 0;
+        uint result;
+        foreach (shift; 0 .. 3)
+        {
+            const c = (rgb >> (shift*8)) & 255;
+            result |= ((c*(100-amount)+base+50)/100) << (shift*8);
+        }
+        return result;
+    }
+
+    bool apply(ref Stroke s) const nothrow
+    {
+        if (!valid()) return false;
+        auto paint = &s.style.paint;
+        const line = stroke && paint.outline;
+        const body = fill && s.loop.count && paint.solid;
+        if (line) paint.stroke = mix(paint.stroke);
+        if (body)
+        {
+            paint.fill = mix(paint.fill);
+            auto g = &s.gradient;
+            if (g.kind != FillKind.solid)
+            {
+                g.endColor = mix(g.endColor);
+                foreach (ref stop; g.middle[0..g.interior]) stop.rgb = mix(stop.rgb);
+            }
+        }
+        return line || body;
+    }
+}
+
+Tone toneChannels(const(Stroke)[] items, ref const Members parts)
+{
+    Tone channels;
+    int seen;
+    foreach (i, ref s; items) if (parts.has(cast(int)i))
+    {
+        if (!s.editable() || s.maskFor) return Tone.init;
+        if (s.style.paint.outline) channels.stroke = true;
+        if (s.closed() && s.style.paint.solid) channels.fill = true;
+        ++seen;
+    }
+    return seen == parts.count ? channels : Tone.init;
+}
+
 bool reverseFills(Stroke[] items, ref const Members parts)
 {
     if (!editableGradients(items,parts)) return false;

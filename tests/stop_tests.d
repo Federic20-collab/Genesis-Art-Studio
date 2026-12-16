@@ -167,8 +167,82 @@ private int reverseSetChecks()
     return 0;
 }
 
+private int toneChecks()
+{
+    import studio.selection : Tone;
+    static __gshared Stroke[4] set;
+    foreach (i, ref s; set)
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        s.style.paint = Paint(0x204060,0xa06020,true,true,60,74);
+        if (i == 3)
+        {
+            s.span(Point(90,80),Point(120,130));
+            continue;
+        }
+        s.loop.box(Point(20,40),Point(260,300),false);
+        if (i == 2) { s.style.paint.outline = false; continue; }
+        s.gradient = Gradient(i ? FillKind.linear : FillKind.radial,0x112233,Point(90,110),Point(190,130));
+        s.gradient.startOpacity = 10;
+        s.gradient.endOpacity = 0;
+        s.gradient.interior = 1;
+        s.gradient.middle[0] = ColorStop(30,0x00aa55,82);
+    }
+    e.load(set[]);
+    if (e.beginTone() || !e.selectAll() || !e.beginTone() || !e.busy()) return 60;
+    const rev = e.revision();
+    if (!e.previewTone(Tone(50,true,true)) || e.dirty() || e.canUndo() ||
+        e.strokes[0..4] != set[] || e.beginTone()) return 61;
+    foreach (i, ref s; e.scene())
+    {
+        auto expected = set[i];
+        if (i != 2) expected.style.paint.stroke = 0x90a0b0;
+        if (i != 3) expected.style.paint.fill = 0xd0b090;
+        if (i < 2)
+        {
+            expected.gradient.endColor = 0x889199;
+            expected.gradient.middle[0].rgb = 0x80d5aa;
+        }
+        if (expected != s) return 62;
+    }
+    if (!e.previewTone(Tone(-50,false,true)) || e.scene()[0].style.paint.fill != 0x503010 ||
+        e.scene()[0].style.paint.stroke != 0x204060 || e.scene()[3] != set[3]) return 63;
+    foreach (bad; [Tone(0,true,false),Tone(-101,true,true),Tone(101,true,true),Tone(50,false,false)])
+        if (e.previewTone(bad) || e.scene() != set[]) return 64;
+    if (!e.previewTone(Tone(-100,true,true)) || e.scene()[1].gradient.middle[0].rgb ||
+        e.finishTone(false) || e.scene() != set[] || e.busy() || e.revision() != rev || e.dirty()) return 65;
+    if (!e.beginTone() || !e.previewTone(Tone(-50,true,false)) || !e.finishTone(true) ||
+        e.strokes[0].style.paint.stroke != 0x102030 || e.strokes[2] != set[2] ||
+        e.strokes[3].style.paint.stroke != 0x102030 || e.selectionCount() != 4 ||
+        e.pen.paint.stroke != 0x102030 || !e.dirty()) return 66;
+    e.undo();
+    if (e.dirty() || e.canUndo() || !e.canRedo() || e.selectionCount() != 4 || e.scene() != set[]) return 67;
+    e.redo();
+    if (!e.dirty() || e.strokes[1].style.paint.stroke != 0x102030) return 68;
+    e.undo();
+    e.strokes[1].locked = true;
+    if (e.beginTone() || e.dirty() || e.strokes[0] != set[0]) return 69;
+    e.load(set[]);
+    if (!e.selectId(4) || !e.beginTone() || e.previewTone(Tone(15,false,true)) ||
+        e.finishTone(true) || e.dirty()) return 70;
+    e.strokes[3].maskFor = 1;
+    if (e.beginTone()) return 71;
+    e.load(set[]);
+    if (!e.selectId(1) || !e.beginTone() || !e.previewTone(Tone(100,true,true)) ||
+        !e.finishTone(true) || e.strokes[0].gradient.endColor != 0xffffff) return 72;
+    const white = e.revision();
+    if (!e.beginTone() || !e.previewTone(Tone(100,true,true)) || !e.finishTone(true) ||
+        e.revision() != white) return 73;
+    e.undo();
+    if (e.dirty() || e.scene() != set[]) return 74;
+    return 0;
+}
+
 extern(C) void stopTestEntry()
 {
     const result = runTests();
-    ExitProcess(result ? result : reverseSetChecks());
+    if (result) ExitProcess(result);
+    const reverse = reverseSetChecks();
+    ExitProcess(reverse ? reverse : toneChecks());
 }
