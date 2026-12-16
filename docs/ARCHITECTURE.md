@@ -250,6 +250,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 147](PHASE-147.md) reads the union of selected path extrema from explicit IDs. Absolute placement translates all paths from that same reference in the private candidate. The measurement tool is the twelfth read-only operation.
 
+[Phase 148](PHASE-148.md) collects the selected editable paths into a private document with the original page size and a fresh layer. The new-file writer verifies a lossless readback without changing the open path or disk baseline.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -201,6 +201,41 @@ private int hueDialog()
     return 0;
 }
 
+private int selectionFileCheck()
+{
+    import studio.curves : Stroke, Gradient, FillKind;
+    import studio.document : Document, loadProject;
+    import studio.platform.files : Block, readProject, unchanged;
+    import studio.view : Point, Page;
+    import studio.layers : LayerStack;
+    static __gshared Stroke[3] src;
+    foreach (i, ref s; src)
+    {
+        s.id = cast(uint)(i+11);
+        s.defaultName();
+        s.loop.box(Point(i*120+20,20),Point(i*120+100,150),false);
+    }
+    src[0].gradient = Gradient(FillKind.linear,0xaabbcc,Point(25,40),Point(80,60));
+    src[1].hidden = true;
+    LayerStack stack;
+    stack.page = Page(480,240);
+    model.load(src[],stack);
+    if (!model.selectAll() || model.selectionCount() != 2 || !model.nudge(Point(5,0))) return 200;
+    const rev = model.revision(), selected = model.selected;
+    enum file = "selection.genart"w;
+    static __gshared Document saved;
+    Block bytes;
+    scope(exit) bytes.free();
+    if (!project.savePathsTo(file.ptr,model) || !loadProject(file.ptr,saved,&bytes) ||
+        saved.count != 2 || saved.layers.count != 1 || saved.layers.page != stack.page ||
+        !saved.items[0].equivalent(model.strokes[0]) || !saved.items[1].equivalent(model.strokes[2])) return 201;
+    if (project.savePathsTo(file.ptr,model) || !unchanged(file.ptr,bytes) || !model.dirty() ||
+        model.revision() != rev || model.selected != selected) return 202;
+    model.undo();
+    if (model.dirty() || model.scene() != src[]) return 203;
+    return 0;
+}
+
 private int positionControls()
 {
     import studio.platform.dialogs : PositionDialog;
@@ -468,7 +503,7 @@ private int drawingMenuControls()
         auto menu = createDrawingMenu(choices);
         if (!menu) return 170;
         scope(exit) DestroyMenu(menu);
-        if (GetMenuItemCount(menu) != 15 || GetMenuItemID(menu,13) != A.position) return 171;
+        if (GetMenuItemCount(menu) != 16 || GetMenuItemID(menu,14) != A.savePaths || GetMenuItemID(menu,13) != A.position) return 171;
         auto repeat = GetSubMenu(menu,12);
         if (!repeat || GetMenuItemCount(repeat) != 15 || GetMenuItemID(repeat,14) != A.customRepeat || GetMenuItemID(repeat,3) != A.column5 ||
             GetMenuItemID(repeat,7) != A.tilesFit || GetMenuItemID(repeat,12) != A.ring12 ||
@@ -510,6 +545,8 @@ extern(C) void dialogCheckEntry()
     if (bend) ExitProcess(bend);
     const positioned = anchorControls();
     if (positioned) ExitProcess(positioned);
+    const savedPaths = selectionFileCheck();
+    if (savedPaths) ExitProcess(savedPaths);
     const positionedSet = positionControls();
     if (positionedSet) ExitProcess(positionedSet);
     const repeated = repeatControls();

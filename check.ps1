@@ -903,7 +903,7 @@ function Test-DocumentExports([string]$exe) {
 }
 
 function Test-StudioFiles([string]$exe, [string]$target) {
-    $prefix = if ($target -eq 'expression_tests') { 'phase106-' } elseif ($target -eq 'recovery_tests') { 'phase007-' } elseif ($target -eq 'preset_tests') { 'phase019-' } elseif ($target -eq 'brush_tests') { 'phase027-' } else { 'phase005-' }
+    $prefix = if ($target -eq 'expression_tests') { 'phase148-' } elseif ($target -eq 'recovery_tests') { 'phase007-' } elseif ($target -eq 'preset_tests') { 'phase019-' } elseif ($target -eq 'brush_tests') { 'phase027-' } else { 'phase005-' }
     $fixture = Join-Path $out ($prefix + [guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
     $files = if ($target -eq 'eye_tests') {
@@ -911,7 +911,7 @@ function Test-StudioFiles([string]$exe, [string]$target) {
         'Prism.genart','Prism.svg','Prism.png','Amber-Orbit.genart'
     } elseif ($target -eq 'live_tests') { 'live-test.genart' }
       elseif ($target -eq 'preset_tests') { 'personal.gaspalette','sheet.gasguides','expression.gaslook','proposal.gaslook' }
-      elseif ($target -eq 'expression_tests') { 'compared.png','applied.png' }
+      elseif ($target -eq 'expression_tests') { 'compared.png','applied.png','selection.genart' }
       elseif ($target -eq 'brush_tests') { 'test.gasbrushes' } else { @() }
     Push-Location -LiteralPath $fixture
     try {

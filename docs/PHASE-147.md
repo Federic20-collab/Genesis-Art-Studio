@@ -13,6 +13,6 @@ The corresponding [Live commands](LIVE.md) are `bounds 2 15 19` and `42 position
 
 ## Next check
 
-A set is reusable in one window through the clipboard, but it does not yet have a dedicated editable file of its own. Save just the chosen paths without changing the open document or its recovery baseline.
+A set is reusable in one window through the clipboard, but it does not yet have a dedicated editable file of its own. Save just the chosen paths without changing the open document or its recovery baseline. [Phase 148](PHASE-148.md) adds an editable single-layer drawing made from just the selected paths.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

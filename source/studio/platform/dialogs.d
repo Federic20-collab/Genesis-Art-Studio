@@ -26,7 +26,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths }
 
 bool newCanvas(Command cmd)
 {
@@ -246,6 +246,7 @@ package HMENU createDrawingMenu(ref const DrawingChoices choices)
         addShapeMenu(menu,choices) &&
         addRepeatMenu(menu,choices) &&
         AppendMenuW(menu,choices.selection ? 0 : MF_GRAYED,DrawingAction.position,"Measurements and pos&ition…"w.ptr) &&
+        AppendMenuW(menu,choices.selection ? 0 : MF_GRAYED,DrawingAction.savePaths,"Save paths as &drawing…"w.ptr) &&
         AppendMenuW(menu,0,DrawingAction.shortcuts,"Drawing &shortcuts…"w.ptr)) return menu;
     DestroyMenu(menu);
     return null;
@@ -2093,7 +2094,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion || cmd == Command.pngComparison;
     const set = cmd == Command.viewSet || cmd == Command.planeSet;
     const ext = look ? "gaslook"w : set ? "zip"w : layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
-    const copy = cmd == Command.saveCopy;
+    const copy = cmd == Command.saveCopy || cmd == Command.savePaths;
     if (copy)
     {
         SYSTEMTIME now;
@@ -2167,6 +2168,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
                          cmd == Command.planeSet ? "Export 3D reference planes to a new ZIP"w.ptr :
                          set ? "Export all figure views to a new ZIP"w.ptr :
                          cmd == Command.compareDrawing ? "Compare a saved drawing"w.ptr :
+                         cmd == Command.savePaths ? "Save selected paths on one new layer"w.ptr :
                          copy ? "Save a copy under a new name"w.ptr :
                          layout ? (open ? "Open figure guide layout"w.ptr : "Save figure guide layout"w.ptr) :
                          recovery ? "Recover draft as an unsaved copy"w.ptr : open ? "Open drawing"w.ptr : svg ? "Export SVG"w.ptr :
@@ -2444,6 +2446,37 @@ struct Projects
         return false;
     }
 
+    // Extract the selected paths in stack order. Never include a hidden
+    // sibling, a mask row, a layer name or an unrelated expression.
+    private bool collectPaths(ref const Editor e)
+    {
+        if (e.busy() || e.plotting() || e.selected < 0) return false;
+        incoming.layers = typeof(incoming.layers).init;
+        incoming.layers.page = e.layers.page;
+        incoming.count = 0;
+        foreach (i; 0 .. e.count) if (e.selectedAt(i))
+        {
+            const s = &e.strokes[i];
+            if (!s.editable() || s.maskFor) return false;
+            incoming.items[incoming.count] = *s;
+            incoming.layers.bind(0,incoming.items[incoming.count++]);
+        }
+        return incoming.count > 0;
+    }
+
+    package bool savePathsTo(const(wchar)* target, ref const Editor e)
+    {
+        return (!named() || lstrcmpiW(path.ptr,target) != 0) && collectPaths(e) && saveProjectCopy(target,incoming.content(),incoming.layers);
+    }
+
+    wstring savePaths(HWND owner, ref const Editor e)
+    {
+        FilePath target = 0;
+        if (!choose(owner,Command.savePaths,target,path.ptr,afterRecovery)) return "Selection unchanged"w;
+        return savePathsTo(target.ptr,e) ? "Paths saved as a separate drawing"w :
+            "Use editable artwork outside masks and an unused filename"w;
+    }
+
     private bool copyTo(const(wchar)* target, ref const Editor e) const
     {
         if (e.busy() || e.plotting() || (named() && lstrcmpiW(path.ptr,target) == 0)) return false;
@@ -2514,7 +2547,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 147\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 148\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
