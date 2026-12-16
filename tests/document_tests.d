@@ -255,6 +255,14 @@ private int files()
     const items = e.strokes[0..e.count];
     Block baseline;
     scope(exit) baseline.free();
+    const rev = e.revision(), dirty = e.dirty();
+    const selected = e.selected;
+    const canUndo = e.canUndo(), canRedo = e.canRedo();
+    if (!saveProjectCopy(project.ptr,items,e.layers) || !loadProject(project.ptr,doc,&baseline) ||
+        doc.count != e.count || doc.layers != e.layers || doc.content() != items) return 401;
+    if (saveProjectCopy(project.ptr,null) || !unchanged(project.ptr,baseline) ||
+        e.revision() != rev || e.dirty() != dirty || e.selected != selected ||
+        e.canUndo() != canUndo || e.canRedo() != canRedo) return 402;
     if (!saveProject(project.ptr,items,&baseline) || !unchanged(project.ptr,baseline)) return 24;
     if (writeFile(project.ptr,"collision",false)) return 25;
     if (!loadProject(project.ptr,doc) || doc.count != 3 || doc.items[0] != items[0]) return 26;

@@ -500,6 +500,8 @@ private struct Studio
             }
             ui.report = op == Command.svg ? "SVG exported"w :
                         pngReport.length ? pngReport :
+                        op == Command.saveCopy ? (ui.editor.dirty() ? "Copy saved   /   Current changes still unsaved"w :
+                            "Copy saved   /   Current drawing stays open"w) :
                         op == Command.save || op == Command.saveAs ? "Drawing saved"w : null;
         }
         refresh();
@@ -1397,6 +1399,10 @@ private struct Studio
                 case 'N': command(Command.blank); return true;
                 case 'O': command(Command.open); return true;
                 case 'S': command(shift ? Command.saveAs : Command.save); return true;
+                case 'V':
+                    if (!shift) return false;
+                    command(Command.saveCopy);
+                    return true;
                 case 'E': command(shift ? Command.svg : Command.png); return true;
                 case 'Z': case 'Y': break;
                 default: return false;
@@ -1712,7 +1718,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == 'A' ||
                 ((wp == 'B' || wp == 'R' || wp == 'D' || wp == 'C') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X' || wp == 'J' || wp == 'K') && GetKeyState(VK_SHIFT) < 0) ||
-                ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J' || wp == 'K') && GetKeyState(VK_CONTROL) < 0))) return 0;
+                ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J' || wp == 'K' || wp == 'V') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
             break;
         case WM_CLOSE:

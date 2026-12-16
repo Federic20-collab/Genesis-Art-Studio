@@ -191,7 +191,8 @@
         "Phase 078 select editable artwork by exact paint color",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
         "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
-        "Phase 081 replace one exact RGB value through Live and MCP"
+        "Phase 081 replace one exact RGB value through Live and MCP",
+        "Phase 082 save a separate editable copy without changing the open drawing"
       ]
     },
     {
@@ -285,7 +286,8 @@
         "Phase 078 select editable artwork by exact paint color",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
         "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
-        "Phase 081 replace one exact RGB value through Live and MCP"
+        "Phase 081 replace one exact RGB value through Live and MCP",
+        "Phase 082 save a separate editable copy without changing the open drawing"
       ]
     },
     {
@@ -385,7 +387,8 @@
         "Phase 078 select editable artwork by exact paint color",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
         "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
-        "Phase 081 replace one exact RGB value through Live and MCP"
+        "Phase 081 replace one exact RGB value through Live and MCP",
+        "Phase 082 save a separate editable copy without changing the open drawing"
       ]
     },
     {
@@ -704,7 +707,8 @@
         "Phase 075 compare the same detail in color and grayscale",
         "Phase 076 lighten or darken selected artwork with a live preview",
         "Phase 078 select editable artwork by exact paint color",
-        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops"
+        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
+        "Phase 082 save a separate editable copy without changing the open drawing"
       ]
     },
     {
@@ -975,7 +979,8 @@
         "Phase 036 collapsible layer folders and saved Live actions",
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 082 save a separate editable copy without changing the open drawing"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1109,7 +1114,8 @@
         "Phase 078 select editable artwork by exact paint color",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
         "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
-        "Phase 081 replace one exact RGB value through Live and MCP"
+        "Phase 081 replace one exact RGB value through Live and MCP",
+        "Phase 082 save a separate editable copy without changing the open drawing"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1152,7 +1158,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 082 save a separate editable copy without changing the open drawing"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1733,7 +1740,8 @@
         "Phase 078 select editable artwork by exact paint color",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
         "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
-        "Phase 081 replace one exact RGB value through Live and MCP"
+        "Phase 081 replace one exact RGB value through Live and MCP",
+        "Phase 082 save a separate editable copy without changing the open drawing"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -4446,6 +4454,38 @@
         "tests/eye_tests.d",
         "docs/PHASE-079.md",
         "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 082 save a separate editable copy without changing the open drawing"
+      ]
+    },
+    {
+      "path": "docs/PHASE-082.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Create a new timestamped .genart version through the native save dialog. Refuse existing names at the final write, including the active file. Preserve editing history, unsaved changes, recovery, current path and Live baseline.",
+      "inputs": [
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-081.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/document.d",
+        "tests/document_tests.d",
+        "source/studio/platform/files.d",
+        "source/studio/platform/recovery.d",
+        "source/studio/platform/link.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/history.d",
+        "source/studio/layers.d",
+        "source/studio/live.d",
+        "source/studio/view.d",
+        "check.ps1",
+        "docs/PHASE-007.md",
+        "docs/LIVE.md",
+        "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -6257,6 +6297,37 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 080 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase082-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-081.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/document.d",
+            "tests/document_tests.d",
+            "source/studio/platform/files.d",
+            "source/studio/platform/recovery.d",
+            "source/studio/platform/link.d",
+            "source/studio/curves.d",
+            "source/studio/editor.d",
+            "source/studio/history.d",
+            "source/studio/layers.d",
+            "source/studio/live.d",
+            "source/studio/view.d",
+            "check.ps1",
+            "docs/PHASE-007.md",
+            "docs/LIVE.md",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 081 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

@@ -4,7 +4,7 @@ module studio.platform.dialogs;
 import core.sys.windows.windef;
 import core.sys.windows.winuser;
 import core.sys.windows.commdlg;
-import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW, GetModuleHandleW;
+import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW, GetModuleHandleW, GetLocalTime, SYSTEMTIME, lstrcmpiW;
 import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
 import studio.view : Landmarks, FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
@@ -23,7 +23,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy }
 
 bool newCanvas(Command cmd)
 {
@@ -58,6 +58,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     if (failed) AppendMenuW(menu,0,Command.retry,"Retry recovery cop&y"w.ptr);
     AppendMenuW(menu,0,Command.save,"&Save\tCtrl+S"w.ptr);
     AppendMenuW(menu,0,Command.saveAs,"Save &as…\tCtrl+Shift+S"w.ptr);
+    AppendMenuW(menu,0,Command.saveCopy,"Save a copy…\tCtrl+Shift+V"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
     AppendMenuW(menu,0,Command.png,"Export &PNG…\tCtrl+E"w.ptr);
     AppendMenuW(menu,0,Command.pngSize,"Export PNG at s&ize…"w.ptr);
@@ -1018,6 +1019,41 @@ private size_t basename(const(wchar)* p)
     return i;
 }
 
+// Offer a portable local timestamp. Keep the extension even if the drawing
+// is untitled or the current name leaves no space for a suffix.
+private void copyName(ref FilePath target, const(wchar)* current, SYSTEMTIME now)
+{
+    enum suffix = " - 0000-00-00 000000.genart"w;
+    enum fallback = "Untitled"w;
+    auto first = basename(current);
+    auto end = length(current);
+    if (end > first+7 && current[end-7] == '.') end -= 7;
+    if (end <= first || end+suffix.length >= target.length || end-first+suffix.length > 255)
+    {
+        if (first+fallback.length+suffix.length >= target.length) first = 0;
+        target[0..first] = current[0..first];
+        end = first+fallback.length;
+        target[first..end] = fallback[];
+    }
+    else target[0..end] = current[0..end];
+    target[end..end+suffix.length] = suffix[];
+    target[end+suffix.length] = 0;
+    void digits(int at, int places, int value)
+    {
+        foreach_reverse (i; 0 .. places)
+        {
+            target[end+at+i] = cast(wchar)('0'+value%10);
+            value /= 10;
+        }
+    }
+    digits(3,4,now.wYear);
+    digits(8,2,now.wMonth);
+    digits(11,2,now.wDay);
+    digits(14,2,now.wHour);
+    digits(16,2,now.wMinute);
+    digits(18,2,now.wSecond);
+}
+
 private void documentsFolder(ref FilePath folder)
 {
     const n = GetEnvironmentVariableW("USERPROFILE"w.ptr,folder.ptr,folder.length);
@@ -1037,7 +1073,14 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     const open = cmd == Command.open || recovery || cmd == Command.loadGuides;
     const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion;
     const ext = layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
-    if (!open && current[0])
+    const copy = cmd == Command.saveCopy;
+    if (copy)
+    {
+        SYSTEMTIME now;
+        GetLocalTime(&now);
+        copyName(path,current,now);
+    }
+    else if (!open && current[0])
     {
         const n = length(current);
         size_t end = n;
@@ -1087,13 +1130,14 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     dialog.lpstrFile = path.ptr;
     dialog.nMaxFile = path.length;
     dialog.lpstrDefExt = ext.ptr;
-    dialog.lpstrTitle = layout ? (open ? "Open figure guide layout"w.ptr : "Save figure guide layout"w.ptr) :
+    dialog.lpstrTitle = copy ? "Save a copy under a new name"w.ptr :
+                         layout ? (open ? "Open figure guide layout"w.ptr : "Save figure guide layout"w.ptr) :
                          recovery ? "Recover draft as an unsaved copy"w.ptr : open ? "Open drawing"w.ptr : svg ? "Export SVG"w.ptr :
                          cmd == Command.pngRegion ? "Export PNG region"w.ptr :
                          png ? "Export PNG"w.ptr : "Save drawing"w.ptr;
     enum OFN_DONTADDTORECENT = 0x02000000; // Windows SDK CommDlg.h
     dialog.Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY |
-                   OFN_DONTADDTORECENT | (open ? OFN_FILEMUSTEXIST : OFN_OVERWRITEPROMPT);
+                   OFN_DONTADDTORECENT | (open ? OFN_FILEMUSTEXIST : copy ? 0 : OFN_OVERWRITEPROMPT);
     if (!(open ? GetOpenFileNameW(&dialog) : GetSaveFileNameW(&dialog)))
     {
         if (CommDlgExtendedError()) error(owner,"Windows could not open the file dialog."w);
@@ -1210,6 +1254,12 @@ struct Projects
         return true;
     }
 
+    private bool copyTo(const(wchar)* target, ref const Editor e) const
+    {
+        if (e.busy() || e.plotting() || (named() && lstrcmpiW(path.ptr,target) == 0)) return false;
+        return saveProjectCopy(target,e.strokes[0..e.count],e.layers);
+    }
+
     bool canLeave(HWND owner, ref Editor e)
     {
         if (!e.dirty()) return true;
@@ -1273,7 +1323,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 081\r\nWindows x64   ·   Version 0.81.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 082\r\nWindows x64   ·   Version 0.82.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
@@ -1283,6 +1333,15 @@ struct Projects
         if (cmd == Command.none || !ready(owner,e)) return false;
         if (cmd == Command.save || cmd == Command.saveAs)
             return save(owner,e,cmd == Command.saveAs);
+        if (cmd == Command.saveCopy)
+        {
+            if (e.busy()) return false;
+            FilePath copy = 0;
+            if (!choose(owner,cmd,copy,path.ptr,afterRecovery)) return false;
+            if (copyTo(copy.ptr,e)) return true;
+            error(owner,"Could not save a copy. Choose an unused .genart name in a writable folder. Existing files are kept."w);
+            return false;
+        }
         if (cmd == Command.resize) return CanvasDialog.resize(owner,e);
         if (newCanvas(cmd))
         {

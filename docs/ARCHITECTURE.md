@@ -116,6 +116,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 081](PHASE-081.md) validates explicit object IDs against the same eligibility test as the read-only search. Every ID must match. Live applies the editor’s replacement operation to its private candidate, checks the file baseline, saves once and accepts one history change. The bridge sends one revision-checked request.
 
+[Phase 082](PHASE-082.md) adds a create-only version of the project writer. It serializes and checks the same scene as Save, flushes a new staging file and moves it into place without replacing an existing destination. The copy operation takes a const editor and leaves the working path, baseline, revision, selection, history and recovery state intact.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

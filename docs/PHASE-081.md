@@ -26,6 +26,6 @@ On 16 December 2026 a private Windows Live session loaded all 137 Lagoon Prism o
 
 ## Next check
 
-Undo history belongs to the current session. Before trying a larger change, the artist needs a way to keep an editable version without redirecting the active drawing or its Live link. Test saving a separate copy with a new filename and verify the working file, selection and history stay intact.
+Undo history belongs to the current session. Before trying a larger change, the artist needs a way to keep an editable version without redirecting the active drawing or its Live link. Test saving a separate copy with a new filename and verify the working file, selection and history stay intact. [Phase 082](PHASE-082.md) adds Save a copy and checks that the original remains active.
 
 [Live protocol](LIVE.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

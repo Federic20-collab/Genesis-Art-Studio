@@ -184,6 +184,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 081](PHASE-081.md) checks invalid, stale, paused, locked, masked, duplicate and mismatched targets, repeated gradient colors, unchanged opacities, one save, Undo and Redo. MCP changes a shared middle stop on two gradient kinds and checks nearby stops. The eleven read-only tools remain available separately.
 
+[Phase 082](PHASE-082.md) checks a copy and reopens it with matching drawing data, then attempts a conflicting write with different content. The original bytes, selected object, history availability, revision and saved state must survive.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

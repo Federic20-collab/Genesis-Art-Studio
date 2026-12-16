@@ -750,12 +750,24 @@ bool matchesDocument(const(char)[] bytes, const(Stroke)[] items, LayerStack laye
 bool saveProject(const(wchar)* path, const(Stroke)[] items, Block* baseline = null, bool guarded = false,
                  LayerStack layers = LayerStack.init)
 {
+    return writeProject(path,items,layers,baseline,guarded,true);
+}
+
+// Never replace an existing version or update the working file baseline.
+bool saveProjectCopy(const(wchar)* path, const(Stroke)[] items, LayerStack layers = LayerStack.init)
+{
+    return writeProject(path,items,layers,null,false,false);
+}
+
+private bool writeProject(const(wchar)* path, const(Stroke)[] items, LayerStack layers,
+                          Block* baseline, bool guarded, bool replace)
+{
     Block output;
     if (!output.allocate(maxInput)) return false;
     auto w = Writer(output.bytes);
     // Require a lossless readback before replacing any existing drawing.
     if (!serialize(w,items,layers) || !matchesDocument(output.bytes[0..w.used],items,layers) ||
-        !writeFile(path,output.bytes[0..w.used],true,guarded ? baseline : null))
+        !writeFile(path,output.bytes[0..w.used],replace,guarded ? baseline : null))
     {
         output.free();
         return false;

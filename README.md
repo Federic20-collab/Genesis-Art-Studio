@@ -83,6 +83,10 @@ In Phase 064 or newer, select a detail within one column and press **Shift+A** t
 
 For the same operation through Live, [`studio_copy_view`](docs/PHASE-065.md) returns the ID of each new object alongside its original ID.
 
+## Keeping an editable version
+
+Use **Ctrl+Shift+V** or **File → Save a copy** to [keep a separate version](docs/PHASE-082.md) under a new name. The copy includes unsaved edits. Your drawing, Undo history and Live connection stay open. The star still means the working file needs **Ctrl+S**.
+
 ## Recovering unfinished work
 
 Studio keeps a local recovery copy of unsaved edits after each completed gesture, including individual Path anchors. The star in the title means the drawing itself still needs **Ctrl+S**. After an interruption use **File → Recover draft** or **Ctrl+Shift+R**. The restored drawing opens as an unsaved copy with Live off. See [Phase 007](docs/PHASE-007.md) for what is preserved and when Studio removes drafts.
@@ -237,6 +241,7 @@ Use **File** to start a new page, reopen a drawing, save an editable copy or exp
 | --- | --- |
 | New / Open | Ctrl+N / Ctrl+O |
 | Save / Save as | Ctrl+S / Ctrl+Shift+S |
+| Save a copy without switching files | Ctrl+Shift+V |
 | Rename the selection | F2 |
 | Export PNG at the page size | Ctrl+E |
 | [Export PNG region…](docs/PHASE-049.md) | Ctrl+R |
