@@ -13,7 +13,7 @@ import studio.layers : maxLayers, maxVariantFolders, Placement;
 import studio.selection : Tone, HueShift, Saturation, ColorReplacement;
 import studio.palette : Channel, colorCode, parseColorCode, swapRedBlue;
 import studio.nodes;
-import studio.transform : FigureTarget, ObjectAlignment;
+import studio.transform : FigureTarget, ObjectAlignment, ObjectSpacing;
 import studio.contour : maxNodes;
 import studio.document;
 import studio.svg;
@@ -74,7 +74,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,!live ? MF_GRAYED : following ? MF_CHECKED : 0,Command.followLive,"Follow Live edits\tCtrl+F6"w.ptr);
     AppendMenuW(menu,selected && !multi ? 0 : MF_GRAYED,Command.rename,"&Rename object…\tF2"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.transformBox,"&Transform selection\tT"w.ptr);
-    AppendMenuW(menu,selected && multi ? 0 : MF_GRAYED,Command.alignObjects,"Align objects to primary…\tCtrl+Shift+A"w.ptr);
+    AppendMenuW(menu,selected && multi ? 0 : MF_GRAYED,Command.alignObjects,"Align or distribute objects…\tCtrl+Shift+A"w.ptr);
     AppendMenuW(menu,0,Command.sameColor,"Select matching color\tCtrl+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.replaceColor,"Replace color in selection…\tCtrl+Shift+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.tone,"Lighten or darken selection…\tShift+K"w.ptr);
@@ -137,7 +137,8 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     return cast(Command)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
 }
 
-ObjectAlignment objectAlignmentMenu(HWND owner, int x, int y, ref const Stroke fixed)
+ObjectAlignment objectAlignmentMenu(HWND owner, int x, int y, ref const Stroke fixed,
+                                    int count, out ObjectSpacing spacing)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return ObjectAlignment.none;
@@ -166,9 +167,20 @@ ObjectAlignment objectAlignmentMenu(HWND owner, int x, int y, ref const Stroke f
     AppendMenuW(menu,0,ObjectAlignment.top,"&Top edges"w.ptr);
     AppendMenuW(menu,0,ObjectAlignment.centerY,"Centers on &Y"w.ptr);
     AppendMenuW(menu,0,ObjectAlignment.bottom,"&Bottom edges"w.ptr);
+    AppendMenuW(menu,MF_SEPARATOR,0,null);
+    enum horizontal = ObjectAlignment.max+1, vertical = horizontal+1;
+    AppendMenuW(menu,MF_GRAYED,0,"Space centers between outer objects"w.ptr);
+    AppendMenuW(menu,count >= 3 ? 0 : MF_GRAYED,horizontal,"Evenly across a &row"w.ptr);
+    AppendMenuW(menu,count >= 3 ? 0 : MF_GRAYED,vertical,"Evenly down a col&umn"w.ptr);
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
-    return cast(ObjectAlignment)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
+    const result = TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
+    if (result == horizontal || result == vertical)
+    {
+        spacing = result == horizontal ? ObjectSpacing.horizontal : ObjectSpacing.vertical;
+        return ObjectAlignment.none;
+    }
+    return cast(ObjectAlignment)result;
 }
 
 FigureTarget alignmentMenu(HWND owner, int x, int y, int count)
@@ -1828,7 +1840,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 110\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 111\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

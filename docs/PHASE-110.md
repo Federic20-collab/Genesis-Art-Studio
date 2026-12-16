@@ -39,6 +39,6 @@ The native tests moved an oval with a radial gradient and an arched path to a fi
 
 ## Next check
 
-Alignment can place several parts on one axis. Test equal spacing for three or more details along a row or column, leaving the two extremes fixed. Include a reversed selection order and fractional centers.
+Alignment can place several parts on one axis. Test equal spacing for three or more details along a row or column, leaving the two extremes fixed. Include a reversed selection order and fractional centers. [Phase 111](PHASE-111.md) adds spacing under **File → Align or distribute objects…** using the same shortcut.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

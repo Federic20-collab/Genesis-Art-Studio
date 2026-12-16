@@ -636,6 +636,16 @@ struct Workspace
         return true;
     }
 
+    bool distribute(ObjectSpacing axis)
+    {
+        const result = canAlign() ? editor.distribute(axis) : AlignResult.invalid;
+        report = result == AlignResult.moved ? "Centers spaced evenly   /   Ctrl + Z to undo"w :
+                 result == AlignResult.unchanged ? "Centers are already evenly spaced"w :
+                 result == AlignResult.outside ? "Cannot space these objects within the canvas"w :
+                 "Select three or more editable objects outside masks"w;
+        return result == AlignResult.moved || result == AlignResult.unchanged;
+    }
+
     bool alignToPrimary(ObjectAlignment target)
     {
         const result = canAlign() ? editor.alignToPrimary(target) : AlignResult.invalid;

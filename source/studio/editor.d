@@ -768,6 +768,14 @@ struct Editor
         return makeFrame(view,width,selectionBounds());
     }
 
+    AlignResult distribute(ObjectSpacing axis)
+    {
+        if (busy() || plotting() || selectionCount() < 3) return AlignResult.invalid;
+        const result = distributeObjects(strokes[0..count],staged[0..count],chosen.parts,axis,layers.page);
+        if (result == AlignResult.moved && !commitAs(staged[0..count],chosen)) return AlignResult.invalid;
+        return result;
+    }
+
     AlignResult alignToPrimary(ObjectAlignment target)
     {
         if (busy() || plotting() || !multiple()) return AlignResult.invalid;

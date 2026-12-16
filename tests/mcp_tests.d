@@ -180,7 +180,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 53);
+    assert(tools.length == 54);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1350,6 +1350,23 @@ private void runTests()
         "alignment","center"))["result"].str == "unchanged");
     edit("align_objects",obj("ids",pairIds,"reference",fixedId,"alignment","right"));
     point(get(mobileId)["nodes"][0]["anchor"],120,120);
+    const spacingIds = [farId,mobileId,fixedId];
+    const beforeSpacing = drawing();
+    reject("distribute",obj("ids",pairIds,"axis","horizontal"));
+    reject("distribute",obj("ids",spacingIds,"axis","diagonal"));
+    reject("distribute",obj("ids",spacingIds,"axis","vertical","revision",1));
+    reject("distribute",obj("ids",[fixedId,fixedId,farId],"axis","vertical"));
+    assert(beforeSpacing == drawing());
+    const spacingAt = sends;
+    auto spaced = edit("distribute",obj("ids",spacingIds,"axis","horizontal"));
+    assert(spaced["ids"] == J(spacingIds) && sends == spacingAt+1 && fixedPath == get(fixedId));
+    point(get(mobileId)["nodes"][0]["anchor"],157.5,120);
+    assert(call("distribute",obj("revision",revision,"ids",[fixedId,farId,mobileId],
+        "axis","horizontal"))["result"].str == "unchanged");
+    const lowerId = segment(300,401,60);
+    edit("distribute",obj("ids",[lowerId,fixedId,farId],"axis","vertical"));
+    point(get(farId)["nodes"][0]["anchor"],10,260.5);
+    point(get(lowerId)["nodes"][0]["anchor"],300,401);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

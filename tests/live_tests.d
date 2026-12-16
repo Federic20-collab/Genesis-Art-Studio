@@ -1201,6 +1201,15 @@ private int runTests()
     if (!expect("191 " ~ alignPair,"locked 191")) return 337;
     e.strokes[3].locked = false;
     if (session.updates != alignmentRev || !unchanged(project.ptr,baseline) || e.dirty()) return 338;
+    enum space = "distribute 3 1001 1002 10 horizontal";
+    if (!expect("191 distribute 2 1001 1002 horizontal","invalid 191") ||
+        !expect("191 distribute 3 1001 1002 10 depth","invalid 191") ||
+        !expect("191 distribute 3 1001 1002 10 vertical extra","invalid 191") ||
+        !expect("190 " ~ space,"stale 191") || !expect("191 " ~ space,"paused 191",false,true)) return 339;
+    e.strokes[3].locked = true;
+    if (!expect("191 " ~ space,"locked 191")) return 340;
+    e.strokes[3].locked = false;
+    if (session.updates != alignmentRev || !unchanged(project.ptr,baseline) || e.dirty()) return 341;
     return areaTests();
 }
 

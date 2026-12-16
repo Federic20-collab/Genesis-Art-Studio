@@ -31,7 +31,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | --- | --- |
 | [Switch expressions](docs/PHASE-096.md) | Select a layer in a variant folder and use **Ctrl+Page Up** or **Ctrl+Page Down**. [Combine up to eight folders](docs/PHASE-098.md) in one edit. |
 | [Check a saved version](docs/PHASE-083.md) | Save a copy with **Ctrl+Shift+V**. During a comparison, use **F12** to review a change and **Ctrl+F12** to select it. [Restore selected paths](docs/PHASE-085.md) from a related version. |
-| [Align objects](docs/PHASE-110.md) | Add the fixed object last. **Ctrl+Shift+A** aligns individual paths by their edges or centers. |
+| [Align objects](docs/PHASE-110.md) | Add the fixed object last. **Ctrl+Shift+A** aligns paths or [spaces their centers evenly](docs/PHASE-111.md). |
 | [Line up a character sheet](#drawing-a-reference-sheet) | Set shared body and face guides, compare neighboring views and align either eye to a front-view mark. |
 | [Adjust color](docs/GUIDE.md#reusing-colors-and-gradients) | Match paint with **Ctrl+K** and replace it with **Ctrl+Shift+K**. Adjust tone with **Shift+K**, [hue](docs/PHASE-107.md) with **Shift+U** or [saturation](docs/PHASE-109.md) with **Ctrl+U**. |
 | [Export a detail](docs/PHASE-049.md) | Frame a region with **Ctrl+R**. Set exact bounds, reuse a previous crop or set the output width or height. |
@@ -68,7 +68,7 @@ Use **Ctrl+S** to keep editable paths, layers, masks and gradients in a `.genart
 
 Open a saved working copy and press **Ctrl+L** to enable Live for a trusted local client. Studio checks, saves and redraws each accepted edit as it arrives. Unsaved manual changes pause assistant writes. Press **Ctrl+L** again to disconnect.
 
-The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **53 tools**, including **11** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. You provide the compatible assistant. It can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md) or [shift hue](docs/PHASE-108.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
+The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **54 tools**, including **11** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. You provide the compatible assistant. It can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md) or [shift hue](docs/PHASE-108.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
 
 ## Build and check
 

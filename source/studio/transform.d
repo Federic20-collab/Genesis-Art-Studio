@@ -329,31 +329,76 @@ AlignResult alignObjects(const(Stroke)[] items, Stroke[] dest, ref const Members
         !parts.has(reference) || reference >= items.length ||
         target <= ObjectAlignment.none || target > ObjectAlignment.max) return AlignResult.invalid;
     const fixed = boundsOf(items[reference]);
-    Point[maxCurves] offsets = void;
+    Point[maxCurves] offsets;
+    foreach (i, ref s; items)
+    {
+        if (!parts.has(cast(int)i) || i == reference) continue;
+        const b = boundsOf(s);
+        final switch (target)
+        {
+            case ObjectAlignment.left: offsets[i].x = fixed.left-b.left; break;
+            case ObjectAlignment.centerX: offsets[i].x = fixed.center().x-b.center().x; break;
+            case ObjectAlignment.right: offsets[i].x = fixed.right-b.right; break;
+            case ObjectAlignment.top: offsets[i].y = fixed.top-b.top; break;
+            case ObjectAlignment.centerY: offsets[i].y = fixed.center().y-b.center().y; break;
+            case ObjectAlignment.bottom: offsets[i].y = fixed.bottom-b.bottom; break;
+            case ObjectAlignment.center: offsets[i] = minus(fixed.center(),b.center()); break;
+            case ObjectAlignment.none: return AlignResult.invalid;
+        }
+    }
+    return moveObjects(items,dest,parts,offsets[],page);
+}
+
+enum ObjectSpacing { none, horizontal, vertical }
+
+AlignResult distributeObjects(const(Stroke)[] items, Stroke[] dest, ref const Members parts,
+                              ObjectSpacing axis, Page page)
+{
+    if (items.length != dest.length || items.length > maxCurves || parts.count < 3 ||
+        (axis != ObjectSpacing.horizontal && axis != ObjectSpacing.vertical)) return AlignResult.invalid;
+    // The drawing order breaks ties between coincident centers. Only the
+    // temporary index list is sorted, never the objects in the document.
+    struct Position { double coordinate; size_t index; }
+    Position[maxCurves] order = void;
+    int count;
+    foreach (i, ref s; items) if (parts.has(cast(int)i))
+    {
+        const center = boundsOf(s).center();
+        const value = axis == ObjectSpacing.horizontal ? center.x : center.y;
+        int j = count++;
+        while (j > 0 && order[j-1].coordinate > value)
+        {
+            order[j] = order[j-1];
+            --j;
+        }
+        order[j] = Position(value,i);
+    }
+    if (count != parts.count) return AlignResult.invalid;
+    const start = order[0].coordinate;
+    const span = order[count-1].coordinate-start;
+    Point[maxCurves] offsets;
+    foreach (i; 1 .. count-1)
+    {
+        const delta = start+span*i/(count-1)-order[i].coordinate;
+        if (axis == ObjectSpacing.horizontal) offsets[order[i].index].x = delta;
+        else offsets[order[i].index].y = delta;
+    }
+    return moveObjects(items,dest,parts,offsets[],page);
+}
+
+private AlignResult moveObjects(const(Stroke)[] items, Stroke[] dest, ref const Members parts,
+                                Point[] offsets, Page page)
+{
     Mapping m;
     m.page = page;
     Stroke scratch;
     bool changed;
     int seen;
-    foreach (i, ref s; items)
+    foreach (i, ref s; items) if (parts.has(cast(int)i))
     {
-        if (!parts.has(cast(int)i)) continue;
         if (!s.editable() || s.maskFor) return AlignResult.invalid;
         ++seen;
-        if (i == reference) continue;
-        const b = boundsOf(s);
-        Point delta;
-        final switch (target)
-        {
-            case ObjectAlignment.left: delta.x = fixed.left-b.left; break;
-            case ObjectAlignment.centerX: delta.x = fixed.center().x-b.center().x; break;
-            case ObjectAlignment.right: delta.x = fixed.right-b.right; break;
-            case ObjectAlignment.top: delta.y = fixed.top-b.top; break;
-            case ObjectAlignment.centerY: delta.y = fixed.center().y-b.center().y; break;
-            case ObjectAlignment.bottom: delta.y = fixed.bottom-b.bottom; break;
-            case ObjectAlignment.center: delta = minus(fixed.center(),b.center()); break;
-            case ObjectAlignment.none: return AlignResult.invalid;
-        }
+        auto delta = offsets[i];
         // Ignore noise from evaluating the same extrema after translation.
         if (magnitude(delta.x) < 1e-9) delta.x = 0;
         if (magnitude(delta.y) < 1e-9) delta.y = 0;
@@ -366,7 +411,7 @@ AlignResult alignObjects(const(Stroke)[] items, Stroke[] dest, ref const Members
     if (seen != parts.count) return AlignResult.invalid;
     foreach (i, ref s; items)
     {
-        if (i == reference || !parts.has(cast(int)i) || offsets[i] == Point.init)
+        if (!parts.has(cast(int)i) || offsets[i] == Point.init)
             dest[i] = s;
         else
         {

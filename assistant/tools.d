@@ -546,6 +546,7 @@ private string editCommand(string tool, J a)
         case "mirror_copy":
         case "align_guide":
         case "align_objects":
+        case "distribute":
         case "transform_set":
         case "transform":
             string target = "transform " ~ id;
@@ -565,6 +566,7 @@ private string editCommand(string tool, J a)
                     foreach (p; a["points"].array) path ~= " " ~ coord(p);
                     return path;
                 }
+                if (tool == "distribute") return "distribute " ~ ids ~ values("axis");
                 if (tool == "align_objects")
                 {
                     check((asUint(a["reference"]) in used) !is null,"Include the fixed reference in ids.");

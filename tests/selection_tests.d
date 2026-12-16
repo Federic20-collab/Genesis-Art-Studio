@@ -330,6 +330,65 @@ private int objectAlignment()
     return 0;
 }
 
+private int spacingChecks()
+{
+    alias S = ObjectSpacing;
+    init(5);
+    const Point[4] centers = [Point(710,230),Point(100,50),Point(202.5,360),Point(364,90.5)];
+    foreach (i; 0 .. 4)
+    {
+        auto s = &initial[i];
+        *s = Stroke.init;
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        const half = Point(12+i*4,10+i*3);
+        s.loop.box(minus(centers[i],half),plus(centers[i],half),false);
+        s.style.paint.solid = true;
+        s.gradient = Gradient(FillKind.linear,0x597599,centers[i],plus(centers[i],Point(5,6)));
+    }
+    const int[4] order = [3,0,2,1];
+    foreach (horizontal; [true,false])
+    {
+        const axis = horizontal ? S.horizontal : S.vertical;
+        e.load(initial[0..5]);
+        if (!e.selectRows(order[]) || e.distribute(axis) != AlignResult.moved ||
+            e.selectionCount() != 4 || e.selected != 1 || e.strokes[4] != initial[4]) return 130;
+        const int[4] across = [3,0,1,2], down = [2,0,3,1];
+        foreach (i; 0 .. 4)
+        {
+            const rank = horizontal ? across[i] : down[i];
+            const expected = horizontal ? Point(100+610.0*rank/3,centers[i].y) :
+                                          Point(centers[i].x,50+310.0*rank/3);
+            auto moved = &e.strokes[i];
+            if (length(minus(boundsOf(*moved).center(),expected)) > 1e-8 ||
+                length(minus(moved.gradient.start,expected)) > 1e-8 ||
+                length(minus(moved.gradient.end,plus(expected,Point(5,6)))) > 1e-8 ||
+                ((rank == 0 || rank == 3) && *moved != initial[i])) return 131;
+        }
+        const rev = e.revision();
+        if (e.distribute(axis) != AlignResult.unchanged || e.revision() != rev) return 132;
+        e.undo();
+        if (!sameInitial(5) || e.canUndo() || !e.canRedo() || e.selected != 1) return 133;
+        e.redo();
+        if (!e.dirty() || e.strokes[4] != initial[4]) return 134;
+    }
+    // A tie for the first center is broken by drawing order, independent of picks.
+    initial[0].loop.box(Point(80,160),Point(120,200),false);
+    e.load(initial[0..3]);
+    const int[3] reverse = [2,1,0];
+    if (!e.selectRows(reverse[]) || e.distribute(S.horizontal) != AlignResult.moved ||
+        e.strokes[0] != initial[0] || e.strokes[2] != initial[2] ||
+        boundsOf(e.strokes[1]).center() != Point(151.25,50)) return 135;
+    initial[2].loop.box(Point(0,200),Point(1000,280),false);
+    initial[3].loop.box(Point(540,80),Point(560,120),false);
+    e.load(initial[0..4]);
+    if (!e.selectAll() || e.distribute(S.horizontal) != AlignResult.outside || !sameInitial(4) ||
+        e.canUndo()) return 136;
+    e.strokes[2].locked = true;
+    if (e.distribute(S.vertical) != AlignResult.invalid || e.strokes[1] != initial[1] || e.dirty()) return 137;
+    return 0;
+}
+
 extern(C) void selectionTestEntry()
 {
     auto code = choosing();
@@ -338,5 +397,6 @@ extern(C) void selectionTestEntry()
     if (!code) code = ordering();
     if (!code) code = restoreChecks();
     if (!code) code = objectAlignment();
+    if (!code) code = spacingChecks();
     ExitProcess(code);
 }

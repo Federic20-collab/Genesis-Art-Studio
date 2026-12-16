@@ -176,6 +176,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 110](PHASE-110.md) computes individual translations from exact Bézier path bounds. The editor uses the primary selection as reference. Live takes its ID explicitly. The operation validates the complete set before moving any path.
 
+[Phase 111](PHASE-111.md) sorts a temporary index by Bézier path center with drawing order as a stable tie breaker. It interpolates interior centers directly from the endpoints and shares the alignment checks before moving any object.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

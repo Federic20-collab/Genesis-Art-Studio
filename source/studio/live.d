@@ -535,6 +535,18 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
             if (parts.has(cast(int)i) && !change.apply(s)) return false;
         return true;
     }
+    if (equal(op,"distribute"))
+    {
+        Members parts;
+        if (!readSet(r,e,parts,locked)) return false;
+        const key = r.token();
+        if (!complete(r)) return false;
+        const axis = equal(key,"horizontal") ? ObjectSpacing.horizontal :
+                     equal(key,"vertical") ? ObjectSpacing.vertical : ObjectSpacing.none;
+        const result = distributeObjects(e.scene(),next.items[0..next.count],parts,axis,e.layers.page);
+        if (result == AlignResult.outside) error = "out-of-range";
+        return result == AlignResult.moved || result == AlignResult.unchanged;
+    }
     if (equal(op,"align-objects"))
     {
         Members parts;
