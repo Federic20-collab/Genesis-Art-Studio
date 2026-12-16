@@ -175,6 +175,16 @@ private int repeats()
     if (e.count != 2 || e.dirty() || e.scene() != items[0..2]) return 37;
     e.redo();
     if (e.count != 6 || e.selectionCount() != 4) return 38;
+    e.load(items[0..1]);
+    if (!e.selectAll() || e.repeatSelection(RepeatPlan(5,Point(10,10),2)) ||
+        e.repeatSelection(RepeatPlan(6,Point(10,0),2)) || e.dirty()) return 39;
+    if (!e.repeatSelection(RepeatPlan(1024,Point(40,25),32)) ||
+        e.count != 1024 || e.selectionCount() != 1023) return 40;
+    foreach (i; 0 .. e.count)
+        if (e.strokes[i].a != Point(100+40*(i%32),50+25*(i/32)) ||
+            e.find(e.strokes[i].id) != i) return 41;
+    e.undo();
+    if (e.count != 1 || e.dirty() || e.canUndo()) return 42;
     return 0;
 }
 

@@ -145,7 +145,9 @@ private bool addRepeatMenu(HMENU parent, ref const DrawingChoices choices)
     if (!menu) return false;
     bool attached;
     scope(exit) if (!attached) DestroyMenu(menu);
-    static immutable wstring[4] labels = ["Row of 3"w,"Row of 5"w,"Column of 3"w,"Column of 5"w];
+    static immutable wstring[8] labels = ["Row of 3"w,"Row of 5"w,"Column of 3"w,"Column of 5"w,
+                                          "Grid 2 × 2"w,"Grid 3 × 3"w,"Grid 4 × 4"w,"Fill right and down"w];
+    static assert(labels.length == DrawingAction.tilesFit-DrawingAction.row3+1);
     foreach (i,label; labels)
         if (!AppendMenuW(menu,0,DrawingAction.row3+i,label.ptr)) return false;
     attached = AppendMenuW(parent,MF_POPUP | (choices.selection ? 0 : MF_GRAYED),
@@ -2312,7 +2314,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 141\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 142\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

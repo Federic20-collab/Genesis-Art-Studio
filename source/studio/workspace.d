@@ -1318,13 +1318,29 @@ struct Workspace
                 return true;
             case DrawingAction.row3: case DrawingAction.row5:
             case DrawingAction.column3: case DrawingAction.column5:
+            case DrawingAction.tiles2: case DrawingAction.tiles3:
+            case DrawingAction.tiles4: case DrawingAction.tilesFit:
                 if (!menu.selection || !canAlign()) return false;
                 const horizontal = action == DrawingAction.row3 || action == DrawingAction.row5;
                 const total = action == DrawingAction.row3 || action == DrawingAction.column3 ? 3 : 5;
                 const bounds = editor.selectionBounds();
                 const gap = view.fixedGrid ? view.fixedGrid : 16;
                 const step = horizontal ? Point(bounds.width()+gap,0) : Point(0,bounds.height()+gap);
-                if (!editor.repeatSelection(RepeatPlan(total,step)))
+                RepeatPlan plan = RepeatPlan(total,step);
+                if (action >= DrawingAction.tiles2 && action <= DrawingAction.tilesFit)
+                {
+                    plan.step = Point(bounds.width()+gap,bounds.height()+gap);
+                    int columns = 2+action-DrawingAction.tiles2;
+                    int rows = columns;
+                    if (action == DrawingAction.tilesFit)
+                    {
+                        columns = 1+cast(int)((view.page.width-bounds.right)/plan.step.x);
+                        rows = 1+cast(int)((view.page.height-bounds.bottom)/plan.step.y);
+                    }
+                    plan.total = columns*rows;
+                    plan.columns = columns;
+                }
+                if (!editor.repeatSelection(plan))
                 {
                     report = "Copies need space on the page and free object slots"w;
                     return false;

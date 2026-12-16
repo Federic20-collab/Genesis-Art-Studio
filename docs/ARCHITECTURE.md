@@ -238,6 +238,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 141](PHASE-141.md) shares the checked copy builder with mirror and figure copies. Each new batch transforms the original paths and checks its names, IDs and coat numbers against all earlier batches before a single history commit.
 
+[Phase 142](PHASE-142.md) computes integer row and column offsets from the original selection, keeping the first cell as the source. Automatic filling measures the remaining space to the right and below the path bounds.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -13,6 +13,6 @@ Spacing uses the combined path bounds without line thickness. Choose a [fixed gr
 
 ## Next check
 
-Repeating the resulting selection again can leave a grid without its original corner. Add rectangular patterns built directly from the original selection.
+Repeating the resulting selection again can leave a grid without its original corner. Add rectangular patterns built directly from the original selection. [Phase 142](PHASE-142.md) adds complete rectangular grids and automatic fill.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

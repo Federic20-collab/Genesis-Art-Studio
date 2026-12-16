@@ -1682,6 +1682,12 @@ private int clipboardPaint()
         e.strokes[4].loop.nodes[0].anchor != Point(420,270) || e.selectionCount() != 4) return 520;
     e.undo();
     if (!e.multiple() || e.count != 2 || e.dirty()) return 521;
+    if (!desk.runDrawingAction(DrawingAction.tiles2,repeat) || e.count != 8 ||
+        e.strokes[6].loop.nodes[0].anchor != Point(730,160)) return 522;
+    e.undo();
+    if (!desk.runDrawingAction(DrawingAction.tilesFit,repeat) || e.count != 48 ||
+        e.strokes[46].loop.nodes[0].anchor != Point(1040,820)) return 523;
+    e.undo();
     const paint = desk.drawingChoices();
     if (!paint.appearance || !desk.runDrawingAction(DrawingAction.appearance,paint) || e.count != 2 ||
         e.strokes[0].gradient.start != Point(420,50) || e.strokes[1].gradient.start != Point(620,50) ||

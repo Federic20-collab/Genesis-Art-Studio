@@ -140,6 +140,14 @@ struct RepeatPlan
 {
     int total = 2;  // Includes the original set.
     Point step;
+    int columns;  // Zero uses a single displacement vector.
+
+    bool validGrid() const
+    {
+        if (!columns) return step != Point.init;
+        return columns > 0 && columns <= total && total%columns == 0 &&
+            (columns == 1 || step.x != 0) && (columns == total || step.y != 0);
+    }
 }
 
 // Append each batch to the private candidate. Its ID, group and coat
@@ -149,14 +157,15 @@ bool repeatCopies(const(Stroke)[] items, Stroke[] dest, ref const Members parts,
 {
     if (!parts.count || items.length > maxCurves || plan.total < 2 ||
         plan.total-1 > (maxCurves-items.length)/parts.count ||
-        dest.length < items.length+(plan.total-1)*parts.count || plan.step == Point.init) return false;
+        dest.length < items.length+(plan.total-1)*parts.count || !plan.validGrid()) return false;
     int n = cast(int)items.length;
     foreach (i; 0 .. n) dest[i] = items[i];
     Mapping m;
     m.page = page;
     foreach (batch; 1 .. plan.total)
     {
-        m.offset = Point(batch*plan.step.x,batch*plan.step.y);
+        m.offset = plan.columns ? Point((batch%plan.columns)*plan.step.x,(batch/plan.columns)*plan.step.y) :
+                                  Point(batch*plan.step.x,batch*plan.step.y);
         if (!addMapped(dest[0..n],dest,parts,m,seed,copies,n)) return false;
         n += parts.count;
     }
