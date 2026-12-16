@@ -903,7 +903,7 @@ function Test-StudioFiles([string]$exe, [string]$target) {
         'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png','Gradient.genart','Gradient.svg','Gradient.png',
         'Prism.genart','Prism.svg','Prism.png','Amber-Orbit.genart'
     } elseif ($target -eq 'live_tests') { 'live-test.genart' }
-      elseif ($target -eq 'preset_tests') { 'personal.gaspalette','sheet.gasguides','expression.gaslook' }
+      elseif ($target -eq 'preset_tests') { 'personal.gaspalette','sheet.gasguides','expression.gaslook','proposal.gaslook' }
       elseif ($target -eq 'brush_tests') { 'test.gasbrushes' } else { @() }
     Push-Location -LiteralPath $fixture
     try {
@@ -920,6 +920,11 @@ function Test-StudioFiles([string]$exe, [string]$target) {
             if (($stored -join ' ') -cne $expected) { throw 'Incorrect saved expression.' }
             Write-Host 'PASS  Saved expression, UTF-8 names, layer identity, lock checks and one-step Undo'
             Write-Host 'PASS  Lagoon Variants and Amber Lift, two folder changes, 90-pixel wing lift and exact Undo'
+            $proposal = Get-Content -LiteralPath 'proposal.gaslook' -Encoding UTF8
+            if (($proposal -join ' ') -cne 'GenesisArtStudioVariants 1 choices 1 base 3 "Iris" "Amber"') {
+                throw 'Expected only the proposed iris choice.'
+            }
+            Write-Host 'PASS  Partial expression recall preserves both relaxed and lifted wings'
         }
         if ($target -eq 'eye_tests') {
             foreach ($file in $files) {

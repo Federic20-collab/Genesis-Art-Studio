@@ -46,7 +46,8 @@
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
-        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane"
+        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ]
     },
     {
@@ -219,7 +220,8 @@
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
-        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane"
+        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ]
     },
     {
@@ -336,7 +338,8 @@
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
-        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane"
+        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ]
     },
     {
@@ -459,7 +462,8 @@
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
-        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane"
+        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ]
     },
     {
@@ -569,7 +573,8 @@
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
         "Phase 099 save and restore named expression choices with guarded layer matching",
-        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ]
     },
     {
@@ -585,7 +590,8 @@
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
-        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane"
+        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ]
     },
     {
@@ -823,7 +829,8 @@
         "Phase 099 save and restore named expression choices with guarded layer matching",
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
-        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane"
+        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ]
     },
     {
@@ -1114,7 +1121,8 @@
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
-        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane"
+        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1272,7 +1280,8 @@
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
-        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane"
+        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2660,7 +2669,8 @@
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
         "Phase 099 save and restore named expression choices with guarded layer matching",
-        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ]
     },
     {
@@ -2678,7 +2688,8 @@
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
         "Phase 099 save and restore named expression choices with guarded layer matching",
         "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
-        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ]
     },
     {
@@ -5726,7 +5737,8 @@
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
-        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane"
+        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
       ]
     },
     {
@@ -5840,7 +5852,34 @@
         "source/studio/view.d",
         "source/studio/platform/directwrite.d",
         "art/eye-001/Lagoon-Variants.genart",
-        "docs/PHASE-100.md"
+        "docs/PHASE-100.md",
+        "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing"
+      ]
+    },
+    {
+      "path": "docs/PHASE-104.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Keep only the base choices requested by a saved or Live comparison. Verify a partial two-folder example, protected export and later independent recall.",
+      "inputs": [
+        "docs/PHASE-103.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/app.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/preset_tests.d",
+        "check.ps1",
+        "source/studio/layers.d",
+        "source/studio/platform/files.d",
+        "source/studio/workspace.d",
+        "art/eye-001/Lagoon-Variants.genart",
+        "art/eye-001/Amber-Lift.gaslook",
+        "docs/PHASE-099.md",
+        "docs/PHASE-102.md"
       ]
     }
   ],
@@ -8670,6 +8709,34 @@
             "docs/PHASE-100.md",
             "check.ps1",
             "Local verified Phase 102 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase104-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-103.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/app.d",
+            "source/studio/platform/swatchfile.d",
+            "tests/preset_tests.d",
+            "check.ps1",
+            "source/studio/layers.d",
+            "source/studio/platform/files.d",
+            "source/studio/workspace.d",
+            "art/eye-001/Lagoon-Variants.genart",
+            "art/eye-001/Amber-Lift.gaslook",
+            "docs/PHASE-099.md",
+            "docs/PHASE-102.md",
+            "Local verified Phase 103 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

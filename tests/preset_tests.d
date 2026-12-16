@@ -284,6 +284,34 @@ private int gallery()
         VariantPreset.capture(preview.layers,preview.content()).choices() != alternate[] ||
         !preset.matches(preview.layers,e.layers) || e.layers != demo.layers || e.scene() != demo.content() ||
         rev != e.revision() || selected != e.selected || e.canUndo() || e.dirty()) return 79;
+    // The full comparison includes a lifted wing. A proposal for just the
+    // iris must never capture an incidental wing choice.
+    enum trial = "proposal.gaslook"w;
+    VariantPreset iris, again;
+    iris.count = 1;
+    iris.ids[0] = 3;
+    if (GetFileAttributesW(trial.ptr) != uint.max ||
+        iris.save(trial.ptr,preview.layers,preview.content()) ||
+        !iris.saveChoices(trial.ptr,preview.layers,preview.content()) ||
+        !again.load(trial.ptr,demo.layers) || again != iris || e.revision() != rev ||
+        e.selected != selected || e.canUndo() || e.layers != demo.layers || e.dirty()) return 86;
+    Block bytes;
+    scope(exit) bytes.free();
+    if (!readProject(trial.ptr,bytes) ||
+        bytes.bytes != "GenesisArtStudioVariants 1\nchoices 1\nbase 3 \"Iris\" \"Amber\"\n" ||
+        iris.saveChoices(trial.ptr,e.layers,e.scene())) return 87;
+    auto bad = iris;
+    bad.ids[1] = 3;
+    bad.count = 2;
+    if (bad.saveChoices(trial.ptr,preview.layers,preview.content()) || !unchanged(trial.ptr,bytes)) return 88;
+    if (e.setVariants(again.choices()) != Placement.ready ||
+        VariantPreset.capture(e.layers,e.scene()).choices() != [3u,5u]) return 89;
+    e.undo();
+    if (e.layers != demo.layers || e.dirty() || e.canUndo()) return 90;
+    if (e.setVariants(alternate[1..2]) != Placement.ready || e.setVariants(again.choices()) != Placement.ready ||
+        VariantPreset.capture(e.layers,e.scene()).choices() != alternate[]) return 91;
+    e.load(demo.content(),demo.layers);
+    if (!e.selectId(1)) return 92;
     auto changed = demo.layers;
     changed.rows[5].name = demo.layers.rows[4].name;
     if (preset.matches(preview.layers,changed)) return 80;

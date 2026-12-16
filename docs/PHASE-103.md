@@ -22,6 +22,6 @@ A background host test sent a Live proposal to a working session with Lagoon Var
 
 ## Next check
 
-A proposal disappears when the pane closes. Let the artist save just its chosen folders as a portable expression, including a partial choice, without applying it to the working drawing.
+A proposal disappears when the pane closes. Let the artist save just its chosen folders as a portable expression, including a partial choice, without applying it to the working drawing. [Phase 104](PHASE-104.md) saves the proposed choices without applying them.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

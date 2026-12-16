@@ -162,6 +162,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 103](PHASE-103.md) gives the comparison header separate rectangles for the title, Apply and Close. The normal pointer and keyboard dispatch calls the same command as the menu. The title accepts no action.
 
+[Phase 104](PHASE-104.md) stores the explicit choices of the comparison using the existing `.gaslook` format. Studio checks the chosen layer and folder names against the working drawing, validates the choices on the snapshot and writes only those IDs.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

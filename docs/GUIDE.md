@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 103** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 104** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -148,6 +148,8 @@ To [save an expression](PHASE-099.md), open **Layers** with **Shift+F3** and cho
 Try the [Lagoon Variants walkthrough](../README.md#try-a-saved-expression) before saving your own. The preset stores layer IDs and exact names. Renaming a selected layer or folder can prevent recall. If an included folder is locked, the whole edit stops.
 
 Use **File → [Compare saved expression…](PHASE-100.md)** to preview an expression on the right. [Apply](PHASE-103.md) adopts the layer choices in one Undo step. **Close** dismisses the comparison and leaves the working drawing as it is. The equivalent commands are **File → Apply compared expression** and **Ctrl+Shift+F11**.
+
+To keep a proposal for later, use **File → [Save compared expression as…](PHASE-104.md)** while the comparison is open. It writes only the folders requested in the proposal. **Layers → Folders → Save shown variants as…** captures eligible folders from the working drawing instead.
 
 ### Fade a sketch for tracing
 

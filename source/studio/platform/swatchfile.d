@@ -34,6 +34,15 @@ struct VariantPreset
     bool save(const(wchar)* path, ref const LayerStack stack, const(Stroke)[] items) const
     {
         if (count < 1 || count > maxVariantFolders || this != capture(stack,items)) return false;
+        return saveChoices(path,stack,items);
+    }
+
+    // Save only the explicit choices of the comparison. Recapturing the
+    // stack would include unrelated folders that happen to show one base.
+    bool saveChoices(const(wchar)* path, ref const LayerStack stack, const(Stroke)[] items) const
+    {
+        if (count < 1 || count > maxVariantFolders ||
+            stack.variantPlan(items,choices()) != Placement.unchanged) return false;
         char[variantFileLimit] text;
         auto w = Writer(text[]);
         w.add("GenesisArtStudioVariants 1\nchoices "); w.number(count); w.put('\n');
