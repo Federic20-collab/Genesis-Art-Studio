@@ -10,7 +10,7 @@ import studio.mirror;
 import studio.pencil;
 import studio.eraser;
 import studio.selection : Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis,
-                          Tone, toneChannels;
+                          Tone, toneChannels, matchingPaint;
 import studio.palette : Channel;
 import studio.presets;
 import studio.brushes;
@@ -27,6 +27,15 @@ private bool equal(const(char)[] a, string b)
     if (a.length != b.length) return false;
     foreach (i,c; a) if (c != b[i]) return false;
     return true;
+}
+
+private bool readPaintColor(ref Reader r, out Channel channel, out uint rgb)
+{
+    const token = r.token();
+    if (equal(token,"stroke")) channel = Channel.stroke;
+    else if (equal(token,"fill")) channel = Channel.fill;
+    else return false;
+    return r.rgb(rgb);
 }
 
 private bool complete(ref Reader r)
@@ -1097,6 +1106,19 @@ struct Session
             if (!page || !complete(r)) { answer(w,"invalid"); return false; }
             answer(w,"ok"); w.put(' ');
             writePalette(w,*page);
+            return false;
+        }
+        if (equal(word,"find-color"))
+        {
+            Channel channel;
+            uint rgb;
+            if (!readPaintColor(r,channel,rgb) || !complete(r)) { answer(w,"invalid"); return false; }
+            const result = matchingPaint(e.scene(),channel,rgb);
+            answer(w,"ok");
+            w.add(" matches ");
+            w.number(result.parts.count);
+            foreach (i; 0 .. e.count)
+                if (result.parts.has(i)) { w.put(' '); w.number(e.strokes[i].id); }
             return false;
         }
         if (equal(word,"selection") && complete(r))

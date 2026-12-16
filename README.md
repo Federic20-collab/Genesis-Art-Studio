@@ -31,6 +31,8 @@ Press **Ctrl+Shift+F** to [zoom to the last Live change](docs/PHASE-069.md) whil
 
 In Phase 070 or newer, **Ctrl+F6** turns [Follow Live edits](docs/PHASE-070.md) on or off. Turn it on to see where an assistant is drawing. The view stays steady for nearby adjustments.
 
+In Phase 079 or newer, assistants can [find an exact paint color](docs/PHASE-079.md) with `studio_find_color`. The read-only search includes gradient stops and keeps your selection.
+
 ## Choosing a canvas size
 
 Choose **File → New canvas size → Custom…** to start a new drawing with a width and height from 1 to 3200 pixels each. **Swap** exchanges the two numbers. **Ctrl+N** keeps the original 1600 × 1000 page.
@@ -280,7 +282,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 46 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 47 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 

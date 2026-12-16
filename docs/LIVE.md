@@ -94,6 +94,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV layer ID assign N IDS…` | Move N distinct, editable objects to a visible unlocked layer, retaining their relative order. |
 | `REV on ID COMMAND` | Target a visible unlocked layer for a new `put`, `pencil` or `brush-stroke`. Omit the prefix to use the highest visible unlocked artwork layer. |
 | `selection` | Read `ok REV selection PRIMARY COUNT IDS…` with all selected IDs in back-to-front order. The read-only MCP tool is `studio_selection`. Selection alone leaves the drawing revision unchanged. See [Phase 014](PHASE-014.md). |
+| `find-color CHANNEL #RRGGBB` | Read `ok REV matches COUNT IDS…` in back-to-front order. Use `stroke` or `fill`. [Phase 079](PHASE-079.md) includes any enabled gradient stop, even at zero opacity. The read-only MCP tool `studio_find_color` leaves selection unchanged. |
 | `get ID` / `at INDEX` | Return one object as a single-line native drawing. INDEX is zero-based in back-to-front order. |
 | `sample X Y BACKGROUND` | Read `ok REV pixel #RRGGBB ALPHA` or `ok REV pixel none 0`. Use integer document pixels and `transparent` or `white`. Alpha is 0–255. |
 | `REV pick ID TARGET [SLOT] X Y BACKGROUND` | Apply sampled RGB to `stroke`, `fill` or `stop`. Only `stop` takes a one-based slot. See [Phase 020](PHASE-020.md). |

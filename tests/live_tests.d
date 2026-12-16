@@ -1109,9 +1109,49 @@ private int areaTests()
     return 0;
 }
 
+private int colorQueries()
+{
+    static __gshared Stroke[maxCurves] all;
+    foreach (i, ref s; all)
+    {
+        s.id = uint.max-1-cast(uint)i;
+        s.defaultName();
+        s.loop.box(Point(20,40),Point(120,90),false);
+        s.style.paint.fill = 0xaabbcc;
+        s.style.paint.stroke = 0x445566;
+    }
+    all[3].gradient = Gradient(FillKind.linear,0x443322,Point(25,60),Point(90,60));
+    all[3].gradient.interior = 1;
+    all[3].gradient.middle[0] = ColorStop(60,0x443322,0);
+    e.load(all[]);
+    if (!e.selectId(all[2].id)) return 287;
+    const rev = e.revision();
+    const updates = session.updates;
+    session.revision = 42;
+    if (!expect("find-color fill #443322\n","ok 42 matches 1 4294967291") ||
+        !expect("find-color stroke #443322\n","ok 42 matches 0") ||
+        !expect("find-color stroke #445566\n","ok 42 matches 512 4294967294 ") ||
+        !expect("find-color fill #aabbcc\n","paused 42",false,true)) return 288;
+    static foreach (invalid; ["both #ABCDEF","fill #ABC","fill 123456","fill #112233 extra","stroke #xxaa00",""])
+        if (!expect("find-color " ~ invalid ~ "\n","invalid 42")) return 289;
+    auto w = Writer(output[]);
+    if (session.request("find-color fill #AaBbCc\n",w,project.ptr,baseline,e,false) ||
+        w.failed || w.used >= 8192) return 290;
+    auto r = Reader(output[0..w.used]);
+    if (!r.take("ok") || !r.take("42") || !r.take("matches") ||
+        r.number(maxCurves) != maxCurves) return 291;
+    foreach (ref s; all)
+        if (r.number(uint.max-1) != s.id) return 292;
+    if (r.failed || r.pos != w.used || e.selected != 2 || e.selectionCount() != 1 ||
+        e.revision() != rev || e.dirty() || e.canUndo() || e.scene() != all[] ||
+        session.revision != 42 || session.updates != updates) return 293;
+    return 0;
+}
+
 extern(C) void liveTestEntry()
 {
-    const code = runTests();
+    int code = runTests();
+    if (!code) code = colorQueries();
     session.preview.clear();
     session.samples.clear();
     baseline.free();

@@ -25,7 +25,7 @@ begin {
         try {
             $line = $Command.Trim()
             if (!$line -or $line -match '[\r\n]') { throw 'Supply one nonempty command per line.' }
-            if ($line -cnotmatch '^(status$|guides$|selection$|layers$|brushes$|get |at |palette |sample )') {
+            if ($line -cnotmatch '^(status$|guides$|selection$|layers$|brushes$|get |at |palette |sample |find-color )') {
                 if (!$Revision) { throw 'Read status first and supply its revision with -Revision.' }
                 $line = "$Revision $line"
             }

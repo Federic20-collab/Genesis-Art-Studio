@@ -137,19 +137,27 @@ private J layerList(Reply r)
     return obj("revision",r.revision,"layers",rows,"nextId",stack.freeId);
 }
 
-private J selection(Reply r)
+private uint[] readIDs(ref string body)
 {
-    check(take(r.body) == "selection");
-    auto primary = number(r.body), count = number(r.body);
+    auto count = number(body);
     check(count <= 512);
     uint[] ids;
     foreach (i; 0 .. count)
     {
-        auto id = number(r.body);
+        auto id = number(body);
         check(id && id < uint.max && !ids.canFind(id));
         ids ~= id;
     }
-    check(!r.body.length && (count ? ids.canFind(primary) : primary == 0));
+    check(!body.length);
+    return ids;
+}
+
+private J selection(Reply r)
+{
+    check(take(r.body) == "selection");
+    auto primary = number(r.body);
+    auto ids = readIDs(r.body);
+    check(ids.length ? ids.canFind(primary) : primary == 0);
     return obj("revision", r.revision, "primary", nullableID(primary), "ids", ids);
 }
 
@@ -748,6 +756,10 @@ J callTool(Send send, J tool, J args)
         case "guides": return guides(client.request("guides"));
         case "layers": return layerList(client.request("layers"));
         case "selection": return selection(client.request("selection"));
+        case "find_color":
+            auto matches = client.request("find-color " ~ args["channel"].str ~ " " ~ args["color"].str);
+            check(take(matches.body) == "matches");
+            return obj("revision",matches.revision,"ids",readIDs(matches.body));
         case "brushes": return brushes(client.request("brushes"));
         case "palette":
             auto page = args["palette"].str;

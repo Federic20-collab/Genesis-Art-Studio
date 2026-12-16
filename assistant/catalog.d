@@ -205,6 +205,12 @@ J[] catalog(bool readOnly)
         obj(),
         []);
 
+    add("find_color", "Find objects by paint color",
+        "List visible, unlocked artwork IDs from back to front by exact enabled stroke or fill RGB. " ~
+        "Includes gradient stops at any opacity. Each object appears once. Leaves the selection unchanged.",
+        obj("channel", choices("stroke", "fill"), "color", rgb),
+        ["channel", "color"]);
+
     add("objects", "Find drawing objects",
         "List object names, IDs, stacking indices, visibility and locks from front to back. Optional " ~
         "search by name, group or #ID.",

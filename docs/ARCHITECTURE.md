@@ -110,6 +110,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 078](PHASE-078.md) collects matching editable objects in drawing order from the active stroke or fill RGB, taking the selected gradient stop when applicable. It keeps the original object primary when possible and reports a single count for all matching objects.
 
+[Phase 079](PHASE-079.md) shares the editor’s paint search with Live. Each request scans the saved scene once, using membership to return each matching object ID once in drawing order. The bridge checks both selection and search replies for count, range, uniqueness and trailing data.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -18,6 +18,6 @@ On 16 December 2026 the Windows candidate opened a separate Lagoon Prism copy wi
 
 ## Next check
 
-An assistant currently needs to inspect shapes individually to find a shared paint color. Test a read-only query that returns the same IDs in drawing order without changing the artist’s selection. Include duplicate gradient stops and the largest supported set.
+An assistant currently needs to inspect shapes individually to find a shared paint color. Test a read-only query that returns the same IDs in drawing order without changing the artist’s selection. Include duplicate gradient stops and the largest supported set. [Phase 079](PHASE-079.md) adds the read-only search and tests maximum capacity.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

@@ -107,14 +107,14 @@ private void protocol()
     assert(replies.length == 11);
     assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
     auto tools = replies[1]["result"]["tools"].array;
-    assert(tools.length == 10);
+    assert(tools.length == 11);
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
         if (tool["name"].str == "studio_preview")
             assert(tool["inputSchema"]["properties"]["grayscale"]["type"].str == "boolean");
         assert(["studio_preview","studio_status","studio_selection","studio_objects","studio_get",
-                "studio_palette","studio_sample","studio_brushes","studio_layers","studio_guides"].canFind(tool["name"].str));
+                "studio_palette","studio_sample","studio_brushes","studio_layers","studio_guides","studio_find_color"].canFind(tool["name"].str));
     }
     error(replies[2], -32602);
     assert(replies[3]["result"]["supportedVersions"][0].str == "2026-07-28");
@@ -177,7 +177,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 46);
+    assert(tools.length == 47);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -480,6 +480,17 @@ private void runTests()
     assert(layered["gradient"]["stops"] == J(stops) && layered["gradient"]["endColor"].str == "#FFAAAA");
     assert(drawing.startsWith("GenesisArtStudio 6\n"));
     const rampBefore = drawing();
+    auto currentSelection = call("selection");
+    const startSearch = sends;
+    call("find_color",obj("channel","both","color","#ABCDEF"),true);
+    call("find_color",obj("channel","fill","color","#ABCD"),true);
+    call("find_color",obj("channel","fill","color","#ABCDEF","revision",revision),true);
+    assert(sends == startSearch);
+    auto matches = call("find_color",obj("channel","fill","color","#abCDef"));
+    assert(matches["revision"].integer == revision && matches["ids"] == J([2]) && sends == startSearch+1);
+    assert(call("find_color",obj("channel","stroke","color","#ABCDEF"))["ids"].array.length == 0);
+    assert(call("find_color",obj("channel","fill","color","#FFAAAA"))["ids"] == J([2]));
+    assert(currentSelection == call("selection") && drawing() == rampBefore);
     reject("reverse_gradients",obj("ids",[2,2]));
     reject("reverse_gradients",obj("ids",[2,1]));
     reject("reverse_gradients",obj("ids",[2],"revision",1));
