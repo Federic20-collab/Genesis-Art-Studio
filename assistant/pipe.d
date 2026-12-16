@@ -4,7 +4,7 @@ module assistant.pipe;
 import core.sys.windows.windef;
 import core.sys.windows.winbase;
 import core.sys.windows.winnt;
-import core.sys.windows.winerror : ERROR_IO_PENDING;
+import core.sys.windows.winerror : ERROR_IO_PENDING, ERROR_PIPE_BUSY, ERROR_SEM_TIMEOUT;
 import std.algorithm : canFind, countUntil;
 import std.utf : validate;
 import assistant.catalog : check;
@@ -12,6 +12,34 @@ import assistant.catalog : check;
 private enum endpoint = "\\\\.\\pipe\\GenesisArtStudio.Live.v1"w;
 private enum unavailable = "Open a saved drawing in Studio, enable Live and check that another client is not using it.";
 private enum disconnected = "Studio disconnected. Inspect the drawing before trying another edit.";
+
+// Wait only while another local client owns the single instance. Never
+// reconnect from transfer(), where a write may already have reached Studio.
+private HANDLE openLive(const(wchar)* name, HANDLE cancelled)
+{
+    enum budget = 250u;
+    const start = GetTickCount();
+    for (;;)
+    {
+        check(WaitForSingleObject(cancelled,0) == WAIT_TIMEOUT, "Request cancelled.");
+        auto file = CreateFileW(name, GENERIC_READ | GENERIC_WRITE, 0, null,
+                                OPEN_EXISTING, FILE_FLAG_OVERLAPPED, null);
+        if (file != INVALID_HANDLE_VALUE) return file;
+        check(GetLastError() == ERROR_PIPE_BUSY, unavailable);
+        const elapsed = GetTickCount()-start;
+        check(elapsed < budget, "Studio Live is busy. No command was sent. Check the current drawing again.");
+        const left = budget-elapsed;
+        // A free instance wakes this wait immediately. Check cancellation
+        // between short waits even if the previous client never releases it.
+        if (!WaitNamedPipeW(name,left < 10 ? left : 10))
+            check(GetLastError() == ERROR_SEM_TIMEOUT, unavailable);
+    }
+}
+
+version (BridgeTests)
+{
+    HANDLE openTestPipe(const(wchar)* name, HANDLE cancelled) { return openLive(name,cancelled); }
+}
 
 // A call owns a single connection, including every chunk of a preview.
 // Only the worker issues I/O. It drains any aborted operation before returning.
@@ -63,9 +91,7 @@ struct LivePipe
         {
             done = CreateEventW(null, true, false, null);
             check(done !is null, unavailable);
-            pipe = CreateFileW(endpoint.ptr, GENERIC_READ | GENERIC_WRITE, 0, null,
-                               OPEN_EXISTING, FILE_FLAG_OVERLAPPED, null);
-            check(pipe != INVALID_HANDLE_VALUE, unavailable);
+            pipe = openLive(endpoint.ptr,cancelled);
         }
         check(command.length < 8192 && !command.canFind('\n') && !command.canFind('\r') &&
               !command.canFind('\0'), "Expected a single Live command of at most 8191 bytes.");

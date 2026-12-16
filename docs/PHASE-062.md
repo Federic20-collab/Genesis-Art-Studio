@@ -35,6 +35,6 @@ A new client connecting immediately after the save initially failed to open the 
 
 ## Next check
 
-Centering a detail on a guide loses its offset within a column. For repeated features on a reference sheet, test copying a selection to the same relative position in a different column. Preserve the source and reject a partial or out-of-range copy.
+Centering a detail on a guide loses its offset within a column. For repeated features on a reference sheet, test copying a selection to the same relative position in a different column. Preserve the source and reject a partial or out-of-range copy. The interrupted connection recorded above is addressed in [Phase 063](PHASE-063.md) before the next reference-sheet tool.
 
 [Back to the guide](../README.md) · [Verification](TOOLCHAIN.md)

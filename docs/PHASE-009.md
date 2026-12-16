@@ -55,6 +55,10 @@ New curves, shapes, Pencil strokes and brush strokes accept an optional `layer` 
 
 Every write needs a revision from a successful read or edit. There is no separate send or save action. The bridge has no tools for arbitrary commands, paths or unlocking. If a call is interrupted, read the object again. Studio might have saved it before the client disconnected.
 
+## When the previous client is finishing
+
+The bridge [waits up to 250 milliseconds for a busy connection](PHASE-063.md). A free connection opens immediately. If Studio remains busy, finish the other request and inspect the drawing again. After any error during a transfer, check the saved revision before deciding whether another edit is needed.
+
 ## Verification and limits
 
 The offline suite checks discovery, initialization, cancellation, invalid input, read-only access and each tool against an isolated D session. The Windows test used a disposable copy of Lagoon A. One `studio_point` call moved anchor 3 of object 100 from (1468, 324) to (1468, 234). The window showed one Live edit and the saved file matched Lagoon B exactly.

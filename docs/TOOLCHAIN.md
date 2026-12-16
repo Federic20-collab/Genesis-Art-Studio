@@ -146,6 +146,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 062](PHASE-062.md) verifies a moved landmark on an unchanged revision, an unavailable column, fractional coordinates, locking, rejection outside the page, Undo, Redo and a repeated target. The D fixture checks all 41 MCP tools, including a one-request move of a curve and a gradient shape. Ten tools remain read-only.
 
+[Phase 063](PHASE-063.md) opens a private, process-specific Windows pipe, holds its sole instance, checks timeout and cancellation and confirms that no bytes reached the server. The normal assistant checks still exercise all 41 tools.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

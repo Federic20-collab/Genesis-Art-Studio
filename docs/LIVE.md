@@ -55,6 +55,8 @@ $revision = [uint32]($state.Split(' ')[1])
 
 If local scripts are disabled in Windows PowerShell, use a process-scoped invocation such as `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\live.ps1 status`.
 
+The optional D bridge can [wait briefly for the previous client](PHASE-063.md) if the local pipe is busy. This happens only before it has sent anything. A timeout after sending still requires inspecting the saved drawing.
+
 ### Pipe protocol v1
 
 The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in duplex mode. Use UTF-8 without a BOM, newline-delimited requests up to 8192 bytes including LF and one reply line per request. Wait for the reply before sending another. Only one Live window and one connected client are supported at a time. Close the connection when done.

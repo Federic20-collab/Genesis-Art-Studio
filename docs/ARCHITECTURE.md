@@ -78,6 +78,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 062](PHASE-062.md) routes explicit IDs through the same bounds and translation functions as keyboard alignment. Live checks the drawing revision and the requested guide coordinate in the same request before writing the candidate document. An unavailable or moved target returns `guide-changed`.
 
+[Phase 063](PHASE-063.md) handles a busy named pipe before the first transfer. The connection attempt waits for availability in cancellable intervals with a 250 ms budget. Transfers retain the existing cancellation, framing and disconnect paths. There is no replay loop around a read or a write.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

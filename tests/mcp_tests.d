@@ -28,6 +28,39 @@ private J input(string name, J args, int id = 1)
     return request("tools/call", obj("name", "studio_" ~ name, "arguments", args), id);
 }
 
+// Use a private, process-specific endpoint, independent of the artist's editor.
+private void pipeChecks()
+{
+    import assistant.pipe : openTestPipe;
+    const name = "\\\\.\\pipe\\GenesisArtStudio.Test."w ~ GetCurrentProcessId().to!wstring ~ "\0"w;
+    auto stop = CreateEventW(null,true,false,null);
+    assert(stop);
+    scope(exit) CloseHandle(stop);
+    auto host = CreateNamedPipeW(name.ptr,PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                                 PIPE_TYPE_BYTE | 8,1,128,128,0,null);
+    assert(host != INVALID_HANDLE_VALUE);
+    scope(exit) CloseHandle(host);
+    auto first = openTestPipe(name.ptr,stop);
+    scope(exit) CloseHandle(first);
+    void reject(string reason)
+    {
+        try
+        {
+            auto unwanted = openTestPipe(name.ptr,stop);
+            CloseHandle(unwanted);
+            assert(false,"A second client connected while the first held the pipe");
+        }
+        catch (Exception ex) { assert(ex.msg.canFind(reason),ex.msg); }
+    }
+    const start = GetTickCount();
+    reject("No command was sent");
+    assert(GetTickCount()-start >= 250);
+    SetEvent(stop);
+    reject("cancelled");
+    DWORD available;
+    assert(PeekNamedPipe(host,null,0,null,&available,null) && available == 0);
+}
+
 private void protocol()
 {
     J[] replies;
@@ -108,6 +141,7 @@ int main()
 private void runTests()
 {
     protocol();
+    pipeChecks();
     // Only the private standard-stream fixture can receive test commands.
     auto fixture = buildPath(thisExePath.dirName, "bridge_fixture.exe");
     auto child = pipeProcess([fixture], Redirect.stdin | Redirect.stdout, null, Config.suppressConsole);

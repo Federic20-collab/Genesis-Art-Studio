@@ -172,7 +172,8 @@
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 061 align a selection to figure guides in one undoable move",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 063 handle a brief busy Live connection before sending a request"
       ]
     },
     {
@@ -247,7 +248,8 @@
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 061 align a selection to figure guides in one undoable move",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 063 handle a brief busy Live connection before sending a request"
       ]
     },
     {
@@ -328,7 +330,8 @@
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 061 align a selection to figure guides in one undoable move",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 063 handle a brief busy Live connection before sending a request"
       ]
     },
     {
@@ -998,7 +1001,8 @@
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 061 align a selection to figure guides in one undoable move",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 063 handle a brief busy Live connection before sending a request"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1372,7 +1376,8 @@
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 063 handle a brief busy Live connection before sending a request"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1567,7 +1572,8 @@
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 061 align a selection to figure guides in one undoable move",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 063 handle a brief busy Live connection before sending a request"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1678,7 +1684,8 @@
       "inputs": [
         "Studio Live v1 protocol",
         "DMD Win32 declarations and Studio Live named pipe",
-        "DMD-only Windows build and native D assistant bridge"
+        "DMD-only Windows build and native D assistant bridge",
+        "Phase 063 handle a brief busy Live connection before sending a request"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1733,7 +1740,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
         "Phase 059 single-column PNG region framing for reference sheets",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 063 handle a brief busy Live connection before sending a request"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1786,7 +1794,8 @@
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 063 handle a brief busy Live connection before sending a request"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3573,7 +3582,35 @@
         "live.ps1",
         "tests/bridge_fixture.d",
         "art/eye-001/Lagoon-Prism.genart",
-        "source/studio/platform/png.d"
+        "source/studio/platform/png.d",
+        "Phase 063 handle a brief busy Live connection before sending a request"
+      ]
+    },
+    {
+      "path": "docs/PHASE-063.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Use the Phase 062 connection failure to test two clients handing off the local pipe. Preserve the cancellation path and never replay a request after any send.",
+      "inputs": [
+        "assistant/pipe.d",
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-062.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/platform/dialogs.d",
+        "tests/mcp_tests.d",
+        "source/studio/platform/link.d",
+        "source/studio/live.d",
+        "source/app.d",
+        "live.ps1",
+        "tests/bridge_fixture.d",
+        "assistant/catalog.d",
+        "check.ps1",
+        "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart"
       ]
     }
   ],
@@ -4752,6 +4789,33 @@
             "source/studio/platform/png.d"
           ],
           "source": "Local Phase 061 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase063-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/pipe.d",
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "docs/PHASE-062.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/platform/dialogs.d",
+            "tests/mcp_tests.d",
+            "source/studio/platform/link.d",
+            "source/studio/live.d",
+            "source/app.d",
+            "live.ps1",
+            "tests/bridge_fixture.d",
+            "assistant/catalog.d",
+            "check.ps1",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 062 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }
