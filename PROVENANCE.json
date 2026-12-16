@@ -181,7 +181,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
-        "Phase 071 compare two reference columns at the same scale"
+        "Phase 071 compare two reference columns at the same scale",
+        "Phase 072 choose a reference independently of the working column"
       ]
     },
     {
@@ -265,7 +266,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
-        "Phase 071 compare two reference columns at the same scale"
+        "Phase 071 compare two reference columns at the same scale",
+        "Phase 072 choose a reference independently of the working column"
       ]
     },
     {
@@ -355,7 +357,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
-        "Phase 071 compare two reference columns at the same scale"
+        "Phase 071 compare two reference columns at the same scale",
+        "Phase 072 choose a reference independently of the working column"
       ]
     },
     {
@@ -581,7 +584,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 070 follow Live edits in the editor",
-        "Phase 071 compare two reference columns at the same scale"
+        "Phase 071 compare two reference columns at the same scale",
+        "Phase 072 choose a reference independently of the working column"
       ]
     },
     {
@@ -662,7 +666,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
-        "Phase 071 compare two reference columns at the same scale"
+        "Phase 071 compare two reference columns at the same scale",
+        "Phase 072 choose a reference independently of the working column"
       ]
     },
     {
@@ -1051,7 +1056,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
-        "Phase 071 compare two reference columns at the same scale"
+        "Phase 071 compare two reference columns at the same scale",
+        "Phase 072 choose a reference independently of the working column"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1651,7 +1657,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
-        "Phase 071 compare two reference columns at the same scale"
+        "Phase 071 compare two reference columns at the same scale",
+        "Phase 072 choose a reference independently of the working column"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2710,7 +2717,8 @@
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 061 align a selection to figure guides in one undoable move",
         "Phase 064 copy an editable selection to another view on a reference sheet",
-        "Phase 071 compare two reference columns at the same scale"
+        "Phase 071 compare two reference columns at the same scale",
+        "Phase 072 choose a reference independently of the working column"
       ]
     },
     {
@@ -3973,6 +3981,35 @@
         "assistant/server.d",
         "docs/ARCHITECTURE.md",
         "docs/PHASE-070.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "source/studio/editor.d",
+        "source/studio/curves.d",
+        "source/studio/view.d",
+        "source/studio/ink.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/objects.d",
+        "source/studio/preview.d",
+        "docs/PHASE-060.md",
+        "live.ps1",
+        "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 072 choose a reference independently of the working column"
+      ]
+    },
+    {
+      "path": "docs/PHASE-072.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Add a keyboard and mouse selector for a pinned reference column. Keep the edit camera still, handle a pin that becomes the working view, and clear removed choices on layout changes.",
+      "inputs": [
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-071.md",
         "docs/TOOLCHAIN.md",
         "source/app.d",
         "source/studio/workspace.d",
@@ -5459,6 +5496,34 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 070 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase072-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-071.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/workspace.d",
+            "source/studio/platform/dialogs.d",
+            "tests/workspace_tests.d",
+            "source/studio/editor.d",
+            "source/studio/curves.d",
+            "source/studio/view.d",
+            "source/studio/ink.d",
+            "source/studio/platform/direct2d.d",
+            "source/studio/objects.d",
+            "source/studio/preview.d",
+            "docs/PHASE-060.md",
+            "live.ps1",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 071 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

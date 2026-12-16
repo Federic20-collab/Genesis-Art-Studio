@@ -830,6 +830,25 @@ private int comparisonChecks()
         const other = ui.referenceView();
         if (other.zoom != ui.view.zoom || other.center != Point(616,493) ||
             !renderer.paint(null,size,ui) || sample(true) != 0x1268a0) return 304;
+        const fixed = ui.view;
+        if (!reachable(Action.reference) || !ui.chooseReference(2) || ui.referenceColumn() != 2 ||
+            ui.referenceView().center != Point(1016,493) || ui.view != fixed ||
+            !renderer.paint(null,size,ui) || sample(true) != 0xffffff) return 314;
+        if (ui.chooseReference(-2) || ui.chooseReference(0) || ui.chooseReference(4) ||
+            ui.pinnedReference != 2 || ui.view != fixed) return 315;
+        ui.visitColumn(1);
+        if (ui.referenceColumn() != 2 || ui.referenceView().center != Point(1000,493)) return 316;
+        ui.visitColumn(2);
+        if (ui.referenceColumn() != 3 || ui.pinnedReference != 2) return 317;
+        ui.visitColumn(0);
+        if (ui.referenceColumn() != 2 || !ui.chooseReference(-1) || ui.referenceColumn() != 1 ||
+            !renderer.paint(null,size,ui) || sample(true) != 0x1268a0) return 318;
+        if (!ui.chooseReference(3)) return 319;
+        ui.figures.columns = 3;
+        ui.syncReference();
+        if (ui.pinnedReference != -1 || !ui.showReference()) return 320;
+        ui.figures.columns = 4;
+        ui.syncReference();
         ui.visitColumn(3);
         if (ui.referenceColumn() || ui.referenceView().center.x != 200) return 305;
         ui.visitColumn(0);
@@ -839,15 +858,15 @@ private int comparisonChecks()
             ui.inList(refPoint) || ui.rowAt(refPoint) != -1 || ui.hit(refPoint) != Action.none ||
             !ui.inList(Point(710,350)) || !reachable(Action.objectTab)) return 306;
         ui.resize(720*dpi/96,size.h,dpi);
-        if (ui.showReference() || ui.view.width != 384) return 307;
+        if (ui.showReference() || ui.view.width != 384 || ui.chooseReference(2)) return 307;
         ui.resize(size.w,size.h,dpi);
         ui.showList(false);
         const editing = ui.view;
         ui.togglePreview();
-        if (ui.showReference() || ui.view.width != 960) return 308;
+        if (ui.showReference() || ui.view.width != 960 || ui.chooseReference(1)) return 308;
         ui.togglePreview();
         ui.beginRegion();
-        if (ui.showReference() || ui.view.width != 960) return 309;
+        if (ui.showReference() || ui.view.width != 960 || ui.chooseReference(2)) return 309;
         ui.endRegion();
         if (!ui.showReference() || ui.view != editing || ui.editor.revision() != rev ||
             ui.editor.dirty() || ui.editor.canUndo() || !renderPng(after,ui.editor.scene(),frame) ||
@@ -863,6 +882,13 @@ private int comparisonChecks()
         if (!renderer.paint(null,size,ui) || sample(false) != 0xc36a27 ||
             sample(true) != 0x087d82) return 312;
         foreach (ref s; items) s.layerBlend = Blend.normal;
+        if (!ui.chooseReference(2)) return 321;
+        ui.toggleReference();
+        if (ui.comparing || ui.pinnedReference != -1 || ui.chooseReference(1)) return 322;
+        ui.toggleReference();
+        if (!ui.chooseReference(3)) return 323;
+        ui.resetDrawingView();
+        if (ui.pinnedReference != -1) return 324;
         ui.figures.columns = 1;
         ui.syncReference();
         ui.toggleReference();

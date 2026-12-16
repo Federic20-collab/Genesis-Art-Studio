@@ -39,7 +39,7 @@ enum Action
     ramp0, ramp1, ramp2, ramp3, ramp4, ramp5,
     brush0, brush1, brush2, brush3, brush4, brush5,
     stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
-    objects, closeObjects, objectTab, groupTab, layerTab, search, clearQuery,
+    reference, objects, closeObjects, objectTab, groupTab, layerTab, search, clearQuery,
     folders, blendNormal, blendMultiply, blendScreen, cycleBlend,
     layerMask, maskHide, maskReveal, maskBypass, cycleMask, releaseMask,
     layerClip, layerOpacity, layerAdd, layerDuplicate, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
@@ -252,6 +252,7 @@ struct Workspace
     private int startPercent;
 
     bool comparing;
+    int pinnedReference = -1;
 
     // The Objects panel always stays at the right window edge. Preserve room
     // for the active view when a narrow window also has its panel open.
@@ -273,6 +274,7 @@ struct Workspace
     void syncReference()
     {
         if (figures.columns < 2) comparing = false;
+        if (!comparing || pinnedReference >= figures.columns) pinnedReference = -1;
         view.resize(canvasWidth(),view.height,header,view.pixelRatio);
     }
 
@@ -305,7 +307,23 @@ struct Workspace
         return col >= 0 ? col : view.center.x < 0 ? 0 : figures.columns-1;
     }
 
-    int referenceColumn() const { return (workingColumn()+1)%figures.columns; }
+    int referenceColumn() const
+    {
+        const working = workingColumn();
+        if (pinnedReference >= 0 && pinnedReference < figures.columns && pinnedReference != working)
+            return pinnedReference;
+        return (working+1)%figures.columns;
+    }
+
+    bool chooseReference(int index)
+    {
+        if (!enabled(Action.reference) || index < -1 || index >= figures.columns ||
+            index == workingColumn()) return false;
+        pinnedReference = index;
+        report = index < 0 ? "Reference follows the next column"w :
+            "Reference pinned   /   Shift + F11 to change"w;
+        return true;
+    }
 
     View referenceView() const
     {
@@ -685,6 +703,7 @@ struct Workspace
     // New, Open and Recover replace the drawing even if its size is unchanged.
     void resetDrawingView()
     {
+        pinnedReference = -1;
         lastRegion = PageRegion.init;
         list.reset();
         view.fit();
@@ -1155,6 +1174,12 @@ struct Workspace
             if (editor.selected < 0 || w < 980) return Box(0,0,0,0);
             return Box(417,14,button(Action.undo).left-12,48);
         }
+        if (action == Action.reference)
+        {
+            if (!showReference()) return Box(0,0,0,0);
+            const end = cast(float)panelLeft()-10, y = cast(float)view.top+10;
+            return Box(end-228,y,end,y+30);
+        }
         if (action == Action.objects)
             return w >= 1230 ? Box(w-142,70,w-20,105) : Box(0,0,0,0);
         if (action >= Action.closeObjects)
@@ -1349,6 +1374,7 @@ struct Workspace
         if (action == Action.recover)
             return hasDraft && windowWidth >= 980 && button(Action.undo).left >= 535 &&
                    !named && !editor.dirty() && !editor.count;
+        if (action == Action.reference) return showReference() && !picking() && !dragging && !editor.busy();
         if (action == Action.objects) return windowWidth >= 1230;
         if (action >= Action.closeObjects && !list.opened) return false;
         if (action == Action.folders) return list.layers && !editor.busy() && !editor.plotting() &&
@@ -2177,10 +2203,18 @@ struct Renderer
         tag.add(names[ui.workingColumn()]);
         tag.add("   →   "w);
         tag.add(names[col]);
-        const end = clip.right-10;
-        panel(Box(end-222,top+10,end,top+38),6,chrome);
-        label(tag.text(),keyFont,Box(end-222,top+10,end-48,top+38),0xa2e9df);
-        label("F11"w,keyFont,Box(end-47,top+10,end-4,top+38),light);
+        const box = ui.button(Action.reference);
+        const hot = ui.enabled(Action.reference) && ((ui.inside && ui.hit(ui.pointer) == Action.reference) ||
+            ui.focus == Action.reference);
+        const pinned = ui.pinnedReference == col;
+        const tone = pinned ? 0xffbb95 : 0xa2e9df;
+        panel(box,6,hot ? 0x383c46 : chrome);
+        if (hot) panel(box,6,tone,true);
+        const end = box.right, mid = box.top+15;
+        label(tag.text(),keyFont,Box(box.left,box.top,end-66,box.bottom),tone);
+        label(pinned ? "Pinned"w : "Auto"w,keyFont,Box(end-71,box.top,end-22,box.bottom),light);
+        line(end-18,mid-2,end-14,mid+2,tone,1.4f);
+        line(end-14,mid+2,end-10,mid-2,tone,1.4f);
     }
 
     private void crosshair(Point q)
@@ -4147,6 +4181,7 @@ struct Renderer
                 (!ui.editor.canGradient() ? "Select one unlocked shape with a fill"w :
                 ui.pageIndex == personalIndex ? "Click to apply. Shift-click to store this gradient."w :
                 "Apply this gradient   /   Ctrl + Z to undo"w) :
+            hit == Action.reference ? "Choose reference column   /   Shift + F11"w :
             hit == Action.preview ? "F4 for Clean view   /   F5 for transparency grid"w :
             hit == Action.recover ? "Recover a draft   /   Ctrl + Shift + R"w :
             ui.hasDraft && !ui.named && !ui.editor.dirty() && !ui.editor.count && hit == Action.none ?

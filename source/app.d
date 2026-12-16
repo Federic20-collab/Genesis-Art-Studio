@@ -387,6 +387,17 @@ private struct Studio
         else if (op == Command.transparency) ui.toggleTransparency();
         else if (op == Command.navigator) ui.toggleNavigator();
         else if (op == Command.compareViews) ui.toggleReference();
+        else if (op == Command.chooseReference)
+        {
+            if (ui.enabled(Action.reference))
+            {
+                const b = ui.button(Action.reference);
+                const index = referenceMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
+                                            ui.figures.columns,ui.workingColumn(),ui.pinnedReference);
+                if (index >= -1) ui.chooseReference(index);
+            }
+            else ui.report = "Open Compare columns with F11 first"w;
+        }
         else if (op == Command.nextView || op == Command.previousView)
             ui.visitColumn(-1,op == Command.previousView);
         else if (op == Command.copyView)
@@ -604,6 +615,7 @@ private struct Studio
                              recovery.failed,ui.editor.multiple(),ui.transparency,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.matching(),
                              ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following,ui.comparing));
         }
+        else if (action == Action.reference) command(Command.chooseReference);
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
         else if (action == Action.groupName) beginRename(true);
@@ -1158,9 +1170,10 @@ private struct Studio
                 command(GetKeyState(VK_SHIFT) < 0 ? Command.copyView : Command.alignGuide);
             return true;
         }
-        if (code == VK_F11 && GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_SHIFT) >= 0)
+        if (code == VK_F11 && GetKeyState(VK_CONTROL) >= 0)
         {
-            if (!held && !ui.preview && !ui.picking()) command(Command.compareViews);
+            if (!held && !ui.preview && !ui.picking())
+                command(GetKeyState(VK_SHIFT) < 0 ? Command.chooseReference : Command.compareViews);
             return true;
         }
         if (code == VK_F9)

@@ -96,6 +96,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 071](PHASE-071.md) splits the editing area before the Objects panel. The read-only column uses the current scene and a camera translated by the exact spacing between column axes. It shares the main vector geometry cache and has a separate blend bitmap. Clean view and region export use the full window.
 
+[Phase 072](PHASE-072.md) stores an optional reference index in the workspace. The right camera resolves that choice against the working column on each redraw. Menu cancellation, automatic pairing and selecting a column have distinct results.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

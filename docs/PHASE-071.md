@@ -20,6 +20,6 @@ On 16 December 2026 the Windows candidate opened a temporary copy of Lagoon Pris
 
 ## Next check
 
-Comparing Front with Back in a three-column sheet still requires changing the working column. Test choosing a different reference while the working view stays fixed. Include a layout change that removes the chosen column.
+Comparing Front with Back in a three-column sheet still requires changing the working column. Test choosing a different reference while the working view stays fixed. Include a layout change that removes the chosen column. [Phase 072](PHASE-072.md) adds a choice of reference column and checks the working position across layout changes.
 
 [Drawing a reference sheet](../README.md#drawing-a-reference-sheet) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)
