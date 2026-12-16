@@ -21,6 +21,6 @@ The [curve checks](../tests/curve_tests.d) exercise all 24 directions, a custom 
 
 ## Next check
 
-A precise line can still drift sideways when the artist moves it. Keep Shift-click selection available while allowing the artist to lock an existing body drag to one axis.
+A precise line can still drift sideways when the artist moves it. Keep Shift-click selection available while allowing the artist to lock an existing body drag to one axis. [Phase 124](PHASE-124.md) adds temporary axis constraints while moving artwork and anchors.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

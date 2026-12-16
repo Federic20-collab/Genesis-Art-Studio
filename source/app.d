@@ -1904,10 +1904,9 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if (host.held) host.stopGesture(true);
             break;
         case WM_KEYUP:
-            if (wp == VK_SHIFT && host.held && host.ui.editor.part == Part.draw &&
-                host.ui.editor.tool == Tool.curve)
+            if (wp == VK_SHIFT && host.held &&
+                host.ui.editor.shiftPreview(host.ui.view,host.ui.pointer,false))
             {
-                host.ui.editor.move(host.ui.view,host.ui.pointer,false);
                 host.refresh();
                 return 0;
             }
@@ -1920,10 +1919,9 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             }
             break;
         case WM_KEYDOWN:
-            if (wp == VK_SHIFT && host.held && host.ui.editor.part == Part.draw &&
-                host.ui.editor.tool == Tool.curve)
+            if (wp == VK_SHIFT && host.held &&
+                host.ui.editor.shiftPreview(host.ui.view,host.ui.pointer,true))
             {
-                host.ui.editor.move(host.ui.view,host.ui.pointer,true);
                 host.refresh();
                 return 0;
             }

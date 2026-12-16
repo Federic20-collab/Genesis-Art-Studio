@@ -2119,6 +2119,20 @@ struct Editor
         if (part == Part.pencil && pencil.append(onPage(view.document(p),layers.page),level)) pendingSamples = true;
     }
 
+    bool movingOnAxis() const
+    {
+        return part == Part.body || part == Part.vertex || part == Part.start || part == Part.end;
+    }
+
+    // Rebuild the preview from the original drag when Shift changes even
+    // if the mouse or pen stays still. No extra input samples or edits.
+    bool shiftPreview(ref const View view, Point p, bool pressed)
+    {
+        if (part != Part.draw && part != Part.transformBox && !movingOnAxis()) return false;
+        move(view,p,pressed);
+        return true;
+    }
+
     void move(ref const View view, Point p, bool square = false, bool linked = false, ubyte level = 100)
     {
         if (part == Part.none || part == Part.width || part == Part.opacity || part == Part.layerOpacity || part == Part.pressure) return;
@@ -2160,6 +2174,11 @@ struct Editor
             return;
         }
         auto d = minus(pos,origin);
+        if (square && movingOnAxis())
+        {
+            if (d.x*d.x >= d.y*d.y) d.y = 0;
+            else d.x = 0;
+        }
         if (part == Part.bend)
         {
             auto next = original;

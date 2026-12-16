@@ -1532,6 +1532,15 @@ private int overlapChecks()
     desk.inside = true;
     e.use(Tool.pencil);
     if (desk.pickUnder(false) || e.selected != -1 || e.dirty() || e.canUndo()) return 469;
+    e.use(Tool.edit);
+    if (!e.press(desk.view,desk.pointer,false,false) || !e.movingOnAxis()) return 470;
+    const before = e.strokes[e.selected].loop.nodes[0].anchor;
+    const pos = desk.view.screen(Point(830,610));
+    if (!e.shiftPreview(desk.view,pos,true) ||
+        e.strokes[e.selected].loop.nodes[0].anchor.x != before.x ||
+        e.strokes[e.selected].loop.nodes[0].anchor.y <= before.y) return 471;
+    e.cancel();
+    if (e.dirty() || e.strokes[e.selected].loop.nodes[0].anchor != before) return 472;
     return 0;
 }
 

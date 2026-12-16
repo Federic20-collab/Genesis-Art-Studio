@@ -82,6 +82,44 @@ private int choosing()
     return 0;
 }
 
+private int axisMoves()
+{
+    init();
+    initial[0].gradient = Gradient(FillKind.linear,0x446644,Point(90,110),Point(145,135));
+    e.load(initial[0..8]);
+    if (!e.toggleMember(0) || !e.toggleMember(1) ||
+        !e.press(v,Point(120,150),false,false) || e.part != Part.body) return 144;
+    const cursor = Point(230,190);
+    e.move(v,cursor,true);
+    if (e.strokes[1].a != Point(360,110) || e.strokes[0].gradient.start != Point(200,110) ||
+        e.strokes[0].loop.nodes[0].anchor != Point(230,90)) return 145;
+    if (!e.shiftPreview(v,cursor,false) || e.strokes[1].a != Point(360,150) ||
+        !e.shiftPreview(v,cursor,true) || e.strokes[1].a != Point(360,110)) return 146;
+    e.move(v,Point(50,-180),true);
+    if (e.strokes[0].loop.nodes[0].anchor != Point(120,0) || e.strokes[1].a != Point(250,20) ||
+        e.strokes[0].gradient.start != Point(90,20)) return 147;
+    e.finish();
+    e.undo();
+    if (!sameInitial() || !pair(0,1) || e.dirty() || e.canUndo()) return 148;
+    e.redo();
+    if (e.strokes[1].b != Point(350,100)) return 149;
+    e.undo();
+    if (!e.selectId(initial[1].id) || !e.press(v,initial[1].a,false,false) || e.part != Part.start) return 150;
+    e.move(v,Point(260,175),true);
+    if (e.strokes[1].a != Point(250,175) ||
+        e.strokes[1].h1 != plus(initial[1].h1,Point(0,65)) || e.strokes[1].b != initial[1].b) return 151;
+    e.cancel();
+    if (!sameInitial() || !e.selectId(initial[0].id) || !e.press(v,Point(120,90),false,false) ||
+        e.part != Part.vertex) return 152;
+    e.move(v,Point(150,120),true);
+    const n = e.strokes[0].loop.nodes[0], old = initial[0].loop.nodes[0];
+    if (n.anchor != Point(150,90) || n.incoming != plus(old.incoming,Point(30,0)) ||
+        n.outgoing != plus(old.outgoing,Point(30,0)) || e.strokes[0].gradient != initial[0].gradient) return 153;
+    e.cancel();
+    if (!sameInitial() || e.shiftPreview(v,cursor,true)) return 154;
+    return 0;
+}
+
 private int moving()
 {
     init();
@@ -529,6 +567,7 @@ extern(C) void selectionTestEntry()
 {
     auto code = choosing();
     if (!code) code = moving();
+    if (!code) code = axisMoves();
     if (!code) code = changes();
     if (!code) code = ordering();
     if (!code) code = restoreChecks();

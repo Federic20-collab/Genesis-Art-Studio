@@ -202,6 +202,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 123](PHASE-123.md) shares the transform angle calculation with Curve and Path. The new endpoint projects onto a 15-degree ray and shortens at the page boundary. The original pointer press remains the origin for handle drags.
 
+[Phase 124](PHASE-124.md) applies a dominant-axis constraint to the original drag displacement before page limits and group translation. A Shift transition refreshes the preview without accumulating offsets or recording an extra step.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

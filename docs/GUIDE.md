@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 123** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 124** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -268,6 +268,8 @@ Right-click a round handle to [position it precisely](PHASE-116.md). A square’
 On a closed shape, right-click a curved edge to insert a point without changing the curve. Right-click a square to smooth it, make a corner or remove the anchor. **Ctrl** while dragging a round handle aligns its partner. Add **Shift** to mirror the length. See [Phase 012](PHASE-012.md).
 
 ## Transforming a selection
+
+To [move in a straight line](PHASE-124.md), begin dragging with **Edit** (**V**) and then hold **Shift**. The larger movement chooses the horizontal or vertical axis. Release Shift to move freely. Holding Shift before clicking still changes the selection.
 
 To [align objects](PHASE-110.md), select the paths you want to move and Shift-click the fixed reference last. Press **Ctrl+Shift+A**. Check the name and ID beside **Fixed**, then choose the edges or centers to match. Each path moves independently. **Ctrl+Z** reverses the set.
 

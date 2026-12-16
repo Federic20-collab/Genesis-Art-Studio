@@ -4752,6 +4752,7 @@ struct Renderer
                 "Locked   /   Ctrl + Shift + L to unlock"w) :
             ui.editor.bendRejected() ? "Handle limit reached. Keeping the last valid bend."w :
             ui.editor.part == Part.bend ? "Bending one edge   /   Esc to cancel"w :
+            ui.editor.movingOnAxis() ? "Hold Shift to move horizontally or vertically"w :
             ui.editor.transformRejected() ? "Limit reached. Keeping the last valid position."w :
             ui.editor.transforming() && hit == Action.none ?
                 "Shift locks proportions or snaps rotation. Esc exits."w :
