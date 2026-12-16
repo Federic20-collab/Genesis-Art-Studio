@@ -2440,6 +2440,13 @@ struct Renderer
             }
             else if (s.closed()) contourControls(ui,s.loop,false);
             else controls(ui,*s);
+            if (ui.editor.part == Part.bend)
+            {
+                const p = ui.view.screen(ui.editor.bendPosition());
+                const mark = Oval(XY(cast(float)p.x,cast(float)p.y),5,5);
+                target.fillEllipse(&mark,ink(ui.editor.bendRejected() ? 0xcd2c32 : 0x00867c));
+                target.ellipse(&mark,ink(0xffffff),1.6f,null);
+            }
         }
         if (ui.showMatches()) matchingPointers(ui,page);
         if (ui.showLandmarks()) landmarkLabels(ui,page);
@@ -4688,6 +4695,8 @@ struct Renderer
                  ui.editor.strokes[ui.editor.selected].layerLocked ? "Layer locked   /   Shift + F3 to unlock"w :
                  ui.editor.strokes[ui.editor.selected].hidden ? "Hidden   /   Ctrl + H to show this object"w :
                 "Locked   /   Ctrl + Shift + L to unlock"w) :
+            ui.editor.bendRejected() ? "Handle limit reached. Keeping the last valid bend."w :
+            ui.editor.part == Part.bend ? "Bending one edge   /   Esc to cancel"w :
             ui.editor.transformRejected() ? "Limit reached. Keeping the last valid position."w :
             ui.editor.transforming() && hit == Action.none ?
                 "Shift locks proportions or snaps rotation. Esc exits."w :
@@ -4762,8 +4771,7 @@ struct Renderer
                  ui.editor.symmetryGuide().sectors ? "Radial symmetry   /   Shift + Y for settings"w :
                  "Drawing both sides   /   Shift + Y to move the axis"w) :
             ui.editor.tool == Tool.pencil ? "Pencil   /   W pressure   /   S steady   /   Shift detail"w :
-            ui.editor.refining() ? "Right-click an edge, square or round handle"w :
-            ui.editor.canPositionPoint() ? "Right-click a square or circle for coordinates"w :
+            ui.editor.canPositionPoint() ? "Ctrl + drag to bend   /   Right-click to refine"w :
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
             ui.editor.tool == Tool.edit ? "Click, Shift-click or drag a selection box"w :
             "Drag to draw a curve, then pull the round handles"w;

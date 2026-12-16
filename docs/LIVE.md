@@ -24,7 +24,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 ## Connecting another assistant
 
-Studio 0.116.0 provides [56 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.117.0 provides [57 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
@@ -130,6 +130,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV coat N IDS… MODE` | Use `shared` for two or more consecutive visible, unlocked open curves with matching stroke RGB and opacity. Use `separate` for one or more visible, unlocked open curves. Supply distinct IDs in any order. See [One coat](PHASE-023.md). |
 | `REV group N IDS… "NAME"` | Assign a shared group name to N distinct IDs. Use a single unquoted `-` for the name to clear membership. [Phase 015](PHASE-015.md) covers the group format. |
 | `REV move ID DX DY` | Translate the whole object. All anchors must remain on the page. |
+| `REV bend ID EDGE T DX DY` | [Pull an edge](PHASE-117.md) in Studio 0.117.0+. Use edge 0 on an open curve or a closed edge’s starting node. Supply a cubic parameter strictly between 0 and 1 and a relative offset in pixels. Both ends stay fixed. |
 | `REV anchor ID INDEX X Y` | Move an anchor to an absolute location and carry its handles with it. Indices start at zero. The [anchor dialog](PHASE-115.md) uses the same movement rules. |
 | `REV in ID INDEX X Y` / `REV out ID INDEX X Y` | [Set a handle](PHASE-116.md). Open curves use out at 0 and in at 1. For a closed shape, append `link` to align its partner or `mirror` to match both direction and length. |
 | `REV node ID INDEX ACTION [T]` | Refine a closed shape. Use `split` with a parameter strictly between 0 and 1, or `straighten`, `smooth`, `corner` or `remove` without a parameter. [Phase 012](PHASE-012.md) explains indexing. |

@@ -180,7 +180,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 56);
+    assert(tools.length == 57);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1423,6 +1423,32 @@ private void runTests()
     point(get(lowerId)["nodes"][1]["anchor"],360,330.5);
     assert(call("resize_objects",obj("ids",gapIds,"width",260,"height",140,
         "revision",revision))["result"].str == "unchanged");
+    const bentId = segment(100,300,200);
+    const bendFile = drawing();
+    reject("bend",obj("id",bentId,"edge",0,"t",0,"dx",0,"dy",-45));
+    reject("bend",obj("id",bentId,"edge",0,"t",1,"dx",0,"dy",-45));
+    reject("bend",obj("id",bentId,"edge",1,"t",0.5,"dx",0,"dy",-45));
+    reject("bend",obj("id",bentId,"edge",0,"t",0.5,"dx",0,"dy",-45,"revision",1));
+    assert(drawing() == bendFile);
+    const bendsAt = sends;
+    auto pulled = edit("bend",obj("id",bentId,"edge",0,"t",0.5,"dx",0,"dy",-45));
+    assert(pulled["id"].integer == bentId && sends == bendsAt+1);
+    const bentNodes = get(bentId)["nodes"];
+    point(bentNodes[0]["anchor"],100,300);
+    point(bentNodes[0]["outgoing"],110,240);
+    point(bentNodes[1]["incoming"],290,240);
+    point(bentNodes[1]["anchor"],300,300);
+    edit("bend",obj("id",bentId,"edge",0,"t",0.5,"dx",0,"dy",45));
+    assert(drawing() == bendFile);
+    const loopId = cast(int)edit("create_shape",obj("name","Closed bend","layer",13,"fill","#527AD2",
+        "nodes",[obj("anchor",[120,240]),obj("anchor",[400,100]),obj("anchor",[600,240])]))["id"].integer;
+    const beforeBend = get(loopId)["nodes"];
+    edit("bend",obj("id",loopId,"edge",2,"t",0.5,"dx",15,"dy",30));
+    const afterBend = get(loopId)["nodes"];
+    assert(beforeBend[1] == afterBend[1] && beforeBend[0]["outgoing"] == afterBend[0]["outgoing"] &&
+           beforeBend[2]["incoming"] == afterBend[2]["incoming"]);
+    point(afterBend[0]["incoming"],140,280);
+    point(afterBend[2]["outgoing"],620,280);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

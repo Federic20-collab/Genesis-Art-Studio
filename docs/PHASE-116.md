@@ -37,6 +37,6 @@ A native dialog test moved a handle to (200, −20.75) around an anchor at (200,
 
 ## Next check
 
-Reshaping an edge by its controls requires knowing which handle affects the point of interest. Test dragging a point on the edge itself, keeping the endpoints and neighboring edges fixed, with Cancel and one Undo.
+Reshaping an edge by its controls requires knowing which handle affects the point of interest. Test dragging a point on the edge itself, keeping the endpoints and neighboring edges fixed, with Cancel and one Undo. [Phase 117](PHASE-117.md) adds direct edge dragging and a corresponding assistant command.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

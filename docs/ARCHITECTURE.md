@@ -188,6 +188,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 116](PHASE-116.md) extends point editing to signed handle coordinates. The editor and Live validate both handles together. The original node supplies the opposite length on every preview.
 
+[Phase 117](PHASE-117.md) uses the nearest point of a cubic at press time. The editor and Live share a two-handle displacement calculation. The drag uses the original curve on each move and leaves adjoining edges untouched. Modal previews finish separately from pointer gestures.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -267,6 +267,87 @@ private int bendChecks()
     return 0;
 }
 
+private int dragBendChecks()
+{
+    import studio.transform : AlignResult;
+    sample = Stroke.init;
+    sample.id = 1;
+    sample.defaultName();
+    sample.span(Point(200,350),Point(800,350));
+    e.load((&sample)[0..1]);
+    e.selectId(1);
+    e.use(Tool.edit);
+    View v;
+    v.resize(980,670,90,1.5);
+    v.center = Point(500,350);
+    v.zoom = 1.25;
+    foreach (t; [0.25,0.5,0.75])
+    {
+        const grab = sample.at(t);
+        const p = v.screen(grab);
+        const delta = Point(30,-45);
+        if (!e.press(v,p,false,true) || e.part != Part.bend || !same(e.bendPosition(),grab)) return 60;
+        e.move(v,v.screen(plus(grab,Point(40,25))));
+        e.move(v,v.screen(plus(grab,delta)));
+        if (!same(e.strokes[0].at(t),plus(grab,delta)) || !same(e.bendPosition(),plus(grab,delta)) ||
+            e.strokes[0].a != sample.a || e.strokes[0].b != sample.b || e.bendRejected()) return 61;
+        const changed = e.strokes[0];
+        if (t == 0.5 && (!same(changed.h1,Point(440,290)) || !same(changed.h2,Point(640,290)))) return 62;
+        e.move(v,v.screen(Point(2e8,100)));
+        if (!e.bendRejected() || e.strokes[0] != changed) return 63;
+        e.move(v,p);
+        if (e.bendRejected() || e.strokes[0] != sample) return 64;
+        e.move(v,v.screen(plus(grab,delta)));
+        e.finish();
+        if (e.strokes[0] != changed || !e.dirty()) return 65;
+        e.undo();
+        if (e.strokes[0] != sample || e.dirty() || e.canUndo()) return 66;
+        e.redo();
+        if (e.strokes[0] != changed) return 67;
+        e.undo();
+    }
+    const p = v.screen(sample.at(0.5));
+    if (!e.press(v,p,false,false) || e.part != Part.body) return 68;
+    e.cancel();
+    if (!e.press(v,v.screen(sample.h1),false,true) || e.part != Part.first) return 69;
+    e.cancel();
+    if (!e.press(v,p,false,true) || e.part != Part.bend) return 70;
+    e.move(v,v.screen(Point(500,415)));
+    e.cancel();
+    if (e.scene()[0] != sample || e.canUndo() || e.dirty()) return 71;
+    sample.h1 = Point(200,50);
+    sample.h2 = Point(800,50);
+    if (locateEdge(sample,Point(500,350),9).index >= 0 ||
+        !same(sample.at(locateEdge(sample,sample.at(0.35),9).t),sample.at(0.35))) return 72;
+    sample.loop.box(Point(200,100),Point(800,650),false);
+    sample.style.paint.solid = true;
+    sample.gradient = Gradient(FillKind.linear,0x345678,Point(240,150),Point(700,300));
+    e.load((&sample)[0..1]);
+    e.selectId(1);
+    v.center = Point(300,375);
+    v.zoom = 2;
+    const edge = sample.loop.at(3,0.5);
+    if (!e.press(v,v.screen(edge),false,true) || e.part != Part.bend) return 73;
+    e.move(v,v.screen(plus(edge,Point(45,0))));
+    auto expected = sample;
+    expected.loop.nodes[3].outgoing.x += 60;
+    expected.loop.nodes[0].incoming.x += 60;
+    if (e.strokes[0] != expected || !same(e.bendPosition(),Point(245,375))) return 74;
+    e.finish();
+    e.undo();
+    if (e.strokes[0] != sample || e.dirty() || e.canUndo()) return 75;
+
+    // A modal preview is busy but owns no pointer gesture to accept or cancel.
+    Point start;
+    if (!e.beginPointPreview(1,start) || e.previewPoint(Point(685,225)) != AlignResult.moved) return 76;
+    const proposed = e.scene()[0];
+    e.cancel();
+    e.finish();
+    if (!e.busy() || e.strokes[0] != sample || e.scene()[0] != proposed || e.dirty() ||
+        e.finishPointPreview(false) || e.canUndo() || e.scene()[0] != sample) return 77;
+    return 0;
+}
+
 extern(C) void nodeTestEntry()
 {
     auto code = split();
@@ -274,5 +355,6 @@ extern(C) void nodeTestEntry()
     if (!code) code = editing();
     if (!code) code = endpointChecks();
     if (!code) code = bendChecks();
+    if (!code) code = dragBendChecks();
     ExitProcess(code);
 }

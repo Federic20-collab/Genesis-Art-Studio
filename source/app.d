@@ -856,7 +856,7 @@ private struct Studio
             const moving = ui.region.hit(ui.view,ui.pointer) == ExportRegion.Part.move;
             SetCursor(ui.dragging || ui.space || (!held && moving) ? move : cross);
         }
-        else if (ui.editor.part == Part.fillAxis) SetCursor(cross);
+        else if (ui.editor.part == Part.fillAxis || ui.editor.part == Part.bend) SetCursor(cross);
         else if (ui.layerDrag.moving || ui.dragging || (ui.isPan() && inView)) SetCursor(move);
         else if (((button == Action.width || button == Action.opacity || button == Action.layerOpacity || button == Action.stopStrip) && ui.enabled(button)) ||
                  ui.editor.part == Part.width || ui.editor.part == Part.opacity || ui.editor.part == Part.layerOpacity || ui.editor.part == Part.stopStrip) SetCursor(slider);
@@ -1157,6 +1157,7 @@ private struct Studio
     void stopGesture(bool revert = false)
     {
         if (ui.dragging && revert) ui.view = beforeDrag;
+        if (!revert && ui.editor.bendRejected()) ui.report = "Handle limit reached. Kept the last valid bend."w;
         if (!ui.region.active && !revert && ui.editor.eraseFailure().length) ui.report = ui.editor.eraseFailure();
         if (!ui.region.active && !revert && ui.editor.pencilRejected()) ui.report = ui.editor.pencilFailure();
         if (ui.movingLandmark >= 0) ui.finishLandmark(revert);

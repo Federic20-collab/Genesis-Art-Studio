@@ -523,6 +523,9 @@ private string editCommand(string tool, J a)
                 return "gradient " ~ id ~ " solid";
             }
             return "gradient " ~ id ~ " " ~ axis(a, a.field("startColor", J("")).str, true);
+        case "bend":
+            check(a["t"].get!double > 0 && a["t"].get!double < 1,"Choose t strictly between zero and one.");
+            return "bend" ~ values("id edge t dx dy");
         case "point":
             if (val("kind") == "anchor")
             {

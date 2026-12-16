@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 116** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 117** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -248,6 +248,8 @@ Press **V** and Shift-click visible parts or drag from empty space around a set.
 **Ctrl+Z** reverses the most recent accepted change, including a complete file replacement or an assistant transform of several objects. **Ctrl+Y** restores it. Undo puts Live on hold so you can inspect the difference. Press **Ctrl+S** to keep your version. See [Phase 013](PHASE-013.md) for session history limits.
 
 ## Refining an outline
+
+To [bend a curve directly](PHASE-117.md), select one path with **V**. Hold **Ctrl** and drag the line between two anchors, away from the round handles. The marked point follows the drag. Both ends stay fixed. Release to keep it or press **Escape** to cancel.
 
 Select one path with **Edit** (**V**). Right-click a square and choose [**Position anchor…**](PHASE-115.md). Enter X and Y in drawing pixels or use the one-pixel buttons. Smaller Y moves the point up. Its handles follow it. **Apply** creates one Undo step. **Cancel** restores the original.
 

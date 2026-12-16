@@ -843,6 +843,14 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         else if (!r.paint(paint.fill,paint.solid)) return false;
         if (!paint.outline && (!paint.solid || !s.closed())) return false;
     }
+    else if (equal(op,"bend"))
+    {
+        if (!s.editable()) return false;
+        const edge = r.number(s.closed() ? s.loop.count-1 : 0);
+        const t = r.decimal();
+        const delta = r.point();
+        if (!complete(r) || !bendEdge(*s,edge,t,delta)) return false;
+    }
     else if (equal(op,"node"))
     {
         if (!s.closed()) return false;

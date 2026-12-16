@@ -171,6 +171,42 @@ NodeHit locate(ref const Contour path, Point p, double radius)
     return search.best;
 }
 
+// Use the same nearest-point search for a single open cubic, without
+// introducing a closing segment that could grab the wrong side of a bend.
+NodeHit locateEdge(ref const Stroke s, Point p, double radius)
+{
+    if (s.closed()) return locate(s.loop,p,radius);
+    if (!(radius > 0) || length(minus(p,s.a)) < radius || length(minus(p,s.b)) < radius)
+        return NodeHit.init;
+    Contour path;
+    path.count = 2;
+    path.nodes[0] = Node(s.a,s.a,s.h1);
+    path.nodes[1] = Node(s.b,s.h2,s.b);
+    Search search;
+    search.p = p;
+    search.distance2 = radius*radius;
+    search.edge(path,0,radius);
+    return search.best;
+}
+
+// Keep the endpoints fixed. Of the control displacements that produce the
+// requested offset at t, use the pair with the least total squared movement.
+bool bendEdge(ref Stroke s, int index, double t, Point delta)
+{
+    if (!(t > 0 && t < 1) || index < 0 || index >= (s.closed() ? s.loop.count : 1)) return false;
+    auto first = s.closed() ? &s.loop.nodes[index].outgoing : &s.h1;
+    auto last = s.closed() ? &s.loop.nodes[s.loop.next(index)].incoming : &s.h2;
+    const u = 1-t;
+    const a = 3*u*u*t, b = 3*u*t*t;
+    const weight = a*a+b*b;
+    if (!(weight > 0)) return false;
+    const p = plus(*first,times(delta,a/weight)), q = plus(*last,times(delta,b/weight));
+    if (!validControl(p) || !validControl(q)) return false;
+    *first = p;
+    *last = q;
+    return true;
+}
+
 private bool splitEdge(ref Contour path, int i, double t, Page page)
 {
     if (path.count == maxNodes || !(t > 0 && t < 1)) return false;

@@ -17,7 +17,7 @@ import studio.pencil;
 import studio.eraser;
 
 enum Tool { curve, pencil, eraser, edit, pan, ellipse, box, path, transformBox }
-enum Part { none, draw, pencil, eraser, pressure, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, layerOpacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas }
+enum Part { none, draw, pencil, eraser, pressure, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, layerOpacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas, bend }
 
 public import studio.history : moveTo;
 import studio.history : History;
@@ -758,6 +758,17 @@ struct Editor
     bool full;
     Contour draft;
     private int nodeIndex;
+    private NodeHit bentEdge;
+    private bool bendLimit;
+
+    bool bendRejected() const { return part == Part.bend && bendLimit; }
+
+    Point bendPosition() const
+    {
+        if (part != Part.bend || selected < 0) return Point.init;
+        const s = &strokes[selected];
+        return s.closed() ? s.loop.at(bentEdge.index,bentEdge.t) : s.at(bentEdge.t);
+    }
     private TransformDrag dragBox;
 
     bool transforming() const
@@ -1978,7 +1989,21 @@ struct Editor
             return true;
         }
         if (busy() || plotting() || tool != Tool.edit) return begin(view,p,shift,control,level);
-        if (grip(view,p,shift) != Part.none) return begin(view,p,shift,control);
+        if (grip(view,p,shift) != Part.none) return begin(view,p,shift,false);
+        if (control && !shift && canPositionPoint() && view.contains(p))
+        {
+            const point = view.document(p);
+            const edge = locateEdge(strokes[selected],point,9/view.scale());
+            if (!edge.vertex && edge.index >= 0 && edge.t > 0 && edge.t < 1)
+            {
+                original = strokes[selected];
+                origin = point;
+                bentEdge = edge;
+                bendLimit = full = false;
+                part = Part.bend;
+                return true;
+            }
+        }
         const hit = pick(view,p);
         if (hit >= 0)
         {
@@ -2092,6 +2117,13 @@ struct Editor
             return;
         }
         auto d = minus(pos,origin);
+        if (part == Part.bend)
+        {
+            auto next = original;
+            bendLimit = !bendEdge(next,bentEdge.index,bentEdge.t,d);
+            if (!bendLimit) strokes[selected] = next;
+            return;
+        }
         if (part == Part.stopStrip) return;
         if (part == Part.stopCanvas)
         {
@@ -2136,7 +2168,7 @@ struct Editor
         auto s = &strokes[selected];
         final switch (part)
         {
-            case Part.pressure: case Part.eraser: case Part.pencil: break; // Handled before selection drags.
+            case Part.bend: case Part.pressure: case Part.eraser: case Part.pencil: break; // Handled before selection drags.
             case Part.draw: s.span(origin,onPage(pos,layers.page)); break;
             case Part.first: s.h1 = plus(original.h1,d); break;
             case Part.second: s.h2 = plus(original.h2,d); break;
@@ -2166,7 +2198,8 @@ struct Editor
 
     void cancel()
     {
-        if (!busy()) return;
+        // Modal previews own their staged data and finish through their dialogs.
+        if (part == Part.none) return;
         if (part == Part.eraser || part == Part.pencil || part == Part.layerOpacity) { part = Part.none; return; }
         if (part == Part.pressure) brush = oldBrush;
         if (part == Part.width && tool == Tool.eraser) diameter = oldDiameter;
@@ -2193,7 +2226,7 @@ struct Editor
 
     void finish()
     {
-        if (!busy()) return;
+        if (part == Part.none) return;
         if (part == Part.layerOpacity)
         {
             part = Part.none;

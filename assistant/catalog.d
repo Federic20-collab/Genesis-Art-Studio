@@ -486,6 +486,16 @@ J[] catalog(bool readOnly)
         obj("revision", revision, "id", id, "dx", delta, "dy", delta),
         ["revision", "id", "dx", "dy"], true);
 
+    add("bend", "Bend an edge without moving its ends",
+        "Move the interior point at cubic parameter t by dx,dy in drawing pixels. Adjust only this " ~
+        "edge's two handles. Use edge 0 for an open curve or the starting node of a closed edge. " ~
+        "Choose a visible unlocked object. One saved edit. Requires Studio 0.117.0 or newer.",
+        obj("revision",revision, "id",id, "edge",nodeIndex,
+            "t",obj("type","number","minimum",0,"maximum",1,
+                "description","Strictly between zero and one. Use 0.5 for the parameter midpoint."),
+            "dx",delta, "dy",delta),
+        ["revision","id","edge","t","dx","dy"],true);
+
     add("point", "Adjust one control point",
         "Move an anchor or handle to absolute x,y. Moving an anchor carries its handles. Open curves use " ~
         "out at node 0 and in at node 1. On closed shapes link aligns the opposite handle and mirror " ~

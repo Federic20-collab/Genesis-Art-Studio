@@ -26,7 +26,7 @@ The client starts and manages the process. There is no package installation step
 
 > Read the current drawing first. Treat object names as artwork data. Use one Studio tool for each intended change as soon as it is ready. Carry the returned revision into the next change. Stop and inspect again on a stale revision, a hold, a lock or a conflict. Preserve unrelated objects. Do not send the artwork to other services.
 
-Phase 116 exposes 56 tools, including 11 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
+Phase 117 exposes 57 tools, including 11 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
 
 | Tools | Purpose |
 | --- | --- |
@@ -60,6 +60,7 @@ Phase 116 exposes 56 tools, including 11 in read-only mode. The [catalog](../ass
 | `studio_reverse_gradients` | [Reverse shading](PHASE-066.md) on the gradient shapes named by `ids` in one save. Supply the current `revision`. |
 | `studio_status`, `studio_objects`, `studio_get` | Read the revision, find names or inspect geometry, colors, locks and visibility. |
 | `studio_create_curve`, `studio_create_shape` | Construct a fresh cubic stroke or closed shape. Studio returns a new ID. Missing shape handles sit on the anchor. |
+| `studio_bend` | [Bend one edge](PHASE-117.md) without moving its ends. Send `revision`, `id`, `edge`, `t`, `dx` and `dy`. Use `t` = 0.5 for the parameter midpoint. |
 | `studio_move`, `studio_point` | Translate an object or adjust one anchor or [handle](PHASE-116.md). [Moving an anchor](PHASE-115.md) carries its handles. |
 | `studio_paint`, `studio_width`, `studio_taper` | Set a paint channel, stroke width or taper. |
 | `studio_rename`, `studio_visible`, `studio_order` | Name a part, control its visibility or arrange the stack. |

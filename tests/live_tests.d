@@ -135,6 +135,15 @@ private int runTests()
     if (!expect("43 anchor 10 0 -0.001 200","invalid 43") ||
         !expect("43 anchor 10 1 500 1000.000001","invalid 43") ||
         !expect("43 anchor 10 2 110 190","invalid 43") || !unchanged(project.ptr,baseline)) return 348;
+    foreach (bad; ["43 bend 10 1 0.5 0 30","43 bend 10 0 0 0 5","43 bend 10 0 1 30 30",
+                   "43 bend 10 0 0.5 30","43 bend 10 0 0.5 0 40 extra","43 bend 10 0 0.5 0 100000000"])
+        if (!expect(bad,"invalid 43") || !unchanged(project.ptr,baseline)) return 349;
+    if (!expect("42 bend 10 0 0.5 0 30","stale 43") ||
+        !expect("43 bend 10 0 0.5 0 30","paused 43",false,true) ||
+        !expect("43 bend 10 0 0.5 0 0","ok 43 unchanged")) return 350;
+    e.strokes[0].locked = true;
+    if (!expect("43 bend 10 0 0.5 0 30","locked 43")) return 351;
+    e.strokes[0].locked = false;
     if (session.lastEdit != firstArea) return 271;
     if (!expect("43 anchor 10 0 110 190\n","ok 44 saved",true) ||
         e.strokes[0].h1 != Point(210,70) || !e.selectId(10)) return 9;
