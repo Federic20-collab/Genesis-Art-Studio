@@ -202,6 +202,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 090](PHASE-090.md) validates the 2D and 3D origin records with an independent .NET SHA-256 check over every uncompressed payload. The document tests now link the same `advapi32` library the editor already uses. DMD supplies the import library.
 
+[Phase 091](PHASE-091.md) checks distant control points, curved paths reaching into a crop, wide strokes, reveal and hide masks and a clipped child at an exact 1.5× scale. The phase guide records a local comparison against the previous build.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

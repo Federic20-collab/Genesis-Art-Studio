@@ -30,6 +30,6 @@ On 16 December 2026 Windows verified five payloads in the 2D fixture and nine in
 
 ## Next check
 
-At the largest page size, exporting several views may repeat work for artwork outside each column. Measure a four-view export on a 3200 × 3200 page. Use matching pixels and intact masks, clipped layers and shared edges as the acceptance test for a faster path.
+At the largest page size, exporting several views may repeat work for artwork outside each column. Measure a four-view export on a 3200 × 3200 page. Use matching pixels and intact masks, clipped layers and shared edges as the acceptance test for a faster path. [Phase 091](PHASE-091.md) checks the largest page and keeps distant paths out of cropped renders.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

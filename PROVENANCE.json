@@ -200,7 +200,8 @@
         "Phase 087 export aligned textured reference planes for offline 3D modeling",
         "Phase 088 export measured figure heights and landmarks on the 3D reference planes",
         "Phase 089 include independently importable measured landmarks in the 3D archive",
-        "Phase 090 record automatic content provenance in 2D and 3D view exports"
+        "Phase 090 record automatic content provenance in 2D and 3D view exports",
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
       ]
     },
     {
@@ -303,7 +304,8 @@
         "Phase 087 export aligned textured reference planes for offline 3D modeling",
         "Phase 088 export measured figure heights and landmarks on the 3D reference planes",
         "Phase 089 include independently importable measured landmarks in the 3D archive",
-        "Phase 090 record automatic content provenance in 2D and 3D view exports"
+        "Phase 090 record automatic content provenance in 2D and 3D view exports",
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
       ]
     },
     {
@@ -412,7 +414,8 @@
         "Phase 087 export aligned textured reference planes for offline 3D modeling",
         "Phase 088 export measured figure heights and landmarks on the 3D reference planes",
         "Phase 089 include independently importable measured landmarks in the 3D archive",
-        "Phase 090 record automatic content provenance in 2D and 3D view exports"
+        "Phase 090 record automatic content provenance in 2D and 3D view exports",
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
       ]
     },
     {
@@ -906,7 +909,8 @@
         "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
         "Phase 035 editable layer masks, saved Live actions and rendering checks",
-        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1019,7 +1023,8 @@
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 082 save a separate editable copy without changing the open drawing",
-        "Phase 090 record automatic content provenance in 2D and 3D view exports"
+        "Phase 090 record automatic content provenance in 2D and 3D view exports",
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1087,7 +1092,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
-        "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides"
+        "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1163,7 +1169,8 @@
         "Phase 087 export aligned textured reference planes for offline 3D modeling",
         "Phase 088 export measured figure heights and landmarks on the 3D reference planes",
         "Phase 089 include independently importable measured landmarks in the 3D archive",
-        "Phase 090 record automatic content provenance in 2D and 3D view exports"
+        "Phase 090 record automatic content provenance in 2D and 3D view exports",
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1210,7 +1217,8 @@
         "Phase 082 save a separate editable copy without changing the open drawing",
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
         "Phase 087 export aligned textured reference planes for offline 3D modeling",
-        "Phase 088 export measured figure heights and landmarks on the 3D reference planes"
+        "Phase 088 export measured figure heights and landmarks on the 3D reference planes",
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -4920,6 +4928,50 @@
         "docs/PHASE-088.md",
         "source/app.d",
         "tests/document_tests.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
+      ]
+    },
+    {
+      "path": "docs/PHASE-091.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Measure the existing largest four-column export with the registered sample. Avoid building paths safely beyond a raster crop while preserving opacity, mask runs, shared ink and antialiasing. Compare the resulting bytes and timings on one host.",
+      "inputs": [
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-090.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/platform/dialogs.d",
+        "source/studio/document.d",
+        "source/studio/ink.d",
+        "source/studio/platform/png.d",
+        "tests/document_tests.d",
+        "source/studio/platform/files.d",
+        "source/studio/platform/recovery.d",
+        "source/studio/platform/link.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/history.d",
+        "source/studio/layers.d",
+        "source/studio/live.d",
+        "source/studio/view.d",
+        "check.ps1",
+        "docs/PHASE-007.md",
+        "docs/LIVE.md",
+        "source/studio/preview.d",
+        "source/studio/platform/swatchfile.d",
+        "docs/PHASE-059.md",
+        "source/studio/workspace.d",
+        "source/studio/platform/direct2d.d",
+        "docs/PHASE-058.md",
+        "docs/PHASE-086.md",
+        "source/studio/platform/viewset.d",
+        "source/studio/transform.d",
+        "source/studio/contour.d",
+        "source/app.d",
+        "docs/PHASE-052.md",
+        "docs/PHASE-089.md",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -7103,6 +7155,49 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 089 backup and original verification scripts under 0BSD. Isolated Lagoon Prism copy and derived test archives under CC0-1.0. Optional offline import check using locally installed Blender in a separate empty background process. Blender and its bundled components retain their own terms and are not distributed or required by Studio.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase091-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-090.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/platform/dialogs.d",
+            "source/studio/document.d",
+            "source/studio/ink.d",
+            "source/studio/platform/png.d",
+            "tests/document_tests.d",
+            "source/studio/platform/files.d",
+            "source/studio/platform/recovery.d",
+            "source/studio/platform/link.d",
+            "source/studio/curves.d",
+            "source/studio/editor.d",
+            "source/studio/history.d",
+            "source/studio/layers.d",
+            "source/studio/live.d",
+            "source/studio/view.d",
+            "check.ps1",
+            "docs/PHASE-007.md",
+            "docs/LIVE.md",
+            "source/studio/preview.d",
+            "source/studio/platform/swatchfile.d",
+            "docs/PHASE-059.md",
+            "source/studio/workspace.d",
+            "source/studio/platform/direct2d.d",
+            "docs/PHASE-058.md",
+            "docs/PHASE-086.md",
+            "source/studio/platform/viewset.d",
+            "source/studio/transform.d",
+            "source/studio/contour.d",
+            "source/app.d",
+            "docs/PHASE-052.md",
+            "docs/PHASE-089.md",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 090 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

@@ -4,7 +4,7 @@ module studio.ink;
 import studio.curves;
 import studio.brushes : brushCount;
 import studio.view;
-import studio.transform : Members, Bounds;
+import studio.transform : Members, Bounds, boundsOf;
 import studio.platform.direct2d;
 import core.sys.windows.unknwn : IUnknown;
 
@@ -99,9 +99,41 @@ private struct CachedPath
     }
 }
 
+// An export can cover only a small part of a drawing. Keep two extra
+// output pixels for antialiasing and roundoff. Interactive caches have
+// no crop, so panning, reference panes and selection edges stay independent.
+struct InkCrop
+{
+    private Bounds visible;
+    private bool active;
+
+    this(ref const View view)
+    {
+        const a = view.document(Point(-2,view.top-2));
+        const b = view.document(Point(view.width+2,view.top+view.height+2));
+        if (a.x <= 0 && a.y <= 0 && b.x >= view.page.width && b.y >= view.page.height) return;
+        visible.includePoint(a);
+        visible.includePoint(b);
+        active = true;
+    }
+
+    bool outside(ref const Stroke s) const
+    {
+        // Leave potentially long miter joins to Direct2D. Open paths are
+        // sampled inside their control hull. A full width also covers the
+        // cubic controls of both rounded caps at maximum pen pressure.
+        if (!active || (s.closed() && s.style.paint.outline)) return false;
+        const hull = boundsOf(s,true);
+        const pad = s.closed() ? 0 : s.style.width;
+        return hull.right+pad < visible.left || hull.left-pad > visible.right ||
+               hull.bottom+pad < visible.top || hull.top-pad > visible.bottom;
+    }
+}
+
 // Store geometry in document units. Panning only changes the draw transform.
 struct InkCache
 {
+    InkCrop crop;
     private CachedPath[maxCurves] paths;
     private CachedPath[brushCount] tips;
     private Samples samples;
@@ -298,8 +330,13 @@ struct InkCache
                 const sharedInk = end > start+1;
                 if (sharedInk && !beginCoat(target,strokes[start..end])) return false;
                 scope(exit) if (sharedInk) target.popLayer();
+                // Preserve mask, layer and shared coat boundaries even if
+                // only one member of a run contributes to this output.
                 foreach (i; start .. end)
+                {
+                    if (crop.outside(strokes[i])) continue;
                     if (!drawObject(factory,target,brush,view.zoom,i,strokes[i],sharedInk)) return false;
+                }
             }
         }
         return true;

@@ -1552,6 +1552,60 @@ private int trimCases()
     return 0;
 }
 
+private int exportCropChecks()
+{
+    import studio.ink : InkCrop;
+    const page = Page(3200,3200);
+    View view;
+    view.page = page;
+    view.resize(40,40,0,1);
+    view.center = Point(220,220);
+    view.zoom = 1;
+    const crop = InkCrop(view);
+
+    Stroke s;
+    s.a = s.h1 = Point(50,205);
+    s.b = s.h2 = Point(50,235);
+    if (!crop.outside(s)) return 411;
+    s.h1.x = s.h2.x = 275;
+    if (crop.outside(s)) return 412;
+    s.a.x = s.b.x = s.h1.x = s.h2.x = 180;
+    s.style.width = maxWidth;
+    if (crop.outside(s)) return 413;
+    s.loop.box(Point(20,20),Point(80,80),false);
+    s.style.paint.outline = false;
+    if (!crop.outside(s)) return 414;
+    s.loop.nodes[0].outgoing = Point(310,305);
+    if (crop.outside(s)) return 415;
+
+    // A wholly distant reveal mask makes this crop transparent, including
+    // the layer clipped to that base. A hide mask leaves the base visible.
+    auto rows = doc.items[0..3];
+    foreach (i, ref row; rows)
+    {
+        row = Stroke.init;
+        row.id = row.layer = cast(uint)(i+1);
+        row.style.paint.outline = false;
+        row.style.paint.fill = i ? 0x184b92 : 0xec7744;
+        row.loop.box(Point(160,160),Point(270,270),false);
+    }
+    rows[0].layerMask = Mask.reveal;
+    rows[1].maskFor = 1;
+    rows[1].loop.box(Point(700,300),Point(850,450),false);
+    rows[2].clipBase = 1;
+    RasterFrame frame;
+    Block blank, reveal, hide, expected;
+    scope(exit) { blank.free(); reveal.free(); hide.free(); expected.free(); }
+    if (!frame.crop(page,PageRegion(200,200,40,40),RegionScale(60,RegionScale.Unit.width)) ||
+        !renderPng(blank,null,frame) || !renderPng(reveal,rows,frame) ||
+        !sameBytes(blank,reveal)) return 416;
+    rows[0].layerMask = Mask.hide;
+    if (!renderPng(hide,rows,frame) || sameBytes(blank,hide)) return 417;
+    rows[2].clipBase = 0;
+    if (!renderPng(expected,rows[2..3],frame) || !sameBytes(expected,hide)) return 418;
+    return 0;
+}
+
 private int viewSetChecks()
 {
     import studio.platform.swatchfile : GuideLayout;
@@ -1623,6 +1677,7 @@ extern(C) void documentTestEntry()
     if (!status) status = resizeArt();
     if (!status) status = sizedPng();
     if (!status) status = trimCases();
+    if (!status) status = exportCropChecks();
     if (!status) status = viewSetChecks();
     ExitProcess(status);
 }

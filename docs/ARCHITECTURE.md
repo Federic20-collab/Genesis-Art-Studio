@@ -134,6 +134,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 090](PHASE-090.md) uses the existing Windows `advapi32` import to hash the in-memory bytes of each completed file before creating a ZIP. `Origin.json` records fixed names, lengths and SHA-256 values in payload order. The editor, assistant and pack share one producer version.
 
+[Phase 091](PHASE-091.md) checks the control hull before building raster geometry. A two-pixel margin and a full stroke width keep open caps and antialiasing inside the test. Outlined closed contours go through Direct2D to preserve joins. Layer, mask and coat boundaries are resolved before skipping any path.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

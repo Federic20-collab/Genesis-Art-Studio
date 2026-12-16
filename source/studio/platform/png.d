@@ -467,6 +467,8 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     // A rounded-up output pixel must not reveal the neighboring page content.
     const clipCrop = area.cropExtent.x > 0;
     if (clipCrop) clip = Box(0,0,cast(float)area.cropExtent.x,cast(float)area.cropExtent.y);
+    ink.crop = InkCrop(page);
+    scope(exit) ink.crop = InkCrop.init;
     if (!compose(factory,drawing,bitmap,ink,page,items,area.paper,area.clipPage || clipCrop ? &clip : null)) return false;
     if (area.grayscale && !grayscaleBitmap(bitmap,area.width,area.height)) return false;
     Region region;
