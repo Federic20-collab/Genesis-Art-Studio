@@ -13,6 +13,6 @@ Freehand Pencil and Eraser input remains continuous. [Shape checks](../tests/sha
 
 ## Next check
 
-Moving an existing anchor or detail still uses free placement. Check grid moves with the pointer slightly off the anchor and keep sets together at page edges.
+Moving an existing anchor or detail still uses free placement. Check grid moves with the pointer slightly off the anchor and keep sets together at page edges. [Phase 134](PHASE-134.md) uses the actual grip and a shared selection translation.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

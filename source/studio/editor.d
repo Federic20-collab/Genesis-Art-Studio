@@ -1151,7 +1151,7 @@ struct Editor
         record(selected,old,*s);
         return true;
     }
-    private Point origin;
+    private Point origin, snapReference;
     private Stroke original;
     private Style oldPen;
     private int prior;
@@ -2192,6 +2192,16 @@ struct Editor
         }
         if (multiple() || part == Part.transformBox) snapshot();
         original = strokes[selected];
+        if (snapGrid && movingOnAxis())
+        {
+            if (part == Part.body)
+            {
+                const b = selectionBounds();
+                snapReference = Point(b.left,b.top);
+            }
+            else snapReference = part == Part.vertex ? original.loop.nodes[nodeIndex].anchor :
+                                 part == Part.start ? original.a : original.b;
+        }
         pen = original.style;
         return true;
     }
@@ -2258,10 +2268,18 @@ struct Editor
             return;
         }
         auto d = minus(pos,origin);
-        if (square && movingOnAxis())
+        if (movingOnAxis() && (square || snapGrid))
         {
-            if (d.x*d.x >= d.y*d.y) d.y = 0;
-            else d.x = 0;
+            // Pick the axis before rounding. Derive every preview from
+            // the actual anchor or bounds, independent of the grip offset.
+            const horizontal = d.x*d.x >= d.y*d.y;
+            if (snapGrid && d != Point.init)
+                d = minus(view.gridPoint(plus(snapReference,d)),snapReference);
+            if (square)
+            {
+                if (horizontal) d.y = 0;
+                else d.x = 0;
+            }
         }
         if (part == Part.bend)
         {

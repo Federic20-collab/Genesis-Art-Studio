@@ -321,6 +321,46 @@ private int snappedDrawing()
     return 0;
 }
 
+private int snappedEdit()
+{
+    static __gshared Stroke[2] items;
+    items[0].id = 1;
+    items[0].loop.box(Point(113,81),Point(313,281),false);
+    items[0].gradient = Gradient(FillKind.linear,0x3377aa,Point(153,101),Point(223,131));
+    items[1].id = 2;
+    items[1].span(Point(403,91),Point(603,91));
+    e.load(items[]);
+    e.snapGrid = true;
+    if (!e.selectId(1) || !e.begin(v,Point(116,84)) || e.part != Part.vertex) return 98;
+    e.move(v,Point(116,84));
+    e.finish();
+    if (e.dirty() || e.canUndo()) return 99;
+    if (!e.begin(v,Point(116,84))) return 100;
+    e.move(v,Point(176,143));
+    if (e.strokes[0].loop.nodes[0].anchor != Point(150,150)) return 101;
+    e.move(v,Point(176,143),true);
+    if (e.strokes[0].loop.nodes[0].anchor != Point(150,81)) return 102;
+    e.cancel();
+    if (!e.selectId(2) || !e.begin(v,Point(401,94)) || e.part != Part.start) return 103;
+    e.move(v,Point(440,149));
+    if (e.strokes[1].a != Point(450,150) ||
+        !near(minus(e.strokes[1].h1,items[1].h1),Point(47,59))) return 104;
+    e.cancel();
+    if (!e.selectAll() || !e.begin(v,Point(225,200)) || e.part != Part.body) return 105;
+    e.move(v,Point(289,271));
+    e.finish();
+    if (e.strokes[0].loop.nodes[0].anchor != Point(200,150) ||
+        e.strokes[0].gradient.start != Point(240,170) || e.strokes[1].b != Point(690,160)) return 106;
+    e.undo();
+    if (e.dirty() || e.scene() != items[]) return 107;
+    if (!e.begin(v,Point(225,200))) return 108;
+    e.move(v,Point(1890,100));
+    e.finish();
+    if (e.strokes[1].b.x != 1600 || e.strokes[0].loop.nodes[0].anchor.x != 1110) return 109;
+    e.snapGrid = false;
+    return 0;
+}
+
 extern(C) void shapeTestEntry()
 {
     v.resize(1140,700,114,1.25);
@@ -332,5 +372,6 @@ extern(C) void shapeTestEntry()
     if (!status) status = pathAngles();
     if (!status) status = centeredShapes();
     if (!status) status = snappedDrawing();
+    if (!status) status = snappedEdit();
     ExitProcess(status);
 }

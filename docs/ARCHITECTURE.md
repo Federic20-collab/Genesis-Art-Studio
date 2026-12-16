@@ -222,6 +222,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 133](PHASE-133.md) uses the same grid spacing for painting and placement. Snapping occurs after the initial hit test. A Path drag measures tangent length from the physical press, even when the anchor moves to an intersection.
 
+[Phase 134](PHASE-134.md) records a reference point at press time. Moves use its original position plus the pointer displacement. The dominant axis comes from the unrounded displacement and the existing page and gradient guards apply last.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
