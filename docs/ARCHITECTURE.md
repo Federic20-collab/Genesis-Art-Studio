@@ -178,6 +178,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 111](PHASE-111.md) sorts a temporary index by Bézier path center with drawing order as a stable tie breaker. It interpolates interior centers directly from the endpoints and shares the alignment checks before moving any object.
 
+[Phase 112](PHASE-112.md) subtracts the interior path extents from the distance between the inner edges of the fixed objects. A negative remainder outside the numerical tolerance stops the operation before any translations are made. Center spacing remains the default.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

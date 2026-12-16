@@ -168,13 +168,23 @@ ObjectAlignment objectAlignmentMenu(HWND owner, int x, int y, ref const Stroke f
     AppendMenuW(menu,0,ObjectAlignment.centerY,"Centers on &Y"w.ptr);
     AppendMenuW(menu,0,ObjectAlignment.bottom,"&Bottom edges"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
-    enum horizontal = ObjectAlignment.max+1, vertical = horizontal+1;
+    enum horizontal = ObjectAlignment.max+1, vertical = horizontal+1,
+         acrossGaps = vertical+1, downGaps = acrossGaps+1;
     AppendMenuW(menu,MF_GRAYED,0,"Space centers between outer objects"w.ptr);
     AppendMenuW(menu,count >= 3 ? 0 : MF_GRAYED,horizontal,"Evenly across a &row"w.ptr);
     AppendMenuW(menu,count >= 3 ? 0 : MF_GRAYED,vertical,"Evenly down a col&umn"w.ptr);
+    AppendMenuW(menu,MF_SEPARATOR,0,null);
+    AppendMenuW(menu,MF_GRAYED,0,"Space edges between outer objects"w.ptr);
+    AppendMenuW(menu,count >= 3 ? 0 : MF_GRAYED,acrossGaps,"Equal &gaps across a row"w.ptr);
+    AppendMenuW(menu,count >= 3 ? 0 : MF_GRAYED,downGaps,"Equal gaps &down a column"w.ptr);
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
     const result = TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
+    if (result == acrossGaps || result == downGaps)
+    {
+        spacing = result == acrossGaps ? ObjectSpacing.horizontalGaps : ObjectSpacing.verticalGaps;
+        return ObjectAlignment.none;
+    }
     if (result == horizontal || result == vertical)
     {
         spacing = result == horizontal ? ObjectSpacing.horizontal : ObjectSpacing.vertical;
@@ -1840,7 +1850,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 111\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 112\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

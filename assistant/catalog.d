@@ -354,12 +354,13 @@ J[] catalog(bool readOnly)
             "channel",choices("stroke","fill"), "source",rgb, "target",rgb),
         ["revision","ids","channel","source","target"],true);
 
-    add("distribute", "Space object centers evenly",
+    add("distribute", "Space objects evenly",
         "Arrange at least three visible unlocked paths outside masks. Keep the two outer centers fixed on " ~
-        "the chosen axis and space the others equally between them. Preserves the other coordinate, drawing " ~
-        "order and active gradient offsets. Centers are measured from path bounds. One save. Requires Studio 0.111.0 or newer.",
+        "the chosen axis. Default centers mode spaces centers equally. In Studio 0.112.0+ choose gaps for equal " ~
+        "space between path edges excluding stroke thickness. Requires enough room. Preserves the other coordinate, " ~
+        "drawing order and gradient offsets. One save. Requires Studio 0.111.0 or newer.",
         obj("revision",revision, "ids",arrayOf(id,3,512,"Unique editable object IDs in any order."),
-            "axis",choices("horizontal","vertical")), ["revision","ids","axis"],true);
+            "axis",choices("horizontal","vertical"), "mode",choices("centers","gaps")), ["revision","ids","axis"],true);
 
     add("align_objects", "Align paths to a fixed object",
         "Align each listed object independently with one reference in the list. The reference stays fixed. " ~

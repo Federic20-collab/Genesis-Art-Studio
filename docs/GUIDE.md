@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 111** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 112** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -256,6 +256,8 @@ Choose **Edit** (**V**) and select a closed shape. Right-click a curved edge to 
 To [align objects](PHASE-110.md), select the paths you want to move and Shift-click the fixed reference last. Press **Ctrl+Shift+A**. Check the name and ID beside **Fixed**, then choose the edges or centers to match. Each path moves independently. **Ctrl+Z** reverses the set.
 
 To [space centers evenly](PHASE-111.md), select at least three objects and press **Ctrl+Shift+A**. Choose **Evenly across a row** or **Evenly down a column**. The outermost centers stay fixed, regardless of which object you added last.
+
+For mixed sizes, use **Equal gaps across a row** or **Equal gaps down a column** in the same menu. Studio [measures the space between path edges](PHASE-112.md), excluding outline thickness. If the objects cannot fit, move the outer objects farther apart.
 
 Select an object, press **T** and drag a square to resize or the circle to turn it. Hold **Shift** to keep proportions or snap to 15° steps. **Ctrl+arrow** moves by one drawing pixel, or ten with **Shift**. The Objects panel also has flip and quarter-turn buttons. [Phase 011](PHASE-011.md) covers shortcuts and precise assistant transforms.
 

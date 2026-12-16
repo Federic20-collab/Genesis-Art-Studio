@@ -1367,6 +1367,22 @@ private void runTests()
     edit("distribute",obj("ids",[lowerId,fixedId,farId],"axis","vertical"));
     point(get(farId)["nodes"][0]["anchor"],10,260.5);
     point(get(lowerId)["nodes"][0]["anchor"],300,401);
+    const crowdedFile = drawing();
+    assert(call("distribute",obj("ids",spacingIds,"axis","horizontal","mode","centers",
+        "revision",revision))["result"].str == "unchanged");
+    reject("distribute",obj("ids",spacingIds,"axis","horizontal","mode","edges"));
+    assert(call("distribute",obj("ids",spacingIds,"axis","horizontal","mode","gaps","revision",revision),
+        true).str.canFind("do not fit"));
+    assert(drawing() == crowdedFile);
+    const gapIds = [lowerId,mobileId,fixedId];
+    const gapStart = sends;
+    edit("distribute",obj("ids",gapIds,"axis","horizontal","mode","gaps"));
+    assert(sends == gapStart+1 && fixedPath == get(fixedId));
+    point(get(mobileId)["nodes"][0]["anchor"],210,120);
+    point(get(mobileId)["nodes"][1]["anchor"],270,120);
+    point(get(lowerId)["nodes"][0]["anchor"],300,401);
+    assert(call("distribute",obj("ids",gapIds,"axis","horizontal","mode","gaps",
+        "revision",revision))["result"].str == "unchanged");
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

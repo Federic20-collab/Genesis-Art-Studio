@@ -1209,6 +1209,10 @@ private int runTests()
     e.strokes[3].locked = true;
     if (!expect("191 " ~ space,"locked 191")) return 340;
     e.strokes[3].locked = false;
+    if (!expect("191 " ~ space ~ " gaps extra","invalid 191") ||
+        !expect("191 " ~ space ~ " edges","invalid 191") ||
+        !expect("191 " ~ space ~ " gaps","paused 191",false,true) ||
+        !expect("190 " ~ space ~ " gaps","stale 191")) return 342;
     if (session.updates != alignmentRev || !unchanged(project.ptr,baseline) || e.dirty()) return 341;
     return areaTests();
 }

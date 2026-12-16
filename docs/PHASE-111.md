@@ -33,6 +33,6 @@ Native tests covered both axes, fractional intervals, tied centers, translated g
 
 ## Next check
 
-Mixed widths can leave visibly uneven gaps even when the centers are equidistant. Test equal clear gaps between path bounds, including an explicit refusal when there is too little space to avoid overlap.
+Mixed widths can leave visibly uneven gaps even when the centers are equidistant. Test equal clear gaps between path bounds, including an explicit refusal when there is too little space to avoid overlap. [Phase 112](PHASE-112.md) adds equal gaps between path bounds.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

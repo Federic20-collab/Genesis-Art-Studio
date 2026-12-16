@@ -318,7 +318,7 @@ struct Members
 }
 
 enum ObjectAlignment { none, left, centerX, right, top, centerY, bottom, center }
-enum AlignResult { invalid, outside, unchanged, moved }
+enum AlignResult { invalid, outside, unchanged, moved, crowded }
 
 // Measure each path separately, using extrema of the actual cubics. The
 // reference never moves. No target is touched until all translations fit.
@@ -349,38 +349,55 @@ AlignResult alignObjects(const(Stroke)[] items, Stroke[] dest, ref const Members
     return moveObjects(items,dest,parts,offsets[],page);
 }
 
-enum ObjectSpacing { none, horizontal, vertical }
+enum ObjectSpacing { none, horizontal, vertical, horizontalGaps, verticalGaps }
 
 AlignResult distributeObjects(const(Stroke)[] items, Stroke[] dest, ref const Members parts,
                               ObjectSpacing axis, Page page)
 {
     if (items.length != dest.length || items.length > maxCurves || parts.count < 3 ||
-        (axis != ObjectSpacing.horizontal && axis != ObjectSpacing.vertical)) return AlignResult.invalid;
+        axis <= ObjectSpacing.none || axis > ObjectSpacing.max) return AlignResult.invalid;
+    const gaps = axis == ObjectSpacing.horizontalGaps || axis == ObjectSpacing.verticalGaps;
+    const horizontal = axis == ObjectSpacing.horizontal || axis == ObjectSpacing.horizontalGaps;
     // The drawing order breaks ties between coincident centers. Only the
     // temporary index list is sorted, never the objects in the document.
-    struct Position { double coordinate; size_t index; }
+    struct Position { double coordinate, extent; size_t index; }
     Position[maxCurves] order = void;
     int count;
     foreach (i, ref s; items) if (parts.has(cast(int)i))
     {
-        const center = boundsOf(s).center();
-        const value = axis == ObjectSpacing.horizontal ? center.x : center.y;
+        if (!s.editable() || s.maskFor) return AlignResult.invalid;
+        const bounds = boundsOf(s);
+        const value = horizontal ? bounds.center().x : bounds.center().y;
         int j = count++;
         while (j > 0 && order[j-1].coordinate > value)
         {
             order[j] = order[j-1];
             --j;
         }
-        order[j] = Position(value,i);
+        order[j] = Position(value,horizontal ? bounds.width() : bounds.height(),i);
     }
     if (count != parts.count) return AlignResult.invalid;
     const start = order[0].coordinate;
     const span = order[count-1].coordinate-start;
+    // The available interval begins after the first path and ends before
+    // the last. Reserve every interior width before dividing the free space.
+    double free = span;
+    double occupied = 0;
+    if (gaps)
+    {
+        occupied = order[0].extent/2;
+        free -= occupied+order[count-1].extent/2;
+        foreach (i; 1 .. count-1) free -= order[i].extent;
+        if (free < -1e-9) return AlignResult.crowded;
+        if (free < 0) free = 0;
+    }
     Point[maxCurves] offsets;
     foreach (i; 1 .. count-1)
     {
-        const delta = start+span*i/(count-1)-order[i].coordinate;
-        if (axis == ObjectSpacing.horizontal) offsets[order[i].index].x = delta;
+        const target = start+free*i/(count-1)+(gaps ? occupied+order[i].extent/2 : 0);
+        const delta = target-order[i].coordinate;
+        if (gaps) occupied += order[i].extent;
+        if (horizontal) offsets[order[i].index].x = delta;
         else offsets[order[i].index].y = delta;
     }
     return moveObjects(items,dest,parts,offsets[],page);

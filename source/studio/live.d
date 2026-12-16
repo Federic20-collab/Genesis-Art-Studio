@@ -540,10 +540,12 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         Members parts;
         if (!readSet(r,e,parts,locked)) return false;
         const key = r.token();
-        if (!complete(r)) return false;
-        const axis = equal(key,"horizontal") ? ObjectSpacing.horizontal :
-                     equal(key,"vertical") ? ObjectSpacing.vertical : ObjectSpacing.none;
+        const gaps = !complete(r);
+        if (gaps && (!r.take("gaps") || !complete(r))) return false;
+        const axis = equal(key,"horizontal") ? (gaps ? ObjectSpacing.horizontalGaps : ObjectSpacing.horizontal) :
+                     equal(key,"vertical") ? (gaps ? ObjectSpacing.verticalGaps : ObjectSpacing.vertical) : ObjectSpacing.none;
         const result = distributeObjects(e.scene(),next.items[0..next.count],parts,axis,e.layers.page);
+        if (result == AlignResult.crowded) error = "crowded";
         if (result == AlignResult.outside) error = "out-of-range";
         return result == AlignResult.moved || result == AlignResult.unchanged;
     }

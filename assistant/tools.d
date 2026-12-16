@@ -35,6 +35,7 @@ private string reason(string code)
         case "locked": return "An object or layer is locked. The artist controls locks in Studio.";
         case "would-crop": return "This size could crop artwork. Try fit, another anchor or a larger size.";
         case "stroke-too-wide": return "An outline would exceed 96 pixels. Try a smaller enlargement or turn off fit.";
+        case "crowded": return "The selected paths do not fit between the two outer objects. Leave more space first.";
         case "out-of-range": return "A handle or gradient would exceed drawing limits. Try top-left or a smaller change.";
         case "invalid": return "Check the object ID, geometry, paint and object count. Studio rejected the operation.";
         case "empty": return "That pixel is empty. Choose painted artwork or use the white background.";
@@ -566,7 +567,8 @@ private string editCommand(string tool, J a)
                     foreach (p; a["points"].array) path ~= " " ~ coord(p);
                     return path;
                 }
-                if (tool == "distribute") return "distribute " ~ ids ~ values("axis");
+                if (tool == "distribute")
+                    return "distribute " ~ ids ~ values("axis") ~ (a.field("mode",J("centers")).str == "gaps" ? " gaps" : "");
                 if (tool == "align_objects")
                 {
                     check((asUint(a["reference"]) in used) !is null,"Include the fixed reference in ids.");

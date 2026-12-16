@@ -372,6 +372,32 @@ private int spacingChecks()
         e.redo();
         if (!e.dirty() || e.strokes[4] != initial[4]) return 134;
     }
+    foreach (horizontal; [true,false])
+    {
+        const axis = horizontal ? S.horizontalGaps : S.verticalGaps;
+        e.load(initial[0..5]);
+        if (!e.selectRows(order[]) || e.distribute(axis) != AlignResult.moved ||
+            e.selectionCount() != 4 || e.selected != 1 || e.strokes[4] != initial[4]) return 138;
+        const int[4] across = [1,2,3,0], down = [1,3,0,2];
+        const indices = horizontal ? across[] : down[];
+        const gap = horizontal ? 494.0/3 : 223.0/3;
+        foreach (j; 1 .. 4)
+        {
+            const previous = boundsOf(e.strokes[indices[j-1]]);
+            auto s = &e.strokes[indices[j]];
+            const current = boundsOf(*s);
+            const distance = horizontal ? current.left-previous.right : current.top-previous.bottom;
+            if (!(distance >= gap-1e-8 && distance <= gap+1e-8) ||
+                length(minus(current.center(),s.gradient.start)) > 1e-8 ||
+                (horizontal ? current.center().y != centers[indices[j]].y :
+                              current.center().x != centers[indices[j]].x)) return 139;
+        }
+        const rev = e.revision();
+        if (e.strokes[indices[0]] != initial[indices[0]] || e.strokes[indices[3]] != initial[indices[3]] ||
+            e.distribute(axis) != AlignResult.unchanged || e.revision() != rev) return 140;
+        e.undo();
+        if (!sameInitial(5) || e.canUndo()) return 141;
+    }
     // A tie for the first center is broken by drawing order, independent of picks.
     initial[0].loop.box(Point(80,160),Point(120,200),false);
     e.load(initial[0..3]);
@@ -384,8 +410,16 @@ private int spacingChecks()
     e.load(initial[0..4]);
     if (!e.selectAll() || e.distribute(S.horizontal) != AlignResult.outside || !sameInitial(4) ||
         e.canUndo()) return 136;
+    if (e.distribute(S.horizontalGaps) != AlignResult.crowded || !sameInitial(4) || e.canUndo()) return 142;
     e.strokes[2].locked = true;
     if (e.distribute(S.vertical) != AlignResult.invalid || e.strokes[1] != initial[1] || e.dirty()) return 137;
+    // Exactly enough room is valid, including touching neighboring edges.
+    initial[0].loop.box(Point(20,30),Point(40,70),false);
+    initial[1].loop.box(Point(44,30),Point(74,70),false);
+    initial[2].loop.box(Point(70,30),Point(88,70),false);
+    e.load(initial[0..3]);
+    if (!e.selectAll() || e.distribute(S.horizontalGaps) != AlignResult.moved ||
+        boundsOf(e.strokes[1]).left != 40 || boundsOf(e.strokes[1]).right != 70) return 143;
     return 0;
 }
 

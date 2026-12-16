@@ -700,6 +700,10 @@ private int alignmentChecks()
         e.strokes[1].a != Point(687.5,120) || e.strokes[2] != items[2] || e.selected != 2) return 462;
     e.undo();
     if (e.strokes[0..3] != items[] || e.dirty() || e.canUndo()) return 463;
+    if (!ui.distribute(ObjectSpacing.horizontalGaps) || e.strokes[1].a != Point(650,120) ||
+        e.strokes[0] != items[0] || e.strokes[2] != items[2] || e.selected != 2) return 464;
+    e.undo();
+    if (e.strokes[0..3] != items[] || e.dirty() || e.canUndo()) return 465;
     e.load(items[]);
     if (ui.canAlign() || !e.toggleMember(0) || !e.toggleMember(1) ||
         !ui.alignToGuide(FigureTarget.side) || !ui.showFigureGuides() || ui.showLandmarks()) return 260;
