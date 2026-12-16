@@ -186,7 +186,8 @@
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 075 compare the same detail in color and grayscale",
-        "Phase 076 lighten or darken selected artwork with a live preview"
+        "Phase 076 lighten or darken selected artwork with a live preview",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
       ]
     },
     {
@@ -275,7 +276,8 @@
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 075 compare the same detail in color and grayscale",
-        "Phase 076 lighten or darken selected artwork with a live preview"
+        "Phase 076 lighten or darken selected artwork with a live preview",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
       ]
     },
     {
@@ -370,7 +372,8 @@
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 075 compare the same detail in color and grayscale",
-        "Phase 076 lighten or darken selected artwork with a live preview"
+        "Phase 076 lighten or darken selected artwork with a live preview",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
       ]
     },
     {
@@ -1082,7 +1085,8 @@
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 075 compare the same detail in color and grayscale",
-        "Phase 076 lighten or darken selected artwork with a live preview"
+        "Phase 076 lighten or darken selected artwork with a live preview",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1314,7 +1318,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
-        "Phase 070 follow Live edits in the editor"
+        "Phase 070 follow Live edits in the editor",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1408,7 +1413,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
-        "Phase 074 request grayscale through the read-only preview tools"
+        "Phase 074 request grayscale through the read-only preview tools",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1478,7 +1484,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
-        "Phase 074 request grayscale through the read-only preview tools"
+        "Phase 074 request grayscale through the read-only preview tools",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1689,7 +1696,8 @@
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 075 compare the same detail in color and grayscale",
-        "Phase 076 lighten or darken selected artwork with a live preview"
+        "Phase 076 lighten or darken selected artwork with a live preview",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1738,7 +1746,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 074 request grayscale through the read-only preview tools"
+        "Phase 074 request grayscale through the read-only preview tools",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1798,7 +1807,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 074 request grayscale through the read-only preview tools"
+        "Phase 074 request grayscale through the read-only preview tools",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1872,7 +1882,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 074 request grayscale through the read-only preview tools"
+        "Phase 074 request grayscale through the read-only preview tools",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -4200,6 +4211,41 @@
         "live.ps1",
         "check.ps1",
         "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 077 lighten or darken multiple objects through Live and MCP"
+      ]
+    },
+    {
+      "path": "docs/PHASE-077.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Apply the same percentage adjustment as Shift+K to a validated set of IDs and paint channels in one saved assistant edit. Preserve gradient handles, stop opacity, selection and one-step Undo. Reject stale, duplicate, hidden, protected, missing and malformed requests.",
+      "inputs": [
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/LIVE.md",
+        "docs/PHASE-076.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/live.d",
+        "source/studio/platform/dialogs.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "source/studio/selection.d",
+        "source/studio/transform.d",
+        "source/studio/editor.d",
+        "source/studio/curves.d",
+        "source/studio/platform/link.d",
+        "source/studio/workspace.d",
+        "source/studio/view.d",
+        "source/studio/document.d",
+        "tests/bridge_fixture.d",
+        "live.ps1",
+        "check.ps1",
+        "docs/PHASE-009.md",
+        "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -5829,6 +5875,40 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 075 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase077-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/LIVE.md",
+            "docs/PHASE-076.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/live.d",
+            "source/studio/platform/dialogs.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "source/studio/selection.d",
+            "source/studio/transform.d",
+            "source/studio/editor.d",
+            "source/studio/curves.d",
+            "source/studio/platform/link.d",
+            "source/studio/workspace.d",
+            "source/studio/view.d",
+            "source/studio/document.d",
+            "tests/bridge_fixture.d",
+            "live.ps1",
+            "check.ps1",
+            "docs/PHASE-009.md",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 076 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

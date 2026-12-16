@@ -9,7 +9,8 @@ import studio.transform;
 import studio.mirror;
 import studio.pencil;
 import studio.eraser;
-import studio.selection : Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis;
+import studio.selection : Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis,
+                          Tone, toneChannels;
 import studio.palette : Channel;
 import studio.presets;
 import studio.brushes;
@@ -482,6 +483,28 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     }
     if (equal(op,"align-guide")) return alignGuide(r,next,e,session.guides,locked,error);
     if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
+    if (equal(op,"adjust-tone"))
+    {
+        Members parts;
+        if (!readSet(r,e,parts,locked)) return false;
+        const mode = r.token();
+        const amount = cast(int)r.number(100);
+        const channel = r.token();
+        const both = equal(channel,"both");
+        if (!complete(r) || (!equal(mode,"lighten") && !equal(mode,"darken"))) return false;
+        const tone = Tone(equal(mode,"lighten") ? amount : -amount,
+                          both || equal(channel,"stroke"),both || equal(channel,"fill"));
+        if (!tone.valid()) return false;
+        auto items = next.items[0..next.count];
+        const available = toneChannels(items,parts);
+        if (!(tone.stroke && available.stroke) && !(tone.fill && available.fill))
+        {
+            error = "needs-paint";
+            return false;
+        }
+        foreach (i, ref s; items) if (parts.has(cast(int)i)) tone.apply(s);
+        return true;
+    }
     if (equal(op,"gradient-axis"))
     {
         Members parts;

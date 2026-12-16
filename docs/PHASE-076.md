@@ -20,6 +20,6 @@ On 16 December 2026 a standalone Windows session opened an isolated Lagoon Prism
 
 ## Next check
 
-An assistant can edit colors individually, but adjusting several shapes this way can expose a partial result. Test an equivalent revision-checked Live command with one save, one Undo and rejection of the entire request if a target is missing or protected.
+An assistant can edit colors individually, but adjusting several shapes this way can expose a partial result. Test an equivalent revision-checked Live command with one save, one Undo and rejection of the entire request if a target is missing or protected. [Phase 077](PHASE-077.md) adds a single saved adjustment with revision and eligibility checks.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

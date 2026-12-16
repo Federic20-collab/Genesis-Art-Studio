@@ -38,7 +38,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 45 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 46 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
@@ -173,6 +173,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 075](PHASE-075.md) compares the same location in color and grayscale through camera movement and a replacement scene at three display scales. Tests cover a single column, fitted and zoomed views, swapping sides, returning from Clean view and both Multiply and Screen layering.
 
 [Phase 076](PHASE-076.md) checks exact channel rounding, mixed solid and gradient objects, transparent stops, disabled paint, locks, mask protection, repeated preview, cancellation, unchanged colors, selection retention, Undo and Redo. A rendered reference test checks a temporary darkening and cancellation at three display scales.
+
+[Phase 077](PHASE-077.md) checks 46 MCP tools. Tone tests cover the original layer and gradient settings, exact colors, one request, atomic rejection of bad targets and percentages, a saved set, unchanged results, a stale revision and Undo.
 
 ## Windows downloads
 

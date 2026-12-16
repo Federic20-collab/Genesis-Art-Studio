@@ -177,7 +177,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 45);
+    assert(tools.length == 46);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -523,6 +523,25 @@ private void runTests()
            axisLight["stops"] == J(stops) && axisShade["stops"] == J(stops));
     point(axisLight["start"],-24.5,100);
     point(axisShade["end"],415,250);
+    const beforeTone = drawing();
+    reject("adjust_tone",obj("ids",[2,destId],"mode","lighten","percent",0,"channel","both"));
+    reject("adjust_tone",obj("ids",[2,2],"mode","darken","percent",60,"channel","fill"));
+    reject("adjust_tone",obj("ids",[2,999999],"mode","lighten","percent",100,"channel","both"));
+    reject("adjust_tone",obj("ids",[2],"mode","darken","percent",50,"channel","fill","revision",1));
+    reject("adjust_tone",obj("ids",[1],"mode","darken","percent",30,"channel","fill"));
+    assert(drawing() == beforeTone);
+    const sentTone = sends;
+    auto toned = edit("adjust_tone",obj("ids",[2,destId],"mode","darken","percent",50,"channel","fill"));
+    assert(toned["ids"] == J([2,destId]) && sends == sentTone+1);
+    foreach (which; [2,destId])
+    {
+        auto updated = get(which);
+        auto detail = updated["gradient"];
+        assert(updated["fill"]["color"].str == "#006655" && detail["endColor"].str == "#805555" &&
+               detail["stops"][1]["color"].str == "#566778" && detail["stops"][1]["opacity"].integer == 25 &&
+               detail["stops"][1]["position"].integer == 45 && detail["end"] == axisShade["end"]);
+    }
+    edit("stops",obj("id",2,"stops",stops));
     edit("gradient_axis",obj("ids",[2],"start",[175,200],"end",[265,290]));
     edit("remove",obj("id",destId));
     assert(drawing() == rampBefore);

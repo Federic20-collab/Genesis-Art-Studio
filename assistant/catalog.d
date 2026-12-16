@@ -316,6 +316,16 @@ J[] catalog(bool readOnly)
             "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);
 
+    add("adjust_tone", "Lighten or darken selected colors",
+        "Mix enabled stroke or fill colors toward white or black by a percentage. Includes all gradient stops. " ~
+        "Hidden objects, locked artwork and mask paths are ineligible. At least one target must have the " ~
+        "requested paint enabled. Keeps opacity, handles and shape geometry. One save. " ~
+        "Applying again compounds the effect. Requires Studio 0.77.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of visible unlocked artwork."),
+            "mode",choices("lighten","darken"), "percent",integer(1,100,"Amount to mix toward white or black."),
+            "channel",choices("stroke","fill","both")),
+        ["revision","ids","mode","percent","channel"],true);
+
     add("gradient_axis", "Set an axis across gradient fills",
         "Place the same start and end on one or more gradient shapes, preserving each kind, colors and opacity. " ~
         "For radial fills the start is the center. Handles must be at least 0.01 pixel apart. " ~

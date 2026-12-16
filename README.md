@@ -119,6 +119,8 @@ Press **Shift+F3**, add a layer above colored artwork and choose [Multiply or Sc
 
 Select one or more objects and press **Shift+K** to [lighten or darken their colors](docs/PHASE-076.md). Preview a percentage toward white or black and choose Stroke, Fill and stops, or both. **Apply** makes one undoable edit.
 
+An assistant can use [`studio_adjust_tone`](docs/PHASE-077.md) to apply the same change to a list of object IDs in one Live save.
+
 ### Paint inside a shape
 
 Draw a filled shape on its own layer. Open **Layers** with **Shift+F3**, choose **+ New** and click [Clip below](docs/PHASE-034.md). Draw a stripe across the shape. The stripe stops at the edge, and you can move it later. Choose **Unclip** to reveal the whole stripe. Clipped drawings require Phase 034 or later.
@@ -276,7 +278,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 45 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 46 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 

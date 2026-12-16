@@ -1009,6 +1009,32 @@ private int runTests()
         doc.items[2].gradient.kind != FillKind.radial || doc.items[3].gradient.kind != FillKind.linear) return 260;
     e.undo();
     if (!e.dirty() || e.strokes[2] != origin || e.strokes[3].gradient.start != origin.gradient.start) return 261;
+    e.redo();
+    const beforeToneA = e.strokes[2], beforeToneB = e.strokes[3];
+    foreach (bad; ["186 adjust-tone 2 1001 1001 lighten 20 both","186 adjust-tone 2 1001 99999 darken 20 stroke",
+                   "186 adjust-tone 1 1001 lighten 0 fill","186 adjust-tone 1 1001 darken 101 stroke",
+                   "186 adjust-tone 1 1001 lighten 1.5 both","186 adjust-tone 1 1001 dim 20 both",
+                   "186 adjust-tone 1 1001 darken 20 edge","186 adjust-tone 1 1001 darken 20 fill extra"])
+        if (!expect(bad,"invalid 186")) return 289;
+    e.strokes[3].hidden = true;
+    if (!expect("186 adjust-tone 2 1001 1002 lighten 60 both","needs-paint 186")) return 290;
+    e.strokes[3] = beforeToneB;
+    e.strokes[3].locked = true;
+    if (!expect("186 adjust-tone 2 1001 1002 lighten 60 both","locked 186")) return 291;
+    e.strokes[3] = beforeToneB;
+    if (!expect("186 adjust-tone 2 1001 1002 darken 50 fill","paused 186",false,true) ||
+        !expect("185 adjust-tone 2 1001 1002 darken 50 fill","stale 186") ||
+        e.strokes[2] != beforeToneA || !unchanged(project.ptr,baseline)) return 292;
+    if (!expect("186 adjust-tone 2 1001 1002 darken 50 fill","ok 187 saved",true) ||
+        !loadProject(project.ptr,doc) || e.dirty() || doc.items[2].gradient.middle[0] != ColorStop(55,0x008000,60) ||
+        doc.items[3].gradient.end != beforeToneB.gradient.end || doc.items[3].gradient.endOpacity != 90 ||
+        !doc.items[2].equivalent(e.strokes[2]) || !doc.items[3].equivalent(e.strokes[3])) return 293;
+    e.undo();
+    if (!e.dirty() || e.strokes[2] != beforeToneA || e.strokes[3] != beforeToneB) return 294;
+    e.redo();
+    if (!expect("187 adjust-tone 2 1001 1002 lighten 100 both","ok 188 saved",true) ||
+        !expect("188 adjust-tone 2 1002 1001 lighten 100 both","ok 188 unchanged") ||
+        e.strokes[2].style.paint.fill != 0xffffff || !unchanged(project.ptr,baseline)) return 295;
     return areaTests();
 }
 

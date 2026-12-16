@@ -25,6 +25,7 @@ private string reason(string code)
     {
         case "paused": return "A manual edit or a gesture is in progress. Wait for the artist to finish.";
         case "needs-gradients": return "Use visible, unlocked shapes with gradient fills. Check each ID with studio_get.";
+        case "needs-paint": return "Choose visible artwork outside masks with the requested stroke or fill enabled. Check studio_get.";
         case "wrong-view": return "Inspect the objects and studio_guides. The paths must fit in the stated source view.";
         case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
         case "stale": return "The revision changed. Read the drawing and reassess the edit.";
@@ -495,6 +496,7 @@ private string editCommand(string tool, J a)
         case "group":
         case "erase":
         case "coat":
+        case "adjust_tone":
         case "gradient_axis":
         case "match_stops":
         case "reverse_gradients":
@@ -524,6 +526,7 @@ private string editCommand(string tool, J a)
                 if (tool == "coat") return "coat " ~ ids ~ values("mode");
                 if (tool == "group")
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
+                if (tool == "adjust_tone") return "adjust-tone " ~ ids ~ values("mode percent channel");
                 if (tool == "gradient_axis") return "gradient-axis " ~ ids ~ values("start end");
                 if (tool == "match_stops")
                 {

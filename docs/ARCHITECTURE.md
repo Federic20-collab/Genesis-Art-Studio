@@ -106,6 +106,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 076](PHASE-076.md) uses a separate preview of the selected artwork while a native dialog is open. Each change starts with the stored RGB values. Only enabled paint and active fill stops participate. The working scene, reference and Navigator show the result, while history and serialization retain the originals until Apply.
 
+[Phase 077](PHASE-077.md) uses the same paint eligibility and RGB calculation for Live as the native adjustment. A single validated request operates on the candidate document before the normal save, revision advance and redraw. The read-only tool list stays at ten.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
