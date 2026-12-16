@@ -30,6 +30,6 @@ The native tests checked the preview on open paths, solid fills and both gradien
 
 ## Next check
 
-The palette controls now cover tone, hue and saturation. Test positioning selected shapes against one fixed object, starting with a pupil and iris. Preserve the reference, relative handle positions, gradient placement and one-step Undo.
+The palette controls now cover tone, hue and saturation. Test positioning selected shapes against one fixed object, starting with a pupil and iris. Preserve the reference, relative handle positions, gradient placement and one-step Undo. [Phase 110](PHASE-110.md) adds alignment to a fixed object in Studio and Live.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

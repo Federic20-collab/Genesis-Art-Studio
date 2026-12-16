@@ -279,6 +279,57 @@ private int restoreChecks()
     return 0;
 }
 
+private int objectAlignment()
+{
+    alias A = ObjectAlignment;
+    init(4);
+    initial[0].loop.box(Point(400,260),Point(640,420),true);
+    initial[1].a = Point(40,60);
+    initial[1].b = Point(120,60);
+    initial[1].h1 = Point(40,220);
+    initial[1].h2 = Point(120,220);
+    initial[2].loop.box(Point(200,140),Point(260,200),true);
+    initial[2].style.paint.solid = true;
+    initial[2].gradient = Gradient(FillKind.radial,0x345678,Point(230,170),Point(260,170));
+    const int[3] picked = [1,2,0];
+    const Point[7] expected = [Point(200,0),Point(290,0),Point(380,0),Point(0,120),Point(0,170),
+                               Point(0,220),Point(290,170)];
+    foreach (i, ref offset; expected)
+    {
+        const target = cast(A)(i+1);
+        e.load(initial[0..4]);
+        if (!e.selectRows(picked[]) || e.selected != 0 ||
+            e.alignToPrimary(target) != AlignResult.moved || !e.dirty()) return 120;
+        const pupil = &e.strokes[2];
+        if (e.strokes[0] != initial[0] || e.strokes[3] != initial[3] ||
+            e.selectionCount() != 3 || e.selected != 0 ||
+            boundsOf(*pupil).center() != plus(Point(230,170),offset) ||
+            pupil.gradient.start != plus(Point(230,170),offset) ||
+            pupil.gradient.end != plus(Point(260,170),offset)) return 121;
+        const curve = &e.strokes[1];
+        if (target == A.center && (boundsOf(*curve).center() != Point(520,340) ||
+            curve.a != Point(480,280) || curve.h1 != Point(480,440))) return 122;
+        const rev = e.revision();
+        if (e.alignToPrimary(target) != AlignResult.unchanged || e.revision() != rev) return 123;
+        e.undo();
+        if (!sameInitial(4) || e.canUndo() || !e.canRedo() || e.selected != 0) return 124;
+        e.redo();
+        if (e.strokes[0] != initial[0] || boundsOf(e.strokes[2]).center() != plus(Point(230,170),offset)) return 125;
+    }
+    // A long last path would cross the left edge. Earlier paths must stay put.
+    initial[3].span(Point(0,100),Point(1500,100));
+    e.load(initial[0..4]);
+    const int[4] all = [1,2,3,0];
+    if (!e.selectRows(all[]) || e.alignToPrimary(A.center) != AlignResult.outside ||
+        !sameInitial(4) || e.canUndo()) return 126;
+    e.strokes[3].locked = true;
+    if (e.alignToPrimary(A.top) != AlignResult.invalid || e.strokes[1] != initial[1] || e.canUndo()) return 127;
+    e.strokes[3] = initial[3];
+    e.strokes[2].maskFor = 1;
+    if (e.alignToPrimary(A.left) != AlignResult.invalid || e.strokes[1] != initial[1] || e.dirty()) return 128;
+    return 0;
+}
+
 extern(C) void selectionTestEntry()
 {
     auto code = choosing();
@@ -286,5 +337,6 @@ extern(C) void selectionTestEntry()
     if (!code) code = changes();
     if (!code) code = ordering();
     if (!code) code = restoreChecks();
+    if (!code) code = objectAlignment();
     ExitProcess(code);
 }

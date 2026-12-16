@@ -13,7 +13,7 @@ import studio.layers : maxLayers, maxVariantFolders, Placement;
 import studio.selection : Tone, HueShift, Saturation, ColorReplacement;
 import studio.palette : Channel, colorCode, parseColorCode, swapRedBlue;
 import studio.nodes;
-import studio.transform : FigureTarget;
+import studio.transform : FigureTarget, ObjectAlignment;
 import studio.contour : maxNodes;
 import studio.document;
 import studio.svg;
@@ -25,7 +25,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects }
 
 bool newCanvas(Command cmd)
 {
@@ -74,6 +74,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,!live ? MF_GRAYED : following ? MF_CHECKED : 0,Command.followLive,"Follow Live edits\tCtrl+F6"w.ptr);
     AppendMenuW(menu,selected && !multi ? 0 : MF_GRAYED,Command.rename,"&Rename object…\tF2"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.transformBox,"&Transform selection\tT"w.ptr);
+    AppendMenuW(menu,selected && multi ? 0 : MF_GRAYED,Command.alignObjects,"Align objects to primary…\tCtrl+Shift+A"w.ptr);
     AppendMenuW(menu,0,Command.sameColor,"Select matching color\tCtrl+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.replaceColor,"Replace color in selection…\tCtrl+Shift+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.tone,"Lighten or darken selection…\tShift+K"w.ptr);
@@ -134,6 +135,40 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
     return cast(Command)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
+}
+
+ObjectAlignment objectAlignmentMenu(HWND owner, int x, int y, ref const Stroke fixed)
+{
+    auto menu = CreatePopupMenu();
+    if (!menu) return ObjectAlignment.none;
+    scope(exit) DestroyMenu(menu);
+    char[32] prefix = void;
+    auto w = Writer(prefix[]);
+    w.add("Fixed   #");
+    w.number(fixed.id);
+    w.add("   ");
+    wchar[33+2*nameLimit] title = 0;
+    size_t used;
+    foreach (c; prefix[0..w.used]) title[used++] = c;
+    foreach (c; fixed.label())
+    {
+        if (c == '&') title[used++] = '&';
+        title[used++] = c;
+    }
+    AppendMenuW(menu,MF_GRAYED,0,title.ptr);
+    AppendMenuW(menu,MF_SEPARATOR,0,null);
+    AppendMenuW(menu,0,ObjectAlignment.center,"&Center both axes"w.ptr);
+    AppendMenuW(menu,MF_SEPARATOR,0,null);
+    AppendMenuW(menu,0,ObjectAlignment.left,"&Left edges"w.ptr);
+    AppendMenuW(menu,0,ObjectAlignment.centerX,"Centers on &X"w.ptr);
+    AppendMenuW(menu,0,ObjectAlignment.right,"&Right edges"w.ptr);
+    AppendMenuW(menu,MF_SEPARATOR,0,null);
+    AppendMenuW(menu,0,ObjectAlignment.top,"&Top edges"w.ptr);
+    AppendMenuW(menu,0,ObjectAlignment.centerY,"Centers on &Y"w.ptr);
+    AppendMenuW(menu,0,ObjectAlignment.bottom,"&Bottom edges"w.ptr);
+    POINT p = POINT(x,y);
+    ClientToScreen(owner,&p);
+    return cast(ObjectAlignment)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
 }
 
 FigureTarget alignmentMenu(HWND owner, int x, int y, int count)
@@ -1793,7 +1828,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 109\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 110\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

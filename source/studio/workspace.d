@@ -636,6 +636,16 @@ struct Workspace
         return true;
     }
 
+    bool alignToPrimary(ObjectAlignment target)
+    {
+        const result = canAlign() ? editor.alignToPrimary(target) : AlignResult.invalid;
+        report = result == AlignResult.moved ? "Aligned to primary object   /   Ctrl + Z to undo"w :
+                 result == AlignResult.unchanged ? "Already aligned to primary object"w :
+                 result == AlignResult.outside ? "Cannot align these objects within the canvas"w :
+                 "Select two or more editable objects outside masks"w;
+        return result == AlignResult.moved || result == AlignResult.unchanged;
+    }
+
     bool alignToGuide(FigureTarget target)
     {
         Point delta;

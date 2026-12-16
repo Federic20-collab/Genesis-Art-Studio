@@ -180,7 +180,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 52);
+    assert(tools.length == 53);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1323,6 +1323,33 @@ private void runTests()
     reject("layer",obj("action","previous-variant","layer",12));
     reject("layer",obj("action","show-only","layer",11));
     assert(drawing() == guarded);
+    server.finish();
+    server = new Server(false, execute, emit);
+    int segment(int x, int y, int width)
+    {
+        return cast(int)edit("create_curve",obj("name","Guide line","layer",13,"start",[x,y],
+            "outgoing",[x+10,y],"incoming",[x+width-10,y],"end",[x+width,y],
+            "stroke","#105060","width",5))["id"].integer;
+    }
+    const fixedId = segment(100,120,80), mobileId = segment(200,150,60), farId = segment(10,250,450);
+    const fixedPath = get(fixedId), movingPath = get(mobileId);
+    const pairIds = [mobileId,fixedId];
+    const beforeAlign = drawing();
+    reject("align_objects",obj("ids",pairIds,"reference",farId,"alignment","left"));
+    reject("align_objects",obj("ids",pairIds,"reference",fixedId,"alignment","middle"));
+    reject("align_objects",obj("ids",pairIds,"reference",fixedId,"alignment","top","revision",1));
+    reject("align_objects",obj("ids",[fixedId,mobileId,farId],"reference",fixedId,"alignment","center"));
+    assert(beforeAlign == drawing() && movingPath == get(mobileId));
+    const sentAlign = sends;
+    auto aligned = edit("align_objects",obj("ids",pairIds,"reference",fixedId,"alignment","center"));
+    assert(sends == sentAlign+1 && aligned["ids"] == J(pairIds) && aligned["reference"].integer == fixedId);
+    point(get(mobileId)["nodes"][0]["anchor"],110,120);
+    point(get(mobileId)["nodes"][1]["anchor"],170,120);
+    assert(get(fixedId) == fixedPath);
+    assert(call("align_objects",obj("revision",revision,"ids",pairIds,"reference",fixedId,
+        "alignment","center"))["result"].str == "unchanged");
+    edit("align_objects",obj("ids",pairIds,"reference",fixedId,"alignment","right"));
+    point(get(mobileId)["nodes"][0]["anchor"],120,120);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

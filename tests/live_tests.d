@@ -1190,6 +1190,17 @@ private int runTests()
     if (!e.dirty() || e.strokes[2] != beforeSaturation || e.strokes[3] != secondColor) return 333;
     e.redo();
     if (e.dirty() || !unchanged(project.ptr,baseline)) return 334;
+    const alignmentRev = session.updates;
+    enum alignPair = "align-objects 2 1001 1002 1001 center";
+    foreach (bad; ["191 align-objects 1 1001 1001 center","191 align-objects 2 1001 1002 10 left",
+                   "191 align-objects 2 1001 1002 1001 unknown","191 align-objects 2 1001 1002 1002 top more",
+                   "191 align-objects 2 1001 1001 1001 center","191 align-objects 2 1001 1002 12345 bottom"])
+        if (!expect(bad,"invalid 191")) return 335;
+    if (!expect("190 " ~ alignPair,"stale 191") || !expect("191 " ~ alignPair,"paused 191",false,true)) return 336;
+    e.strokes[3].locked = true;
+    if (!expect("191 " ~ alignPair,"locked 191")) return 337;
+    e.strokes[3].locked = false;
+    if (session.updates != alignmentRev || !unchanged(project.ptr,baseline) || e.dirty()) return 338;
     return areaTests();
 }
 

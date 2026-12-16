@@ -535,6 +535,22 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
             if (parts.has(cast(int)i) && !change.apply(s)) return false;
         return true;
     }
+    if (equal(op,"align-objects"))
+    {
+        Members parts;
+        if (!readSet(r,e,parts,locked)) return false;
+        const reference = e.find(r.number(uint.max-1));
+        const key = r.token();
+        if (!complete(r)) return false;
+        static immutable string[7] keys = ["left","center-x","right","top","center-y","bottom","center"];
+        static assert(keys.length == ObjectAlignment.max);
+        ObjectAlignment target;
+        foreach (i, label; keys)
+            if (equal(key,label)) target = cast(ObjectAlignment)(i+1);
+        const status = alignObjects(e.scene(),next.items[0..next.count],parts,reference,target,e.layers.page);
+        if (status == AlignResult.outside) error = "out-of-range";
+        return status == AlignResult.moved || status == AlignResult.unchanged;
+    }
     if (equal(op,"adjust-tone") || equal(op,"shift-hue") || equal(op,"adjust-saturation"))
     {
         Members parts;

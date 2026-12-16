@@ -768,6 +768,14 @@ struct Editor
         return makeFrame(view,width,selectionBounds());
     }
 
+    AlignResult alignToPrimary(ObjectAlignment target)
+    {
+        if (busy() || plotting() || !multiple()) return AlignResult.invalid;
+        const result = alignObjects(strokes[0..count],staged[0..count],chosen.parts,selected,target,layers.page);
+        if (result == AlignResult.moved && !commitAs(staged[0..count],chosen)) return AlignResult.invalid;
+        return result;
+    }
+
     bool changeGeometry(Mapping m)
     {
         m.page = layers.page;

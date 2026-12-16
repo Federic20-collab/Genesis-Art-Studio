@@ -52,7 +52,8 @@
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
         "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ]
     },
     {
@@ -231,7 +232,8 @@
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
         "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ]
     },
     {
@@ -354,7 +356,8 @@
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
         "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ]
     },
     {
@@ -483,7 +486,8 @@
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
         "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ]
     },
     {
@@ -618,7 +622,8 @@
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
         "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ]
     },
     {
@@ -753,7 +758,8 @@
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
-        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane"
+        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ]
     },
     {
@@ -861,7 +867,8 @@
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
         "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ]
     },
     {
@@ -996,7 +1003,8 @@
         "Phase 085 restore selected paths from a saved comparison",
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1160,7 +1168,8 @@
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
         "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1324,7 +1333,8 @@
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
         "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1578,7 +1588,8 @@
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1686,7 +1697,8 @@
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1769,7 +1781,8 @@
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2057,7 +2070,8 @@
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2127,7 +2141,8 @@
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2213,7 +2228,8 @@
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2277,7 +2293,8 @@
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2339,7 +2356,8 @@
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 076 allow the native preview callback to read current selection membership without throwing",
         "Phase 094 read and align to current facial levels from the canvas and Live",
-        "Phase 095 support adjustable front eye spacing in layouts, export and alignment"
+        "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2470,7 +2488,8 @@
         "source/studio/selection.d",
         "source/studio/editor.d",
         "source/studio/objects.d",
-        "Phase 085 restore selected paths from a saved comparison"
+        "Phase 085 restore selected paths from a saved comparison",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3146,7 +3165,8 @@
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ]
     },
     {
@@ -5806,7 +5826,8 @@
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
         "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
         "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit",
-        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live"
+        "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
       ]
     },
     {
@@ -6104,7 +6125,42 @@
         "source/studio/palette.d",
         "source/studio/workspace.d",
         "tests/bridge_fixture.d",
-        "docs/PHASE-107.md"
+        "docs/PHASE-107.md",
+        "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live"
+      ]
+    },
+    {
+      "path": "docs/PHASE-110.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Move each selected path by its true curve bounds while preserving the explicit reference. Validate every translation before applying any. Include edges, single axes and both centers in one edit.",
+      "inputs": [
+        "docs/PHASE-109.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/app.d",
+        "source/studio/transform.d",
+        "source/studio/editor.d",
+        "source/studio/workspace.d",
+        "source/studio/live.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "tests/selection_tests.d",
+        "tests/workspace_tests.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/curves.d",
+        "source/studio/selection.d",
+        "source/studio/view.d",
+        "source/studio/objects.d",
+        "tests/bridge_fixture.d",
+        "docs/PHASE-011.md"
       ]
     }
   ],
@@ -9109,6 +9165,43 @@
             "docs/PHASE-107.md",
             "check.ps1",
             "Local verified Phase 108 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase110-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-109.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/app.d",
+            "source/studio/transform.d",
+            "source/studio/editor.d",
+            "source/studio/workspace.d",
+            "source/studio/live.d",
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "tests/selection_tests.d",
+            "tests/workspace_tests.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/curves.d",
+            "source/studio/selection.d",
+            "source/studio/view.d",
+            "source/studio/objects.d",
+            "tests/bridge_fixture.d",
+            "docs/PHASE-011.md",
+            "check.ps1",
+            "Local verified Phase 109 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

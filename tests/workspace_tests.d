@@ -687,6 +687,14 @@ private int alignmentChecks()
     ui.landmarks.place(1,50);
     ui.displayLandmarks(false);
     ui.showFigures(false);
+    import studio.transform : ObjectAlignment;
+    if (ui.alignToPrimary(ObjectAlignment.center) || !e.toggleMember(0) || !e.toggleMember(1) ||
+        e.selected != 1 || !ui.alignToPrimary(ObjectAlignment.center) ||
+        e.strokes[0].gradient.start != Point(390,180) || e.strokes[1] != items[1] ||
+        e.strokes[2] != items[2] || e.selectionCount() != 2 || ui.showFigureGuides()) return 460;
+    e.undo();
+    if (e.strokes[0..3] != items[] || e.dirty() || e.canUndo()) return 461;
+    e.load(items[]);
     if (ui.canAlign() || !e.toggleMember(0) || !e.toggleMember(1) ||
         !ui.alignToGuide(FigureTarget.side) || !ui.showFigureGuides() || ui.showLandmarks()) return 260;
     if (e.selectionBounds().center() != Point(600,200) || e.strokes[0].gradient.start != Point(440,120) ||

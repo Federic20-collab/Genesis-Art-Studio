@@ -544,6 +544,20 @@ private struct Studio
                 if (to >= 0) ui.copyToView(to);
             }
         }
+        else if (op == Command.alignObjects)
+        {
+            if (occupied() || !ui.canAlign() || !ui.editor.multiple())
+                ui.report = "Select two or more editable objects to align"w;
+            else
+            {
+                const b = ui.button(Action.file);
+                choosingNode = true;
+                const target = objectAlignmentMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
+                                                   ui.editor.strokes[ui.editor.selected]);
+                choosingNode = false;
+                if (target) ui.alignToPrimary(target);
+            }
+        }
         else if (op == Command.alignGuide)
         {
             if (occupied() || !ui.canAlign()) ui.report = "Select editable objects to align"w;
@@ -1525,6 +1539,7 @@ private struct Studio
                     refresh();
                     return true;
                 case 'A':
+                    if (shift) { command(Command.alignObjects); return true; }
                     if (ui.list.opened) ui.list.selectMatches(ui.editor);
                     else ui.editor.selectAll();
                     ui.focus = Action.none;

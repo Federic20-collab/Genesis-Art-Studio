@@ -545,6 +545,7 @@ private string editCommand(string tool, J a)
         case "copy_view":
         case "mirror_copy":
         case "align_guide":
+        case "align_objects":
         case "transform_set":
         case "transform":
             string target = "transform " ~ id;
@@ -563,6 +564,11 @@ private string editCommand(string tool, J a)
                     auto path = "erase " ~ val("diameter") ~ " " ~ ids ~ " " ~ a["points"].array.length.to!string;
                     foreach (p; a["points"].array) path ~= " " ~ coord(p);
                     return path;
+                }
+                if (tool == "align_objects")
+                {
+                    check((asUint(a["reference"]) in used) !is null,"Include the fixed reference in ids.");
+                    return "align-objects " ~ ids ~ values("reference alignment");
                 }
                 if (tool == "align_guide") return "align-guide " ~ ids ~ values("guide position");
                 if (tool == "coat") return "coat " ~ ids ~ values("mode");
@@ -922,6 +928,7 @@ J callTool(Send send, J tool, J args)
     }
     if (args.has("layer")) result["layer"] = args["layer"];
     if (name == "match_stops") result["source"] = args["source"];
+    if (name == "align_objects") result["reference"] = args["reference"];
     if (args.has("ids")) result["ids"] = args["ids"];
     else if (name != "layer") result["id"] = target;
     if (name == "group") result["group"] = args["group"].str.length ? args["group"] : J.init;

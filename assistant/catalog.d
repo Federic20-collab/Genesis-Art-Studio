@@ -354,6 +354,15 @@ J[] catalog(bool readOnly)
             "channel",choices("stroke","fill"), "source",rgb, "target",rgb),
         ["revision","ids","channel","source","target"],true);
 
+    add("align_objects", "Align paths to a fixed object",
+        "Align each listed object independently with one reference in the list. The reference stays fixed. " ~
+        "Bounds follow the path, excluding stroke width. center-x moves horizontally, center-y vertically, " ~
+        "center on both axes. Choose visible unlocked artwork outside masks. A failed move cancels the set. " ~
+        "One saved edit. Requires Studio 0.110.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,2,512,"Unique object IDs including the reference."),
+            "reference",id, "alignment",choices("left","center-x","right","top","center-y","bottom","center")),
+        ["revision","ids","reference","alignment"],true);
+
     add("adjust_saturation", "Adjust color saturation",
         "Increase saturation toward its maximum or decrease it toward gray at fixed HSL lightness. " ~
         "A 100 percent decrease removes color. Neutral grays stay unchanged. Includes active gradient stops, " ~

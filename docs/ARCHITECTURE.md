@@ -174,6 +174,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 109](PHASE-109.md) uses integer interpolation at fixed HSL lightness to move toward zero or maximum saturation. Each preview uses the committed paint. The writable bridge invokes the same operation on a validated set of IDs.
 
+[Phase 110](PHASE-110.md) computes individual translations from exact Bézier path bounds. The editor uses the primary selection as reference. Live takes its ID explicitly. The operation validates the complete set before moving any path.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

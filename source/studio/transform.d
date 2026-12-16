@@ -317,6 +317,66 @@ struct Members
     }
 }
 
+enum ObjectAlignment { none, left, centerX, right, top, centerY, bottom, center }
+enum AlignResult { invalid, outside, unchanged, moved }
+
+// Measure each path separately, using extrema of the actual cubics. The
+// reference never moves. No target is touched until all translations fit.
+AlignResult alignObjects(const(Stroke)[] items, Stroke[] dest, ref const Members parts,
+                         int reference, ObjectAlignment target, Page page)
+{
+    if (items.length != dest.length || items.length > maxCurves || parts.count < 2 ||
+        !parts.has(reference) || reference >= items.length ||
+        target <= ObjectAlignment.none || target > ObjectAlignment.max) return AlignResult.invalid;
+    const fixed = boundsOf(items[reference]);
+    Point[maxCurves] offsets = void;
+    Mapping m;
+    m.page = page;
+    Stroke scratch;
+    bool changed;
+    int seen;
+    foreach (i, ref s; items)
+    {
+        if (!parts.has(cast(int)i)) continue;
+        if (!s.editable() || s.maskFor) return AlignResult.invalid;
+        ++seen;
+        if (i == reference) continue;
+        const b = boundsOf(s);
+        Point delta;
+        final switch (target)
+        {
+            case ObjectAlignment.left: delta.x = fixed.left-b.left; break;
+            case ObjectAlignment.centerX: delta.x = fixed.center().x-b.center().x; break;
+            case ObjectAlignment.right: delta.x = fixed.right-b.right; break;
+            case ObjectAlignment.top: delta.y = fixed.top-b.top; break;
+            case ObjectAlignment.centerY: delta.y = fixed.center().y-b.center().y; break;
+            case ObjectAlignment.bottom: delta.y = fixed.bottom-b.bottom; break;
+            case ObjectAlignment.center: delta = minus(fixed.center(),b.center()); break;
+            case ObjectAlignment.none: return AlignResult.invalid;
+        }
+        // Ignore noise from evaluating the same extrema after translation.
+        if (magnitude(delta.x) < 1e-9) delta.x = 0;
+        if (magnitude(delta.y) < 1e-9) delta.y = 0;
+        offsets[i] = delta;
+        if (delta == Point.init) continue;
+        m.offset = delta;
+        if (!m.apply(s,scratch)) return AlignResult.outside;
+        changed = true;
+    }
+    if (seen != parts.count) return AlignResult.invalid;
+    foreach (i, ref s; items)
+    {
+        if (i == reference || !parts.has(cast(int)i) || offsets[i] == Point.init)
+            dest[i] = s;
+        else
+        {
+            m.offset = offsets[i];
+            m.apply(s,dest[i]);
+        }
+    }
+    return changed ? AlignResult.moved : AlignResult.unchanged;
+}
+
 enum FigureTarget { none, front, side, back, threeQuarter, top, shoulders, waist, hips, knees, ground,
                     eyes, nose, mouth, leftEye, rightEye }
 
