@@ -91,6 +91,8 @@ Press **Ctrl+Shift+F11** to [compare a saved drawing](docs/PHASE-083.md) with th
 
 While comparing versions, press **F12** for the [next changed object](docs/PHASE-084.md) and **Shift+F12** to go back. Both panes frame the change without disturbing your selection.
 
+Use **Ctrl+F12** to select the reviewed object. **Ctrl+Shift+F12** [restores the selected paths](docs/PHASE-085.md) from the saved version while keeping the current paint, gradients and layer assignments.
+
 ## Recovering unfinished work
 
 Studio keeps a local recovery copy of unsaved edits after each completed gesture, including individual Path anchors. The star in the title means the drawing itself still needs **Ctrl+S**. After an interruption use **File → Recover draft** or **Ctrl+Shift+R**. The restored drawing opens as an unsaved copy with Live off. See [Phase 007](docs/PHASE-007.md) for what is preserved and when Studio removes drafts.

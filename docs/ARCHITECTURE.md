@@ -122,6 +122,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 084](PHASE-084.md) builds a transient list of differences between two scenes. Stable IDs identify common objects. The forward and reverse passes mark both sides of any order crossing among surviving IDs. Stored fields are checked with the document equivalence rules. The controller tracks only the last ID, rebuilding from the current scenes on demand so Live edits and Undo are reflected.
 
+[Phase 085](PHASE-085.md) maps each selected ID to the read-only saved version. The editor stages only the open cubic or the closed contour. Both sides must be visible, editable, outside mask paths and of the same kind. Page and clipping checks run before one history entry. Unchanged paths keep their transient fields and history.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

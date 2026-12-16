@@ -259,20 +259,62 @@ struct Workspace
     private uint reviewedId;
     private Label changeReport;
 
-    void stepChange(bool previous)
+    private bool canReview()
     {
         if (preview || region.active || mirroring || picking() || dragging ||
-            editor.busy() || editor.plotting() || movingLandmark >= 0) return;
+            editor.busy() || editor.plotting() || movingLandmark >= 0) return false;
         if (!savedReference)
         {
             report = "Compare a saved drawing with Ctrl + Shift + F11"w;
-            return;
+            return false;
         }
         if (!showReference())
         {
             report = "Widen the window or hide Objects with F3"w;
+            return false;
+        }
+        return true;
+    }
+
+    void selectReviewed()
+    {
+        if (!canReview()) return;
+        VersionChanges changes;
+        changes.compare(editor.scene(),savedReference.content());
+        foreach (ref item; changes.rows[0..changes.count]) if (item.id == reviewedId)
+        {
+            if (item.current < 0) { report = "Removed in the working drawing"w; return; }
+            const s = &editor.strokes[item.current];
+            if (!s.editable() || s.maskFor) { report = "This object is protected"w; return; }
+            immutable int[1] rows = [item.current];
+            if (editor.selectRows(rows[]))
+            {
+                syncChannel();
+                report = "Reviewed object selected"w;
+            }
             return;
         }
+        report = "Press F12 to review a current change"w;
+    }
+
+    void restoreSelectedPaths()
+    {
+        if (!canReview()) return;
+        final switch (editor.restorePaths(savedReference.content(),savedReference.layers.page))
+        {
+            case PathRestore.restored: report = "Paths restored   /   Ctrl + Z to undo"w; break;
+            case PathRestore.same: report = "Selected paths already match"w; break;
+            case PathRestore.missing: report = "A selected ID is missing in the saved drawing"w; break;
+            case PathRestore.protectedArt: report = "Use visible, unlocked artwork outside masks"w; break;
+            case PathRestore.kind: report = "Open and closed paths cannot be exchanged"w; break;
+            case PathRestore.bounds: report = "A saved path would extend outside this page"w; break;
+            case PathRestore.invalid: report = "Select paths to restore first"w; break;
+        }
+    }
+
+    void stepChange(bool previous)
+    {
+        if (!canReview()) return;
         VersionChanges changes;
         changes.compare(editor.scene(),savedReference.content());
         const i = changes.step(reviewedId,previous);

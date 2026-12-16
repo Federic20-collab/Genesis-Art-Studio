@@ -194,7 +194,8 @@
         "Phase 081 replace one exact RGB value through Live and MCP",
         "Phase 082 save a separate editable copy without changing the open drawing",
         "Phase 083 compare a saved drawing beside the working canvas",
-        "Phase 084 step through object changes in a saved comparison"
+        "Phase 084 step through object changes in a saved comparison",
+        "Phase 085 restore selected paths from a saved comparison"
       ]
     },
     {
@@ -291,7 +292,8 @@
         "Phase 081 replace one exact RGB value through Live and MCP",
         "Phase 082 save a separate editable copy without changing the open drawing",
         "Phase 083 compare a saved drawing beside the working canvas",
-        "Phase 084 step through object changes in a saved comparison"
+        "Phase 084 step through object changes in a saved comparison",
+        "Phase 085 restore selected paths from a saved comparison"
       ]
     },
     {
@@ -394,7 +396,8 @@
         "Phase 081 replace one exact RGB value through Live and MCP",
         "Phase 082 save a separate editable copy without changing the open drawing",
         "Phase 083 compare a saved drawing beside the working canvas",
-        "Phase 084 step through object changes in a saved comparison"
+        "Phase 084 step through object changes in a saved comparison",
+        "Phase 085 restore selected paths from a saved comparison"
       ]
     },
     {
@@ -628,7 +631,8 @@
         "Phase 078 select editable artwork by exact paint color",
         "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
         "Phase 083 compare a saved drawing beside the working canvas",
-        "Phase 084 step through object changes in a saved comparison"
+        "Phase 084 step through object changes in a saved comparison",
+        "Phase 085 restore selected paths from a saved comparison"
       ]
     },
     {
@@ -718,7 +722,8 @@
         "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
         "Phase 082 save a separate editable copy without changing the open drawing",
         "Phase 083 compare a saved drawing beside the working canvas",
-        "Phase 084 step through object changes in a saved comparison"
+        "Phase 084 step through object changes in a saved comparison",
+        "Phase 085 restore selected paths from a saved comparison"
       ]
     },
     {
@@ -847,7 +852,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 076 lighten or darken selected artwork with a live preview",
         "Phase 078 select editable artwork by exact paint color",
-        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops"
+        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
+        "Phase 085 restore selected paths from a saved comparison"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1127,7 +1133,8 @@
         "Phase 081 replace one exact RGB value through Live and MCP",
         "Phase 082 save a separate editable copy without changing the open drawing",
         "Phase 083 compare a saved drawing beside the working canvas",
-        "Phase 084 step through object changes in a saved comparison"
+        "Phase 084 step through object changes in a saved comparison",
+        "Phase 085 restore selected paths from a saved comparison"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1757,7 +1764,8 @@
         "Phase 081 replace one exact RGB value through Live and MCP",
         "Phase 082 save a separate editable copy without changing the open drawing",
         "Phase 083 compare a saved drawing beside the working canvas",
-        "Phase 084 step through object changes in a saved comparison"
+        "Phase 084 step through object changes in a saved comparison",
+        "Phase 085 restore selected paths from a saved comparison"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2193,7 +2201,8 @@
       "inputs": [
         "source/studio/selection.d",
         "source/studio/editor.d",
-        "source/studio/objects.d"
+        "source/studio/objects.d",
+        "Phase 085 restore selected paths from a saved comparison"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2844,7 +2853,8 @@
         "Phase 078 select editable artwork by exact paint color",
         "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
         "Phase 083 compare a saved drawing beside the working canvas",
-        "Phase 084 step through object changes in a saved comparison"
+        "Phase 084 step through object changes in a saved comparison",
+        "Phase 085 restore selected paths from a saved comparison"
       ]
     },
     {
@@ -4596,6 +4606,56 @@
         "docs/PHASE-075.md",
         "art/eye-001/Lagoon-A.genart",
         "art/eye-001/Lagoon-B.genart",
+        "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 085 restore selected paths from a saved comparison"
+      ]
+    },
+    {
+      "path": "docs/PHASE-085.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Restore just the matching open or closed path geometry by stable ID while leaving current paint, layers and drawing order intact. Require visible unlocked artwork on both sides, validate page bounds before one Undo step, and test the original Lagoon pair.",
+      "inputs": [
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-084.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "source/studio/editor.d",
+        "tests/selection_tests.d",
+        "source/studio/platform/files.d",
+        "source/studio/platform/recovery.d",
+        "source/studio/platform/link.d",
+        "source/studio/curves.d",
+        "source/studio/history.d",
+        "source/studio/layers.d",
+        "source/studio/live.d",
+        "source/studio/view.d",
+        "check.ps1",
+        "docs/PHASE-007.md",
+        "docs/LIVE.md",
+        "source/studio/ink.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/objects.d",
+        "source/studio/preview.d",
+        "docs/PHASE-060.md",
+        "live.ps1",
+        "source/studio/transform.d",
+        "source/studio/document.d",
+        "source/studio/palette.d",
+        "tests/eye_tests.d",
+        "docs/PHASE-071.md",
+        "docs/PHASE-075.md",
+        "art/eye-001/Lagoon-A.genart",
+        "art/eye-001/Lagoon-B.genart",
+        "docs/PHASE-083.md",
+        "source/studio/selection.d",
+        "source/studio/contour.d",
         "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
@@ -6530,6 +6590,55 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 083 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase085-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-084.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/workspace.d",
+            "source/studio/platform/dialogs.d",
+            "tests/workspace_tests.d",
+            "source/studio/editor.d",
+            "tests/selection_tests.d",
+            "source/studio/platform/files.d",
+            "source/studio/platform/recovery.d",
+            "source/studio/platform/link.d",
+            "source/studio/curves.d",
+            "source/studio/history.d",
+            "source/studio/layers.d",
+            "source/studio/live.d",
+            "source/studio/view.d",
+            "check.ps1",
+            "docs/PHASE-007.md",
+            "docs/LIVE.md",
+            "source/studio/ink.d",
+            "source/studio/platform/direct2d.d",
+            "source/studio/objects.d",
+            "source/studio/preview.d",
+            "docs/PHASE-060.md",
+            "live.ps1",
+            "source/studio/transform.d",
+            "source/studio/document.d",
+            "source/studio/palette.d",
+            "tests/eye_tests.d",
+            "docs/PHASE-071.md",
+            "docs/PHASE-075.md",
+            "art/eye-001/Lagoon-A.genart",
+            "art/eye-001/Lagoon-B.genart",
+            "docs/PHASE-083.md",
+            "source/studio/selection.d",
+            "source/studio/contour.d",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 084 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

@@ -23,7 +23,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths }
 
 bool newCanvas(Command cmd)
 {
@@ -84,6 +84,8 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     {
         AppendMenuW(menu,0,Command.nextChange,"Next change\tF12"w.ptr);
         AppendMenuW(menu,0,Command.previousChange,"Previous change\tShift+F12"w.ptr);
+        AppendMenuW(menu,0,Command.selectReview,"Select reviewed object\tCtrl+F12"w.ptr);
+        AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.restorePaths,"Restore selected paths\tCtrl+Shift+F12"w.ptr);
     }
     AppendMenuW(menu,values ? MF_CHECKED : 0,Command.compareValues,"Compare color and grayscale\tCtrl+F11"w.ptr);
     AppendMenuW(menu,navigator ? MF_CHECKED : 0,Command.navigator,"Navigator\tF6"w.ptr);
@@ -1351,7 +1353,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 084\r\nWindows x64   ·   Version 0.84.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 085\r\nWindows x64   ·   Version 0.85.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

@@ -22,6 +22,7 @@ enum Part { none, draw, pencil, eraser, pressure, start, end, first, second, bod
 public import studio.history : moveTo;
 import studio.history : History;
 
+enum PathRestore { invalid, missing, protectedArt, kind, bounds, same, restored }
 enum ResizeResult { invalid, unchanged, resized, locked, wouldCrop, range, tooWide }
 
 struct Editor
@@ -465,6 +466,48 @@ struct Editor
         focusSelection(result);
         tool = Tool.edit;
         return true;
+    }
+
+    // The comparison supplies geometry only. Keep the working paint, brush
+    // profile, gradients, layer membership, names and drawing order.
+    PathRestore restorePaths(const(Stroke)[] saved, Page savedPage)
+    {
+        if (busy() || plotting() || selected < 0 || !savedPage.valid()) return PathRestore.invalid;
+        snapshot();
+        bool changed;
+        foreach (i; 0 .. count) if (selectedAt(i))
+        {
+            auto dest = &staged[i];
+            const(Stroke)* source;
+            foreach (ref s; saved) if (s.id == dest.id) { source = &s; break; }
+            if (!source) return PathRestore.missing;
+            if (!source.editable() || !dest.editable() || source.maskFor || dest.maskFor)
+                return PathRestore.protectedArt;
+            if (source.closed() != dest.closed()) return PathRestore.kind;
+            if (source.closed())
+            {
+                foreach (ref node; source.loop.nodes[0..source.loop.count])
+                    if (!inPage(node.anchor,layers.page)) return PathRestore.bounds;
+                dest.loop = source.loop;
+            }
+            else
+            {
+                if (!inPage(source.a,layers.page) || !inPage(source.b,layers.page)) return PathRestore.bounds;
+                dest.a = source.a;
+                dest.h1 = source.h1;
+                dest.h2 = source.h2;
+                dest.b = source.b;
+            }
+            if (dest.equivalent(strokes[i]))
+            {
+                *dest = strokes[i];
+                continue;
+            }
+            if (!fitsResize(*dest,savedPage,layers.page,Point.init)) return PathRestore.bounds;
+            changed = true;
+        }
+        if (!changed) return PathRestore.same;
+        return commitAs(staged[0..count],chosen) ? PathRestore.restored : PathRestore.invalid;
     }
 
     bool selectColor(Channel channel, uint rgb)

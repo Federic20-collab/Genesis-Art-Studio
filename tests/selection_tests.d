@@ -223,11 +223,68 @@ private int ordering()
     return 0;
 }
 
+private int restoreChecks()
+{
+    init(3);
+    initial[0].gradient = Gradient(FillKind.radial,0x333333,Point(90,110),Point(190,130));
+    initial[0].style.paint.fillOpacity = 58;
+    initial[1].style.width = 18;
+    initial[1].style.profile = Profile.end;
+    initial[1].style.paint.strokeOpacity = 67;
+    e.load(initial[0..3]);
+    // The reference has different paint and the reverse order.
+    next[0] = initial[1];
+    next[1] = initial[0];
+    next[0].span(Point(260,152),Point(350,253));
+    next[0].h2 = Point(370,290);
+    next[0].style = Style.init;
+    next[1].loop.nodes[0].shift(Point(0,20));
+    next[1].gradient = Gradient.init;
+    next[1].style.paint.fill = 0xff00ff;
+    immutable int[2] selected = [0,1];
+    const rev = e.revision();
+    if (e.restorePaths(next[0..2],Page.init) != PathRestore.invalid || !e.selectRows(selected[],0) ||
+        e.restorePaths(next[1..2],Page.init) != PathRestore.missing) return 70;
+    const line = next[0];
+    next[0].hidden = true;
+    if (e.restorePaths(next[0..2],Page.init) != PathRestore.protectedArt) return 71;
+    next[0] = line;
+    next[0].maskFor = 1;
+    if (e.restorePaths(next[0..2],Page.init) != PathRestore.protectedArt) return 72;
+    next[0] = line;
+    next[0].loop = next[1].loop;
+    if (e.restorePaths(next[0..2],Page.init) != PathRestore.kind) return 73;
+    next[0] = line;
+    next[0].b.x = 1700;
+    if (e.restorePaths(next[0..2],Page(3200,2000)) != PathRestore.bounds) return 74;
+    next[0] = line;
+    e.strokes[1].locked = true;
+    if (e.restorePaths(next[0..2],Page.init) != PathRestore.protectedArt) return 75;
+    e.strokes[1] = initial[1];
+    if (!sameInitial(3) || e.canUndo() || !pair(0,1) || e.revision() != rev) return 76;
+    if (e.restorePaths(next[0..2],Page.init) != PathRestore.restored || !e.dirty() || !pair(0,1) ||
+        e.selected != 0 || !e.canUndo()) return 77;
+    auto shape = initial[0];
+    shape.loop = next[1].loop;
+    auto open = initial[1];
+    open.a = line.a; open.h1 = line.h1; open.h2 = line.h2; open.b = line.b;
+    if (e.strokes[0] != shape || e.strokes[1] != open || e.strokes[2] != initial[2] ||
+        next[0] != line || next[1].gradient.active()) return 78;
+    const restored = e.revision();
+    if (e.restorePaths(next[0..2],Page.init) != PathRestore.same || e.revision() != restored) return 79;
+    e.undo();
+    if (!sameInitial(3) || !pair(0,1) || e.canUndo() || !e.canRedo()) return 80;
+    e.redo();
+    if (e.strokes[0] != shape || e.strokes[1] != open || !pair(0,1)) return 81;
+    return 0;
+}
+
 extern(C) void selectionTestEntry()
 {
     auto code = choosing();
     if (!code) code = moving();
     if (!code) code = changes();
     if (!code) code = ordering();
+    if (!code) code = restoreChecks();
     ExitProcess(code);
 }

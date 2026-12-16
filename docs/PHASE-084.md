@@ -24,6 +24,6 @@ On 16 December 2026 a background Windows test compared both 137-object Lagoon ve
 
 ## Next check
 
-An artist may want an earlier contour while keeping the new paint. Test bringing back just the path of a matching object with a single Undo. Block missing, hidden, protected, incompatible or out-of-bounds paths.
+An artist may want an earlier contour while keeping the new paint. Test bringing back just the path of a matching object with a single Undo. Block missing, hidden, protected, incompatible or out-of-bounds paths. [Phase 085](PHASE-085.md) adds explicit review selection and restoration of selected paths with one Undo.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

@@ -1040,6 +1040,20 @@ private int reviewChecks()
     ui.editor.undo();
     ui.stepChange(true);
     if (ui.report != "3 / 3   Removed #3"w || !ui.editor.canRedo()) return 382;
+    ui.selectReviewed();
+    if (ui.editor.selected != 1 || ui.report != "Removed in the working drawing"w) return 383;
+    ui.stepChange(false);
+    ui.selectReviewed();
+    if (ui.editor.selected != 1 || ui.report != "This object is protected"w) return 384;
+    current[0].locked = false;
+    ui.editor.load(current[]);
+    ui.selectReviewed();
+    if (ui.editor.selected != 0 || ui.editor.multiple() || ui.editor.dirty()) return 385;
+    ui.restoreSelectedPaths();
+    if (ui.editor.strokes[0] != saved.items[0] || !ui.editor.dirty() ||
+        ui.editor.strokes[1] != current[1] || ui.editor.strokes[2] != current[2]) return 386;
+    ui.editor.undo();
+    if (ui.editor.scene() != current[] || ui.editor.dirty()) return 387;
     ui.closeDrawingReference();
     return 0;
 }

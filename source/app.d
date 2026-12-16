@@ -402,6 +402,8 @@ private struct Studio
         else if (op == Command.navigator) ui.toggleNavigator();
         else if (op == Command.compareViews) ui.toggleReference();
         else if (op == Command.compareValues) ui.toggleReference(true);
+        else if (op == Command.selectReview) ui.selectReviewed();
+        else if (op == Command.restorePaths) ui.restoreSelectedPaths();
         else if (op == Command.nextChange || op == Command.previousChange)
             ui.stepChange(op == Command.previousChange);
         else if (op == Command.compareDrawing)
@@ -1211,10 +1213,12 @@ private struct Studio
                 command(GetKeyState(VK_SHIFT) < 0 ? Command.copyView : Command.alignGuide);
             return true;
         }
-        if (code == VK_F12 && GetKeyState(VK_CONTROL) >= 0)
+        if (code == VK_F12)
         {
+            const ctrl = GetKeyState(VK_CONTROL) < 0, shift = GetKeyState(VK_SHIFT) < 0;
             if (!held && !ui.preview && !ui.picking())
-                command(GetKeyState(VK_SHIFT) < 0 ? Command.previousChange : Command.nextChange);
+                command(ctrl ? (shift ? Command.restorePaths : Command.selectReview) :
+                    shift ? Command.previousChange : Command.nextChange);
             return true;
         }
         if (code == VK_F11)
