@@ -177,7 +177,7 @@ private void runTests()
     {
         assert(xy[0].get!double == x && xy[1].get!double == y, xy.toString);
     }
-    void render(J args, uint width, uint height)
+    string render(J args, uint width, uint height)
     {
         auto start = sends;
         auto text = call("preview", args);
@@ -196,6 +196,7 @@ private void runTests()
         assert(bigEndianToNative!uint(png[16..20]) == width && bigEndianToNative!uint(png[20..24]) == height);
         assert(sends-start == 1+(png.length+5999)/6000);
         if (width == 1600) assert(png.length > 6000);
+        return image["data"].str;
     }
 
     auto initial = call("status");
@@ -243,12 +244,16 @@ private void runTests()
     assert(drawing() == expanded);
     edit("resize_canvas",obj("width",1000,"height",1600,"anchor","center"));
     assert(drawing() == savedPortrait);
-    render(obj("output",obj("width",1137,"height",701)),1137,701);
+    const clearPng = render(obj("output",obj("width",1137,"height",701)),1137,701);
+    const whitePng = render(obj("output",obj("width",1137,"height",701),"background","white"),1137,701);
+    assert(clearPng != whitePng);
+    assert(clearPng == render(obj("output",obj("width",1137,"height",701)),1137,701));
     render(obj("output",obj("width",101,"height",301,"anchor","bottom-left"),"background","white"),101,301);
     render(obj("output",obj("width",1,"height",1)),1,1);
     render(obj(),500,800);
     assert(drawing() == savedPortrait && call("status")["canvas"] == portrait["canvas"]);
     auto beforeFit = sends;
+    reject("preview",obj("output",obj("width",800,"height",800),"background","none"));
     reject("preview",obj("output",obj("width",0,"height",800)));
     reject("preview",obj("output",obj("width",100,"height",3201)));
     reject("preview",obj("output",obj("width",400,"height",100,"anchor","middle")));

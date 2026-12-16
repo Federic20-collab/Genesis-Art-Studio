@@ -422,10 +422,13 @@ bool renderPng(ref Block result, const(Stroke)[] items, ref const RasterFrame ar
 }
 
 // Render from the original vectors. No editable widths or document state change.
-bool writePngAtSize(const(wchar)* path, const(Stroke)[] items, Page canvas, Page pixels, ResizeAnchor anchor)
+bool writePngAtSize(const(wchar)* path, const(Stroke)[] items, Page canvas, Page pixels,
+                    ResizeAnchor anchor, bool paper = false)
 {
     RasterFrame area;
-    return area.fitPage(canvas,pixels,anchor) && produce(path,null,items,area);
+    if (!area.fitPage(canvas,pixels,anchor)) return false;
+    area.paper = paper;
+    return produce(path,null,items,area);
 }
 
 // The original paired Lagoon proof uses a wide proof surface.
@@ -436,9 +439,5 @@ bool writePng(const(wchar)* path, const(Stroke)[] items, uint width)
 
 bool writePng(const(wchar)* path, const(Stroke)[] items, Page canvas = Page.init)
 {
-    RasterFrame area;
-    area.page = canvas;
-    area.width = canvas.width;
-    area.height = canvas.height;
-    return produce(path,null,items,area);
+    return writePngAtSize(path,items,canvas,canvas,ResizeAnchor.center);
 }

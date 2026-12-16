@@ -33,7 +33,8 @@ private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const Raster
         frame.page != Page.init || items.length != 1) return false;
     if (frame.clipPage)
     {
-        if (frame.height != 800 || frame.paper || frame.offset != Point(0,300)) return false;
+        // The two fit requests use different anchors to check both fields.
+        if (frame.height != 800 || frame.offset != Point(0,frame.paper ? 150 : 300)) return false;
     }
     else if (frame.height != 500 || !frame.paper || frame.offset != Point.init) return false;
     if (!pixels.allocate(6001)) return false;
@@ -153,7 +154,9 @@ private int runTests()
         !e.strokes[0].hidden || !expect("60 visible 10 on\n","ok 61 saved",true) ||
         e.strokes[0].hidden || !expect("get 10\n","ok 61 GenesisArtStudio 1")) return 38;
     session.preview.render = &fakeImage;
-    if (!expect("preview fit 800 800 bottom transparent\n","paused 61",false,true) ||
+    if (!expect("preview fit 800 800 center white\n","ok 61 png 800 800 6001 0 YWFh") ||
+        !expect("preview-next 61 6000\n","ok 61 png 800 800 6001 6000 YQ==") ||
+        !expect("preview fit 800 800 bottom transparent\n","paused 61",false,true) ||
         !expect("preview fit 800 800 bottom transparent\n","ok 61 png 800 800 6001 0 YWFh") ||
         !expect("preview-next 61 6000\n","ok 61 png 800 800 6001 6000 YQ==") ||
         session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 217;

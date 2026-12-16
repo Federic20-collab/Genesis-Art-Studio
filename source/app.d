@@ -319,6 +319,7 @@ private struct Studio
         ui.dropper.clear();
         ui.focus = Action.none;
         ui.space = false;
+        bool whitePng;
         const generation = projects.pathGeneration;
         scope(exit) if (link.active() && generation != projects.pathGeneration && op != Command.live)
         {
@@ -348,7 +349,7 @@ private struct Studio
         else if (op == Command.search) beginSearch();
         else if (op == Command.live) toggleLive();
         else if (op == Command.rename) beginRename();
-        else if (projects.execute(window,ui.editor,op))
+        else if (projects.execute(window,ui.editor,op,whitePng))
         {
             if (newCanvas(op) || op == Command.open || generation != projects.pathGeneration) link.stop();
             if (op == Command.save && link.active())
@@ -363,6 +364,7 @@ private struct Studio
                 ui.channel = Channel.stroke;
             }
             ui.report = op == Command.svg ? "SVG exported"w :
+                        whitePng ? "PNG exported on white"w :
                         (op == Command.png || op == Command.pngSize) ? "Transparent PNG exported"w :
                         op == Command.save || op == Command.saveAs ? "Drawing saved"w : null;
         }

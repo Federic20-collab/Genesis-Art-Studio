@@ -18,6 +18,18 @@ private __gshared Editor e;
 private __gshared View v;
 private __gshared char[maxInput] scratch;
 
+// Compare the saved file with the same white frame used for Live previews.
+private bool whiteExport(const(wchar)* path, Page pixels)
+{
+    RasterFrame frame;
+    if (!frame.fitPage(e.layers.page,pixels,ResizeAnchor.center)) return false;
+    frame.paper = true;
+    Block preview;
+    scope(exit) preview.free();
+    return writePngAtSize(path,e.scene(),e.layers.page,pixels,ResizeAnchor.center,true) &&
+           renderPng(preview,e.scene(),frame) && unchanged(path,preview);
+}
+
 private int decimals()
 {
     char[96] buffer = void;
@@ -678,6 +690,9 @@ private int blendModes()
         (p.rgb&255) < 103 || (p.rgb&255) > 109) return 140;
     Block preview;
     scope(exit) preview.free();
+    // Both layers have partial opacity. Paper must sit outside the blend.
+    if (!whiteExport("phase046-blends.png"w.ptr,e.layers.page) || !e.dirty() ||
+        !e.canUndo() || !e.layers.blended()) return 294;
     auto area = RasterFrame(200,200,400,700,2,true);
     if (!renderPng(preview,e.scene(),area) || !writeFile(crop.ptr,preview.bytes,false)) return 141;
     if (!e.changeLayer(LayerOp.visibility,2) || !e.chooseLayer(2) || e.layerMode() != Blend.multiply) return 142;
@@ -1261,6 +1276,7 @@ private int resizeArt()
         !map.read(Point(180,300),clear) || clear.alpha) return 270;
     // A fitted export retains the mask, the active layer and the source geometry.
     if (!writePngAtSize("phase045-mask.png"w.ptr,e.scene(),stack.page,Page(800,800),ResizeAnchor.center) ||
+        !whiteExport("phase046-mask.png"w.ptr,Page(800,800)) ||
         e.canUndo() || e.dirty() || !e.onMask() || e.activeLayer != 2 || e.selected != 0 ||
         e.layers != stack || e.scene() != doc.content()) return 285;
     // The mask extends beyond the artwork. A late failure must not move any earlier object.
@@ -1380,7 +1396,8 @@ private int sizedPng()
     // The same frame requested through Live must produce identical PNG bytes.
     Block preview;
     scope(exit) preview.free();
-    if (!frame.fitPage(stack.page,Page(80,80),ResizeAnchor.center) ||
+    if (!whiteExport("phase046-square.png"w.ptr,Page(80,80)) ||
+        !frame.fitPage(stack.page,Page(80,80),ResizeAnchor.center) || frame.paper ||
         !renderPng(preview,e.scene(),frame) || !unchanged(square.ptr,preview) ||
         writePngAtSize(square.ptr,e.scene(),stack.page,Page(3201,1),ResizeAnchor.top) ||
         !unchanged(square.ptr,preview)) return 291;

@@ -155,7 +155,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ]
     },
     {
@@ -213,7 +214,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ]
     },
     {
@@ -277,7 +279,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ]
     },
     {
@@ -370,7 +373,8 @@
         "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ]
     },
     {
@@ -525,7 +529,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ]
     },
     {
@@ -842,7 +847,8 @@
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
         "Phase 035 editable layer masks, saved Live actions and rendering checks",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -873,7 +879,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -911,7 +918,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -929,7 +937,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1168,7 +1177,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1220,7 +1230,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1398,7 +1409,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1434,7 +1446,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1542,7 +1555,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2869,6 +2883,31 @@
         "source/studio/view.d",
         "tests/document_tests.d",
         "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+      ]
+    },
+    {
+      "path": "docs/PHASE-046.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Choose transparent or white PNG backgrounds at native and custom sizes, verify coverage, blend modes, masks, saved drawing state and matching Live previews",
+      "inputs": [
+        "docs/PHASE-045.md",
+        "source/studio/ink.d",
+        "source/studio/live.d",
+        "source/studio/preview.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "assistant/tools.d",
+        "assistant/catalog.d",
+        "assistant/server.d",
+        "check.ps1",
+        "source/app.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/platform/png.d",
+        "tests/document_tests.d",
+        "tests/live_tests.d",
         "tests/mcp_tests.d"
       ]
     }
@@ -3588,6 +3627,30 @@
             "check.ps1"
           ],
           "source": "Local editor backup and verification under 0BSD. Private PNG export and preview checks with project test data under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase046-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-045.md",
+            "source/studio/ink.d",
+            "source/studio/live.d",
+            "source/studio/preview.d",
+            "art/eye-001/Lagoon-Prism.genart",
+            "assistant/tools.d",
+            "assistant/catalog.d",
+            "assistant/server.d",
+            "check.ps1",
+            "source/app.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/platform/png.d",
+            "tests/document_tests.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d"
+          ],
+          "source": "Local editor backup under 0BSD. Private drawing copies, PNG export and preview checks with project data under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

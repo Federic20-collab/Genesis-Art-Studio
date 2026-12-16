@@ -19,8 +19,8 @@
 | Open | Ctrl+O | Read and validate a local `.genart` document. |
 | Save | Ctrl+S | Write the current project. The first save asks for a filename. |
 | Save as | Ctrl+Shift+S | Choose a destination and continue editing that file. |
-| Export PNG | Ctrl+E | Write a transparent PNG at the page size and 96 DPI. |
-| Export PNG at size | File menu | [Fit the page into a transparent PNG](PHASE-045.md) with exact pixel dimensions. |
+| Export PNG | Ctrl+E | Write a PNG at page size and 96 DPI. [Choose transparent or white](PHASE-046.md) in **Save as type**. |
+| Export PNG at size | File menu | [Fit the page into a PNG](PHASE-045.md) with exact pixel dimensions and a choice of background. |
 | Export SVG | Ctrl+Shift+E | Write vector paths with stable IDs and title elements. |
 | Rename object | F2 | Rename a selected curve or closed shape. Undo and redo include name edits. |
 
@@ -67,7 +67,7 @@ end
 
 ## Export behavior
 
-Both formats use the full page at document scale. They leave out the white workspace background, control handles, selection and grid. The SVG uses a transparent viewport, cubic closed shapes and filled outlines for tapered strokes. Exported positions are rounded to five decimal places. Keep the native project to edit the centerline or change the taper later. Studio opens its own format only.
+Both formats use the full page and leave out control handles, selection and grid. PNG defaults to a transparent background at document scale. Studio can also export a fitted size or add white paper to the PNG. The SVG uses a transparent viewport, cubic closed shapes and filled outlines for tapered strokes. Exported positions are rounded to five decimal places. Keep the native project to edit the centerline or change the taper later. Studio opens its own format only.
 
 ## Verification
 

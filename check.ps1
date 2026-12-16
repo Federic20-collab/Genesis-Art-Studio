@@ -499,6 +499,46 @@ function Test-DocumentExports([string]$exe) {
             }
         } finally { $masked.Dispose() }
         Write-Host 'PASS  Custom PNG sizes, transparent margins, edge clipping, fractional and enlarged widths, masks and gradients'
+        $white = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase046-square.png'))
+        $clearPng = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase045-square.png'))
+        try {
+            if ($white.Width -ne 80 -or $white.Height -ne 80) { throw 'White PNG dimensions changed.' }
+            # Check every pixel, including fractional edge coverage and clipped margins.
+            for ($y=0; $y -lt 80; ++$y) {
+                for ($x=0; $x -lt 80; ++$x) {
+                    $ink = $clearPng.GetPixel($x,$y)
+                    $paper = $white.GetPixel($x,$y)
+                    if ($paper.A -ne 255) { throw "White PNG retained alpha at $x, $y." }
+                    foreach ($channel in 'R','G','B') {
+                        $expected = 255 - $ink.A + $ink.$channel * $ink.A / 255.0
+                        if ([Math]::Abs($paper.$channel - $expected) -gt 2) {
+                            throw "Incorrect white PNG channel $channel at $x, $y."
+                        }
+                    }
+                }
+            }
+        } finally { $white.Dispose(); $clearPng.Dispose() }
+        $white = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase046-mask.png'))
+        try {
+            if ($white.GetPixel(135,75).ToArgb() -ne [Drawing.Color]::White.ToArgb() -or
+                $white.GetPixel(90,300).ToArgb() -ne [Drawing.Color]::White.ToArgb() -or
+                $white.GetPixel(135,300).ToArgb() -eq $white.GetPixel(200,300).ToArgb()) {
+                throw 'Masked artwork or margins changed on white.'
+            }
+        } finally { $white.Dispose() }
+        $white = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase046-blends.png'))
+        try {
+            $shade = $white.GetPixel(350,300)
+            $light = $white.GetPixel(650,300)
+            if ($white.Width -ne 1600 -or $white.Height -ne 1000 -or $shade.A -ne 255 -or
+                [Math]::Abs($shade.R - 119) -gt 2 -or [Math]::Abs($shade.B - 143) -gt 2 -or
+                $light.A -ne 255 -or [Math]::Abs($light.R - 112) -gt 2 -or
+                [Math]::Abs($light.G - 144) -gt 2 -or $light.B -ne 255 -or
+                $white.GetPixel(950,300).ToArgb() -ne [Drawing.Color]::White.ToArgb()) {
+                throw "Incorrect white export with Multiply or Screen. Shade $shade, light $light."
+            }
+        } finally { $white.Dispose() }
+        Write-Host 'PASS  PNG on white, all 6400 comparison pixels, mask margins, Multiply and Screen'
         Write-Host 'PASS  Drawing formats 1 to 18, custom sizes, canvas presets, folder visibility and movement, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
     } finally {
         Pop-Location
@@ -512,7 +552,8 @@ function Test-DocumentExports([string]$exe) {
                           'phase035-masks.svg','phase035-masks.png','phase035-paper.png',
                           'phase041-portrait.svg','phase041-portrait.png',
                           'phase042-edge.svg','phase042-edge.png',
-                          'phase045-square.png','phase045-wide.png','phase045-mask.png') {
+                          'phase045-square.png','phase045-wide.png','phase045-mask.png',
+                          'phase046-square.png','phase046-mask.png','phase046-blends.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

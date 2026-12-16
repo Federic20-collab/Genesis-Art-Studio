@@ -5,9 +5,9 @@ Choose **File → Export PNG at size…** to make a smaller or larger image whil
 
 1. Enter a width and height from **1 to 3200 pixels** each. The fields start with the drawing's dimensions. **Swap** exchanges them.
 2. Choose where the page should sit inside the PNG. **Center** distributes extra space evenly. The other eight buttons align the page to an edge or corner.
-3. Choose **Next…**, pick a filename and save. **Esc** cancels either dialog.
+3. In Phase 046 or newer, choose a [PNG background](PHASE-046.md) or keep **Transparent** selected. Choose **Next…**, pick a filename and save. **Esc** cancels either dialog.
 
-The whole page fits without stretching. Any extra space is transparent. The export uses the visible artwork inside the original page, including masks, gradients and layer effects. Even a wide stroke at the edge stays inside the page. Zoom, guides, selection handles and the white workspace stay out of the image.
+The whole page fits without stretching. By default any extra space is transparent. The export uses the visible artwork inside the original page, including masks, gradients and layer effects. Even a wide stroke at the edge stays inside the page. Zoom, guides, selection handles and the white workspace stay out of the image.
 
 ## Try it with Lagoon Prism
 
@@ -41,6 +41,6 @@ The [Live protocol](LIVE.md) accepts `preview fit 800 800 center transparent`. R
 
 ## Next check
 
-For drawings intended for print or presentation on a light background, test a white paper option in the export dialog. Check translucent edges and blended layers against the Live white preview and preserve the transparent default.
+[Phase 046](PHASE-046.md) adds white paper to the export options and checks translucent edges and blended layers against the Live preview.
 
 [Back to the guide](../README.md) · [File commands](PHASE-004.md) · [Assistant tools](PHASE-009.md)
