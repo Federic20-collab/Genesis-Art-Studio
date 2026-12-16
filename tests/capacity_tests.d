@@ -134,10 +134,52 @@ private int pickTime()
     return 0;
 }
 
+// Use the full nested scene from pickTime. Timings are informational.
+private int fullHistory()
+{
+    import studio.history : History;
+    import studio.layers : maxLayers;
+    const room = model.capacity();
+    if (room.objects != maxCurves || room.freeObjects() || room.peakNodes != 4 ||
+        room.fullPaths || room.firstFullId || room.freeLayers() != maxLayers-1 ||
+        room.undo || room.redo || !model.selectId(1)) return 13;
+    LARGE_INTEGER hz, start, end;
+    if (!QueryPerformanceFrequency(&hz) || hz.QuadPart <= 0) return 14;
+    foreach (i; 0 .. History.limit)
+        if (!model.nudge(Point(i%2 ? -1 : 1,0))) return 15;
+    enum repeats = 160;
+    long[7] times;
+    foreach (pass; 0 .. 8)
+    {
+        if (!QueryPerformanceCounter(&start)) return 16;
+        foreach (j; 0 .. repeats)
+            if (!model.nudge(Point(j%2 ? -1 : 1,0))) return 17;
+        if (!QueryPerformanceCounter(&end)) return 18;
+        if (!pass) continue;
+        const elapsed = end.QuadPart-start.QuadPart;
+        int k = pass-1;
+        while (k && times[k-1] > elapsed) { times[k] = times[k-1]; --k; }
+        times[k] = elapsed;
+    }
+    if (model.capacity().undo != History.limit || model.scene() != old[]) return 19;
+    foreach (i; 0 .. History.limit) model.undo();
+    if (model.canUndo() || model.capacity().redo != History.limit || model.scene() != old[]) return 20;
+    char[112] line = void;
+    auto w = Writer(line[]);
+    w.add("Full history  objects="); w.number(maxCurves);
+    w.add(" nudge="); w.number(cast(uint)(times[3]*1_000_000_000.0/hz.QuadPart/repeats+0.5));
+    w.add(" ns\n");
+    DWORD wrote;
+    if (w.failed || !WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),line.ptr,cast(uint)w.used,&wrote,null) ||
+        wrote != w.used) return 21;
+    return 0;
+}
+
 extern(C) void capacityTestEntry()
 {
     auto code = measure(512);
     if (!code && maxCurves > 512) code = measure(maxCurves);
     if (!code) code = pickTime();
+    if (!code) code = fullHistory();
     ExitProcess(code);
 }

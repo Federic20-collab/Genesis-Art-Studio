@@ -143,6 +143,12 @@ J[] catalog(bool readOnly)
             "background", choices("white", "transparent")),
         []);
 
+    add("capacity", "Check drawing capacity",
+        "Read free object and layer slots, page limits, closed path anchors and Undo and Redo counts. " ~
+        "Includes hidden and locked artwork. Requires Studio 0.152.0 or later.",
+        obj(),
+        []);
+
     add("status", "Inspect the Live session",
         "Read the current revision, canvas dimensions, selection, object count and Live state. Start " ~
         "here.",

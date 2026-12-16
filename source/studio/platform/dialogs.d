@@ -26,7 +26,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths, pathsPng, pathsSvg }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths, pathsPng, pathsSvg, capacity }
 
 bool newCanvas(Command cmd)
 {
@@ -134,6 +134,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,0,Command.search,"&Find object…\tCtrl+F"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
     AppendMenuW(menu,0,Command.drawingActions,"Drawing actions…\tF1"w.ptr);
+    AppendMenuW(menu,0,Command.capacity,"Drawing capacity…"w.ptr);
     AppendMenuW(menu,0,Command.about,"Ab&out Genesis Art Studio…"w.ptr);
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
@@ -2295,6 +2296,34 @@ bool chooseLayout(HWND owner, Command cmd, const(wchar)* drawing, ref GuideLayou
     return false;
 }
 
+package size_t describeCapacity(ref const Editor e, ref wchar[512] text)
+{
+    const c = e.capacity();
+    char[511] line = void;
+    auto w = Writer(line[]);
+    w.add("Objects    "); w.number(c.objects); w.add(" / "); w.number(maxCurves);
+    w.add("    ("); w.number(c.freeObjects()); w.add(" free)\r\n");
+    w.add("Layers     "); w.number(c.layers); w.add(" / "); w.number(maxLayers);
+    w.add("    ("); w.number(c.freeLayers()); w.add(" free, masks included)\r\n");
+    w.add("Canvas    "); w.number(c.page.width); w.add(" x "); w.number(c.page.height);
+    w.add(" px    ("); w.number(maxPageEdge); w.add(" per side)\r\n\r\n");
+    w.add("Most anchors in a closed path    "); w.number(c.peakNodes);
+    w.add(" / "); w.number(maxNodes);
+    w.add("\r\nClosed paths at the limit    "); w.number(c.fullPaths);
+    if (c.fullPaths)
+    {
+        w.add("\r\nFind the first with Ctrl+F    #"); w.number(c.firstFullId);
+    }
+    w.add("\r\n\r\nUndo    "); w.number(c.undo);
+    w.add("    /    Redo    "); w.number(c.redo);
+    w.add("    (up to "); w.number(Editor.historyLimit); w.add(" total steps)");
+    w.add("\r\nCounts include hidden and locked artwork.");
+    if (w.failed) return 0;
+    foreach (i; 0 .. w.used) text[i] = line[i];
+    text[w.used] = 0;
+    return w.used;
+}
+
 struct Projects
 {
     FilePath path = 0;
@@ -2645,10 +2674,16 @@ struct Projects
     bool execute(HWND owner, ref Editor e, Command cmd, out const(wchar)[] pngReport,
                  PageRegion region = PageRegion.init, RegionScale scale = RegionScale.init, int column = -1)
     {
+        if (cmd == Command.capacity)
+        {
+            wchar[512] text = void;
+            if (describeCapacity(e,text)) MessageBoxW(owner,text.ptr,"Drawing capacity"w.ptr,MB_OK);
+            return false;
+        }
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 151\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 152\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

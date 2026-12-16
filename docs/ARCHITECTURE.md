@@ -258,6 +258,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 151](PHASE-151.md) raises the layer limit to 64 and shares one pool of variant options across eight-row dialog pages. The 8192-pixel limit applies to both the source page and the scaled PNG before trimming. Standard page presets and document syntax stay unchanged.
 
+[Phase 152](PHASE-152.md) uses a circular index for up to 128 history steps alongside the existing 4,096 changed positions. Dropping a step advances the head without copying older layer and selection snapshots. Branching rewinds the write position to the first discarded change. A reused entry clears its layer flag before recording a new change. The File menu and Live share a read-only count of stored paths, layer rows, peak closed-path anchors and available Undo and Redo actions.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

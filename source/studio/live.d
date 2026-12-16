@@ -1266,6 +1266,21 @@ struct Session
             return false;
         }
         if (blocked) { answer(w,"paused"); return false; }
+        if (equal(word,"capacity") && complete(r))
+        {
+            import studio.contour : maxNodes;
+            const c = e.capacity();
+            answer(w,"ok");
+            w.add(" capacity objects "); w.number(c.objects); w.put(' '); w.number(maxCurves);
+            w.add(" layers "); w.number(c.layers); w.put(' '); w.number(maxLayers);
+            w.add(" canvas "); w.number(c.page.width); w.put(' '); w.number(c.page.height);
+            w.put(' '); w.number(maxPageEdge);
+            w.add(" nodes "); w.number(c.peakNodes); w.put(' '); w.number(maxNodes);
+            w.put(' '); w.number(c.fullPaths); w.put(' '); w.number(c.firstFullId);
+            w.add(" undo "); w.number(c.undo); w.add(" redo "); w.number(c.redo);
+            w.add(" steps "); w.number(Editor.historyLimit);
+            return false;
+        }
         if (equal(word,"guides"))
         {
             const includeFace = !complete(r);

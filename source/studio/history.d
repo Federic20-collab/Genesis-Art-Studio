@@ -47,16 +47,18 @@ struct History
     enum capacity = 4*maxCurves;
     private Slot[capacity] slots;
     private Step[limit] steps;
-    private int cursor, used;
+    private int head, cursor, used;
     private ulong serial, next;
     ulong current;
 
+    int undoCount() const { return cursor; }
+    int redoCount() const { return used-cursor; }
     bool canUndo() const { return cursor != 0; }
     bool canRedo() const { return cursor != used; }
 
     void reset()
     {
-        cursor = used = 0;
+        head = cursor = used = 0;
         current = serial = next = 0;
     }
 
@@ -65,25 +67,36 @@ struct History
         return slots[offset % capacity];
     }
 
-    // Only the small step descriptors shift when the rolling buffer
-    // wraps. Never overwrite part of a step that can still be undone.
+    // Logical step zero is the oldest retained edit. Advancing the head
+    // drops a descriptor without moving its layer table and selections.
+    private ref Step stepAt(int index)
+    {
+        return steps[(head+index)%limit];
+    }
+
     private ref Step begin(Kind kind, int size)
     {
-        if (cursor < used) next = steps[cursor].start;
+        if (cursor < used) next = stepAt(cursor).start;
         used = cursor;
-        int skip;
-        while (skip < used && (used-skip == limit || next+size-steps[skip].start > capacity))
-            ++skip;
-        if (skip)
+        // Variable sized edits can retire multiple whole steps at once.
+        while (used && (used == limit || next+size-steps[head].start > capacity))
         {
-            foreach (i; skip .. used) steps[i-skip] = steps[i];
-            used -= skip;
+            head = (head+1)%limit;
+            --used;
         }
-        steps[used] = Step(current,++serial,next,size,kind);
+        auto step = &stepAt(used);
+        step.previous = current;
+        step.revision = ++serial;
+        step.start = next;
+        step.length = size;
+        step.kind = kind;
+        // Selections and the old stack belong only to group edits. Never
+        // read a previous occupant's snapshot when reusing its descriptor.
+        step.stackChanged = false;
         current = serial;
         next += size;
         cursor = ++used;
-        return steps[cursor-1];
+        return *step;
     }
 
     bool single(int index, ref const Stroke before, ref const Stroke after, int destination)
@@ -136,7 +149,7 @@ struct History
                 LayerStack* layers = null, uint* active = null)
     {
         if (forward ? !canRedo() : !canUndo()) return false;
-        auto step = &steps[forward ? cursor++ : --cursor];
+        auto step = &stepAt(forward ? cursor++ : --cursor);
         auto first = &at(step.start);
         const i = first.index;
         final switch (step.kind)

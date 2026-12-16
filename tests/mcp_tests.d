@@ -108,7 +108,7 @@ private void protocol()
     assert(replies.length == 11);
     assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
     auto tools = replies[1]["result"]["tools"].array;
-    assert(tools.length == 12);
+    assert(tools.length == 13);
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
@@ -117,7 +117,7 @@ private void protocol()
                    tool["inputSchema"]["properties"]["eyeCenters"]["type"].str == "boolean");
         if (tool["name"].str == "studio_preview")
             assert(tool["inputSchema"]["properties"]["grayscale"]["type"].str == "boolean");
-        assert(["studio_preview","studio_status","studio_selection","studio_objects","studio_get",
+        assert(["studio_preview","studio_status","studio_capacity","studio_selection","studio_objects","studio_get",
                 "studio_palette","studio_sample","studio_brushes","studio_layers","studio_guides","studio_find_color","studio_measure"].canFind(tool["name"].str));
     }
     error(replies[2], -32602);
@@ -183,7 +183,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 63);
+    assert(tools.length == 64);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -268,6 +268,14 @@ private void runTests()
     assert(initial["revision"].integer == revision && initial["objects"].integer == 0);
     assert(initial["canvas"]["width"].integer == 1600);
     const baseline = drawing();
+    const beforeCapacity = sends;
+    auto room = call("capacity");
+    assert(sends == beforeCapacity+1 && drawing() == baseline && room["revision"].integer == revision);
+    assert(room["objects"] == obj("used",0,"limit",1024,"free",1024) &&
+           room["layers"] == obj("used",1,"limit",64,"free",63));
+    assert(room["canvas"] == obj("width",1600,"height",1000,"maxEdge",8192));
+    assert(room["closedPaths"] == obj("mostAnchors",0,"anchorLimit",16,"atLimit",0,"firstAtLimit",J.init));
+    assert(!room["undo"].integer && !room["redo"].integer && room["historyLimit"].integer == 128);
     const beforeGuides = sends;
     auto guides = call("guides");
     assert(sends == beforeGuides+1 && drawing() == baseline && guides["revision"].integer == revision);

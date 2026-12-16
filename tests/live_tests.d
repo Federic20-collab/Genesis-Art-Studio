@@ -91,6 +91,9 @@ private int runTests()
     if (!saveProject(project.ptr,null,&baseline)) return 2;
     session.revision = 42;
     if (!expect("status\n","ok 42 ready objects 0")) return 3;
+    if (!expect("capacity\n","ok 42 capacity objects 0 1024 layers 1 64 canvas 1600 1000 8192 nodes 0 16 0 0 undo 0 redo 0 steps 128") ||
+        !expect("capacity extra","invalid 42") || !expect("capacity","paused 42",false,true) ||
+        session.revision != 42 || session.updates || e.dirty() || !unchanged(project.ptr,baseline)) return 310;
     if (!expect("guides","ok 42 guides canvas 1600 1000 visible 0 columns 3 halves 15 margin 6 divisions 1 landmarks 0 ") ||
         !expect("guides set","invalid 42") || !expect("guides","paused 42",false,true)) return 231;
     session.guides = GuideState(FigureGuides(4,16,10,false),Landmarks([18,44,51,75]),true,true);

@@ -94,7 +94,8 @@
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ]
     },
     {
@@ -315,7 +316,8 @@
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ]
     },
     {
@@ -480,7 +482,8 @@
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ]
     },
     {
@@ -651,7 +654,8 @@
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ]
     },
     {
@@ -832,7 +836,8 @@
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ]
     },
     {
@@ -1311,7 +1316,8 @@
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
-        "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone"
+        "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1534,7 +1540,8 @@
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1744,7 +1751,8 @@
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2016,7 +2024,8 @@
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
-        "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants"
+        "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2051,7 +2060,8 @@
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2140,7 +2150,8 @@
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2265,7 +2276,8 @@
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2566,7 +2578,8 @@
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2648,7 +2661,8 @@
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2747,7 +2761,8 @@
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2854,7 +2869,8 @@
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3000,7 +3016,8 @@
       "inputs": [
         "source/studio/curves.d",
         "Phase 014 interactive multi-selection, marquee and set operations",
-        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3013,7 +3030,8 @@
         "source/studio/history.d",
         "source/studio/editor.d",
         "source/studio/transform.d",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -6485,7 +6503,8 @@
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ]
     },
     {
@@ -6687,7 +6706,8 @@
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ]
     },
     {
@@ -7169,7 +7189,8 @@
         "tests/object_tests.d",
         "tests/live_tests.d",
         "check.ps1",
-        "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits"
+        "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ]
     },
     {
@@ -8148,7 +8169,8 @@
         "tests/workspace_tests.d",
         "tests/transform_tests.d",
         "art/mira-001/Mira-Portrait.genart",
-        "art/mira-001/Mira.genart"
+        "art/mira-001/Mira.genart",
+        "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time"
       ]
     },
     {
@@ -8219,6 +8241,44 @@
         "art/mira-001/Mira.genart",
         "tests/eye_tests.d",
         "docs/PHASE-151.md"
+      ]
+    },
+    {
+      "path": "docs/PHASE-152.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Report object, layer and contour budgets to the artist and local assistant. Replace history record shifting with circular indexing. Verify rollover, capacity pressure, branch changes, snapshots and read-only reports.",
+      "inputs": [
+        "docs/PHASE-151.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/history.d",
+        "source/studio/editor.d",
+        "source/studio/live.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "live.ps1",
+        "tests/history_tests.d",
+        "tests/capacity_tests.d",
+        "tests/expression_tests.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/curves.d",
+        "source/studio/layers.d",
+        "source/studio/contour.d",
+        "source/studio/view.d",
+        "source/studio/selection.d",
+        "source/app.d",
+        "tests/curve_tests.d",
+        "tests/bridge_fixture.d",
+        "docs/PHASE-118.md",
+        "check.ps1"
       ]
     }
   ],
@@ -12610,6 +12670,46 @@
             "art/mira-001/Mira-Portrait.genart",
             "art/mira-001/Mira.genart",
             "Local verified Phase 150 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase152-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-151.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/history.d",
+            "source/studio/editor.d",
+            "source/studio/live.d",
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "live.ps1",
+            "tests/history_tests.d",
+            "tests/capacity_tests.d",
+            "tests/expression_tests.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/curves.d",
+            "source/studio/layers.d",
+            "source/studio/contour.d",
+            "source/studio/view.d",
+            "source/studio/selection.d",
+            "source/app.d",
+            "tests/curve_tests.d",
+            "tests/bridge_fixture.d",
+            "docs/PHASE-118.md",
+            "check.ps1",
+            "Local verified Phase 151 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

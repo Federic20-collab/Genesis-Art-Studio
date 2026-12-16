@@ -621,6 +621,35 @@ private int drawingMenuControls()
     return 0;
 }
 
+private int capacityReport()
+{
+    import studio.document : Document, loadProject;
+    import studio.platform.dialogs : describeCapacity;
+    import studio.layers : LayerOp;
+    static __gshared Document saved;
+    if (!loadProject("../../art/mira-001/Mira.genart"w.ptr,saved)) return 201;
+    model.load(saved.content(),saved.layers);
+    const revision = model.revision();
+    wchar[512] text = void;
+    auto n = describeCapacity(model,text);
+    bool contains(wstring part)
+    {
+        for (size_t i; i+part.length <= n; ++i)
+            if (text[i..i+part.length] == part) return true;
+        return false;
+    }
+    if (!n || text[n] || !contains("559 / 1024    (465 free)"w) || !contains("16 / 64"w) ||
+        !contains("2400 x 3200 px"w) || !contains("16 / 16"w) || !contains("#178"w) ||
+        !contains("Undo    0    /    Redo    0    (up to 128 total steps)"w)) return 202;
+    if (model.revision() != revision || model.dirty() || model.scene() != saved.content()) return 203;
+    if (!model.changeLayer(LayerOp.mask,15)) return 204;
+    n = describeCapacity(model,text);
+    if (!contains("17 / 64    (47 free, masks included)"w) || !contains("Undo    1"w)) return 205;
+    model.undo();
+    if (model.dirty() || model.capacity().redo != 1 || model.scene() != saved.content()) return 206;
+    return 0;
+}
+
 extern(C) void dialogCheckEntry()
 {
     const menu = drawingMenuControls();
@@ -642,5 +671,7 @@ extern(C) void dialogCheckEntry()
     const sized = sizeControls();
     if (sized) ExitProcess(sized);
     const hue = hueDialog();
-    ExitProcess(hue ? hue : exportCheck());
+    if (hue) ExitProcess(hue);
+    const exported = exportCheck();
+    ExitProcess(exported ? exported : capacityReport());
 }

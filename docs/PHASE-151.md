@@ -29,6 +29,6 @@ The [drawing test](../tests/eye_tests.d) runs on a copy of the 559-object study.
 
 ## Next check
 
-Before committing to detailed clothing in T003, test a full-height silhouette at the original scale on a copy. Measure remaining object capacity, path complexity and drawing responsiveness with the extra layers.
+Before committing to detailed clothing in T003, test a full-height silhouette at the original scale on a copy. Measure remaining object capacity, path complexity and drawing responsiveness with the extra layers. [Phase 152](PHASE-152.md) adds a drawing capacity report and reduces copying when Undo history fills.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

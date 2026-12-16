@@ -708,6 +708,41 @@ private struct Client
                    "updates", updates, "canvas", obj("width", page.width, "height", page.height));
     }
 
+    J capacity()
+    {
+        import studio.contour : maxNodes;
+        import studio.layers : maxLayers;
+        auto r = request("capacity");
+        check(take(r.body) == "capacity" && take(r.body) == "objects");
+        const objects = number(r.body), objectLimit = number(r.body);
+        check(objects <= objectLimit && objectLimit == maxCurves && take(r.body) == "layers");
+        const layers = number(r.body), layerLimit = number(r.body);
+        check(layers && layers <= layerLimit && layerLimit == maxLayers && take(r.body) == "canvas");
+        Page page;
+        page.width = number(r.body);
+        page.height = number(r.body);
+        const edge = number(r.body);
+        check(page.valid() && edge == maxPageEdge && take(r.body) == "nodes");
+        const peak = number(r.body), limit = number(r.body);
+        const full = number(r.body), first = number(r.body);
+        check(limit == maxNodes && peak <= limit && (objects || !peak) && full <= objects &&
+              (peak == limit) == (full != 0) && (first != 0) == (full != 0));
+        check(take(r.body) == "undo");
+        const undo = number(r.body);
+        check(take(r.body) == "redo");
+        const redo = number(r.body);
+        check(take(r.body) == "steps");
+        const steps = number(r.body);
+        check(steps && steps <= int.max && undo <= steps && redo <= steps-undo && !r.body.length);
+        return obj("revision", r.revision,
+                   "objects", obj("used",objects,"limit",objectLimit,"free",objectLimit-objects),
+                   "layers", obj("used",layers,"limit",layerLimit,"free",layerLimit-layers),
+                   "canvas", obj("width",page.width,"height",page.height,"maxEdge",edge),
+                   "closedPaths", obj("mostAnchors",peak,"anchorLimit",limit,
+                                      "atLimit",full,"firstAtLimit",nullableID(first)),
+                   "undo", undo, "redo", redo, "historyLimit", steps);
+    }
+
     ref Stroke read(Reply r)
     {
         if (!buffer) buffer = new Document;
@@ -889,6 +924,7 @@ J callTool(Send send, J tool, J args)
     switch (name)
     {
         case "status": return client.status();
+        case "capacity": return client.capacity();
         case "guides":
             const eyeCenters = args.field("eyeCenters",J(false)).boolean;
             const includeFace = eyeCenters || args.field("face",J(false)).boolean;

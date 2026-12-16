@@ -44,6 +44,16 @@ import studio.history : History;
 enum PathRestore { invalid, missing, protectedArt, kind, bounds, same, restored }
 enum ResizeResult { invalid, unchanged, resized, locked, wouldCrop, range, tooWide }
 
+// Counts refer to stored paths, including hidden and locked artwork.
+struct DrawingCapacity
+{
+    Page page;
+    int objects, layers, peakNodes, fullPaths, undo, redo;
+    uint firstFullId;
+    int freeObjects() const { return maxCurves-objects; }
+    int freeLayers() const { return maxLayers-layers; }
+}
+
 struct Editor
 {
     enum historyLimit = History.limit;
@@ -1002,6 +1012,25 @@ struct Editor
 
     bool dirty() const { return plotting() || history.current != saved; }
     ulong revision() const { return history.current; }
+
+    DrawingCapacity capacity() const
+    {
+        auto result = DrawingCapacity(layers.page,count,layers.count);
+        result.undo = history.undoCount();
+        result.redo = history.redoCount();
+        foreach (ref path; strokes[0..count])
+        {
+            if (!path.closed()) continue;
+            const n = path.loop.count;
+            if (n > result.peakNodes) result.peakNodes = n;
+            if (n == maxNodes)
+            {
+                if (!result.fullPaths) result.firstFullId = path.id;
+                ++result.fullPaths;
+            }
+        }
+        return result;
+    }
 
     void recover(const(Stroke)[] items, ref const Contour unfinished, Style style, LayerStack stack = LayerStack.init)
     {

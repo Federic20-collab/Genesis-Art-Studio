@@ -222,6 +222,38 @@ private int objectIds()
     return 0;
 }
 
+// Zero-slot changes still consume steps. Branch in a wrapped ring and
+// reuse a layer edit's descriptor for a path-only change.
+private int wrapLayers()
+{
+    import studio.layers : LayerOp;
+    fill(source,0);
+    e.load(source[0..2]);
+    if (!e.selectId(1)) return 49;
+    foreach (i; 0 .. History.limit+7)
+        if (!e.changeLayer(LayerOp.rename,1,i%2 ? "Odd"w : "Even"w)) return 50;
+    const latest = e.revision();
+    if (e.capacity().undo != History.limit || e.layers.rows[0].label() != "Even"w) return 51;
+    e.undo();
+    if (e.layers.rows[0].label() != "Odd"w) return 52;
+    e.undo();
+    if (e.capacity().undo != History.limit-2 || e.capacity().redo != 2) return 53;
+    const stack = e.layers;
+    candidate[0..2] = source[0..2];
+    candidate[0].style.paint.stroke ^= 1;
+    candidate[1].style.paint.stroke ^= 2;
+    if (!e.commitMany(candidate[0..2]) || e.revision() <= latest || e.canRedo()) return 54;
+    e.undo();
+    if (e.layers != stack || e.scene() != source[0..2] || e.capacity().redo != 1) return 55;
+    e.redo();
+    if (e.layers != stack || e.scene() != candidate[0..2] || e.canRedo()) return 56;
+    foreach (i; 0 .. History.limit-1) e.undo();
+    if (e.canUndo() || e.layers.rows[0].label() != "Even"w || e.scene() != source[0..2]) return 57;
+    e.load(source[0..2]);
+    if (e.capacity().undo || e.capacity().redo || e.revision()) return 58;
+    return 0;
+}
+
 extern(C) void historyTestEntry()
 {
     auto code = wholeDrawing();
@@ -230,5 +262,6 @@ extern(C) void historyTestEntry()
     if (!code) code = partial();
     if (!code) code = combined();
     if (!code) code = objectIds();
+    if (!code) code = wrapLayers();
     ExitProcess(code);
 }

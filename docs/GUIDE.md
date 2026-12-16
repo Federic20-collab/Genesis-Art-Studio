@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 151** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 152** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -154,6 +154,8 @@ Choose **Pencil** (`N`) and press **Y** to turn on [symmetry](PHASE-028.md). Dra
 Choose **Pencil** (`N`), press **Shift+Y**, then **R** for [Radial](PHASE-029.md). Drag the center and use the minus and plus buttons to choose 2–16 sectors. Press **Enter** and draw one stroke. The other strokes appear around the center as you draw. **Ctrl+Z** removes the whole set and **Y** toggles symmetry.
 
 ### Organize a drawing with layers
+
+Use **File → [Drawing capacity…](PHASE-152.md)** to count free object and layer slots, check canvas dimensions and find the first closed path at the anchor limit. Hidden and locked artwork counts. The report also shows available Undo and Redo actions.
 
 [Phase 151](PHASE-151.md) allows **64 layers including masks**. The empty search box in the full Layers panel shows how many slots are in use. A folder groups existing layers. Each mask takes one slot. If a copy would exceed the limit, the existing drawing and history stay intact.
 
