@@ -402,6 +402,33 @@ private int polygonChecks()
     return 0;
 }
 
+private int starChecks()
+{
+    foreach (points; 4 .. 9)
+    {
+        e.load(null);
+        e.use(Tool.box);
+        e.polygonSides = 2*points;
+        e.starDepth = 55;
+        e.fromCenter = true;
+        if (!drag(Point(100,100),Point(0,0),true)) return 119;
+        const c = e.strokes[0].loop;
+        if (c.count != 2*points || c.nodes[0].anchor != Point(100,0) ||
+            !c.hit(Point(100,100),0.1,true,1)) return 120;
+        foreach (i; 0 .. c.count)
+        {
+            const anchor = c.nodes[i].anchor;
+            const expected = (i & 1) ? 45 : 100;
+            const r = length(minus(anchor,Point(100,100)));
+            if (r < expected-1e-6 || r > expected+1e-6) return 121;
+            if ((i & 1) && c.hit(Point(2*anchor.x-100,2*anchor.y-100),0.1,true,1)) return 122;
+        }
+        e.undo();
+        if (e.dirty() || e.count) return 123;
+    }
+    return 0;
+}
+
 extern(C) void shapeTestEntry()
 {
     v.resize(1140,700,114,1.25);
@@ -416,5 +443,6 @@ extern(C) void shapeTestEntry()
     if (!status) status = snappedEdit();
     if (!status) status = roundedChecks();
     if (!status) status = polygonChecks();
+    if (!status) status = starChecks();
     ExitProcess(status);
 }

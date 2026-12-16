@@ -230,6 +230,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 137](PHASE-137.md) constructs evenly spaced angles on the ellipse inside the drag box. The first point faces up. The eight menu choices fit the existing 16-node limit.
 
+[Phase 138](PHASE-138.md) alternates outer vertices with inner vertices at 45% of the construction radius. A star is a single concave closed path without crossings.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

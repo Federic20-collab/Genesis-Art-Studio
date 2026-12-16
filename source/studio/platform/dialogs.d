@@ -167,6 +167,19 @@ private bool addShapeMenu(HMENU parent, ref const DrawingChoices choices)
         const id = DrawingAction.poly3+i;
         if (!AppendMenuW(polygons,choices.shape == id ? MF_CHECKED : 0,id,name.ptr)) return false;
     }
+    auto stars = CreatePopupMenu();
+    if (!stars) return false;
+    if (!AppendMenuW(menu,MF_POPUP,cast(UINT_PTR)stars,"&Star"w.ptr))
+    {
+        DestroyMenu(stars);
+        return false;
+    }
+    static immutable wstring[5] rays = ["4 points"w,"5 points"w,"6 points"w,"7 points"w,"8 points"w];
+    foreach (i,name; rays)
+    {
+        const id = DrawingAction.star4+i;
+        if (!AppendMenuW(stars,choices.shape == id ? MF_CHECKED : 0,id,name.ptr)) return false;
+    }
     attached = AppendMenuW(parent,MF_POPUP | (choices.ready ? 0 : MF_GRAYED),
                            cast(UINT_PTR)menu,"S&hapes"w.ptr) != 0;
     return attached;
@@ -2283,7 +2296,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 137\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 138\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

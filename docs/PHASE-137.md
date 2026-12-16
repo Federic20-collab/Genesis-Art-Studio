@@ -13,6 +13,6 @@ The drag box sets the construction ellipse. The first point is at the top, even 
 
 ## Next check
 
-A star needs alternating distances from the center. Check concave paths at the sixteen-node limit and confirm the gaps between rays remain unpainted.
+A star needs alternating distances from the center. Check concave paths at the sixteen-node limit and confirm the gaps between rays remain unpainted. [Phase 138](PHASE-138.md) adds stars with four to eight tips.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

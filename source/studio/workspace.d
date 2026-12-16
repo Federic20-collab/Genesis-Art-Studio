@@ -1256,7 +1256,9 @@ struct Workspace
             menu.shape = editor.cornerPercent == 10 ? DrawingAction.round10 :
                          editor.cornerPercent == 20 ? DrawingAction.round20 :
                          editor.cornerPercent == 40 ? DrawingAction.round40 : DrawingAction.rectangle;
-        if (editor.tool == Tool.box && editor.polygonSides)
+        if (editor.tool == Tool.box && editor.starDepth)
+            menu.shape = cast(DrawingAction)(DrawingAction.star4+editor.polygonSides/2-4);
+        else if (editor.tool == Tool.box && editor.polygonSides)
             foreach (i,n; polygonCounts) if (editor.polygonSides == n)
                 menu.shape = cast(DrawingAction)(DrawingAction.poly3+i);
         menu.ready = transferReady() && !space;
@@ -1290,6 +1292,13 @@ struct Workspace
         if (!transferReady() || space) return false;
         final switch (action)
         {
+            case DrawingAction.star4: case DrawingAction.star5: case DrawingAction.star6:
+            case DrawingAction.star7: case DrawingAction.star8:
+                activate(Action.box);
+                editor.polygonSides = 2*(action-DrawingAction.star4+4);
+                editor.starDepth = 55;
+                report = "Star   /   Shift regular   /   D changes origin"w;
+                return true;
             case DrawingAction.poly3: case DrawingAction.poly4: case DrawingAction.poly5:
             case DrawingAction.poly6: case DrawingAction.poly7: case DrawingAction.poly8:
             case DrawingAction.poly12: case DrawingAction.poly16:
@@ -5060,6 +5069,9 @@ struct Renderer
             hit == Action.ellipse ? "Oval   /   O     Shift circle   /   D center"w :
             hit >= Action.outlineOnly ? "Choose an outline, a solid fill or both"w :
             hit >= Action.even ? "Choose which ends taper to a point"w :
+            ui.editor.tool == Tool.box && ui.editor.starDepth && (ui.editor.selected < 0 || ui.editor.part == Part.draw) ?
+                (ui.editor.fromCenter ? "Star from center   /   Shift regular   /   R plain box"w :
+                 "Star from corner   /   Shift regular   /   R plain box"w) :
             ui.editor.tool == Tool.box && ui.editor.polygonSides && (ui.editor.selected < 0 || ui.editor.part == Part.draw) ?
                 (ui.editor.fromCenter ? "Polygon from center   /   Shift regular   /   R plain box"w :
                  "Polygon from corner   /   Shift regular   /   R plain box"w) :

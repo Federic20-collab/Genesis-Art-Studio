@@ -387,7 +387,9 @@ private int drawingMenuControls()
         scope(exit) DestroyMenu(menu);
         if (GetMenuItemCount(menu) != 13) return 171;
         auto shapes = GetSubMenu(menu,11);
-        if (!shapes || GetMenuItemCount(shapes) != 6 || GetMenuItemID(shapes,3) != A.round20) return 175;
+        if (!shapes || GetMenuItemCount(shapes) != 7 || GetMenuItemID(shapes,3) != A.round20) return 175;
+        auto stars = GetSubMenu(shapes,6);
+        if (!stars || GetMenuItemCount(stars) != 5 || GetMenuItemID(stars,4) != A.star8) return 177;
         auto polygon = GetSubMenu(shapes,5);
         if (!polygon || GetMenuItemCount(polygon) != 8 || GetMenuItemID(polygon,7) != A.poly16) return 176;
         auto grid = GetSubMenu(menu,10);
