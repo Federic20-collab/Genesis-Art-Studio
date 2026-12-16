@@ -682,8 +682,23 @@ private int alignmentChecks()
         e.strokes[1].b != Point(500,940) || e.strokes[0] != items[0]) return 267;
     e.undo();
     ui.beginRegion();
-    if (ui.alignToGuide(FigureTarget.top) || e.dirty()) return 268;
+    if (ui.alignToGuide(FigureTarget.top) || ui.copyToView(2) || e.dirty()) return 268;
     ui.endRegion();
+    if (ui.copySource() >= 0 || ui.copyToView(1) || e.count != 3 || e.canUndo()) return 269;
+    LayerStack odd;
+    odd.page = Page(1601,997);
+    e.load(items[],odd);
+    ui.view.page = odd.page;
+    ui.figures = FigureGuides.init;
+    ui.showFigures(false);
+    if (!e.selectAll() || ui.copyToView(2) || e.dirty() || !e.selectId(1) || ui.copySource() != 0 ||
+        !ui.copyToView(2) || !ui.figuresVisible || e.count != 4 || e.selected != 1) return 270;
+    const gx = e.strokes[1].gradient.start;
+    if (gx.x != 140+3202.0/3 || gx.y != 120 || e.strokes[0] != items[0] ||
+        ui.copySource() != 2 || ui.copyToView(2)) return 271;
+    e.undo();
+    ui.figures.columns = 1;
+    if (ui.copySource() >= 0 || ui.copyToView(1) || e.count != 3 || e.canUndo() || e.dirty()) return 272;
     return 0;
 }
 

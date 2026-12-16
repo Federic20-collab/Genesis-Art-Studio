@@ -611,6 +611,20 @@ struct Editor
         Selection copies;
         uint seed;
         if (!reflectCopies(strokes[0..count],staged,chosen.parts,axis,nextId,copies,seed)) return false;
+        return finishCopies(copies,seed,previewOnly);
+    }
+
+    bool copyToColumn(ref const FigureGuides g, int to)
+    {
+        if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
+        Selection copies;
+        uint seed;
+        if (!columnCopies(strokes[0..count],staged,chosen.parts,layers.page,g,to,nextId,copies,seed)) return false;
+        return finishCopies(copies,seed,false);
+    }
+
+    private bool finishCopies(ref Selection copies, uint seed, bool previewOnly)
+    {
         copies.primary = copies.primary - copies.parts.count + 1;
         foreach (i; 0 .. selected) if (selectedAt(i)) ++copies.primary;
         if (!orderCopies(copies)) return false;

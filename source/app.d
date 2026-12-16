@@ -349,6 +349,21 @@ private struct Studio
         else if (op == Command.navigator) ui.toggleNavigator();
         else if (op == Command.nextView || op == Command.previousView)
             ui.visitColumn(-1,op == Command.previousView);
+        else if (op == Command.copyView)
+        {
+            const from = ui.copySource();
+            if (ui.figures.columns < 2) ui.report = "Choose two or more views with Shift + F7"w;
+            else if (occupied() || from < 0) ui.report = "Select editable paths within one view"w;
+            else
+            {
+                const b = ui.button(Action.file);
+                choosingNode = true;
+                const to = columnMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
+                                      ui.figures.columns,from,true);
+                choosingNode = false;
+                if (to >= 0) ui.copyToView(to);
+            }
+        }
         else if (op == Command.alignGuide)
         {
             if (occupied() || !ui.canAlign()) ui.report = "Select editable objects to align"w;
@@ -1086,9 +1101,10 @@ private struct Studio
         }
         if (ui.region.active) return regionKey(code);
         if (ui.mirroring) return mirrorKey(code);
-        if (code == 'A' && GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_SHIFT) >= 0)
+        if (code == 'A' && GetKeyState(VK_CONTROL) >= 0)
         {
-            if (!held && !ui.preview && !ui.picking()) command(Command.alignGuide);
+            if (!held && !ui.preview && !ui.picking())
+                command(GetKeyState(VK_SHIFT) < 0 ? Command.copyView : Command.alignGuide);
             return true;
         }
         if (code == VK_F9)

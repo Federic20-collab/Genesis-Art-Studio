@@ -80,6 +80,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 063](PHASE-063.md) handles a busy named pipe before the first transfer. The connection attempt waits for availability in cancellable intervals with a 250 ms budget. Transfers retain the existing cancellation, framing and disconnect paths. There is no replay loop around a read or a write.
 
+[Phase 064](PHASE-064.md) shares the copy operation between reflection and view-to-view translation. The source must fit in one column by path extrema. A translation uses the fractional column pitch, with fresh IDs, independent group names and separate coat IDs. Layer order is restored before committing the new selection.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

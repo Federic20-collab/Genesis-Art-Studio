@@ -3,8 +3,8 @@ module studio.mirror;
 
 import studio.curves;
 import studio.selection : Selection, labelCopy, labelWithId, copyCoats;
-import studio.transform : Mapping, Members;
-import studio.view : Point, Sheet, Page;
+import studio.transform : Bounds, Mapping, Members;
+import studio.view : Point, Sheet, Page, FigureGuides;
 
 struct MirrorAxis
 {
@@ -44,15 +44,44 @@ private bool taken(const(Stroke)[] items, uint id, ref const Stroke copy, bool n
     return false;
 }
 
-// Stage in a separate buffer. Only the caller publishes a complete result.
-// Copies occupy one block above the frontmost source, in drawing order.
+// Use the editable paths, so a control handle may cross a divider without
+// moving a contour into the neighboring view. Ignore line thickness.
+int sourceColumn(Bounds box, Page page, ref const FigureGuides g)
+{
+    if (!page.valid() || !g.valid() || !(box.left <= box.right)) return -1;
+    const center = box.center().x;
+    const index = center == page.width ? g.columns-1 : g.columnAt(page,center);
+    if (index < 0 || box.left < index*cast(double)page.width/g.columns-1e-9 ||
+        box.right > (index+1)*cast(double)page.width/g.columns+1e-9) return -1;
+    return index;
+}
+
+bool columnCopies(const(Stroke)[] items, Stroke[] dest, ref const Members parts, Page page,
+                  ref const FigureGuides g, int to, uint seed, out Selection copies, out uint nextId)
+{
+    if (items.length > maxCurves || to < 0 || to >= g.columns) return false;
+    const from = sourceColumn(parts.bounds(items),page,g);
+    if (from < 0 || from == to) return false;
+    Mapping m;
+    m.page = page;
+    m.offset.x = (to-from)*cast(double)page.width/g.columns;
+    return mappedCopies(items,dest,parts,m,seed,copies,nextId);
+}
+
 bool reflectCopies(const(Stroke)[] items, Stroke[] dest, ref const Members parts,
                    MirrorAxis axis, uint seed, out Selection copies, out uint nextId)
 {
+    if (axis.position < 0 || axis.position > axis.extent()) return false;
+    return mappedCopies(items,dest,parts,axis.reflection(),seed,copies,nextId);
+}
+
+// Stage in a separate buffer. Only the caller publishes a complete result.
+// Copies occupy one block above the frontmost source, in drawing order.
+private bool mappedCopies(const(Stroke)[] items, Stroke[] dest, ref const Members parts,
+                          Mapping m, uint seed, out Selection copies, out uint nextId)
+{
     if (!parts.count || items.length+parts.count > maxCurves ||
-        dest.length < items.length+parts.count ||
-        axis.position < 0 || axis.position > axis.extent()) return false;
-    const m = axis.reflection();
+        dest.length < items.length+parts.count) return false;
     int pos = cast(int)items.length;
     while (pos && !parts.has(pos-1)) --pos;
     foreach (i; 0 .. pos) dest[i] = items[i];
@@ -64,8 +93,8 @@ bool reflectCopies(const(Stroke)[] items, Stroke[] dest, ref const Members parts
         auto src = &items[i];
         auto copy = &dest[n];
         if (!src.editable() || !m.apply(*src,*copy)) return false;
-        // A reflected group stays together without linking visibility or locks
-        // to the original. Reuse the name of its first reflected member.
+        // A copied group stays together without linking visibility or locks
+        // to the original. Reuse the name of its first copied member.
         bool newGroup = src.group[0] != 0;
         if (newGroup)
         {

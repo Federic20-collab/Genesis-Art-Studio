@@ -21,7 +21,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView }
 
 bool newCanvas(Command cmd)
 {
@@ -82,6 +82,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
         AppendMenuW(guides,matching ? MF_CHECKED : 0,Command.matchPointers,"&Matching pointers\tCtrl+F9"w.ptr);
         AppendMenuW(guides,MF_SEPARATOR,0,null);
         AppendMenuW(guides,selected ? 0 : MF_GRAYED,Command.alignGuide,"Align selection to &guide…\tA"w.ptr);
+        AppendMenuW(guides,selected ? 0 : MF_GRAYED,Command.copyView,"&Copy selection to view…\tShift+A"w.ptr);
         AppendMenuW(guides,0,Command.loadGuides,"&Open layout…\tCtrl+F7"w.ptr);
         AppendMenuW(guides,0,Command.saveGuides,"S&ave layout as…\tCtrl+F8"w.ptr);
         if (!AppendMenuW(menu,MF_POPUP,cast(UINT_PTR)guides,"Figure guides"w.ptr))
@@ -117,16 +118,19 @@ FigureTarget alignmentMenu(HWND owner, int x, int y, int count)
     return cast(FigureTarget)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
 }
 
-int columnMenu(HWND owner, int x, int y, int count, int current)
+int columnMenu(HWND owner, int x, int y, int count, int current, bool copying = false)
 {
     static immutable wstring[4] labels = ["&Front\tCtrl+1"w,"&Side\tCtrl+2"w,
                                           "&Back\tCtrl+3"w,"&Three-quarter\tCtrl+4"w];
+    static immutable wstring[4] destinations = ["Copy to &Front"w,"Copy to &Side"w,
+                                                "Copy to &Back"w,"Copy to &Three-quarter"w];
     if (count < 1 || count > labels.length) return -1;
     auto menu = CreatePopupMenu();
     if (!menu) return -1;
     scope(exit) DestroyMenu(menu);
     foreach (i; 0 .. count)
-        AppendMenuW(menu,current == i ? MF_CHECKED : 0,i+1,labels[i].ptr);
+        AppendMenuW(menu,current == i ? (copying ? MF_GRAYED : MF_CHECKED) : 0,i+1,
+                    copying ? destinations[i].ptr : labels[i].ptr);
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
     return cast(int)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null)-1;
@@ -1019,7 +1023,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 063\r\nWindows x64   ·   Version 0.63.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 064\r\nWindows x64   ·   Version 0.64.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

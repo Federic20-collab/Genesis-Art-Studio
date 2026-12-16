@@ -96,6 +96,37 @@ private int runTests()
     e.undo();
     if (e.selected != 0 || e.dirty()) return 21;
 
+    // The first handle extends left of the sheet, but the path fits in Front.
+    FigureGuides g = FigureGuides(4);
+    e.load(items[0..4]);
+    if (!e.selectAll() || e.copyToColumn(g,0) || e.copyToColumn(g,4) ||
+        e.canUndo() || e.copySeed() != 5 || !e.copyToColumn(g,2)) return 25;
+    if (e.count != 6 || e.selected != 4 || !e.selectedAt(3) || e.selectionCount() != 2 ||
+        e.strokes[0..3] != items[0..3] || e.strokes[5] != items[3] ||
+        e.strokes[3].id != 6 || e.strokes[4].id != 7 || e.strokes[3].a != Point(980,120) ||
+        e.strokes[3].h1 != Point(750,90) || e.strokes[3].b != Point(1190,40) ||
+        e.strokes[3].group != e.strokes[4].group || e.strokes[3].group == items[0].group ||
+        e.strokes[4].gradient.start != Point(842,53) || e.strokes[4].gradient.end != Point(980,120) ||
+        e.strokes[4].gradient.middle != shape.gradient.middle || e.strokes[3].style != items[0].style) return 26;
+    auto saved = Writer(scratch[]);
+    if (!serialize(saved,e.strokes[0..e.count]) || !parse(scratch[0..saved.used],doc) ||
+        doc.count != 6 || !doc.items[4].equivalent(e.strokes[4])) return 27;
+    e.undo();
+    if (e.count != 4 || e.dirty() || e.canUndo() || e.strokes[0..4] != items[0..4] ||
+        !e.selectedAt(0) || e.selected != 2) return 28;
+    e.redo();
+    if (!e.selectedAt(3) || e.selected != 4 || !e.copyToColumn(g,0) || e.count != 8 ||
+        e.strokes[5].a != items[0].a || e.strokes[6].gradient != items[2].gradient) return 29;
+
+    import studio.layers : LayerOp;
+    e.load(items[0..3]);
+    if (!e.changeLayer(LayerOp.add,2,"Upper"w) || !e.selectId(3) ||
+        !e.changeLayer(LayerOp.assign,2) || !e.selectAll() || !e.copyToColumn(g,1)) return 30;
+    if (e.count != 5 || !e.layers.ordered(e.strokes[0..5]) || e.strokes[2].layer != 1 ||
+        e.strokes[4].layer != 2 || !e.selectedAt(2) || !e.selectedAt(4) || e.selected != 4) return 31;
+    e.undo();
+    if (e.count != 3 || !e.selectedAt(0) || e.selected != 2 || e.strokes[2].layer != 2) return 32;
+
     items[1].locked = items[3].hidden = false;
     items[0].id = uint.max-1;
     items[1].id = 1;
@@ -113,7 +144,7 @@ private int runTests()
     e.undo();
     e.load(items[0..257]);
     e.selectAll();
-    if (e.mirrorCopy(axis) || e.dirty() || e.count != 257 || e.canUndo()) return 24;
+    if (e.mirrorCopy(axis) || e.copyToColumn(g,1) || e.dirty() || e.count != 257 || e.canUndo()) return 24;
     return 0;
 }
 

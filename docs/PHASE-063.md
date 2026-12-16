@@ -19,6 +19,6 @@ On 16 December 2026 two clients used an isolated 137-object drawing in the same 
 
 ## Next check
 
-Return to the reference sheet. Test copying one selection between views with its relative position, gradients and editable groups intact. A selection that spans two source columns must stay in place.
+Return to the reference sheet. Test copying one selection between views with its relative position, gradients and editable groups intact. A selection that spans two source columns must stay in place. [Phase 064](PHASE-064.md) adds copying between views with a single Undo.
 
 [Live protocol](LIVE.md) · [Assistant guide](PHASE-009.md) · [Verification](TOOLCHAIN.md)

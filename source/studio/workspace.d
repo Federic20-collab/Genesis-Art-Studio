@@ -307,6 +307,24 @@ struct Workspace
         return true;
     }
 
+    int copySource() const
+    {
+        if (!canAlign() || figures.columns < 2) return -1;
+        return sourceColumn(editor.selectionBounds(),view.page,figures);
+    }
+
+    bool copyToView(int target)
+    {
+        if (copySource() < 0 || !editor.copyToColumn(figures,target))
+        {
+            report = "Copy needs one source view and space for every object"w;
+            return false;
+        }
+        figuresVisible = true;
+        report = "Copied to view   /   Ctrl + Z to undo"w;
+        return true;
+    }
+
     bool alignToGuide(FigureTarget target)
     {
         Point delta;
