@@ -27,6 +27,6 @@ On 16 December 2026 the Windows candidate opened a separate 137-object copy of L
 
 ## Next check
 
-At whole-page zoom, small details and closely spaced handles are hard to inspect. Test framing the current selection with one command, including multiple objects, without changing artwork or selection. The same framing calculation could then help an artist locate a Live edit.
+The existing **Shift+F** frames single and multiple selections. For a small Live change away from the current selection, check whether the artist can bring the edited area into view while leaving their selection intact. [Phase 069](PHASE-069.md) now frames the last Live change.
 
 [Assistant guide](PHASE-009.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

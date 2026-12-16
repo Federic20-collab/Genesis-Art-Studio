@@ -58,6 +58,7 @@ struct Link
         if (pipe == INVALID_HANDLE_VALUE) { pipe = null; stop(); return false; }
         session.revision = (GetTickCount() ^ GetCurrentProcessId()) | 1;
         session.updates = 0;
+        session.lastEdit = LiveArea.init;
         session.preview.render = &renderPng;
         session.renderPixels = &renderPixels;
         session.disk = Disk.current;

@@ -17,6 +17,8 @@ A **Draft saved** message during manual editing refers to a private [recovery co
 
 Use a separate copy for live work. The sample originals under `art/eye-001` have recorded checksums. The live working copy used in the demonstration is in the sibling folder `Genesis Art Studio Drawings`.
 
+Use **Ctrl+Shift+F** to [frame the last Live edit](PHASE-069.md) in this session. The editor keeps the artist’s selection and Undo history intact. An inspection or a rejected edit leaves the previous location available.
+
 ## Connecting another assistant
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.

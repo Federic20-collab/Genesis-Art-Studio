@@ -112,6 +112,10 @@ private int runTests()
     v.resize(700,400,114,1.5);
     if (!frameSelection(e,v) || v.fitted || !v.contains(v.screen(e.strokes[1].a)) ||
         !v.contains(v.screen(e.strokes[1].h2))) return 26;
+    const framed = v;
+    const rev = e.revision();
+    const picked = e.selected;
+    if (!frameSelection(e,v) || v != framed || e.revision() != rev || e.selected != picked) return 50;
     e.selectId(3);
     if (!frameSelection(e,v)) return 27;
     foreach (i; 0 .. items[2].loop.count)

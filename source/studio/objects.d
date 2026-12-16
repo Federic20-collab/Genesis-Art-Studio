@@ -305,14 +305,6 @@ struct ObjectList
 // Include both controls in the frame, even when they extend beyond the page.
 bool frameSelection(ref const Editor e, ref View v)
 {
-    if (e.selected < 0 || e.strokes[e.selected].invisible() || v.width <= 0 || v.height <= 0) return false;
-    const b = e.selectionBounds(true);
-    const width = e.selectionWidth();
-    const pad = width > 0 ? width : 1;
-    const horizontal = (v.width-84) / (b.right-b.left+pad);
-    const vertical = (v.height-84) / (b.bottom-b.top+pad);
-    v.center = Point((b.left+b.right)/2,(b.top+b.bottom)/2);
-    v.zoom = clamp((horizontal < vertical ? horizontal : vertical)*v.pixelRatio, View.minZoom,View.maxZoom);
-    v.fitted = false;
-    return true;
+    return e.selected >= 0 && !e.strokes[e.selected].invisible() &&
+           e.selectionBounds(true).frame(v,e.selectionWidth());
 }

@@ -110,12 +110,16 @@ private int runTests()
         !expect("41 canvas 1000 1600\n","stale 42")) return 201;
     if (!expect("42 put curve 10 \"Line\" width 8 taper both stroke #234567 on fill #ffaa88 off cubic 100 200 200 80 300 400 500 200\n","ok 43 saved",true)) return 4;
     if (e.dirty() || !e.canUndo() || !unchanged(project.ptr,baseline) || e.count != 1) return 5;
+    const firstArea = session.lastEdit;
+    if (!firstArea.available(Page.init) || firstArea.paths.left != 100 || firstArea.paths.right != 500 ||
+        firstArea.width != 8) return 270;
     if (!expect("43 width 10 8\n","ok 43 unchanged")) return 28;
     if (!expect("42 remove 10\n","stale 43") || !expect("43 remove 10 bad\n","invalid 43")) return 6;
     if (!expect("43 width 10 5\n","paused 43",false,true)) return 7;
     if (!expect("43 move 10 -1000 0\n","invalid") || !expect("43 width 10 99\n","invalid") ||
         !expect("43 stroke 10 #ffffff off\n","invalid") || !expect("43 out 10 2 0 0\n","invalid") ||
         !expect("43 remove 20\n","invalid")) return 8;
+    if (session.lastEdit != firstArea) return 271;
     if (!expect("43 anchor 10 0 110 190\n","ok 44 saved",true) ||
         e.strokes[0].h1 != Point(210,70) || !e.selectId(10)) return 9;
     if (!expect("44 in 10 1 270 270\n","ok 45 saved",true) ||
@@ -154,6 +158,7 @@ private int runTests()
     if (!session.checkFile(project.ptr,baseline,e,false) || e.strokes[0].style.width != 82 ||
         e.dirty() || e.selected != 0 || !e.canUndo() || session.revision != 56) return 21;
     if (session.checkFile(project.ptr,baseline,e,false) || session.revision != 56) return 22;
+    if (!session.lastEdit.available(e.layers.page) || session.lastEdit.width != 82) return 272;
     View v;
     v.resize(Sheet.width,Sheet.height,0,1);
     v.actualSize();
@@ -993,6 +998,54 @@ private int runTests()
         doc.items[2].gradient.kind != FillKind.radial || doc.items[3].gradient.kind != FillKind.linear) return 260;
     e.undo();
     if (!e.dirty() || e.strokes[2] != origin || e.strokes[3].gradient.start != origin.gradient.start) return 261;
+    return areaTests();
+}
+
+private int areaTests()
+{
+    static __gshared Stroke[3] before;
+    static __gshared Stroke[4] after;
+    foreach (i; 0 .. 3)
+    {
+        before[i].id = i+1;
+        before[i].span(Point(100+500*i,200),Point(200+500*i,400));
+        before[i].defaultName();
+    }
+    e.load(before[]);
+    if (!e.selectId(1) || !e.toggleMember(2)) return 273;
+    const rev = e.revision();
+    View view;
+    view.resize(960,620,114,1.5);
+    LiveArea area;
+    const fit = view;
+    if (area.frame(view) || view != fit) return 274;
+    after[0] = before[0];
+    after[1].id = 4;
+    after[1].span(Point(300,220),Point(360,270));
+    after[2] = before[1];
+    after[3] = before[2];
+    area.capture(e,after[],Page.init);
+    if (!area.frame(view) || view.fitted || view.center != Point(330,245) ||
+        area.paths.left != 300 || area.paths.right != 360 || !view.contains(view.screen(after[1].b))) return 275;
+    after[1] = before[2];
+    area.capture(e,after[0..2],Page.init);
+    if (!area.frame(view) || view.center != Point(650,300)) return 276;
+    after[1] = before[1];
+    after[2] = before[2];
+    after[1].hidden = true;
+    area.capture(e,after[0..3],Page.init);
+    if (!area.frame(view) || view.center != Point(650,300)) return 277;
+    after[1].hidden = false;
+    after[1].span(Point(830,500),Point(930,600));
+    area.capture(e,after[0..3],Page.init);
+    if (!area.frame(view) || view.center != Point(880,550) || area.available(Page(900,600))) return 278;
+    after[0] = before[1];
+    after[1] = before[0];
+    area.capture(e,after[0..3],Page.init);
+    if (!area.frame(view) || area.paths.left != 100 || area.paths.right != 700) return 279;
+    area.capture(e,before[],Page.init);
+    if (area.frame(view) || e.revision() != rev || e.dirty() || e.canUndo() ||
+        !e.selectedAt(0) || e.selected != 2 || e.strokes[0..3] != before[]) return 280;
     return 0;
 }
 

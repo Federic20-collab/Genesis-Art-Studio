@@ -158,6 +158,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 068](PHASE-068.md) verifies a shared axis at 200% zoom, off-page handles, the three-unit screen threshold, canceled gestures, invalid and coincident endpoints, unchanged palettes, Undo, Redo and saved records. The D assistant suite tests all 45 tools.
 
+[Phase 069](PHASE-069.md) checks individual and multiple selection framing, an inserted path, movement, hiding, deletion, a change of order, rejection, a file replacement, mismatched page sizes and unchanged history. The tests verify that unaffected neighbors stay out of the frame.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

@@ -118,7 +118,8 @@ private struct Studio
             if (accepted)
             {
                 ui.dropper.clear();
-                ui.report = "Live edit saved"w;
+                ui.report = link.session.lastEdit.available(ui.editor.layers.page) ?
+                    "Live edit saved   /   Ctrl + Shift + F to frame"w : "Live edit saved"w;
                 refresh();
                 UpdateWindow(window);
                 link.acknowledge();
@@ -344,6 +345,15 @@ private struct Studio
             }
         }
         else if (op == Command.transformBox) ui.transformSelection(Action.transformBox);
+        else if (op == Command.frameLive)
+        {
+            if (!link.active()) ui.report = "Enable Live with Ctrl + L first"w;
+            else if (!occupied() && !ui.region.active && !ui.preview && !ui.editor.busy())
+            {
+                ui.report = link.session.lastEdit.frame(ui.view) ?
+                    "Last Live edit   /   F fits the page"w : "No visible Live edit to frame"w;
+            }
+        }
         else if (op == Command.matchShading) ui.matchShading();
         else if (op == Command.reverseShading) ui.reverseShading();
         else if (op == Command.preview) ui.togglePreview();
@@ -559,7 +569,7 @@ private struct Studio
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
                              ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,
                              recovery.failed,ui.editor.multiple(),ui.transparency,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.matching(),
-                             ui.editor.canReverseSelection()));
+                             ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page)));
         }
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
@@ -1276,7 +1286,7 @@ private struct Studio
                     ui.focus = Action.none;
                     refresh();
                     return true;
-                case 'F': command(Command.search); return true;
+                case 'F': command(shift ? Command.frameLive : Command.search); return true;
                 case 'D':
                     if (shift && ui.list.opened && ui.list.layers) ui.activate(Action.layerDuplicate);
                     else ui.editor.duplicate();

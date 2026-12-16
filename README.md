@@ -27,6 +27,8 @@ In Phase 057 or newer, assistants can use [`studio_guides`](docs/PHASE-057.md) t
 
 The bridge [handles brief overlaps between local clients](docs/PHASE-063.md). A free connection opens immediately. The bridge never resends an edit automatically.
 
+Press **Ctrl+Shift+F** to [zoom to the last Live change](docs/PHASE-069.md) while keeping your selection. **Shift+F** frames your selection and **F** fits the page.
+
 ## Choosing a canvas size
 
 Choose **File → New canvas size → Custom…** to start a new drawing with a width and height from 1 to 3200 pixels each. **Swap** exchanges the two numbers. **Ctrl+N** keeps the original 1600 × 1000 page.

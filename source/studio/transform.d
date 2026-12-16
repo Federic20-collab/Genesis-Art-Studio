@@ -15,6 +15,18 @@ struct Bounds
     double width() const { return right-left; }
     double height() const { return bottom-top; }
 
+    bool frame(ref View v, double strokeWidth) const
+    {
+        if (!(left <= right && top <= bottom) || v.width <= 0 || v.height <= 0) return false;
+        const pad = strokeWidth > 0 ? strokeWidth : 1;
+        const horizontal = (v.width-84) / (width()+pad);
+        const vertical = (v.height-84) / (height()+pad);
+        v.center = center();
+        v.zoom = clamp((horizontal < vertical ? horizontal : vertical)*v.pixelRatio, View.minZoom,View.maxZoom);
+        v.fitted = false;
+        return true;
+    }
+
     void includePoint(Point p)
     {
         if (p.x < left) left = p.x;

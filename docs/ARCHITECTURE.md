@@ -90,6 +90,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 068](PHASE-068.md) extends the axis gesture to multiple gradient fills in Edit. The editor snapshots the set on press and uses absolute page coordinates for both ends. The drawing shows the active shape’s handles while every gradient updates. Cancel and short drags restore the originals. The committed drag uses one group history entry. Live uses the same coordinate validation.
 
+[Phase 069](PHASE-069.md) shares the selection framing calculation with a local snapshot of the last accepted Live change. Stable IDs separate insertion and deletion from actual reordering. The snapshot contains page bounds and a stroke allowance. The command changes only the view. A new Live session clears the snapshot.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

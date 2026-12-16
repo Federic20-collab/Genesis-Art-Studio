@@ -827,8 +827,65 @@ struct GuideState
     }
 }
 
+// A snapshot of the last accepted edit. Keep only page coordinates so
+// inspecting a change never replaces the artist's selection or Undo state.
+struct LiveArea
+{
+    Page page;
+    Bounds paths;
+    double width = 0;
+
+    bool available(Page current) const { return page == current && paths.left <= paths.right; }
+
+    bool frame(ref View view) const
+    {
+        return available(view.page) && paths.frame(view,width);
+    }
+
+    private void includeStroke(ref const Stroke s)
+    {
+        if (s.invisible()) return;
+        const b = boundsOf(s);
+        paths.includePoint(Point(clamp(b.left,0,page.width),clamp(b.top,0,page.height)));
+        paths.includePoint(Point(clamp(b.right,0,page.width),clamp(b.bottom,0,page.height)));
+        if (s.style.paint.outline && s.style.width > width) width = s.style.width;
+    }
+
+    void capture(ref const Editor e, const(Stroke)[] items, Page current)
+    {
+        this = LiveArea.init;
+        page = current;
+        bool[maxCurves] retained;
+        int[maxCurves] prior = void;
+        int high = -1;
+        foreach (i, ref s; items)
+        {
+            const k = e.find(s.id);
+            prior[i] = k;
+            if (k < 0) { includeStroke(s); continue; }
+            retained[k] = true;
+            const old = &e.strokes[k];
+            if (s.invisible()) includeStroke(*old);
+            else if (s != *old || k < high) includeStroke(s);
+            if (k > high) high = k;
+        }
+        // A rank shift due only to insertion or removal is not a reorder.
+        // Include both ends of a crossing between existing objects.
+        int low = e.count;
+        foreach_reverse (i, ref s; items)
+        {
+            const k = prior[i];
+            if (k < 0) continue;
+            if (k > low) includeStroke(s);
+            if (k < low) low = k;
+        }
+        foreach (i; 0 .. e.count) if (!retained[i]) includeStroke(e.strokes[i]);
+    }
+}
+
 struct Session
 {
+    LiveArea lastEdit;
     GuideState guides;
     uint revision;
     uint updates;
@@ -918,6 +975,7 @@ struct Session
             const k = e.find(next.items[i].id);
             if (k >= 0 && e.strokes[k].equivalent(next.items[i])) next.items[i] = e.strokes[k];
         }
+        lastEdit.capture(e,next.content(),next.layers.page);
         e.accept(next.content(),false,&next.layers);
         baseline.free();
         baseline = bytes;
@@ -1058,6 +1116,7 @@ struct Session
         int sourceCount;
         if (copySources.count) foreach (i; 0 .. e.count)
             if (copySources.has(i)) sourceIds[sourceCount++] = e.strokes[i].id;
+        lastEdit.capture(e,next.content(),next.layers.page);
         e.accept(next.content(),copySources.count != 0 || penciled != 0 || erased.applied,&next.layers);
         advance();
         ++updates;
