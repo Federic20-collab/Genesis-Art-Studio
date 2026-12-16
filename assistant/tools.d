@@ -84,6 +84,11 @@ private uint number(ref string data)
     return word.to!uint;
 }
 
+private J lineWidth(float value)
+{
+    return cast(int)value == value ? J(cast(int)value) : J(cast(double)value);
+}
+
 private J nullableID(uint id) { return id ? J(id) : J.init; }
 private string rgb(uint value) { return format!"#%06X"(value); }
 private J pair(Point p) { return J([p.x, p.y]); }
@@ -99,7 +104,7 @@ private J describe(ref const Stroke s, bool summary)
                     s.groupName.length ? J(s.groupName.toUTF8) : J.init, "coat", nullableID(s.coat));
     if (summary) return item;
     auto p = s.style.paint;
-    item["width"] = s.style.width;
+    item["width"] = lineWidth(s.style.width);
     item["taper"] = profiles[s.style.profile];
     if (!s.closed)
     {
@@ -184,7 +189,9 @@ private J brushes(Reply r)
     J[] list;
     foreach (slot; 1 .. 7)
     {
-        auto width = number(r.body);
+        auto reader = Reader(take(r.body));
+        auto width = reader.lineWidth();
+        check(!reader.failed);
         auto taper = take(r.body);
         auto color = take(r.body);
         auto opacity = number(r.body);
@@ -198,7 +205,7 @@ private J brushes(Reply r)
             check(p && p <= 100);
             levels ~= p;
         }
-        list ~= obj("slot",slot,"width",width,"taper",taper,"color",color,"opacity",opacity,
+        list ~= obj("slot",slot,"width",lineWidth(width),"taper",taper,"color",color,"opacity",opacity,
                     "stabilizer",steady,"pressure",levels);
     }
     check(!r.body.length);
@@ -774,7 +781,7 @@ private struct Client
     {
         auto r = request("status", expected);
         auto state = take(r.body);
-        check(["ready", "paused", "conflict", "invalid", "unavailable", "locked"].canFind(state));
+        check(["ready", "paused", "conflict", "invalid", "unavailable", "locked", "page-mismatch"].canFind(state));
         check(take(r.body) == "objects");
         uint objects = number(r.body);
         check(objects <= maxCurves && take(r.body) == "selected");
@@ -788,9 +795,20 @@ private struct Client
             page.width = number(r.body);
             page.height = number(r.body);
         }
-        check(!r.body.length && page.valid());
-        return obj("revision", r.revision, "state", state, "objects", objects, "selected", nullableID(selected),
-                   "updates", updates, "canvas", obj("width", page.width, "height", page.height));
+        check(page.valid());
+        auto result = obj("revision", r.revision, "state", state, "objects", objects, "selected", nullableID(selected),
+                          "updates", updates, "canvas", obj("width", page.width, "height", page.height));
+        if (state == "page-mismatch")
+        {
+            check(take(r.body) == "incoming");
+            Page incoming;
+            incoming.width = number(r.body);
+            incoming.height = number(r.body);
+            check(incoming.valid() && incoming != page);
+            result["incomingCanvas"] = obj("width",incoming.width,"height",incoming.height);
+        }
+        check(!r.body.length);
+        return result;
     }
 
     J capacity(bool memory, bool gradients)

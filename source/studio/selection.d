@@ -70,9 +70,9 @@ struct Selection
         return parts.bounds(items,hull);
     }
 
-    int width(const(Stroke)[] items) const
+    float width(const(Stroke)[] items) const
     {
-        int value;
+        float value = 0;
         foreach (i, ref s; items)
             if (parts.has(cast(int)i) && s.style.paint.outline && s.style.width > value)
                 value = s.style.width;

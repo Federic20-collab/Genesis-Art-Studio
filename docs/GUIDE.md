@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 158** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 159** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -63,11 +63,17 @@ With editing enabled, [`studio_replace_color`](PHASE-081.md) can change one exac
 
 Choose **File → New canvas size → Custom…** to start a new drawing with a width and height from 1 to 8192 pixels each. **Swap** exchanges the two numbers. **Ctrl+N** keeps the original 1600 × 1000 page.
 
-[Custom dimensions](PHASE-042.md) use drawing format 18. Use **Phase 151 or later** for a side over 3200 pixels or a drawing with more than 16 layers. The five additional [presets](PHASE-041.md) use format 17 and need Phase 041 or newer. Check **File → About Genesis Art Studio** to see which version you have.
+With whole-pixel widths, [custom dimensions](PHASE-042.md) use drawing format 18. Use **Phase 151 or later** for a side over 3200 pixels or a drawing with more than 16 layers. The five additional [presets](PHASE-041.md) use format 17 and need Phase 041 or newer. Check **File → About Genesis Art Studio** to see which version you have.
 
 To change the page around existing artwork, choose **File → Resize canvas…**. Keep **Center** to split the change across opposite edges or choose **Top left** to keep coordinates fixed. By default the drawing keeps its size and Studio blocks a [canvas resize](PHASE-043.md) that could crop artwork.
 
 Check [**Scale artwork to fit**](PHASE-044.md) to enlarge or reduce the whole page proportionally. Fitting a 1600 × 1000 drawing onto an 800 × 800 square with **Center** leaves 150 pixels above and below it. **Ctrl+Z** restores the original artwork and page in one step.
+
+[Half-pixel widths](PHASE-159.md) let a 3 px outline become 1.5 px when you halve the page. Fit rounds enabled outlines to the nearest 0.5 px, with ties rounded up and a 0.5 px minimum. An outline that rounds above 96 px blocks the fit. Use **Shift+wheel** over Width or **Shift+Left/Right** with Width focused to adjust a stroke by 0.5 px. The eraser still uses whole pixels.
+
+Use **Save as** before sharing work with an older Studio. A drawing with any half-pixel width uses format 19 and needs Studio 0.159.0 or later. A stored brush or unfinished path with a half-pixel width also needs this version.
+
+If Live says **Canvas size differs**, preserve the open drawing with **Save as** under another name. Open the incoming file separately to compare. For a deliberate resize, use **File → Resize canvas…** on the version you want to keep.
 
 ## Viewing the artwork
 

@@ -2202,7 +2202,8 @@ struct Workspace
     {
         const b = button(Action.width);
         const t = clamp((x-b.left-7)/(b.right-b.left-14),0,1);
-        editor.previewWidth(cast(int)(minWidth + t*(maxWidth-minWidth) + 0.5));
+        if (editor.tool == Tool.eraser) editor.previewWidth(cast(int)(1 + t*(maxWidth-1) + 0.5));
+        else editor.previewWidth(cast(int)(1 + t*(2*maxWidth-1) + 0.5)*0.5f);
     }
 
     void transformSelection(Action action)
@@ -2449,6 +2450,12 @@ private struct Label
     void add(wstring s)
     {
         foreach (c; s) data[count++] = c;
+    }
+
+    void lineWidth(float width)
+    {
+        number(cast(uint)width);
+        if (width != cast(uint)width) add(".5"w);
     }
 
     void number(uint n)
@@ -3558,7 +3565,7 @@ struct Renderer
             Stroke tip;
             preset.configure(tip.style);
             tip.pressure = preset.pressure;
-            tip.style.width = 2+(preset.width+3)/8;
+            tip.style.width = 2+cast(int)(preset.width+3)/8;
             const x = strip.left+10, right = strip.right-10;
             const mid = strip.top+10;
             tip.span(Point(x,mid),Point(right,mid));
@@ -3571,7 +3578,7 @@ struct Renderer
             slot.number(cast(uint)i+1);
             label(slot.text(),keyFont,Box(b.left+3,b.top+24,b.left+23,b.bottom),fg);
             Label desc;
-            desc.number(preset.width);
+            desc.lineWidth(preset.width);
             foreach (ch; " px"w) desc.data[desc.count++] = ch;
             if (b.right-b.left >= 110)
             {
@@ -4804,14 +4811,15 @@ struct Renderer
             if (action == Action.width)
             {
                 if (!ui.compact()) label(ui.editor.tool == Tool.eraser ? "Size"w : "Width"w,caption,Box(b.left-49,70,b.left,105),muted);
-                const x = b.left+7 + (ui.editor.shownWidth()-minWidth)*(b.right-b.left-14)/(maxWidth-minWidth);
+                const low = ui.editor.tool == Tool.eraser ? 1f : minWidth;
+                const x = b.left+7 + (ui.editor.shownWidth()-low)*(b.right-b.left-14)/(maxWidth-low);
                 panel(Box(b.left+6,86,b.right-6,89),1.5f,0x51525d);
                 rect(Box(b.left+6,86,x,89),accent);
                 auto dial = Oval(XY(x,87.5f),6,6);
                 target.fillEllipse(&dial,ink(hot ? 0xffbd9c : accent));
                 panel(Box(b.right+6,74,b.right+62,101),5,0x1e1f25);
                 Label num;
-                num.number(ui.editor.shownWidth());
+                num.lineWidth(ui.editor.shownWidth());
                 num.data[num.count++] = ' ';
                 num.data[num.count++] = 'p';
                 num.data[num.count++] = 'x';
@@ -5159,7 +5167,7 @@ struct Renderer
             hit == Action.edit ? "Edit   /   V     Select an object or drag to move it"w :
             ui.editor.tool == Tool.eraser && (hit == Action.width || ui.focus == Action.width) ?
                 "Drag or scroll to adjust eraser size"w :
-            hit == Action.width || ui.focus == Action.width ? "Drag or scroll over the slider to adjust stroke width"w :
+            hit == Action.width || ui.focus == Action.width ? "Drag or scroll for width. Shift+scroll adjusts by 0.5 px."w :
             hit == Action.remove ? "Delete the selection   /   Delete"w :
             hit == Action.undo ? "Undo the last change   /   Ctrl + Z"w :
             hit == Action.redo ? "Redo the last change   /   Ctrl + Y"w :

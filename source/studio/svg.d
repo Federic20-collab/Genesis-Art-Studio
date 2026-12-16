@@ -130,7 +130,7 @@ private void writePaths(ref Writer w, const(Stroke)[] items)
             if (p.outline)
             {
                 w.add(" stroke=\""); w.color(p.stroke); w.add("\" stroke-width=\"");
-                w.number(s.style.width); w.add("\" stroke-miterlimit=\"10\"");
+                w.lineWidth(s.style.width); w.add("\" stroke-miterlimit=\"10\"");
                 coverage(w,"stroke-opacity",p.strokeOpacity);
             }
         }

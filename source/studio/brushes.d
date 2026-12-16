@@ -11,7 +11,7 @@ enum string[3] steadyKeys = ["off","low","high"];
 // and fill paint. Pressure is always measured across a new full stroke.
 struct Brush
 {
-    int width;
+    float width = 0;
     Profile taper;
     uint rgb;
     int opacity;
@@ -20,7 +20,7 @@ struct Brush
 
     bool valid() const
     {
-        return width >= minWidth && width <= maxWidth && taper <= Profile.max &&
+        return validWidth(width) && taper <= Profile.max &&
                rgb <= 0xffffff && opacity >= 0 && opacity <= 100 && steady <= Stabilizer.max &&
                pressure.start == 0 && pressure.end == 1 && pressure.valid(false);
     }

@@ -67,7 +67,8 @@ J[] catalog(bool readOnly)
     auto id = integer(1, 4294967294, "Stable numeric object ID.");
     auto index = integer(0, maxCurves-1, "Zero-based stacking index from the back toward the front. Reorder within the same layer.");
     auto opacity = integer(0, 100, "Opacity in percent. Zero is transparent and 100 is opaque.");
-    auto width = integer(1, 96, "Line width in document pixels.");
+    auto width = obj("type","number","minimum",0.5,"maximum",96,"multipleOf",0.5,
+        "description","Line width in pixels. Half-pixel steps need Studio 0.159.0 or newer.");
     auto taper = choices("even", "start", "end", "both");
     auto delta = obj("type", "number", "minimum", -100000000, "maximum", 100000000);
     auto point = arrayOf(delta, 2, 2, "Absolute [x, y] in document pixels. Origin at top left. Positive y goes down.");
@@ -205,8 +206,8 @@ J[] catalog(bool readOnly)
         []);
 
     add("status", "Inspect the Live session",
-        "Read the current revision, canvas dimensions, selection, object count and Live state. Start " ~
-        "here.",
+        "Read the current revision, canvas dimensions, selection, object count and Live state. " ~
+        "On page-mismatch compare canvas and incomingCanvas. Preserve both copies before resolving.",
         obj(),
         []);
 
@@ -230,7 +231,7 @@ J[] catalog(bool readOnly)
     add("resize_canvas", "Resize the page and optionally scale artwork to fit",
         "Align the chosen point on both pages. By default artwork keeps its size (Studio 0.43.0+). " ~
         "Set fit to true in Studio 0.44.0+ to scale the whole page proportionally, including margins, " ~
-        "hidden paths and masks. Outline widths round to whole pixels with a minimum of 1. " ~
+        "hidden paths and masks. Studio 0.159.0+ rounds enabled outlines to 0.5 px steps. " ~
         "Locks, cropping or widths above 96 block the edit. Saves immediately. Inspect positions again.",
         obj("revision",revision, "width",integer(1,8192,"New width in pixels."),
             "height",integer(1,8192,"New height in pixels."), "anchor",choices(resizeNames[]),
@@ -716,6 +717,11 @@ void validate(J schema, J input, string path = "arguments")
             auto n = input.get!double;
             check(isFinite(n) && n >= schema["minimum"].get!double && n <= schema["maximum"].get!double, invalid);
             if (kind == "integer") check(trunc(n) == n, invalid);
+            if (schema.has("multipleOf"))
+            {
+                const units = n/schema["multipleOf"].get!double;
+                check(trunc(units) == units, invalid);
+            }
             if (schema.has("enum")) check(schema["enum"].array.canFind!(x => x.get!double == n), invalid);
             break;
         case "boolean":

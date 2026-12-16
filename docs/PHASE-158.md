@@ -35,6 +35,6 @@ The standard reader and Live reload rejected the 17-anchor and nine-stop files i
 
 ## Next check
 
-Check fractional stroke widths and scaled outlines on independent drawings. Verify that Live explains a page-size mismatch clearly.
+Check fractional stroke widths and scaled outlines on independent drawings. Verify that Live explains a page-size mismatch clearly. [Phase 159](PHASE-159.md) preserves half pixels when scaling and distinguishes canvas conflicts from incomplete files.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

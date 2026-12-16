@@ -157,12 +157,13 @@ private void runTests()
         assert(wait(child.pid) == 0, "The fixture could not reopen the saved drawing");
     }
     int sends;
-    string idsOverride;
+    string idsOverride, statusOverride;
     string send(string line)
     {
         assert(line.length < liveLineBytes && !line.canFind('\n') && !line.canFind('\r') && !line.canFind('\0'));
         ++sends;
         if (line == "ids" && idsOverride.length) return idsOverride;
+        if (line == "status" && statusOverride.length) return statusOverride;
         line ~= "\n";
         DWORD n;
         assert(WriteFile(child.stdin.windowsHandle, line.ptr, cast(uint)line.length, &n, null) && n == line.length);
@@ -266,7 +267,18 @@ private void runTests()
 
     auto initial = call("status");
     assert(initial["revision"].integer == revision && initial["objects"].integer == 0);
-    assert(initial["canvas"]["width"].integer == 1600);
+    assert(initial["canvas"]["width"].integer == 1600 && !initial.has("incomingCanvas"));
+    enum mismatchReply = "ok 100 page-mismatch objects 559 selected 178 updates 0 canvas 2400 3200 incoming ";
+    statusOverride = mismatchReply ~ "4200 8000";
+    auto held = call("status");
+    assert(held["state"].str == "page-mismatch" && held["canvas"] == obj("width",2400,"height",3200) &&
+           held["incomingCanvas"] == obj("width",4200,"height",8000));
+    foreach (suffix; ["2400 3200","2400 0","100 8193","200 300 extra",""])
+    {
+        statusOverride = mismatchReply ~ suffix;
+        call("status",obj(),true);
+    }
+    statusOverride = null;
     const baseline = drawing();
     const beforeCapacity = sends;
     auto room = call("capacity");
@@ -1040,6 +1052,9 @@ private void runTests()
     edit("point", obj("id",2,"node",1,"kind","anchor","position",[401.25,55]));
     edit("point", obj("id",1,"node",1,"kind","in","position",[500,101]));
     edit("paint", obj("id",2,"channel","fill","color","#0099FF","enabled",true));
+    foreach (badWidth; [0.0, 0.1, 1.25, 96.5]) reject("width",obj("id",1,"width",badWidth));
+    edit("width",obj("id",1,"width",0.5));
+    assert(get(1)["width"].get!double == 0.5 && drawing().startsWith("GenesisArtStudio 19"));
     edit("width", obj("id",1,"width",9));
     edit("taper", obj("id",1,"taper","both"));
     edit("rename", obj("id",2,"name","Blue \\ sky"));

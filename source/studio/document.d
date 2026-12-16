@@ -9,7 +9,7 @@ import studio.contour;
 import studio.platform.files;
 
 // Shared producer version for the editor, assistant and exported records.
-enum studioVersion = "0.158.0";
+enum studioVersion = "0.159.0";
 // One complete UTF-8 Live line including its newline. Allow full ID sets
 // with ten-digit IDs, plus coordinates for an eraser stroke.
 enum liveLineBytes = 32*1024;
@@ -78,6 +78,14 @@ struct Writer
     {
         if (n >= 10) number(n/10);
         put(cast(char)('0'+n%10));
+    }
+
+    void lineWidth(float width)
+    {
+        if (!validWidth(width)) { failed = true; return; }
+        const whole = cast(uint)width;
+        number(whole);
+        if (whole != width) add(".5");
     }
 
     void stopsOf(ref const Gradient g, uint first)
@@ -155,9 +163,9 @@ struct Writer
     }
 }
 
-void writeLayers(ref Writer w, ref const LayerStack layers)
+void writeLayers(ref Writer w, ref const LayerStack layers, bool full = false)
 {
-    const includeEyes = layers.page != Page.init || layers.hiddenFolders();
+    const includeEyes = full || layers.page != Page.init || layers.hiddenFolders();
     const includeFolder = includeEyes || layers.folders();
     const includeMask = includeFolder || layers.masked();
     const includeClip = includeMask || layers.clipping();
@@ -191,10 +199,12 @@ void writeLayers(ref Writer w, ref const LayerStack layers)
 bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerStack.init)
 {
     if (items.length > maxCurves || !layers.valid() || !layers.ordered(items)) return false;
-    const layered = layers != LayerStack.init;
+    bool halves;
     bool states, groups, opacity, gradients, stops, coats, ranges, pressures;
     foreach (ref s; items)
     {
+        if (!validWidth(s.style.width)) return false;
+        if (s.style.width != cast(int)s.style.width) halves = true;
         if (!s.editable()) states = true;
         if (s.group[0]) states = groups = true;
         if (s.style.paint.translucent()) states = groups = opacity = true;
@@ -207,8 +217,10 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         if (s.clippedTaper()) states = groups = opacity = gradients = stops = coats = ranges = true;
         if (s.coat) states = groups = opacity = gradients = stops = coats = true;
     }
+    const layered = halves || layers != LayerStack.init;
     if (layered) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
-    w.add(!layers.page.preset() ? "GenesisArtStudio 18" : layers.page != Page.init ? "GenesisArtStudio 17" :
+    w.add(halves ? "GenesisArtStudio 19" :
+          !layers.page.preset() ? "GenesisArtStudio 18" : layers.page != Page.init ? "GenesisArtStudio 17" :
           layers.hiddenFolders() ? "GenesisArtStudio 16" :
           layers.folders() ? "GenesisArtStudio 15" : layers.masked() ? "GenesisArtStudio 14" : layers.clipping() ? "GenesisArtStudio 13" :
           layers.blended() ? "GenesisArtStudio 12" : layers.translucent() ? "GenesisArtStudio 11" :
@@ -220,7 +232,7 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
     w.add("\nobjects ");
     w.number(cast(uint)items.length);
     w.put('\n');
-    if (layered) writeLayers(w,layers);
+    if (layered) writeLayers(w,layers,halves);
     foreach (ref s; items)
     {
         if (layered) { w.add("\non "); w.number(s.layer); }
@@ -263,7 +275,7 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
             w.add("\n  ");
         }
         w.add("width ");
-        w.number(s.style.width); w.add(" taper "); w.add(profiles[s.style.profile]);
+        w.lineWidth(s.style.width); w.add(" taper "); w.add(profiles[s.style.profile]);
         const p = s.style.paint;
         w.add("\n  stroke "); w.color(p.stroke); w.add(p.outline ? " on" : " off");
         w.add(" fill "); w.color(p.fill); w.add(p.solid ? " on\n" : " off\n");
@@ -342,6 +354,25 @@ struct Reader
             if (value > limit) { failed = true; return 0; }
         }
         return cast(uint)value;
+    }
+
+    // Only the stroke-width field admits halves. Other counts, canvas
+    // sizes and legacy document widths retain their integer grammar.
+    float lineWidth(bool halves = true)
+    {
+        auto word = token();
+        const half = halves && word.length > 2 && word[$-2..$] == ".5";
+        if (half) word = word[0..$-2];
+        uint whole;
+        foreach (c; word)
+        {
+            if (!digit(c)) { failed = true; return 0; }
+            whole = whole*10+c-'0';
+            if (whole > maxWidth) { failed = true; return 0; }
+        }
+        const value = whole + (half ? 0.5f : 0f);
+        if (!validWidth(value)) { failed = true; return 0; }
+        return value;
     }
 
     bool name(ref ObjectName name)
@@ -518,7 +549,7 @@ struct Reader
         return true;
     }
 
-    bool item(ref Stroke s, RecordForm form = RecordForm.plain, Page page = Page.init, bool allowPreset = false)
+    bool item(ref Stroke s, RecordForm form = RecordForm.plain, Page page = Page.init, bool allowPreset = false, bool halves = false)
     {
         size_t start = pos;
         const shape = take("shape");
@@ -605,7 +636,7 @@ struct Reader
             pos = start;
         }
         if (!take("width")) return false;
-        s.style.width = number(maxWidth);
+        s.style.width = lineWidth(halves || form == RecordForm.either);
         if (s.style.width < minWidth || !take("taper")) return false;
         start = pos;
         bool found;
@@ -748,7 +779,7 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '8';
+    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '9';
     if (!layered && (n.length != 1 || n[0] < '1' || n[0] > '9')) return false;
     const form = layered ? RecordForm.pressures : cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas")) return false;
@@ -776,7 +807,7 @@ bool parse(const(char)[] bytes, ref Document doc)
             if (next < rank) return false;
             rank = next;
         }
-        if (!r.item(doc.items[i],form,page)) return false;
+        if (!r.item(doc.items[i],form,page,false,layered && n[1] == '9')) return false;
         doc.layers.bind(rank,doc.items[i]);
         if (!ids.add(doc.items[i].id,cast(int)i)) return false;
     }

@@ -17,7 +17,7 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phase 158](docs/PHASE-158.md)
+[Latest development notes · Phase 159](docs/PHASE-159.md)
 
 ## Draw with Mira
 
@@ -48,6 +48,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Preview a local correction](docs/PHASE-155.md) | Compare a proposed change with the original. Limit it to specific paths and a rectangle, then apply or discard it. |
 | [Check a seam](docs/PHASE-154.md) | Compare a path, group, layer or mask with the full drawing. Ask a read-only assistant to measure a gap or overlap between two paths. |
 | [Trace a preview pixel](docs/PHASE-153.md) | Ask a local assistant to locate the paths, groups and masks behind a point in its latest preview. Works in read-only mode. |
+| [Keep fine outlines](docs/PHASE-159.md) | Use **Shift+wheel** over Width for 0.5 px adjustments. Fitting a drawing to half size turns a 3 px line into 1.5 px. Fractional widths need Studio 0.159.0 or newer. |
 | [Check drawing capacity](docs/PHASE-158.md) | Choose **File → Drawing capacity…** to see free objects and layers, paths at the anchor or gradient limit, Undo and Redo counts and the history memory budget. |
 | [Make room for a full figure](docs/PHASE-151.md) | Work with **64 layers including masks** and canvases up to **8192 × 8192 px**. Choose **File → Resize canvas…** and anchor the drawing at the top to add room below. |
 | [Reuse a detail](docs/PHASE-150.md) | Press **F1** to save selected paths, insert a saved detail or export the selection as PNG or SVG. |

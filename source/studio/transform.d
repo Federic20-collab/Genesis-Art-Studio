@@ -263,12 +263,13 @@ struct CanvasFit
         mapping.offset = fit.offset;
     }
 
-    int width(ref const Stroke s) const
+    float width(ref const Stroke s) const
     {
         if (!s.style.paint.outline) return s.style.width;
-        // Exact half pixels round up even when the ratio is a repeating decimal.
-        const rounded = (s.style.width*fit.numerator + fit.denominator/2)/fit.denominator;
-        return rounded < minWidth ? minWidth : rounded;
+        // Round once in half-pixel units. Exact quarter-pixel ties go up.
+        const units = cast(int)(s.style.width*2);
+        const scaled = (units*fit.numerator + fit.denominator/2)/fit.denominator;
+        return scaled < 1 ? minWidth : scaled*0.5f;
     }
 
     bool apply(ref const Stroke source, ref Stroke dest) const
@@ -662,7 +663,7 @@ TransformFrame makeFrame(ref const View view, ref const Stroke s, Bounds b, Mapp
     return makeFrame(view,s.style.paint.outline ? s.style.width : 0,b,m);
 }
 
-TransformFrame makeFrame(ref const View view, int width, Bounds b, Mapping m = Mapping.init)
+TransformFrame makeFrame(ref const View view, float width, Bounds b, Mapping m = Mapping.init)
 {
     const pad = 8.0+width*view.scale()/2;
     const x = b.width()*magnitude(m.sx)*view.scale()/2+pad;

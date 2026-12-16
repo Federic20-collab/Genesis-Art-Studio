@@ -135,6 +135,9 @@ private int runTests()
     if (!firstArea.available(Page.init) || firstArea.paths.left != 100 || firstArea.paths.right != 500 ||
         firstArea.width != 8) return 270;
     if (!expect("43 width 10 8\n","ok 43 unchanged")) return 28;
+    foreach (bad; ["43 width 10 0","43 width 10 0.25","43 width 10 96.5","43 width 10 4.50",
+                   "43 width 10 .5","43 width 10 2.5e0","43 width 10 -0.5"])
+        if (!expect(bad,"invalid 43") || !unchanged(project.ptr,baseline)) return 365;
     if (!expect("42 remove 10\n","stale 43") || !expect("43 remove 10 bad\n","invalid 43")) return 6;
     if (!expect("43 width 10 5\n","paused 43",false,true)) return 7;
     if (!expect("43 move 10 -1000 0\n","invalid") || !expect("43 width 10 99\n","invalid") ||
@@ -181,6 +184,28 @@ private int runTests()
     if (e.count != 2 || !e.dirty() || !expect("55 remove 10\n","paused 55")) return 16;
     e.redo();
     if (e.dirty() || e.count != 1) return 17;
+    e.selectId(10);
+    // A well-formed page replacement must be distinguishable from a partial save.
+    const liveBefore = e.capacity();
+    const heldStroke = e.strokes[0];
+    const heldRev = e.revision();
+    auto otherPage = e.layers;
+    otherPage.page = Page(2400,3200);
+    Block incoming;
+    scope(exit) incoming.free();
+    if (!saveProject(project.ptr,e.scene(),&incoming,false,otherPage) ||
+        session.checkFile(project.ptr,baseline,e,false) || session.disk != Disk.pageMismatch ||
+        !expect("status","ok 55 page-mismatch objects 1 selected 10 updates 13 canvas 1600 1000 incoming 2400 3200") ||
+        !expect("55 remove 10","conflict 55") || !unchanged(project.ptr,incoming) ||
+        e.capacity() != liveBefore || e.revision() != heldRev || e.strokes[0] != heldStroke ||
+        e.selected != 0 || e.dirty() || !e.canUndo()) return 366;
+    if (!writeFile(project.ptr,baseline.bytes) || session.checkFile(project.ptr,baseline,e,false) ||
+        session.disk != Disk.current || !expect("status","ok 55 ready") ||
+        !unchanged(project.ptr,baseline)) return 367;
+    e.undo();
+    if (e.count != 2 || !e.dirty()) return 368;
+    e.redo();
+    if (e.count != 1 || e.dirty() || e.strokes[0] != heldStroke || e.capacity() != liveBefore) return 369;
     e.selectId(10);
     if (!writeFile(project.ptr,"GenesisArtStudio 1 canvas 1600") ||
         session.checkFile(project.ptr,baseline,e,false) || session.disk != Disk.invalid ||
@@ -1550,6 +1575,49 @@ private int deniedMemory()
     return History.allocations ? 382 : 0;
 }
 
+// Reproduce the original page change without using a private work file.
+// Only the disposable Live project is written. Keep the 559-object sample
+// available for a direct comparison after a real resize, Undo and Redo.
+private int pageChange()
+{
+    enum sample = "../../art/mira-001/Mira.genart"w;
+    if (!loadProject(sample.ptr,doc) || doc.count != 559 || doc.layers.page != Page(2400,3200)) return 383;
+    e.load(doc.content(),doc.layers);
+    if (!e.selectId(178) || !saveProject(project.ptr,e.scene(),&baseline,false,e.layers)) return 384;
+    session.revision = 159;
+    session.updates = 0;
+    session.disk = Disk.current;
+    auto incoming = doc.layers;
+    incoming.page = Page(4200,8000);
+    const before = e.capacity();
+    const rev = e.revision();
+    Block replacement;
+    scope(exit) replacement.free();
+    if (!saveProject(project.ptr,doc.content(),&replacement,false,incoming) ||
+        session.checkFile(project.ptr,baseline,e,false) ||
+        !expect("status","ok 159 page-mismatch objects 559 selected 178 updates 0 canvas 2400 3200 incoming 4200 8000") ||
+        !expect("159 resize 4200 8000 top","conflict 159") ||
+        e.revision() != rev || e.capacity() != before || e.dirty() || e.layers != doc.layers ||
+        e.scene() != doc.content() || !unchanged(project.ptr,replacement)) return 385;
+    if (!writeFile(project.ptr,baseline.bytes) || session.checkFile(project.ptr,baseline,e,false) ||
+        !expect("status","ok 159 ready") ||
+        !expect("159 resize 4200 8000 top","ok 160 saved",true) ||
+        !unchanged(project.ptr,baseline) || e.layers.page != incoming.page ||
+        e.capacity().undo != 1 || !matchesDocument(baseline.bytes,e.scene(),e.layers)) return 386;
+    foreach (i, ref old; doc.content())
+    {
+        const a = old.closed() ? old.loop.nodes[0].anchor : old.a;
+        const b = e.strokes[i].closed() ? e.strokes[i].loop.nodes[0].anchor : e.strokes[i].a;
+        if (b != Point(a.x+900,a.y) || old.style != e.strokes[i].style) return 387;
+    }
+    e.undo();
+    if (e.scene() != doc.content() || e.layers != doc.layers || e.canUndo()) return 388;
+    e.redo();
+    if (e.canRedo() || e.dirty() || !matchesDocument(baseline.bytes,e.scene(),e.layers)) return 389;
+    e.releaseHistory();
+    return 0;
+}
+
 extern(C) void liveTestEntry()
 {
     int code = runTests();
@@ -1557,6 +1625,7 @@ extern(C) void liveTestEntry()
     if (!code) code = primitiveChecks();
     if (!code) code = repeatChecks();
     version (HistoryFaultTests) if (!code) code = deniedMemory();
+    if (!code) code = pageChange();
     session.preview.clear();
     session.samples.clear();
     baseline.free();

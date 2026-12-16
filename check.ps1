@@ -214,6 +214,7 @@ function Invoke-ProjectBuild {
     Test-CapacityProfile $profileSources
     $detailSources = @('tests/detail_profile.d', $live, $swatchFile, $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Test-DetailProfile $detailSources
+    Invoke-Target 'width_tests' 'widthEntry' (@('tests/width_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents) @('kernel32','d2d1','ole32')
     $recovery = "$platform/recovery.d"
     $recoveryTests = @('tests/recovery_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'recovery_tests' 'recoveryTestEntry' $recoveryTests @('kernel32')
@@ -914,13 +915,14 @@ function Test-DocumentExports([string]$exe) {
 }
 
 function Test-StudioFiles([string]$exe, [string]$target) {
-    $prefix = if ($target -eq 'expression_tests') { 'phase150-' } elseif ($target -eq 'recovery_tests') { 'phase007-' } elseif ($target -eq 'preset_tests') { 'phase019-' } elseif ($target -eq 'brush_tests') { 'phase027-' } else { 'phase005-' }
+    $prefix = if ($target -eq 'width_tests') { 'phase159-width-' } elseif ($target -eq 'expression_tests') { 'phase150-' } elseif ($target -eq 'recovery_tests') { 'phase007-' } elseif ($target -eq 'preset_tests') { 'phase019-' } elseif ($target -eq 'brush_tests') { 'phase027-' } else { 'phase005-' }
     $fixture = Join-Path $out ($prefix + [guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
     $files = if ($target -eq 'eye_tests') {
         'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png','Gradient.genart','Gradient.svg','Gradient.png',
         'Prism.genart','Prism.svg','Prism.png','Amber-Orbit.genart','Extended.genart'
     } elseif ($target -eq 'live_tests') { 'live-test.genart' }
+      elseif ($target -eq 'width_tests') { 'half.genart','half.svg' }
       elseif ($target -eq 'preset_tests') { 'personal.gaspalette','sheet.gasguides','expression.gaslook','proposal.gaslook','Full.gaslook' }
       elseif ($target -eq 'expression_tests') { 'compared.png','applied.png','selection.genart','selected.png','selected.svg','expected.png','expected.svg' }
       elseif ($target -eq 'brush_tests') { 'test.gasbrushes' } else { @() }
@@ -1170,7 +1172,7 @@ function Invoke-Target {
         # Test-AssistantBridge runs these together once all three binaries pass their import checks.
     } elseif ($name -eq 'document_tests') {
         Test-DocumentExports $exe
-    } elseif ($name -in 'eye_tests','live_tests','recovery_tests','preset_tests','brush_tests','expression_tests') {
+    } elseif ($name -in 'width_tests','eye_tests','live_tests','recovery_tests','preset_tests','brush_tests','expression_tests') {
         Test-StudioFiles $exe $name
     } else {
         & $exe

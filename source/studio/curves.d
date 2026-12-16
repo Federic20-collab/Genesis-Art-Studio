@@ -25,8 +25,15 @@ bool readBlend(const(char)[] token, out Blend mode)
     }
     return false;
 }
-enum minWidth = 1;
+enum minWidth = 0.5f;
 enum maxWidth = 96;
+
+// Half pixels are exactly representable. Keep the four-byte field in each
+// active stroke and packed Undo record, including at the largest page size.
+bool validWidth(float width) nothrow
+{
+    return width >= minWidth && width <= maxWidth && width*2 == cast(int)(width*2);
+}
 // Only the offscreen capacity experiment may use a wider layout.
 version (CapacityProfile2048)
 {
@@ -92,7 +99,7 @@ struct ObjectIndex
 
 struct Style
 {
-    int width = 16;
+    float width = 16;
     Profile profile = Profile.both;
     Paint paint;
 

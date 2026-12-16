@@ -96,6 +96,7 @@ private struct Studio
             if (link.session.disk == Disk.waiting) ui.report = "File changed. Save a copy or reopen to resolve."w;
             else if (link.session.disk == Disk.locked) ui.report = "File changed a locked part. Save a copy or reopen."w;
             else if (link.session.disk == Disk.memory) ui.report = "Low memory. File update paused. Reopen when ready."w;
+            else if (link.session.disk == Disk.pageMismatch) ui.report = "Canvas size differs. Save a copy or reopen the file."w;
             else if (link.session.disk == Disk.invalid) ui.report = "Incomplete file. Keeping the last valid drawing."w;
             else if (link.session.disk == Disk.missing) ui.report = "Waiting for a readable drawing file"w;
             else if (old != Disk.refreshed) ui.report = null;
@@ -899,7 +900,7 @@ private struct Studio
         if (!ui.linked) ui.following = firstFollow = false;
         ui.changes = link.session.updates;
         ui.paused = ui.linked && (ui.layerDrag.moving || ui.mirroring || ui.editor.dirty() || ui.editor.protectRedo() ||
-            link.session.disk == Disk.waiting || link.session.disk == Disk.invalid ||
+            link.session.disk == Disk.waiting || link.session.disk == Disk.invalid || link.session.disk == Disk.pageMismatch ||
             link.session.disk == Disk.missing || link.session.disk == Disk.locked || link.session.disk == Disk.memory);
         if (ui.editor.takeHistoryWarning())
             ui.report = "Insufficient Undo memory. Drawing unchanged. Free memory and retry."w;
@@ -1318,7 +1319,8 @@ private struct Studio
         }
         if (ui.hit(p) == Action.width)
         {
-            ui.editor.stepWidth(cast(short)(wp >> 16) > 0 ? 1 : -1);
+            const step = GetKeyState(VK_SHIFT) < 0 && ui.editor.tool != Tool.eraser ? 0.5f : 1f;
+            ui.editor.stepWidth(cast(short)(wp >> 16) > 0 ? step : -step);
             pointerMove(p);
             return;
         }
@@ -1779,7 +1781,8 @@ private struct Studio
         }
         if (ui.focus == Action.width && (code == VK_LEFT || code == VK_RIGHT))
         {
-            ui.editor.stepWidth(code == VK_LEFT ? -1 : 1);
+            const increment = GetKeyState(VK_SHIFT) < 0 && ui.editor.tool != Tool.eraser ? 0.5f : 1f;
+            ui.editor.stepWidth(code == VK_LEFT ? -increment : increment);
             refresh();
             return true;
         }

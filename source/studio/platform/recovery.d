@@ -20,9 +20,9 @@ private enum suffix = ".gasdraft"w;
 private bool decode(ref Reader r, ref Contour draft, ref Style style, out uint active)
 {
     if (!r.take("GenesisArtStudioRecovery")) return false;
-    const start = r.pos;
-    const alpha = r.take("2");
-    if (!alpha) { r.pos = start; if (!r.take("1")) return false; }
+    const form = r.token();
+    if (form != "1" && form != "2" && form != "3") return false;
+    const alpha = form != "1";
     const pos = r.pos;
     if (r.take("active")) { active = r.number(uint.max-1); if (!active) return false; }
     else r.pos = pos;
@@ -32,7 +32,7 @@ private bool decode(ref Reader r, ref Contour draft, ref Style style, out uint a
     if (draft.count)
     {
         if (!r.take("brush")) return false;
-        style.width = r.number(maxWidth);
+        style.width = r.lineWidth(form == "3");
         style.profile = cast(Profile)r.number(Profile.max);
         auto p = &style.paint;
         if (r.failed || !style.width || !r.paint(p.stroke,p.outline) ||
@@ -67,8 +67,10 @@ private bool fitsPage(ref const Contour draft, Page page)
 
 private bool encode(ref Writer w, ref const Editor e)
 {
-    const alpha = e.plotting() && e.pen.paint.translucent();
-    w.add(alpha ? "GenesisArtStudioRecovery 2\n" : "GenesisArtStudioRecovery 1\n");
+    const halves = e.plotting() && e.pen.width != cast(int)e.pen.width;
+    const alpha = halves || (e.plotting() && e.pen.paint.translucent());
+    w.add(halves ? "GenesisArtStudioRecovery 3\n" :
+          alpha ? "GenesisArtStudioRecovery 2\n" : "GenesisArtStudioRecovery 1\n");
     if (e.activeLayer != 1 || e.layers.count > 1)
     {
         w.add("active "); w.number(e.activeLayer); w.put('\n');
@@ -79,7 +81,7 @@ private bool encode(ref Writer w, ref const Editor e)
     if (e.plotting())
     {
         w.add("brush ");
-        w.number(e.pen.width);
+        w.lineWidth(e.pen.width);
         w.put(' ');
         w.number(e.pen.profile);
         w.put(' ');

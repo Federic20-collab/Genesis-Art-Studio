@@ -3,7 +3,7 @@
 
 The Windows editor stores editable vector paths and a layer stack in a versioned drawing. Navigation, comparison panes and reference guides stay separate from the artwork. Manual edits and accepted Live operations share the editor's undo history.
 
-Phase 118 reads drawing formats 1–18. Figure layouts (`.gasguides`) and saved expressions (`.gaslook`) are separate files. The [artist’s guide](GUIDE.md) covers the controls. The sections below describe the implementation and how it evolved.
+Phase 159 reads drawing formats 1–19. Figure layouts (`.gasguides`) and saved expressions (`.gaslook`) are separate files. The [artist’s guide](GUIDE.md) covers the controls. The sections below describe the implementation and how it evolved.
 
 ## Boundaries
 
@@ -271,6 +271,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 [Phase 157](PHASE-157.md) retains up to 128 steps in 6 MiB, including the ring itself. A single record fits inline. Each compound step owns one allocation sized for changed paths, reversible anchors, selections and any changed layer table. A Live request releases its temporary document when the request ends. Undo storage is prepared before a guarded file write.
 
 [Phase 158](PHASE-158.md) counts stops on closed paths with linear or radial gradients in the same scan as anchors. The optional Live suffix follows any history fields. Three separate test programs exercise normal and expanded layouts. The production arrays, project reader and save limit stay unchanged.
+
+[Phase 159](PHASE-159.md) stores stroke and brush widths in a four-byte field with exact half-pixel steps. Page fitting rounds the rational scale in half-pixel units. Format 19 uses the complete layer records even for a default canvas. Draft and brush headers also change only when needed. Live reports the incoming size only after successful parsing and leaves the current baseline intact.
 
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 

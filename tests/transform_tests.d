@@ -261,7 +261,7 @@ private int fitArtwork()
             expected.b = plus(Point(210,150),shift);
             expected.h1 = plus(times(line.h1,0.5),shift);
             expected.h2 = plus(Point(300,90),shift);
-            expected.style.width = 11;
+            expected.style.width = 10.5f;
             if (e.resizeCanvas(target,anchor,true) != ResizeResult.resized || e.layers.page != target ||
                 e.selected != 0 || !e.dirty() || e.pen != pen || e.strokes[0] != expected) return 47;
             if (e.resizeCanvas(target,anchor,true) != ResizeResult.unchanged) return 48;

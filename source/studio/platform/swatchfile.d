@@ -251,7 +251,7 @@ void writeBrushes(ref Writer w, ref const BrushBook book)
     w.add("brushes");
     foreach (ref b; book.slots)
     {
-        w.put(' '); w.number(b.width); w.put(' '); w.add(profiles[b.taper]);
+        w.put(' '); w.lineWidth(b.width); w.put(' '); w.add(profiles[b.taper]);
         w.put(' '); w.color(b.rgb); w.put(' '); w.number(b.opacity);
         w.put(' '); w.add(steadyKeys[b.steady]);
         foreach (level; b.pressure.levels) { w.put(' '); w.number(level); }
@@ -273,11 +273,13 @@ bool parseBrushes(const(char)[] bytes, ref BrushBook result)
 {
     if (bytes.length > 2048) return false;
     auto r = Reader(bytes);
-    if (!r.take("GenesisArtStudioBrushes") || !r.take("1") || !r.take("brushes")) return false;
+    if (!r.take("GenesisArtStudioBrushes")) return false;
+    const form = r.token();
+    if ((form != "1" && form != "2") || !r.take("brushes")) return false;
     BrushBook book;
     foreach (ref b; book.slots)
     {
-        b.width = r.number(maxWidth);
+        b.width = r.lineWidth(form == "2");
         const taper = choice!profiles(r);
         if (taper < 0 || !r.rgb(b.rgb)) return false;
         b.taper = cast(Profile)taper;
@@ -357,7 +359,14 @@ private struct LibraryFile(Page, Page defaults, wstring leaf, string header, ali
         Block copy;
         if (!copy.allocate(2048)) return false;
         auto w = Writer(copy.bytes);
-        w.add(header);
+        static if (is(Page == BrushBook))
+        {
+            bool halves;
+            foreach (ref slot; next.slots)
+                if (slot.width != cast(int)slot.width) halves = true;
+            w.add(halves ? "GenesisArtStudioBrushes 2\n" : header);
+        }
+        else w.add(header);
         encode(w,next);
         w.put('\n');
         copy.bytes = copy.bytes[0..w.used];

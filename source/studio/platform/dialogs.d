@@ -551,7 +551,7 @@ private struct CanvasDialog
             d.control(button,fitCheck,WS_GROUP | WS_TABSTOP | BS_AUTOCHECKBOX,
                       12,166,208,14,"Scale artwork to &fit"w);
             d.control(label,0xffff,SS_LEFT,12,185,208,30,
-                "Fit scales the whole page and stroke widths together, keeping proportions. Leave unchecked to keep artwork at its current size."w);
+                "Fit scales the page and rounds outlines to 0.5 px steps. Half-pixel widths need Studio 0.159 or later."w);
         }
         d.control(button,IDOK,WS_GROUP | WS_TABSTOP | BS_DEFPUSHBUTTON,91,bottom,62,18,
                   resizing ? "&Resize"w : exporting ? "&Next…"w : "&Create"w);
@@ -2692,7 +2692,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 158\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 159\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

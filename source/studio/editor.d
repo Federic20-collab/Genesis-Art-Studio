@@ -388,7 +388,7 @@ struct Editor
     private uint eraseSeed;
     private int diameter = 32, oldDiameter;
 
-    int shownWidth() const { return tool == Tool.eraser ? diameter : style().width; }
+    float shownWidth() const { return tool == Tool.eraser ? diameter : style().width; }
 
     wstring eraseFailure() const
     {
@@ -553,7 +553,7 @@ struct Editor
     bool multiple() const { return chosen.multiple(); }
     bool selectedAt(int i) const { return chosen.parts.has(i); }
     Bounds selectionBounds(bool hull = false) const { return chosen.bounds(strokes[0..count],hull); }
-    int selectionWidth() const { return chosen.width(strokes[0..count]); }
+    float selectionWidth() const { return chosen.width(strokes[0..count]); }
 
     private void focusSelection(ref const Selection next)
     {
@@ -2134,16 +2134,17 @@ struct Editor
         if (selected >= 0) original = strokes[selected];
     }
 
-    void previewWidth(int width)
+    void previewWidth(float width)
     {
         if (part != Part.width) return;
         const size = width < minWidth ? minWidth : (width > maxWidth ? maxWidth : width);
-        if (tool == Tool.eraser) { diameter = size; return; }
+        if (!validWidth(size)) return;
+        if (tool == Tool.eraser) { diameter = size < 1 ? 1 : cast(int)size; return; }
         pen.width = size;
         if (selected >= 0) strokes[selected].style.width = pen.width;
     }
 
-    void stepWidth(int delta)
+    void stepWidth(float delta)
     {
         if (busy()) return;
         beginWidth();

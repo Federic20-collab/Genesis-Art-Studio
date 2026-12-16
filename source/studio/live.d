@@ -20,7 +20,7 @@ import studio.document;
 import studio.preview;
 import studio.platform.files;
 
-enum Disk { current, refreshed, waiting, invalid, missing, locked, memory }
+enum Disk { current, refreshed, waiting, invalid, missing, locked, memory, pageMismatch }
 
 private bool equal(const(char)[] a, string b)
 {
@@ -149,7 +149,7 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
     }
     else
     {
-        pen.width = r.number(maxWidth);
+        pen.width = r.lineWidth();
         const taper = r.token();
         bool known;
         foreach (i, label; profiles)
@@ -243,7 +243,7 @@ private bool eraseStroke(ref Reader r, ref Document next, ref const Editor e,
 {
     const diameter = r.number(maxWidth);
     Members parts;
-    if (diameter < minWidth || !readSet(r,e,parts,locked)) return false;
+    if (diameter < 1 || !readSet(r,e,parts,locked)) return false;
     const items = e.strokes[0..e.count];
     foreach (i; 0 .. e.count) if (parts.has(i) && !erasable(items[i])) return false;
     const n = r.number(128);
@@ -893,7 +893,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     }
     else if (equal(op,"width"))
     {
-        s.style.width = r.number(maxWidth);
+        s.style.width = r.lineWidth();
         if (s.style.width < minWidth) return false;
     }
     else if (equal(op,"taper"))
@@ -1193,6 +1193,7 @@ struct Session
     uint revision;
     uint updates;
     Disk disk;
+    Page incomingPage; // Reported only while the parsed replacement has a different canvas.
     // Only the active request owns scratch space. A pending correction
     // stays separate because the native comparison can outlive a request.
     private Block scratch;
@@ -1589,7 +1590,13 @@ struct Session
             // A file replacement must not resize a drawing in progress.
             bool blocked = e.count != 0;
             foreach (ref row; e.layers.rows[0..e.layers.count]) if (row.locked) blocked = true;
-            if (blocked) { bytes.free(); disk = Disk.invalid; return false; }
+            if (blocked)
+            {
+                incomingPage = next.layers.page;
+                bytes.free();
+                disk = Disk.pageMismatch;
+                return false;
+            }
         }
         // A filesystem writer can already change the file outside the
         // editor. Hold the in-memory drawing if it touched a locked object.
@@ -1670,15 +1677,21 @@ struct Session
         if (equal(word,"status") && complete(r))
         {
             answer(w,"ok");
-            w.add(disk == Disk.locked ? " locked" : disk == Disk.waiting ? " conflict" : disk == Disk.invalid ? " invalid" :
+            w.add(disk == Disk.pageMismatch ? " page-mismatch" :
+                  disk == Disk.locked ? " locked" : disk == Disk.waiting ? " conflict" : disk == Disk.invalid ? " invalid" :
                   (disk == Disk.missing || disk == Disk.memory) ? " unavailable" : blocked ? " paused" : " ready");
             w.add(" objects "); w.number(e.count);
             w.add(" selected "); w.number(e.selected >= 0 ? e.strokes[e.selected].id : 0);
             w.add(" updates "); w.number(updates);
-            if (e.layers.page != Page.init)
+            if (e.layers.page != Page.init || disk == Disk.pageMismatch)
             {
                 w.add(" canvas "); w.number(e.layers.page.width);
                 w.put(' '); w.number(e.layers.page.height);
+            }
+            if (disk == Disk.pageMismatch)
+            {
+                w.add(" incoming "); w.number(incomingPage.width);
+                w.put(' '); w.number(incomingPage.height);
             }
             return false;
         }

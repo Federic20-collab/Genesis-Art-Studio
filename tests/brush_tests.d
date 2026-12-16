@@ -91,7 +91,10 @@ private int storage()
     if (!db.save(slots) || stale.save(other)) return 22;
     if (!stale.open(file,other) || slots != other) return 23;
     slots.slots[1] = slots.slots[3];
+    slots.slots[1].width = 0.5f;
     if (!db.save(slots) || stale.save(other) || !db.open(file,other) || slots != other) return 24;
+    other.slots[4].width = 1.25f;
+    if (db.save(other)) return 30;
     other.slots[4].width = 97;
     if (db.save(other)) return 25;
     other = slots;

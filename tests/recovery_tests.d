@@ -77,7 +77,8 @@ private int runTests()
     a.sync(e,title.ptr);
     if (!e.begin(v,Point(302.375,101))) return 14;
     e.finish();
-    e.stepWidth(5);
+    e.stepWidth(5.5f);
+    if (e.pen.width != 21.5f) return 74;
     e.stepOpacity(Channel.stroke,-35);
     e.stepOpacity(Channel.fill,-80);
     if (e.pen.paint.strokeOpacity != 65 || e.pen.paint.fillOpacity != 20) return 42;
