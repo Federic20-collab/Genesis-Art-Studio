@@ -77,7 +77,8 @@
         "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
         "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
-        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets"
+        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ]
     },
     {
@@ -281,7 +282,8 @@
         "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
         "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
-        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets"
+        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ]
     },
     {
@@ -429,7 +431,8 @@
         "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
         "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
-        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets"
+        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ]
     },
     {
@@ -583,7 +586,8 @@
         "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
         "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
-        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets"
+        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ]
     },
     {
@@ -744,7 +748,8 @@
         "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
         "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
-        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets"
+        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ]
     },
     {
@@ -775,7 +780,8 @@
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
-        "2026-12-16 Phase 133 snap new anchors to the visible drawing grid"
+        "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ]
     },
     {
@@ -902,7 +908,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
-        "2026-12-16 Phase 133 snap new anchors to the visible drawing grid"
+        "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ]
     },
     {
@@ -1049,7 +1056,8 @@
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ]
     },
     {
@@ -1186,7 +1194,8 @@
         "2026-12-16 Phase 130 share drawing actions and their availability with native dialogs without importing rendering modules",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
         "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
-        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets"
+        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1385,7 +1394,8 @@
         "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
         "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
-        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets"
+        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1578,7 +1588,8 @@
         "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
         "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
-        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets"
+        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2073,7 +2084,8 @@
         "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
         "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
-        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets"
+        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2633,7 +2645,8 @@
         "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
         "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
-        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets"
+        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3544,7 +3557,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
-        "2026-12-16 Phase 133 snap new anchors to the visible drawing grid"
+        "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ]
     },
     {
@@ -6229,7 +6243,8 @@
         "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
         "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
-        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets"
+        "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ]
     },
     {
@@ -6418,7 +6433,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
       ]
     },
     {
@@ -7360,6 +7376,33 @@
         "source/studio/selection.d",
         "source/studio/curves.d",
         "docs/PHASE-124.md",
+        "check.ps1",
+        "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display"
+      ]
+    },
+    {
+      "path": "docs/PHASE-135.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Keep a precise spacing for repeated details as you change zoom. Use the same menu to show the grid and enable snapping.",
+      "inputs": [
+        "docs/PHASE-134.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/view.d",
+        "source/studio/editor.d",
+        "source/studio/workspace.d",
+        "tests/view_tests.d",
+        "tests/workspace_tests.d",
+        "tests/expression_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/app.d",
+        "docs/PHASE-133.md",
         "check.ps1"
       ]
     }
@@ -11216,6 +11259,34 @@
             "docs/PHASE-124.md",
             "check.ps1",
             "Local verified Phase 133 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase135-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-134.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/view.d",
+            "source/studio/editor.d",
+            "source/studio/workspace.d",
+            "tests/view_tests.d",
+            "tests/workspace_tests.d",
+            "tests/expression_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/app.d",
+            "docs/PHASE-133.md",
+            "check.ps1",
+            "Local verified Phase 134 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

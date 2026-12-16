@@ -380,10 +380,17 @@ private int drawingMenuControls()
     foreach (enabled; [false,true])
     {
         choices.selection = choices.paste = choices.place = choices.appearance = choices.overlap = choices.onPage = enabled;
+        choices.ready = choices.grid = choices.snapping = enabled;
+        choices.fixedGrid = enabled ? 25 : 0;
         auto menu = createDrawingMenu(choices);
         if (!menu) return 170;
         scope(exit) DestroyMenu(menu);
-        if (GetMenuItemCount(menu) != 11) return 171;
+        if (GetMenuItemCount(menu) != 12) return 171;
+        auto grid = GetSubMenu(menu,10);
+        if (!grid || GetMenuItemCount(grid) != 10 ||
+            !!(GetMenuState(grid,A.gridSnap,MF_BYCOMMAND) & MF_CHECKED) != enabled ||
+            !(GetMenuState(grid,enabled ? A.grid25 : A.gridAuto,MF_BYCOMMAND) & MF_CHECKED) ||
+            (GetMenuState(grid,A.grid10,MF_BYCOMMAND) & MF_CHECKED)) return 174;
         static immutable DrawingAction[9] ids = [A.copy,A.cut,A.paste,A.place,A.appearance,A.next,A.previous,A.center,A.shortcuts];
         static immutable wstring[9] suffixes = ["\tCtrl+C"w,"\tCtrl+X"w,"\tCtrl+V"w,"\tCtrl+Alt+V"w,
             "\tCtrl+Shift+B"w,"\tQ"w,"\tShift+Q"w,"here"w,"shortcuts…"w];

@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 134 checks 58 MCP tools, including 11 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 135 checks 58 MCP tools, including 11 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -293,6 +293,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 133](PHASE-133.md) snaps box corners, curve ends and a three-anchor closed path. Pencil endpoints retain the original input. The toolbar check verifies that hiding the grid clears snapping.
 
 [Phase 134](PHASE-134.md) moves a vertex pressed off-center, constrains it with Shift, drags an open endpoint and then moves a gradient box and a line as one selection. It checks click-only behavior, Cancel, Undo and right-edge limiting.
+
+[Phase 135](PHASE-135.md) checks fixed grid placement at five zoom levels and a partial last cell. Native menu checks inspect the active interval. The workspace switches between fixed and adaptive spacing without editing the drawing.
 
 ## Windows downloads
 

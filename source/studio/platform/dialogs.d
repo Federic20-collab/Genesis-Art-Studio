@@ -139,6 +139,25 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     return cast(Command)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
 }
 
+private bool addGridMenu(HMENU parent, ref const DrawingChoices choices)
+{
+    auto menu = CreatePopupMenu();
+    if (!menu) return false;
+    bool attached;
+    scope(exit) if (!attached) DestroyMenu(menu);
+    if (!AppendMenuW(menu,choices.grid ? MF_CHECKED : 0,DrawingAction.gridVisible,"Show &grid\tG"w.ptr) ||
+        !AppendMenuW(menu,choices.snapping ? MF_CHECKED : 0,DrawingAction.gridSnap,"&Snap to grid\tShift+G"w.ptr) ||
+        !AppendMenuW(menu,MF_SEPARATOR,0,null)) return false;
+    static immutable wstring[7] names = ["&Follow zoom"w,"1 px"w,"5 px"w,"10 px"w,"25 px"w,"50 px"w,"100 px"w];
+    static assert(names.length == gridSteps.length && names.length == DrawingAction.grid100-DrawingAction.gridAuto+1);
+    foreach (i,name; names)
+        if (!AppendMenuW(menu,choices.fixedGrid == gridSteps[i] ? MF_CHECKED : 0,
+            DrawingAction.gridAuto+i,name.ptr)) return false;
+    attached = AppendMenuW(parent,MF_POPUP | (choices.ready ? 0 : MF_GRAYED),
+                           cast(UINT_PTR)menu,"&Grid and snapping"w.ptr) != 0;
+    return attached;
+}
+
 package HMENU createDrawingMenu(ref const DrawingChoices choices)
 {
     auto menu = CreatePopupMenu();
@@ -153,6 +172,7 @@ package HMENU createDrawingMenu(ref const DrawingChoices choices)
         AppendMenuW(menu,choices.overlap ? 0 : MF_GRAYED,DrawingAction.previous,"Select pre&vious under pointer\tShift+Q"w.ptr) &&
         AppendMenuW(menu,MF_SEPARATOR,0,null) &&
         AppendMenuW(menu,choices.onPage ? 0 : MF_GRAYED,DrawingAction.center,"Center vie&w here"w.ptr) &&
+        addGridMenu(menu,choices) &&
         AppendMenuW(menu,0,DrawingAction.shortcuts,"Drawing &shortcuts…"w.ptr)) return menu;
     DestroyMenu(menu);
     return null;
@@ -2229,7 +2249,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 134\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 135\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

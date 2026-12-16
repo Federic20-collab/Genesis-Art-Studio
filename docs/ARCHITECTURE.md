@@ -224,6 +224,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 134](PHASE-134.md) records a reference point at press time. Moves use its original position plus the pointer displacement. The dominant axis comes from the unrounded displacement and the existing page and gradient guards apply last.
 
+[Phase 135](PHASE-135.md) separates the fixed snap interval from the spacing used to paint grid lines. Visible lines stay on multiples of the actual step. The setting belongs to the view.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -13,6 +13,6 @@ Begin dragging before holding **Shift** to [constrain movement](PHASE-124.md) to
 
 ## Next check
 
-An adaptive grid changes its step with zoom. Add a fixed step so an artist can place a series of details at the same interval across zoom levels.
+An adaptive grid changes its step with zoom. Add a fixed step so an artist can place a series of details at the same interval across zoom levels. [Phase 135](PHASE-135.md) adds fixed grid steps independent of zoom.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

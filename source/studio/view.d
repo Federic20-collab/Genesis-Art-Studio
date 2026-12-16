@@ -410,8 +410,20 @@ struct View
         return Point(nearest(p.x,page.width),nearest(p.y,page.height));
     }
 
+    // Zero uses the adaptive display step. Thin only the painted grid
+    // when a fixed interval is too small to draw at the current zoom.
+    int fixedGrid;
+
+    double visibleGridSpacing() const
+    {
+        double step = gridSpacing();
+        while (step*scale() < 8) step *= 2;
+        return step;
+    }
+
     double gridSpacing() const
     {
+        if (fixedGrid > 0) return fixedGrid;
         double step = 100;
         while (step * scale() < 24) step *= 2;
         while (step * scale() > 72) step /= 2;

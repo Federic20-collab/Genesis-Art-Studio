@@ -1595,6 +1595,11 @@ private int transferChecks()
     if (!desk.grid || !e.snapGrid || e.dirty()) return 513;
     desk.activate(Action.grid);
     if (desk.grid || e.snapGrid) return 514;
+    const gridMenu = desk.drawingChoices();
+    if (!desk.runDrawingAction(DrawingAction.grid10,gridMenu) || desk.view.gridSpacing() != 10 ||
+        !desk.grid || !desk.runDrawingAction(DrawingAction.gridSnap,gridMenu) || !e.snapGrid ||
+        !desk.runDrawingAction(DrawingAction.gridAuto,gridMenu) || desk.view.fixedGrid ||
+        !desk.runDrawingAction(DrawingAction.gridVisible,gridMenu) || desk.grid || e.snapGrid || e.dirty()) return 515;
     const zoom = desk.view.zoom;
     desk.pointer = desk.view.screen(Point(172.25,145.5));
     const camera = desk.drawingChoices();

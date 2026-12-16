@@ -1251,6 +1251,10 @@ struct Workspace
     {
         DrawingChoices menu;
         menu.target = pointer;
+        menu.ready = transferReady() && !space;
+        menu.grid = grid;
+        menu.snapping = editor.snapGrid;
+        menu.fixedGrid = view.fixedGrid;
         if (!transferReady() || space) return menu;
         const canvas = inside && view.contains(pointer) && !navigator().contains(pointer);
         menu.overlap = canvas && editor.tool == Tool.edit && landmarkAt(pointer) < 0;
@@ -1278,6 +1282,16 @@ struct Workspace
         if (!transferReady() || space) return false;
         final switch (action)
         {
+            case DrawingAction.gridVisible: activate(Action.grid); return true;
+            case DrawingAction.gridSnap: toggleSnapping(); return true;
+            case DrawingAction.gridAuto: case DrawingAction.grid1: case DrawingAction.grid5:
+            case DrawingAction.grid10: case DrawingAction.grid25: case DrawingAction.grid50:
+            case DrawingAction.grid100:
+                grid = true;
+                view.fixedGrid = gridSteps[action-DrawingAction.gridAuto];
+                report = view.fixedGrid ? "Fixed grid   /   Shift + G toggles snap"w :
+                                          "Grid follows zoom   /   Shift + G toggles snap"w;
+                return true;
             case DrawingAction.center:
                 if (!menu.onPage || !inPage(menu.documentPoint,view.page)) return false;
                 view.center = menu.documentPoint;
@@ -3893,7 +3907,7 @@ struct Renderer
     {
         target.pushClip(&page, 1);
         target.antialias(1);
-        const step = view.gridSpacing();
+        const step = view.visibleGridSpacing();
         const stroke = cast(float)(1 / view.pixelRatio);
         // Only ranges intersecting the viewport are submitted to the driver.
         for (int i = 1; i * step < view.page.width; ++i)

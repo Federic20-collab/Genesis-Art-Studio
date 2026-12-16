@@ -16,11 +16,15 @@ import studio.mirror;
 import studio.pencil;
 import studio.eraser;
 
-enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, center, shortcuts }
+enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, center, shortcuts,
+                     gridVisible, gridSnap, gridAuto, grid1, grid5, grid10, grid25, grid50, grid100 }
+immutable int[7] gridSteps = [0,1,5,10,25,50,100];
 
 struct DrawingChoices
 {
     Point target, documentPoint;
+    bool ready, grid, snapping;
+    int fixedGrid;
     bool selection, paste, place, appearance, overlap, onPage;
 }
 

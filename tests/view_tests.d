@@ -17,6 +17,17 @@ private bool same(Point a, Point b)
 // Failure codes identify the broken invariant in the command-line build.
 private int test()
 {
+    View fixedView;
+    fixedView.page = Page(443,329);
+    fixedView.fixedGrid = 10;
+    foreach (zoom; [0.05,0.5,1.0,4.0,32.0])
+    {
+        fixedView.zoom = zoom;
+        if (fixedView.gridPoint(Point(143,126)) != Point(140,130) ||
+            fixedView.gridPoint(Point(442,328)) != Point(443,329) ||
+            fixedView.visibleGridSpacing()*fixedView.scale() < 8 ||
+            cast(int)fixedView.visibleGridSpacing()%10) return 82;
+    }
     View v;
     const cursor = Point(173.25, 392.625);
     const landmark = Point(1277.375, 50.625);
