@@ -362,6 +362,15 @@ J[] catalog(bool readOnly)
         obj("revision",revision, "ids",arrayOf(id,3,512,"Unique editable object IDs in any order."),
             "axis",choices("horizontal","vertical"), "mode",choices("centers","gaps")), ["revision","ids","axis"],true);
 
+    add("resize_objects", "Resize a selection to exact dimensions",
+        "Resize all listed paths as one set about their combined center, excluding outline thickness. " ~
+        "Supply width or height to keep proportions, both to scale independently. Outline thickness stays fixed. " ~
+        "Unique visible unlocked artwork outside masks only. One saved edit. Requires Studio 0.114.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique object IDs."),
+            "width",integer(1,3200,"Target width in drawing pixels."),
+            "height",integer(1,3200,"Target height in drawing pixels.")),
+        ["revision","ids"],true);
+
     add("match_size", "Match path sizes to a fixed object",
         "Match width, height or both to the reference in ids. Each object keeps its own path center " ~
         "and stroke thickness. Requires a nonzero extent on each requested axis. Choose visible unlocked " ~

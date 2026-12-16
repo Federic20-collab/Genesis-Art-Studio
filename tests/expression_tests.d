@@ -201,10 +201,56 @@ private int hueDialog()
     return 0;
 }
 
+private int sizeControls()
+{
+    import studio.platform.dialogs : SizeDialog;
+    import studio.curves : Stroke;
+    import studio.view : Point;
+    alias D = SizeDialog;
+    static __gshared Stroke[1] line;
+    line[0].id = 1;
+    line[0].defaultName();
+    line[0].span(Point(100,100),Point(400,200));
+    model.load(line[]);
+    if (!model.selectAll() || !model.beginSizePreview()) return 50;
+    auto d = D(null,&model,model.selectionBounds());
+    auto layout = D.build();
+    auto window = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+                                              null,&D.respond,cast(LPARAM)&d);
+    if (!window) return 51;
+    scope(exit) DestroyWindow(window);
+    auto apply = GetDlgItem(window,IDOK);
+    if (!apply || IsWindowVisible(window) || IsWindowEnabled(apply) ||
+        IsDlgButtonChecked(window,D.keep) != BST_CHECKED) return 52;
+    SetDlgItemInt(window,D.widthEdit,100,false);
+    if (!IsWindowEnabled(apply) || GetDlgItemInt(window,D.heightEdit,null,false) != 33 ||
+        model.scene()[0].a.x != 200 || model.scene()[0].a.y < 133.333 || model.scene()[0].a.y > 133.334) return 53;
+    SetDlgItemTextW(window,D.heightEdit,"22.5"w.ptr);
+    if (IsWindowEnabled(apply) || model.scene() != line[]) return 54;
+    SetDlgItemInt(window,D.heightEdit,50,false);
+    if (!IsWindowEnabled(apply) || GetDlgItemInt(window,D.widthEdit,null,false) != 150 ||
+        model.scene()[0].b != Point(325,175)) return 55;
+    CheckDlgButton(window,D.keep,BST_UNCHECKED);
+    SendMessageW(window,WM_COMMAND,D.keep,0);
+    SetDlgItemInt(window,D.widthEdit,200,false);
+    if (!IsWindowEnabled(apply) || model.scene()[0].b != Point(350,175) ||
+        model.dirty() || model.canUndo()) return 56;
+    SetDlgItemInt(window,D.widthEdit,999,false);
+    if (IsWindowEnabled(apply) || model.scene() != line[]) return 57;
+    SetDlgItemInt(window,D.widthEdit,200,false);
+    if (!IsWindowEnabled(apply) || !model.finishSizePreview(true) ||
+        model.scene()[0].b != Point(350,175) || !model.dirty()) return 58;
+    model.undo();
+    if (model.scene() != line[] || model.canUndo() || model.dirty()) return 59;
+    return 0;
+}
+
 extern(C) void dialogCheckEntry()
 {
     const code = dialogControls();
     if (code) ExitProcess(code);
+    const sized = sizeControls();
+    if (sized) ExitProcess(sized);
     const hue = hueDialog();
     ExitProcess(hue ? hue : exportCheck());
 }

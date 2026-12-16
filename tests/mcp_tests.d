@@ -180,7 +180,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 55);
+    assert(tools.length == 56);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1400,6 +1400,28 @@ private void runTests()
     point(get(mobileId)["nodes"][0]["anchor"],200,120);
     point(get(mobileId)["nodes"][1]["anchor"],280,120);
     assert(call("match_size",obj("ids",pairIds,"reference",fixedId,"dimensions","width",
+        "revision",revision))["result"].str == "unchanged");
+    server.finish();
+    server = new Server(false, execute, emit);
+    const exactFile = drawing();
+    reject("resize_objects",obj("ids",gapIds));
+    reject("resize_objects",obj("ids",gapIds,"width",130,"revision",1));
+    reject("resize_objects",obj("ids",gapIds,"width",3201));
+    reject("resize_objects",obj("ids",gapIds,"width",130,"height",0));
+    reject("resize_objects",obj("ids",pairIds,"height",10));
+    reject("resize_objects",obj("ids",gapIds,"width",260,"height",562));
+    assert(exactFile == drawing());
+    const exactAt = sends;
+    auto exactResult = edit("resize_objects",obj("ids",gapIds,"width",130));
+    assert(exactResult["ids"] == J(gapIds) && sends == exactAt+1);
+    point(get(fixedId)["nodes"][0]["anchor"],165,190.25);
+    point(get(lowerId)["nodes"][1]["anchor"],295,330.75);
+    edit("resize_objects",obj("ids",gapIds,"height",281));
+    assert(fixedPath == get(fixedId));
+    edit("resize_objects",obj("ids",gapIds,"width",260,"height",140));
+    point(get(fixedId)["nodes"][0]["anchor"],100,190.5);
+    point(get(lowerId)["nodes"][1]["anchor"],360,330.5);
+    assert(call("resize_objects",obj("ids",gapIds,"width",260,"height",140,
         "revision",revision))["result"].str == "unchanged");
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~

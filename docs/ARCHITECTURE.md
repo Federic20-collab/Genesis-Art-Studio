@@ -182,6 +182,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 113](PHASE-113.md) applies a separate centered scale to each selected path. The primary object stays fixed. The editor and Live use the same path measurements, gradient mapping and validation before committing a set.
 
+[Phase 114](PHASE-114.md) uses one transform about the combined path center for the linked and independent size controls. Each edit is staged from the committed drawing. Invalid input hides the staged scene. Live validates the same transform against its own revision before saving.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

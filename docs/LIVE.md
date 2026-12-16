@@ -24,7 +24,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 ## Connecting another assistant
 
-Studio 0.113.0 provides [55 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.114.0 provides [56 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
@@ -140,6 +140,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV preset ID PAGE TARGET SLOT` | Use color slots 1–16 for `stroke` or `fill`, or slots 1–6 for `gradient` on a filled shape. See [Phase 019](PHASE-019.md) and `studio_preset`. |
 | `REV adjust-saturation N IDS… MODE PERCENT CHANNEL` | [Change saturation](PHASE-109.md) toward gray or full color. MODE is `increase` or `decrease`, PERCENT is 1–100 and CHANNEL is `stroke`, `fill` or `both`. Includes active gradient stops and preserves opacity. |
 | `REV distribute N IDS… AXIS [gaps]` | [Space centers evenly](PHASE-111.md) on the `horizontal` or `vertical` axis. In 0.112.0+ append `gaps` to [equalize the spaces between path edges](PHASE-112.md). Use 3 to 512 unique IDs. `crowded REV` means there is insufficient room. |
+| `REV resize-objects N IDS… AXIS PIXELS [HEIGHT]` | [Resize one set](PHASE-114.md) about its combined center in Studio 0.114.0+. Choose `width` or `height` with one whole number, or `both` followed by width and height. Each input must be 1 to 3200. Use 1 to 512 unique IDs. |
 | `REV match-size N IDS… REFERENCE DIMENSIONS` | [Match path sizes](PHASE-113.md) in Studio 0.113.0+. Include the fixed reference among 2 to 512 unique IDs. Choose `width`, `height` or `both`. A flat dimension returns `zero-size REV`. A failed resize returns `size-limit REV`. |
 | `REV align-objects N IDS… REFERENCE TARGET` | [Align each path](PHASE-110.md) to a fixed object included in the IDs. Choose `left`, `center-x`, `right`, `top`, `center-y`, `bottom` or `center`. Requires at least two visible unlocked objects outside masks. A failed move cancels the set. |
 | `REV shift-hue N IDS… DIRECTION DEGREES CHANNEL` | [Rotate hue](PHASE-108.md) on strokes, fills or both. DIRECTION is `positive` or `negative`, DEGREES is a whole number from 1 to 180 and CHANNEL is `stroke`, `fill` or `both`. Gradient fills include every stop. Neutral grays stay unchanged. |

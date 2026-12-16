@@ -13,7 +13,7 @@ import studio.layers : maxLayers, maxVariantFolders, Placement;
 import studio.selection : Tone, HueShift, Saturation, ColorReplacement;
 import studio.palette : Channel, colorCode, parseColorCode, swapRedBlue;
 import studio.nodes;
-import studio.transform : FigureTarget, ObjectAlignment, ObjectSpacing, SizeMatch, boundsOf;
+import studio.transform : FigureTarget, ObjectAlignment, ObjectSpacing, SizeMatch, boundsOf, SelectionSize, Bounds, AlignResult, Mapping;
 import studio.contour : maxNodes;
 import studio.document;
 import studio.svg;
@@ -25,7 +25,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize }
 
 bool newCanvas(Command cmd)
 {
@@ -74,6 +74,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,!live ? MF_GRAYED : following ? MF_CHECKED : 0,Command.followLive,"Follow Live edits\tCtrl+F6"w.ptr);
     AppendMenuW(menu,selected && !multi ? 0 : MF_GRAYED,Command.rename,"&Rename object…\tF2"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.transformBox,"&Transform selection\tT"w.ptr);
+    AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.selectionSize,"Size selection…\tCtrl+T"w.ptr);
     AppendMenuW(menu,selected && multi ? 0 : MF_GRAYED,Command.alignObjects,"Align or distribute objects…\tCtrl+Shift+A"w.ptr);
     AppendMenuW(menu,0,Command.sameColor,"Select matching color\tCtrl+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.replaceColor,"Replace color in selection…\tCtrl+Shift+K"w.ptr);
@@ -1273,6 +1274,123 @@ bool chooseFigures(HWND owner, ref FigureGuides guides)
 
 // Keep the most recently edited side exact. Updating its partner also emits
 // EN_CHANGE, so guard the write to avoid rounding the chosen side a second time.
+package struct SizeDialog
+{
+    enum widthEdit = 610, heightEdit = 611, keep = 612, hint = 613;
+    HWND owner;
+    Editor* editor;
+    Bounds original;
+    bool updating, valid;
+    int last;
+
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("Size selection"w,136);
+        d.control(d.label,0xffff,SS_LEFT,12,10,207,14,"Resize around the selection center."w);
+        d.control(d.label,0xffff,SS_LEFT,12,30,98,12,"&Width (px)"w);
+        d.control(d.edit,widthEdit,WS_TABSTOP | ES_AUTOHSCROLL,12,44,98,17,""w);
+        d.control(d.label,0xffff,SS_LEFT,121,30,98,12,"&Height (px)"w);
+        d.control(d.edit,heightEdit,WS_TABSTOP | ES_AUTOHSCROLL,121,44,98,17,""w);
+        d.control(d.button,keep,WS_TABSTOP | BS_AUTOCHECKBOX,12,69,207,15,"&Keep proportions"w);
+        d.control(d.label,hint,SS_LEFT,12,92,207,38,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,136,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,157,136,62,18,"Cancel"w);
+        return d;
+    }
+
+    private static void rounded(HWND window, int id, double value) nothrow
+    {
+        if (value >= 0 && value <= 1e9) SetDlgItemInt(window,id,cast(uint)(value+0.5),false);
+        else SetDlgItemTextW(window,id,""w.ptr);
+    }
+
+    void update(HWND window, int id) nothrow
+    {
+        if (updating) return;
+        updating = true;
+        scope(exit) updating = false;
+        if (id == widthEdit || id == heightEdit) last = id;
+        const linked = IsDlgButtonChecked(window,keep) == BST_CHECKED;
+        SelectionSize size;
+        if (!linked || last == widthEdit) size.width = BoundsDialog.value(window,widthEdit);
+        if (!linked || last == heightEdit) size.height = BoundsDialog.value(window,heightEdit);
+        if (!linked && (size.width <= 0 || size.height <= 0)) size = SelectionSize.init;
+        if (linked && last)
+        {
+            Mapping m;
+            const result = size.plan(original,editor.layers.page,m);
+            const other = last == widthEdit ? heightEdit : widthEdit;
+            if (result == AlignResult.moved || result == AlignResult.unchanged)
+                rounded(window,other,last == widthEdit ? original.height()*m.sy : original.width()*m.sx);
+            else SetDlgItemTextW(window,other,""w.ptr);
+        }
+        const status = editor.previewSize(size);
+        valid = status == AlignResult.moved;
+        EnableWindow(GetDlgItem(window,IDOK),valid);
+        const info = status == AlignResult.outside ? "Cannot fit this size. Check the canvas edges and scale limits."w :
+            status == AlignResult.unchanged ? "The selection already has this size."w :
+            !valid ? "Enter whole pixels from 1 to 3200. The original drawing is shown."w :
+            linked ? "Previewing the exact proportion. The other field is rounded for display only."w :
+                     "Previewing both dimensions. Outline thickness stays the same."w;
+        SetDlgItemTextW(window,hint,info.ptr);
+        if (owner)
+        {
+            InvalidateRect(owner,null,FALSE);
+            UpdateWindow(owner);
+        }
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        const id = cast(int)(wp & 0xffff);
+        if (msg == WM_INITDIALOG)
+        {
+            auto d = cast(SizeDialog*)lp;
+            if (d.owner) ToneDialog.place(window,d.owner);
+            const w = d.original.width(), h = d.original.height();
+            rounded(window,widthEdit,w);
+            rounded(window,heightEdit,h);
+            CheckDlgButton(window,keep,BST_CHECKED);
+            EnableWindow(GetDlgItem(window,keep),w > 1e-9 && h > 1e-9);
+            EnableWindow(GetDlgItem(window,widthEdit),w > 1e-9);
+            EnableWindow(GetDlgItem(window,heightEdit),h > 1e-9);
+            EnableWindow(GetDlgItem(window,IDOK),false);
+            SetDlgItemTextW(window,hint,"Edit a side to preview. Starting values are rounded to whole pixels."w.ptr);
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+            const first = w > 1e-9 ? widthEdit : heightEdit;
+            SetFocus(GetDlgItem(window,first));
+            SendDlgItemMessageW(window,first,EM_SETSEL,0,-1);
+            return 0;
+        }
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        if (msg != WM_COMMAND) return 0;
+        auto d = cast(SizeDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!d || d.updating) return 0;
+        if (((id == widthEdit || id == heightEdit) && (wp >> 16) == EN_CHANGE) ||
+            (id == keep && (wp >> 16) == BN_CLICKED)) d.update(window,id);
+        else if (id == IDOK && d.valid) EndDialog(window,IDOK);
+        else return 0;
+        return 1;
+    }
+}
+
+wstring sizeSelection(HWND owner, ref Editor editor)
+{
+    if (!editor.beginSizePreview()) return "Select editable paths with a nonzero size outside masks"w;
+    static immutable layout = SizeDialog.build();
+    auto draft = SizeDialog(owner,&editor,editor.selectionBounds());
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
+        cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&SizeDialog.respond,cast(LPARAM)&draft);
+    if (editor.finishSizePreview(result == IDOK && draft.valid)) return "Selection resized   /   Ctrl + Z to undo"w;
+    if (result == -1) return "Windows could not open the selection size dialog"w;
+    return result == IDOK ? "Cannot resize this selection"w : "Size unchanged"w;
+}
+
 private struct RegionSizeDialog
 {
     enum widthEdit = 301, heightEdit = 302, hint = 303;
@@ -1862,7 +1980,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 113\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 114\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

@@ -29,6 +29,6 @@ The selection and workspace tests checked cubic extrema, gradient coordinates, p
 
 ## Next check
 
-Matching a reference needs an existing object of the right size. Test typing an exact width or height for an entire selection, preserving its proportions and center and rejecting an unsafe resize before it reaches history.
+Matching a reference needs an existing object of the right size. Test typing an exact width or height for an entire selection, preserving its proportions and center and rejecting an unsafe resize before it reaches history. [Phase 114](PHASE-114.md) adds an exact selection size preview and the corresponding assistant tool.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

@@ -11,9 +11,9 @@ struct Bounds
 {
     double left = double.max, right = -double.max, top = double.max, bottom = -double.max;
 
-    Point center() const { return Point((left+right)*0.5,(top+bottom)*0.5); }
-    double width() const { return right-left; }
-    double height() const { return bottom-top; }
+    Point center() const nothrow { return Point((left+right)*0.5,(top+bottom)*0.5); }
+    double width() const nothrow { return right-left; }
+    double height() const nothrow { return bottom-top; }
 
     bool frame(ref View v, double strokeWidth) const
     {
@@ -139,7 +139,7 @@ bool fitsResize(ref const Stroke s, Page before, Page after, Point offset)
            clamp(b.bottom,0,before.height)+offset.y <= after.height+1e-9;
 }
 
-private double magnitude(double x) { return x < 0 ? -x : x; }
+private double magnitude(double x) nothrow { return x < 0 ? -x : x; }
 
 struct Mapping
 {
@@ -168,7 +168,7 @@ struct Mapping
         }
     }
 
-    Point map(Point p) const
+    Point map(Point p) const nothrow
     {
         if (cosine == 1 && sine == 0)
         {
@@ -183,7 +183,7 @@ struct Mapping
     // Use identical edge tolerance for cursor previews and final anchors.
     bool fits(Point p) const { return anchor(p); }
 
-    private bool anchor(ref Point p) const
+    private bool anchor(ref Point p) const nothrow
     {
         p = map(p);
         if (!(p.x >= -1e-9 && p.x <= page.width+1e-9 &&
@@ -192,21 +192,21 @@ struct Mapping
         return true;
     }
 
-    private bool control(ref Point p) const
+    private bool control(ref Point p) const nothrow
     {
         p = map(p);
         return magnitude(p.x) <= 1e8 && magnitude(p.y) <= 1e8;
     }
 
     // Validate the entire candidate before modifying any object in place.
-    bool apply(ref const Stroke source, ref Stroke dest) const
+    bool apply(ref const Stroke source, ref Stroke dest) const nothrow
     {
         if (!(magnitude(sx) >= 0.001 && magnitude(sx) <= 64 &&
               magnitude(sy) >= 0.001 && magnitude(sy) <= 64)) return false;
         return mapStroke(source,dest);
     }
 
-    private bool mapStroke(ref const Stroke source, ref Stroke dest) const
+    private bool mapStroke(ref const Stroke source, ref Stroke dest) const nothrow
     {
         if (source.frozen()) return false;
         Stroke item = source;
@@ -302,7 +302,7 @@ struct Members
 
     // A validation pass permits in-place application and prevents a
     // partially updated drawing when the last part would leave the page.
-    bool apply(const(Stroke)[] items, Stroke[] dest, Mapping m) const
+    bool apply(const(Stroke)[] items, Stroke[] dest, Mapping m) const nothrow
     {
         if (!count || items.length > maxCurves || items.length != dest.length) return false;
         int valid;
@@ -325,6 +325,41 @@ struct Members
 enum ObjectAlignment { none, left, centerX, right, top, centerY, bottom, center }
 enum AlignResult { invalid, outside, unchanged, moved, crowded, degenerate }
 enum SizeMatch { none, width, height, both }
+
+// A missing dimension follows the entered one at the original aspect ratio.
+// With both dimensions set, scale each axis independently about the same pivot.
+struct SelectionSize
+{
+    int width, height;
+
+    AlignResult plan(Bounds bounds, Page page, out Mapping m) const nothrow
+    {
+        if (width < 0 || height < 0 || width > maxPageEdge || height > maxPageEdge ||
+            (!width && !height)) return AlignResult.invalid;
+        const w = bounds.width(), h = bounds.height();
+        if ((width && w <= 1e-9) || (height && h <= 1e-9)) return AlignResult.degenerate;
+        m.page = page;
+        m.pivot = bounds.center();
+        if (width && magnitude(width-w) > 1e-9) m.sx = width/w;
+        if (height && magnitude(height-h) > 1e-9) m.sy = height/h;
+        if (!width) m.sx = m.sy;
+        if (!height) m.sy = m.sx;
+        return m.sx == 1 && m.sy == 1 ? AlignResult.unchanged : AlignResult.moved;
+    }
+
+    AlignResult apply(const(Stroke)[] items, Stroke[] dest, ref const Members parts,
+                      Bounds bounds, Page page) const nothrow
+    {
+        if (!parts.count || items.length > maxCurves || items.length != dest.length)
+            return AlignResult.invalid;
+        foreach (i, ref s; items)
+            if (parts.has(cast(int)i) && (!s.editable() || s.maskFor)) return AlignResult.invalid;
+        Mapping m;
+        const status = plan(bounds,page,m);
+        if (status != AlignResult.moved && status != AlignResult.unchanged) return status;
+        return parts.apply(items,dest,m) ? status : AlignResult.outside;
+    }
+}
 
 // Match actual path extents independently, preserving each path's center.
 // A flat path can still be resized along its nonzero axis.

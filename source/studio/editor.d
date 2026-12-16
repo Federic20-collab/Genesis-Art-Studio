@@ -282,6 +282,8 @@ struct Editor
     private Selection chosen;
     private Stroke[maxCurves] staged;
     private bool paintOpen, paintReady;
+    private bool sizing, sizeReady;
+    private Bounds originalBounds;
     private Eraser cuts;
     private Point lastErase;
     private uint eraseSeed;
@@ -302,6 +304,7 @@ struct Editor
 
     const(Stroke)[] scene() const
     {
+        if (sizeReady && sizing) return staged[0..count];
         if (paintOpen || part == Part.layerOpacity) return staged[0..count];
         if (part == Part.eraser && cuts.changed && cuts.error == EraseError.none)
             return staged[0..cuts.count()];
@@ -776,6 +779,36 @@ struct Editor
         return result;
     }
 
+    bool previewingSize() const { return sizing; }
+
+    bool beginSizePreview()
+    {
+        if (busy() || plotting() || selected < 0) return false;
+        foreach (i; 0 .. count)
+            if (chosen.parts.has(i) && (!strokes[i].editable() || strokes[i].maskFor)) return false;
+        originalBounds = selectionBounds();
+        if (originalBounds.width() <= 1e-9 && originalBounds.height() <= 1e-9) return false;
+        sizing = true;
+        sizeReady = false;
+        return true;
+    }
+
+    AlignResult previewSize(SelectionSize request) nothrow
+    {
+        if (!sizing) return AlignResult.invalid;
+        const result = request.apply(strokes[0..count],staged[0..count],chosen.parts,originalBounds,layers.page);
+        sizeReady = result == AlignResult.moved;
+        return result;
+    }
+
+    bool finishSizePreview(bool accept)
+    {
+        if (!sizing) return false;
+        const save = accept && sizeReady;
+        sizing = sizeReady = false;
+        return save && commitAs(staged[0..count],chosen);
+    }
+
     AlignResult matchSize(SizeMatch dimensions)
     {
         if (busy() || plotting() || !multiple()) return AlignResult.invalid;
@@ -1247,7 +1280,7 @@ struct Editor
 
     bool canUndo() const { return plotting() || history.canUndo(); }
     bool canRedo() const { return !plotting() && history.canRedo(); }
-    bool busy() const { return paintOpen || part != Part.none; }
+    bool busy() const { return sizing || paintOpen || part != Part.none; }
     Style style() const { return selected >= 0 ? strokes[selected].style : pen; }
 
     private void record(int index, Stroke before, Stroke after, int destination = -1)

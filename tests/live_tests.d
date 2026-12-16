@@ -1222,6 +1222,16 @@ private int runTests()
     e.strokes[2].locked = true;
     if (!expect("191 " ~ match,"locked 191")) return 344;
     e.strokes[2].locked = false;
+    enum exact = "resize-objects 2 1001 1002 width 60";
+    foreach (bad; ["191 resize-objects 1 1001 both 1","191 resize-objects 1 1001 both 1 0",
+                   "191 resize-objects 1 1001 both 0 1","191 resize-objects 1 1001 length 2",
+                   "191 resize-objects 1 1001 width 3201","191 resize-objects 1 1001 width 0",
+                   "191 resize-objects 1 1001 height 4 5","191 resize-objects 2 1001 1001 height 40"])
+        if (!expect(bad,"invalid 191")) return 345;
+    if (!expect("191 " ~ exact,"paused 191",false,true) || !expect("190 " ~ exact,"stale 191")) return 346;
+    e.strokes[3].locked = true;
+    if (!expect("191 " ~ exact,"locked 191")) return 347;
+    e.strokes[3].locked = false;
     if (session.updates != alignmentRev || !unchanged(project.ptr,baseline) || e.dirty()) return 341;
     return areaTests();
 }

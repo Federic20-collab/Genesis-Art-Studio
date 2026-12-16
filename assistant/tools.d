@@ -35,8 +35,8 @@ private string reason(string code)
         case "locked": return "An object or layer is locked. The artist controls locks in Studio.";
         case "would-crop": return "This size could crop artwork. Try fit, another anchor or a larger size.";
         case "stroke-too-wide": return "An outline would exceed 96 pixels. Try a smaller enlargement or turn off fit.";
-        case "zero-size": return "Every selected path needs a nonzero size on the requested axes.";
-        case "size-limit": return "Matching these dimensions would exceed the canvas or scaling limits.";
+        case "zero-size": return "The path bounds need a nonzero size on the requested axes.";
+        case "size-limit": return "These dimensions exceed the canvas or scaling limits.";
         case "crowded": return "The selected paths do not fit between the two outer objects. Leave more space first.";
         case "out-of-range": return "A handle or gradient would exceed drawing limits. Try top-left or a smaller change.";
         case "invalid": return "Check the object ID, geometry, paint and object count. Studio rejected the operation.";
@@ -548,6 +548,7 @@ private string editCommand(string tool, J a)
         case "copy_view":
         case "mirror_copy":
         case "align_guide":
+        case "resize_objects":
         case "match_size":
         case "align_objects":
         case "distribute":
@@ -569,6 +570,14 @@ private string editCommand(string tool, J a)
                     auto path = "erase " ~ val("diameter") ~ " " ~ ids ~ " " ~ a["points"].array.length.to!string;
                     foreach (p; a["points"].array) path ~= " " ~ coord(p);
                     return path;
+                }
+                if (tool == "resize_objects")
+                {
+                    check(a.has("width") || a.has("height"),"Give a width, a height or both dimensions.");
+                    auto resize = "resize-objects " ~ ids;
+                    if (!a.has("height")) return resize ~ " width" ~ values("width");
+                    if (!a.has("width")) return resize ~ " height" ~ values("height");
+                    return resize ~ " both" ~ values("width height");
                 }
                 if (tool == "distribute")
                     return "distribute " ~ ids ~ values("axis") ~ (a.field("mode",J("centers")).str == "gaps" ? " gaps" : "");

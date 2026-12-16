@@ -2358,7 +2358,7 @@ struct Renderer
         if (!mix) blended.clear();
         const ok = mix ? blended.draw(factory,target,paths,ui.view,scene,ui.grayscale) :
                          paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
-        if (ok && !ui.editor.previewingPaint() && !ui.mirroring && !ui.preview && !ui.region.active && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
+        if (ok && !ui.editor.previewingPaint() && !ui.editor.previewingSize() && !ui.mirroring && !ui.preview && !ui.region.active && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
             paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
         target.popClip();
         if (ui.region.active) regionOverlay(ui,page);
@@ -2424,7 +2424,7 @@ struct Renderer
             target.rectangle(&r,ink(0xd95122),1.2f,null);
         }
         else if (!ui.preview && ui.editor.plotting()) contourControls(ui,ui.editor.draft,true);
-        else if (!ui.preview && !ui.editor.previewingPaint() && ui.editor.selected >= 0 && !ui.editor.protectedSelection() &&
+        else if (!ui.preview && !ui.editor.previewingPaint() && !ui.editor.previewingSize() && ui.editor.selected >= 0 && !ui.editor.protectedSelection() &&
                  ui.editor.tool != Tool.pan && !ui.dragging)
         {
             const s = &ui.editor.strokes[ui.editor.selected];
@@ -4313,7 +4313,7 @@ struct Renderer
         if (ui.editor.multiple())
         {
             const start = pan.right+(ui.narrow() ? 12 : 20);
-            const b = ui.editor.selectionBounds();
+            const b = ui.editor.previewingSize() ? ui.editor.selectedMask().bounds(ui.editor.scene()) : ui.editor.selectionBounds();
             Label count;
             count.number(ui.editor.selectionCount());
             foreach (c; " objects"w) count.data[count.count++] = c;
@@ -4325,7 +4325,7 @@ struct Renderer
             foreach (c; " px"w) size.data[size.count++] = c;
             panel(Box(start+107,73,start+263,102),5,0x1e1f25);
             label(size.text(),buttonFont,Box(start+107,73,start+263,102),light);
-            if (!ui.compact()) label("T to transform   /   Shift + F to frame"w,caption,Box(start+278,70,start+555,105),muted);
+            if (!ui.compact()) label("T to transform   /   Ctrl + T for exact size"w,caption,Box(start+278,70,start+555,105),muted);
         }
         else if (ui.editor.editingGradient())
         {

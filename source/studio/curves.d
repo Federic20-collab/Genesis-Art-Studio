@@ -49,13 +49,13 @@ struct Style
     }
 }
 
-Point plus(Point a, Point b) { return Point(a.x+b.x, a.y+b.y); }
-Point minus(Point a, Point b) { return Point(a.x-b.x, a.y-b.y); }
+Point plus(Point a, Point b) nothrow { return Point(a.x+b.x, a.y+b.y); }
+Point minus(Point a, Point b) nothrow { return Point(a.x-b.x, a.y-b.y); }
 Point times(Point a, double s) { return Point(a.x*s, a.y*s); }
-double dot(Point a, Point b) { return a.x*b.x + a.y*b.y; }
-double length(Point a) { return sqrt(dot(a,a)); }
-double clamp(double n, double lo, double hi) { return n < lo ? lo : (n > hi ? hi : n); }
-Point onPage(Point p, Page page = Page.init) { return Point(clamp(p.x,0,page.width), clamp(p.y,0,page.height)); }
+double dot(Point a, Point b) nothrow { return a.x*b.x + a.y*b.y; }
+double length(Point a) nothrow { return sqrt(dot(a,a)); }
+double clamp(double n, double lo, double hi) nothrow { return n < lo ? lo : (n > hi ? hi : n); }
+Point onPage(Point p, Page page = Page.init) nothrow { return Point(clamp(p.x,0,page.width), clamp(p.y,0,page.height)); }
 bool inPage(Point p, Page page = Page.init) { return p.x >= 0 && p.x <= page.width && p.y >= 0 && p.y <= page.height; }
 
 enum nameLimit = 48;
@@ -212,10 +212,10 @@ struct Gradient
         return opaque ? endOpacity == 100 : endOpacity > 0;
     }
 
-    bool active() const { return kind != FillKind.solid; }
-    double radius() const { return length(minus(end,start)); }
+    bool active() const nothrow { return kind != FillKind.solid; }
+    double radius() const nothrow { return length(minus(end,start)); }
 
-    bool valid() const
+    bool valid() const nothrow
     {
         if (!active()) return this == Gradient.init;
         if (kind != FillKind.linear && kind != FillKind.radial) return false;
@@ -344,8 +344,8 @@ struct Stroke
     Mask layerMask;   // Enabled effect on ordinary artwork, even with no mask paths.
     uint clipBase; // Resolved from the layer stack. Zero means independent.
 
-    bool invisible() const { return hidden || layerHidden; }
-    bool frozen() const { return locked || layerLocked; }
+    bool invisible() const nothrow { return hidden || layerHidden; }
+    bool frozen() const nothrow { return locked || layerLocked; }
 
     // A surviving part of a tapered stroke keeps its original width profile.
     double taperFrom = 0, taperTo = 1;
@@ -370,8 +370,8 @@ struct Stroke
         return style.radius(taperAt(u)) * (pressure.at(u)/100);
     }
 
-    bool closed() const { return loop.count != 0; }
-    bool editable() const { return !invisible() && !frozen(); }
+    bool closed() const nothrow { return loop.count != 0; }
+    bool editable() const nothrow { return !invisible() && !frozen(); }
 
     bool sameInk(ref const Stroke other) const
     {

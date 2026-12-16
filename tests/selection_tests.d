@@ -330,6 +330,54 @@ private int objectAlignment()
     return 0;
 }
 
+private int dimensionChecks()
+{
+    alias D = SelectionSize;
+    init(3);
+    initial[0].loop.box(Point(100,100),Point(200,200),false);
+    initial[0].style.paint.solid = true;
+    initial[0].gradient = Gradient(FillKind.linear,0x345678,Point(120,130),Point(160,170));
+    initial[1].span(Point(300,120),Point(500,300));
+    e.load(initial[0..3]);
+    const int[2] rows = [0,1];
+    if (!e.selectRows(rows[]) || !e.beginSizePreview() || !e.busy() || e.beginSizePreview() ||
+        e.beginPaintPreview() || e.scene() != initial[0..3]) return 160;
+    const rev = e.revision();
+    if (e.previewSize(D(200,0)) != AlignResult.moved || e.scene()[0].gradient.start != Point(210,165) ||
+        e.scene()[1].b != Point(400,250) || e.scene()[2] != initial[2] || e.dirty() || e.canUndo()) return 161;
+    if (e.previewSize(D(0,175)) != AlignResult.moved || e.scene()[1].b != Point(475,287.5) ||
+        e.scene()[0].gradient.start != Point(142.5,138.75) || e.revision() != rev) return 162;
+    if (e.previewSize(D(400,200)) != AlignResult.unchanged || e.scene() != initial[0..3] ||
+        e.previewSize(D(0,0)) != AlignResult.invalid || e.previewSize(D(3201,100)) != AlignResult.invalid ||
+        e.previewSize(D(900,200)) != AlignResult.outside || e.scene() != initial[0..3] ||
+        e.finishSizePreview(true) || e.busy() || !sameInitial(3)) return 163;
+    if (!e.beginSizePreview() || e.previewSize(D(200,160)) != AlignResult.moved ||
+        e.finishSizePreview(false) || !sameInitial(3) || e.canUndo() || e.revision() != rev) return 164;
+    if (!e.beginSizePreview() || e.previewSize(D(200,160)) != AlignResult.moved ||
+        !e.finishSizePreview(true) || !e.dirty() || e.selected != 1 || e.selectionCount() != 2 ||
+        e.strokes[0].gradient.start != Point(210,144) || e.strokes[0].style != initial[0].style ||
+        e.strokes[1].b != Point(400,280) || e.strokes[2] != initial[2] ||
+        e.selectionBounds().center() != Point(300,200)) return 165;
+    e.undo();
+    if (!sameInitial(3) || e.canUndo() || !e.canRedo()) return 166;
+    e.redo();
+    if (e.selectionBounds().width() != 200 || e.selectionBounds().height() != 160) return 167;
+    initial[1].span(Point(300,120),Point(500,120));
+    e.load(initial[0..3]);
+    e.selected = 1;
+    if (!e.beginSizePreview() || e.previewSize(D(0,30)) != AlignResult.degenerate ||
+        e.previewSize(D(100,0)) != AlignResult.moved || !e.finishSizePreview(true) ||
+        e.strokes[1].a != Point(350,120) || e.strokes[1].b != Point(450,120)) return 168;
+    e.undo();
+    if (!sameInitial(3)) return 169;
+    e.strokes[1].locked = true;
+    if (e.beginSizePreview()) return 170;
+    e.strokes[1] = initial[1];
+    e.strokes[1].maskFor = 1;
+    if (e.beginSizePreview()) return 171;
+    return 0;
+}
+
 private int matchingChecks()
 {
     alias D = SizeMatch;
@@ -485,6 +533,7 @@ extern(C) void selectionTestEntry()
     if (!code) code = ordering();
     if (!code) code = restoreChecks();
     if (!code) code = objectAlignment();
+    if (!code) code = dimensionChecks();
     if (!code) code = matchingChecks();
     if (!code) code = spacingChecks();
     ExitProcess(code);

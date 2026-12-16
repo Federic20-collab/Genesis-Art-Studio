@@ -435,6 +435,16 @@ private struct Studio
             }
         }
         else if (op == Command.transformBox) ui.transformSelection(Action.transformBox);
+        else if (op == Command.selectionSize)
+        {
+            if (occupied() || !ui.canAlign()) ui.report = "Select editable paths to resize"w;
+            else
+            {
+                choosingNode = true;
+                ui.report = sizeSelection(window,ui.editor);
+                choosingNode = false;
+            }
+        }
         else if (op == Command.followLive)
         {
             if (!link.active()) ui.report = "Enable Live with Ctrl + L first"w;
@@ -1530,6 +1540,10 @@ private struct Studio
                     const y = code == VK_UP ? -n : (code == VK_DOWN ? n : 0);
                     if (!ui.editor.nudge(Point(x,y))) ui.report = "Select an unlocked part and stay on the page"w;
                     refresh();
+                    return true;
+                case 'T':
+                    if (shift) return false;
+                    command(Command.selectionSize);
                     return true;
                 case 'J':
                     if (ui.editor.setCoat(!shift))

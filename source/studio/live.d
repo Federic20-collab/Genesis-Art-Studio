@@ -535,6 +535,24 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
             if (parts.has(cast(int)i) && !change.apply(s)) return false;
         return true;
     }
+    if (equal(op,"resize-objects"))
+    {
+        Members parts;
+        if (!readSet(r,e,parts,locked)) return false;
+        const axis = r.token();
+        const both = equal(axis,"both");
+        const w = both || equal(axis,"width");
+        const h = both || equal(axis,"height");
+        SelectionSize size;
+        if (w) size.width = r.number(maxPageEdge);
+        if (h) size.height = r.number(maxPageEdge);
+        if (!complete(r) || (!w && !h) || (w && !size.width) || (h && !size.height)) return false;
+        const items = e.scene();
+        const result = size.apply(items,next.items[0..next.count],parts,parts.bounds(items),e.layers.page);
+        if (result == AlignResult.degenerate) error = "zero-size";
+        if (result == AlignResult.outside) error = "size-limit";
+        return result == AlignResult.moved || result == AlignResult.unchanged;
+    }
     if (equal(op,"distribute"))
     {
         Members parts;
