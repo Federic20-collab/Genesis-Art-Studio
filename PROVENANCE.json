@@ -197,7 +197,8 @@
         "Phase 084 step through object changes in a saved comparison",
         "Phase 085 restore selected paths from a saved comparison",
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
-        "Phase 087 export aligned textured reference planes for offline 3D modeling"
+        "Phase 087 export aligned textured reference planes for offline 3D modeling",
+        "Phase 088 export measured figure heights and landmarks on the 3D reference planes"
       ]
     },
     {
@@ -297,7 +298,8 @@
         "Phase 084 step through object changes in a saved comparison",
         "Phase 085 restore selected paths from a saved comparison",
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
-        "Phase 087 export aligned textured reference planes for offline 3D modeling"
+        "Phase 087 export aligned textured reference planes for offline 3D modeling",
+        "Phase 088 export measured figure heights and landmarks on the 3D reference planes"
       ]
     },
     {
@@ -403,7 +405,8 @@
         "Phase 084 step through object changes in a saved comparison",
         "Phase 085 restore selected paths from a saved comparison",
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
-        "Phase 087 export aligned textured reference planes for offline 3D modeling"
+        "Phase 087 export aligned textured reference planes for offline 3D modeling",
+        "Phase 088 export measured figure heights and landmarks on the 3D reference planes"
       ]
     },
     {
@@ -506,7 +509,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 058 reusable guide layouts and independent file validation",
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
-        "Phase 087 export aligned textured reference planes for offline 3D modeling"
+        "Phase 087 export aligned textured reference planes for offline 3D modeling",
+        "Phase 088 export measured figure heights and landmarks on the 3D reference planes"
       ]
     },
     {
@@ -1147,7 +1151,8 @@
         "Phase 084 step through object changes in a saved comparison",
         "Phase 085 restore selected paths from a saved comparison",
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
-        "Phase 087 export aligned textured reference planes for offline 3D modeling"
+        "Phase 087 export aligned textured reference planes for offline 3D modeling",
+        "Phase 088 export measured figure heights and landmarks on the 3D reference planes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1193,7 +1198,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 082 save a separate editable copy without changing the open drawing",
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
-        "Phase 087 export aligned textured reference planes for offline 3D modeling"
+        "Phase 087 export aligned textured reference planes for offline 3D modeling",
+        "Phase 088 export measured figure heights and landmarks on the 3D reference planes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1782,7 +1788,8 @@
         "Phase 084 step through object changes in a saved comparison",
         "Phase 085 restore selected paths from a saved comparison",
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
-        "Phase 087 export aligned textured reference planes for offline 3D modeling"
+        "Phase 087 export aligned textured reference planes for offline 3D modeling",
+        "Phase 088 export measured figure heights and landmarks on the 3D reference planes"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -4693,7 +4700,8 @@
         "source/studio/platform/files.d",
         "source/studio/platform/swatchfile.d",
         "docs/PHASE-059.md",
-        "Phase 087 export aligned textured reference planes for offline 3D modeling"
+        "Phase 087 export aligned textured reference planes for offline 3D modeling",
+        "Phase 088 export measured figure heights and landmarks on the 3D reference planes"
       ]
     },
     {
@@ -4772,6 +4780,47 @@
         "source/studio/ink.d",
         "source/studio/platform/direct2d.d",
         "docs/PHASE-058.md",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 088 export measured figure heights and landmarks on the 3D reference planes"
+      ]
+    },
+    {
+      "path": "docs/PHASE-088.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Collect a height in millimeters, preview landmark measurements in the dialog and use one meter-based scale for every exported plane. Include scale data beside the pixel placement in Views.json. Verify height, ground, materials and axis after background import.",
+      "inputs": [
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-087.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/platform/dialogs.d",
+        "tests/document_tests.d",
+        "source/studio/platform/viewset.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/recovery.d",
+        "source/studio/platform/link.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/history.d",
+        "source/studio/layers.d",
+        "source/studio/live.d",
+        "source/studio/view.d",
+        "docs/PHASE-007.md",
+        "docs/LIVE.md",
+        "source/studio/preview.d",
+        "source/studio/platform/png.d",
+        "source/studio/document.d",
+        "source/studio/platform/swatchfile.d",
+        "docs/PHASE-059.md",
+        "source/studio/workspace.d",
+        "source/studio/ink.d",
+        "source/studio/platform/direct2d.d",
+        "docs/PHASE-058.md",
+        "docs/PHASE-086.md",
+        "source/app.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -6833,6 +6882,46 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 086 backup and original verification scripts under 0BSD. Isolated Lagoon Prism copy and derived test archives under CC0-1.0. Optional offline import check using locally installed Blender in a separate empty background process. Blender and its bundled components retain their own terms and are not distributed or required by Studio.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase088-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-087.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/platform/dialogs.d",
+            "tests/document_tests.d",
+            "source/studio/platform/viewset.d",
+            "check.ps1",
+            "source/studio/platform/files.d",
+            "source/studio/platform/recovery.d",
+            "source/studio/platform/link.d",
+            "source/studio/curves.d",
+            "source/studio/editor.d",
+            "source/studio/history.d",
+            "source/studio/layers.d",
+            "source/studio/live.d",
+            "source/studio/view.d",
+            "docs/PHASE-007.md",
+            "docs/LIVE.md",
+            "source/studio/preview.d",
+            "source/studio/platform/png.d",
+            "source/studio/document.d",
+            "source/studio/platform/swatchfile.d",
+            "docs/PHASE-059.md",
+            "source/studio/workspace.d",
+            "source/studio/ink.d",
+            "source/studio/platform/direct2d.d",
+            "docs/PHASE-058.md",
+            "docs/PHASE-086.md",
+            "source/app.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 087 backup and original verification scripts under 0BSD. Isolated Lagoon Prism copy and derived test archives under CC0-1.0. Optional offline import check using locally installed Blender in a separate empty background process. Blender and its bundled components retain their own terms and are not distributed or required by Studio.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

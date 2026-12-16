@@ -1555,7 +1555,7 @@ private int trimCases()
 private int viewSetChecks()
 {
     import studio.platform.swatchfile : GuideLayout;
-    import studio.platform.viewset : saveViewSet;
+    import studio.platform.viewset : saveViewSet, PlaneScale;
     enum planes = "phase087-planes.zip"w;
     if (GetFileAttributesW(planes.ptr) != uint.max) return 408;
     enum path = "phase086-views.zip"w;
@@ -1588,7 +1588,14 @@ private int viewSetChecks()
         !unchanged(path.ptr,bytes) || e.dirty() || e.canUndo() || e.revision() != rev ||
         e.selected != 0 || e.layers != stack || e.scene() != shapes) return 407;
     layout.figures.columns = 4;
-    if (!saveViewSet(planes.ptr,e.scene(),stack.page,layout,true) || e.dirty() ||
+    foreach (bad; [""w,"0"w,"1000000"w,"17.25"w,"-1"w," +2"w,"1mm"w])
+        if (PlaneScale.parse(bad).valid()) return 410;
+    const scale = PlaneScale.parse("1725"w);
+    if (!scale.valid() || scale.hundredths(15) != 146625 || !PlaneScale.parse("999999"w).valid() ||
+        !PlaneScale.parse("1"w).valid() || PlaneScale.init.millimeters != 1000 ||
+        saveViewSet(planes.ptr,e.scene(),stack.page,layout,true,PlaneScale(0)) ||
+        GetFileAttributesW(planes.ptr) != uint.max) return 411;
+    if (!saveViewSet(planes.ptr,e.scene(),stack.page,layout,true,scale) || e.dirty() ||
         e.revision() != rev || e.scene() != shapes || !unchanged(path.ptr,bytes)) return 409;
     return 0;
 }

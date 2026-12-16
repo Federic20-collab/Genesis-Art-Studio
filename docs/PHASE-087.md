@@ -26,6 +26,6 @@ On 16 December 2026 a temporary D export host used only Windows on its launch pa
 
 ## Next check
 
-One normalized unit is convenient for comparing proportions. A measured modeling scene needs a chosen real-world height and an explicit conversion for every landmark. Test configurable millimeter input and verify the resulting scale after import without changing the editable sheet.
+One normalized unit is convenient for comparing proportions. A measured modeling scene needs a chosen real-world height and an explicit conversion for every landmark. Test configurable millimeter input and verify the resulting scale after import without changing the editable sheet. [Phase 088](PHASE-088.md) adds a height dialog and measured landmark coordinates.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

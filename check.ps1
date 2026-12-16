@@ -259,6 +259,20 @@ function Test-ReferencePlanes([string]$path) {
         try { $obj = $reader.ReadToEnd() } finally { $reader.Dispose() }
         $reader = [IO.StreamReader]::new($zip.GetEntry('References.mtl').Open())
         try { $mtl = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        $reader = [IO.StreamReader]::new($zip.GetEntry('Views.json').Open())
+        try { $meta = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+        $model = $meta.model
+        $height = 1.725
+        if ($model.unit -cne 'm' -or $model.up -cne 'Y' -or $model.heightMM -ne 1725 -or
+            $model.ground -ne 0 -or [Math]::Abs($model.crown-$height) -gt 0.000001 -or
+            [Math]::Abs($model.metersPerPixel-$height/(67*0.88)) -gt 0.000001) {
+            throw 'Invalid model scale.'
+        }
+        foreach ($key in 'shoulders','waist','hips','knees') {
+            if ([Math]::Abs(($meta.groundY-$meta.landmarks.$key)*$model.metersPerPixel-$model.landmarks.$key) -gt 0.000001) {
+                throw "Incorrect landmark height for $key."
+            }
+        }
         $vertices = @($obj -split '\n' | Where-Object { $_ -clike 'v *' })
         $faces = @($obj -split '\n' | Where-Object { $_ -clike 'f *' })
         if ($vertices.Count -ne 16 -or $faces.Count -ne 4 -or !$obj.Contains("mtllib References.mtl"+[char]10)) {
@@ -285,13 +299,13 @@ function Test-ReferencePlanes([string]$path) {
                 $z = [double]$values[3]
                 $edge = if ($k -eq 0 -or $k -eq 3) { $left } else { $right }
                 $level = if ($k -lt 2) { -0.06 } else { 0.94 }
-                if ([Math]::Abs($x*$nz[$i]-$z*$nx[$i]-($edge-103*($i+0.5)/4)/(67*0.88)) -gt 0.000001 -or
-                    [Math]::Abs($y-$level/0.88) -gt 0.000001 -or ($x*$nx[$i]+$z*$nz[$i]) -ge 0) {
+                if ([Math]::Abs($x*$nz[$i]-$z*$nx[$i]-($edge-103*($i+0.5)/4)*$height/(67*0.88)) -gt 0.000001 -or
+                    [Math]::Abs($y-$level*$height/0.88) -gt 0.000001 -or ($x*$nx[$i]+$z*$nz[$i]) -ge 0) {
                     throw "Reference plane $name is misaligned."
                 }
             }
         }
-        Write-Host 'PASS  Four reference planes, fractional alignment, ground height, UV indices and material paths'
+        Write-Host 'PASS  Four reference planes, fractional alignment, measured height and landmarks, UV indices and material paths'
     } finally { $zip.Dispose() }
 }
 

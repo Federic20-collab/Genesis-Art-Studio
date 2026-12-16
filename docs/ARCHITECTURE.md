@@ -128,6 +128,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 087](PHASE-087.md) extends the view ZIP on request with four-corner OBJ planes and MTL material links. Each plane uses a shared ground and crown, normalized figure height, actual integer crop edges and the exact fractional center of its column. The common UVs assign the same upright orientation to every image. Studio never launches an importer.
 
+[Phase 088](PHASE-088.md) converts the figure’s crown-to-ground height from millimeters to meters once per export. Horizontal offsets, depth and vertical margins use that scale. The window remembers the last successful height. A model section in the 3D placement file expresses landmark heights above the ground. The two-dimensional version keeps the original schema.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

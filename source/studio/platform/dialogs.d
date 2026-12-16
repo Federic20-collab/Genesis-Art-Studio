@@ -19,7 +19,7 @@ import studio.svg;
 import studio.platform.files;
 import studio.platform.swatchfile : GuideLayout, loadLayout, saveLayout;
 import studio.platform.png;
-import studio.platform.viewset : saveViewSet;
+import studio.platform.viewset : saveViewSet, PlaneScale;
 import studio.preview : PngResult;
 import studio.platform.recovery;
 
@@ -751,6 +751,101 @@ bool replacePaint(HWND owner, ref Editor editor, Channel channel, uint source, u
     return true;
 }
 
+private struct ScaleDialog
+{
+    enum height = 530, first = 531, hint = 535;
+    struct Draft { PlaneScale scale; Landmarks marks; }
+
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("3D reference height"w,182);
+        d.control(d.label,0xffff,SS_LEFT,12,10,208,26,
+            "Measure from the ground to the crown. The exported planes use meters."w);
+        d.control(d.label,0xffff,SS_LEFT,12,42,112,13,"Figure &height (mm)"w);
+        d.control(d.edit,height,WS_TABSTOP | ES_AUTOHSCROLL,127,39,92,17,""w);
+        d.control(d.label,0xffff,SS_LEFT,12,66,208,13,"Height above ground (mm)"w);
+        foreach (i,name; ["Shoulders"w,"Waist"w,"Hips"w,"Knees"w])
+        {
+            const y = 84+cast(uint)i*16;
+            d.control(d.label,0xffff,SS_LEFT,20,y,100,14,name);
+            d.control(d.label,first+cast(uint)i,SS_RIGHT,124,y,90,14,""w);
+        }
+        d.control(d.label,hint,SS_LEFT,12,150,207,27,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,182,62,18,"&Next…"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,157,182,62,18,"Cancel"w);
+        return d;
+    }
+
+    static void level(HWND window, int id, uint value) nothrow
+    {
+        wchar[14] text = 0;
+        size_t i = text.length-1;
+        text[--i] = cast(wchar)('0'+value%10);
+        text[--i] = cast(wchar)('0'+value/10%10);
+        text[--i] = '.';
+        value /= 100;
+        do
+        {
+            text[--i] = cast(wchar)('0'+value%10);
+            value /= 10;
+        } while (value);
+        SetDlgItemTextW(window,id,text.ptr+i);
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        const id = wp & 0xffff;
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        const apply = msg == WM_COMMAND && id == IDOK;
+        if (msg == WM_INITDIALOG)
+        {
+            auto initial = cast(Draft*)lp;
+            SetDlgItemInt(window,height,initial.scale.millimeters,false);
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+        }
+        else if (!apply && !(msg == WM_COMMAND && id == height && (wp >> 16) == EN_CHANGE)) return 0;
+        auto draft = cast(Draft*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!draft) return 0;
+        wchar[8] input;
+        const n = GetDlgItemTextW(window,height,input.ptr,input.length);
+        const scale = PlaneScale.parse(input[0..n]);
+        if (apply && scale.valid())
+        {
+            draft.scale = scale;
+            EndDialog(window,IDOK);
+            return 1;
+        }
+        foreach (i, percent; draft.marks.percent)
+        {
+            const field = first+cast(int)i;
+            if (scale.valid()) level(window,field,scale.hundredths(percent));
+            else SetDlgItemTextW(window,field,"—"w.ptr);
+        }
+        EnableWindow(GetDlgItem(window,IDOK),scale.valid());
+        SetDlgItemTextW(window,hint,scale.valid() ?
+            "The drawing and guide positions stay the same."w.ptr :
+            "Enter a whole number from 1 to 999999."w.ptr);
+        return 1;
+    }
+
+    static bool chooseHeight(HWND owner, ref PlaneScale scale, Landmarks marks)
+    {
+        static immutable layout = build();
+        auto draft = Draft(scale,marks);
+        const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
+            cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&respond,cast(LPARAM)&draft);
+        if (result == -1) error(owner,"Windows could not open 3D reference height."w);
+        if (result != IDOK || !draft.scale.valid()) return false;
+        scale = draft.scale;
+        return true;
+    }
+}
+
 private struct LandmarkDialog
 {
     enum first = 411, hint = 415, reset = 416;
@@ -1294,6 +1389,8 @@ struct Projects
         return true;
     }
 
+    private PlaneScale referenceScale;
+
     bool exportViews(HWND owner, ref Editor e, ref const GuideLayout layout, bool planes)
     {
         if (e.busy() || !ready(owner,e)) return false;
@@ -1302,9 +1399,15 @@ struct Projects
             error(owner,"Choose fewer figure columns with Shift+F7, or use a wider page."w);
             return false;
         }
+        auto scale = referenceScale;
+        if (planes && !ScaleDialog.chooseHeight(owner,scale,layout.landmarks)) return false;
         FilePath target = 0;
         if (!choose(owner,planes ? Command.planeSet : Command.viewSet,target,path.ptr,afterRecovery)) return false;
-        if (saveViewSet(target.ptr,e.strokes[0..e.count],e.layers.page,layout,planes)) return true;
+        if (saveViewSet(target.ptr,e.strokes[0..e.count],e.layers.page,layout,planes,scale))
+        {
+            if (planes) referenceScale = scale;
+            return true;
+        }
         error(owner,"Could not export the views. Choose an unused .zip name and check space in the folder."w);
         return false;
     }
@@ -1378,7 +1481,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 087\r\nWindows x64   ·   Version 0.87.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 088\r\nWindows x64   ·   Version 0.88.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

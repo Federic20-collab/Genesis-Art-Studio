@@ -102,7 +102,36 @@ private bool archive(const(wchar)* path, Member[] files)
     return !w.failed && w.used == size && writeFile(path,zip.bytes,false);
 }
 
-private void positions(ref Writer w, Page page, ref const GuideLayout layout)
+struct PlaneScale
+{
+    uint millimeters = 1000;
+
+    static PlaneScale parse(const(wchar)[] input) nothrow
+    {
+        if (input.length > 6) return PlaneScale(0);
+        uint height;
+        foreach (c; input)
+        {
+            if (c < '0' || c > '9') return PlaneScale(0);
+            height = height*10+c-'0';
+        }
+        return PlaneScale(height);
+    }
+
+    bool valid() const nothrow { return millimeters > 0 && millimeters <= 999999; }
+
+    // Guide percentages start at the crown. Modeling measurements start
+    // at the ground. Keep hundredths of a millimeter until the final division.
+    uint hundredths(int percent) const nothrow { return millimeters*(100-percent); }
+    double meters() const { return millimeters/1000.0; }
+    double metersPerPixel(Page page, ref const GuideLayout layout) const
+    {
+        const g = layout.figures;
+        return meters()/(g.level(page,g.halves)-g.level(page,0));
+    }
+}
+
+private void positions(ref Writer w, Page page, ref const GuideLayout layout, bool planes, PlaneScale scale)
 {
     const g = layout.figures;
     w.add("{\n  \"version\":1,\n  \"width\":"); w.number(page.width);
@@ -115,6 +144,21 @@ private void positions(ref Writer w, Page page, ref const GuideLayout layout)
         if (i) w.put(',');
         w.put('"'); w.add(key); w.add("\":");
         w.decimal(layout.landmarks.level(page,g,cast(int)i));
+    }
+    if (planes)
+    {
+        w.add("},\n  \"model\":{\"unit\":\"m\",\"up\":\"Y\",\"heightMM\":");
+        w.number(scale.millimeters);
+        w.add(",\"metersPerPixel\":"); w.decimal(scale.metersPerPixel(page,layout));
+        w.add(",\"ground\":0,\"crown\":"); w.decimal(scale.meters());
+        w.add(",\"landmarks\":{");
+        foreach (i,key; ["shoulders","waist","hips","knees"])
+        {
+            if (i) w.put(',');
+            w.put('"'); w.add(key); w.add("\":");
+            w.decimal(scale.hundredths(layout.landmarks.percent[i])/100000.0);
+        }
+        w.put('}');
     }
     w.add("},\n  \"views\":[\n");
     foreach (i; 0 .. g.columns)
@@ -132,18 +176,20 @@ private void positions(ref Writer w, Page page, ref const GuideLayout layout)
 }
 
 // OBJ uses Y up, with the front facing +Z. One shared pixel scale puts
-// the ground at zero and the crown at one. Use the actual crop boundaries
+// the ground at zero and the crown at the chosen height. Use crop edges
 // and fractional guide axes so uneven column widths never shift a center.
-private void referencePlanes(ref Writer obj, ref Writer mtl, Page page, ref const GuideLayout layout)
+private void referencePlanes(ref Writer obj, ref Writer mtl, Page page, ref const GuideLayout layout,
+                             PlaneScale scale)
 {
     enum diagonal = 0.7071067811865475244;
     static immutable double[4] nx = [0,1,0,diagonal];
     static immutable double[4] nz = [1,0,-1,diagonal];
     const g = layout.figures;
     const ground = g.level(page,g.halves);
-    const unit = 1.0 / (ground-g.level(page,0));
-    const distance = 0.5+page.width*unit/(2*g.columns);
-    obj.add("# Genesis Art Studio reference planes\n# Ground Y = 0, crown Y = 1\n");
+    const unit = scale.metersPerPixel(page,layout);
+    const distance = scale.meters()*0.5+page.width*unit/(2*g.columns);
+    obj.add("# Genesis Art Studio reference planes in meters\n# Ground Y = 0, crown Y = ");
+    obj.decimal(scale.meters()); obj.put('\n');
     obj.add("mtllib References.mtl\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\n");
     foreach (i; 0 .. g.columns)
     {
@@ -175,15 +221,15 @@ private void referencePlanes(ref Writer obj, ref Writer mtl, Page page, ref cons
 // Render the complete set before creating a single new destination. A
 // drawing can include blank views, which keep their transparent margins.
 bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const GuideLayout layout,
-                 bool planes = false)
+                 bool planes = false, PlaneScale scale = PlaneScale.init)
 {
     const count = layout.figures.columns;
-    if (!page.valid() || !layout.valid() || page.width < count) return false;
+    if (!page.valid() || !layout.valid() || page.width < count || (planes && !scale.valid())) return false;
     char[2048] metadata;
     char[512] settings;
     auto json = Writer(metadata[]);
     auto guides = Writer(settings[]);
-    positions(json,page,layout);
+    positions(json,page,layout,planes,scale);
     if (json.failed || !writeLayout(guides,layout)) return false;
     Member[8] files;
     Block[4] pixels;
@@ -200,7 +246,7 @@ bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const
     char[1024] materials;
     auto obj = Writer(geometry[]);
     auto mtl = Writer(materials[]);
-    referencePlanes(obj,mtl,page,layout);
+    referencePlanes(obj,mtl,page,layout,scale);
     if (obj.failed || mtl.failed) return false;
     files[count+2] = Member("References.obj",geometry[0..obj.used]);
     files[count+3] = Member("References.mtl",materials[0..mtl.used]);
