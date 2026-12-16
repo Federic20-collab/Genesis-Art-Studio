@@ -646,6 +646,25 @@ function Test-DocumentExports([string]$exe) {
         } finally { $scaled.Dispose(); $paper.Dispose(); $detail.Dispose(); $corner.Dispose() }
         Test-TrimmedPng 'phase052-crop.png' 'phase052-trim.png'
         Write-Host 'PASS  2x vector stroke, white, trim, masked gradient and 4x corner'
+
+        $byWidth = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase053-width.png'))
+        $byHeight = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase053-height.png'))
+        $mask = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase053-mask.png'))
+        try {
+            if ($byWidth.Width -ne 137 -or $byWidth.Height -ne 92 -or
+                $byHeight.Width -ne 151 -or $byHeight.Height -ne 101 -or
+                $byHeight.GetPixel(0,0).ToArgb() -ne [Drawing.Color]::White.ToArgb() -or
+                $byWidth.GetPixel(68,0).A -or $byWidth.GetPixel(68,55).A -ne 255) {
+                throw 'An exact width or height changed the region dimensions or stroke placement.'
+            }
+            if ($mask.Width -ne 270 -or $mask.Height -ne 180 -or
+                $mask.GetPixel(29,105).A -or $mask.GetPixel(30,105).A -ne 255 -or
+                $mask.GetPixel(30,105).ToArgb() -eq $mask.GetPixel(165,105).ToArgb()) {
+                throw 'Fractional region output lost the mask edge or gradient.'
+            }
+        } finally { $byWidth.Dispose(); $byHeight.Dispose(); $mask.Dispose() }
+        Test-TrimmedPng 'phase053-width.png' 'phase053-trim.png'
+        Write-Host 'PASS  Exact region width and height, odd ratios, trim and 1.5x masked gradient'
         Write-Host 'PASS  Drawing formats 1 to 18, custom sizes, canvas presets, folder visibility and movement, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
     } finally {
         Pop-Location
@@ -666,7 +685,8 @@ function Test-DocumentExports([string]$exe) {
                           'phase049-crop.png','phase049-white.png','phase049-mask.png',
                           'phase049-edge.png','phase049-trim.png',
                           'phase052-crop.png','phase052-white.png','phase052-mask.png',
-                          'phase052-edge.png','phase052-trim.png') {
+                          'phase052-edge.png','phase052-trim.png',
+                          'phase053-width.png','phase053-height.png','phase053-mask.png','phase053-trim.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

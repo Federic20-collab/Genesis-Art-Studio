@@ -5,7 +5,7 @@ import assistant.catalog;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, blendNames, maskNames;
-import studio.view : Point, Page, PageRegion, maxPageEdge;
+import studio.view : Point, Page, PageRegion, RegionScale, maxPageEdge;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
 import std.ascii : isDigit;
@@ -567,8 +567,11 @@ private struct Client
     J preview(J a)
     {
         const fit = a.has("output");
-        check(!fit || !(a.has("scale") || a.has("crop")),
+        const byWidth = a.has("pixelWidth"), byHeight = a.has("pixelHeight");
+        check(!fit || !(a.has("scale") || a.has("crop") || byWidth || byHeight),
               "Choose output dimensions or a scaled crop.");
+        check(!(byWidth && byHeight) && (!(byWidth || byHeight) || !a.has("scale")),
+              "Choose only one of scale, pixelWidth and pixelHeight.");
         const trim = a.field("trim",J(false)).boolean;
         auto background = a.field("background", J(fit || trim ? "transparent" : "white")).str;
         check(!trim || background == "transparent","Trimming requires a transparent background.");
@@ -591,7 +594,9 @@ private struct Client
         else
         {
             auto crop = a.field("crop", obj("x", 0, "y", 0, "width", fullWidth, "height", fullHeight));
-            auto scale = asUint(a.field("scale", J(50)));
+            auto scale = byWidth ? RegionScale(asUint(a["pixelWidth"]),RegionScale.Unit.width) :
+                         byHeight ? RegionScale(asUint(a["pixelHeight"]),RegionScale.Unit.height) :
+                         RegionScale(asUint(a.field("scale", J(50))));
             auto x = asUint(crop["x"]), y = asUint(crop["y"]);
             auto width = asUint(crop["width"]), height = asUint(crop["height"]);
             const page = Page(fullWidth,fullHeight);
@@ -601,9 +606,10 @@ private struct Client
             check(pixels.valid(),"Keep each output dimension at or below 3200 pixels before trimming.");
             w = pixels.width;
             h = pixels.height;
-            command = format!"preview %s %s %s %s %s %s"(x,y,width,height,scale,background);
+            const prefix = byWidth ? "width " : byHeight ? "height " : "";
+            command = format!"preview %s %s %s %s %s%s %s"(x,y,width,height,prefix,scale.value,background);
             result["crop"] = crop;
-            result["scale"] = scale;
+            result[byWidth ? "pixelWidth" : byHeight ? "pixelHeight" : "scale"] = scale.value;
         }
         if (trim)
         {

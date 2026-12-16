@@ -45,7 +45,7 @@ enum Action
     layerClip, layerOpacity, layerAdd, layerDuplicate, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
     transformBox, flipX, flipY, turn, cancelRegion, exportRegion, regionBounds, reuseRegion,
-    region1x, region2x, region4x
+    region1x, region2x, region4x, regionSize
 }
 enum header = 114;
 enum footer = 94;
@@ -82,7 +82,7 @@ struct ExportRegion
     enum Part { none, draw, move, nw, ne, sw, se }
     bool active;
     PageRegion bounds;
-    uint scale = 100; // Output percentage, independent of the framing view.
+    RegionScale scale; // Output size, independent of the framing view.
     private PageRegion previous;
     private Point anchor;
     private Part drag;
@@ -614,6 +614,7 @@ struct Workspace
         {
             const y = cast(float)(view.top+view.height);
             if (action == Action.reuseRegion) return Box(16,y+5,178,y+35);
+            if (action == Action.regionSize) return Box(w-232,y+5,w-96,y+35);
             if (action >= Action.region1x && action <= Action.region4x)
             {
                 const x = w-360+(cast(int)action-Action.region1x)*42;
@@ -919,6 +920,7 @@ struct Workspace
     {
         if (action == Action.cancelRegion || action == Action.regionBounds) return region.active;
         if (action >= Action.region1x && action <= Action.region4x) return region.active;
+        if (action == Action.regionSize) return region.active && region.bounds.valid(view.page) && view.page == editor.layers.page;
         if (action == Action.exportRegion)
             return region.active && view.page == editor.layers.page && region.bounds.pixels(view.page,region.scale).valid();
         if (action == Action.reuseRegion)
@@ -1156,7 +1158,7 @@ struct Workspace
         if (!enabled(action)) return;
         if (action >= Action.region1x && action <= Action.region4x)
         {
-            region.scale = 100u << (cast(int)action-Action.region1x);
+            region.scale = RegionScale(100u << (cast(int)action-Action.region1x));
             return;
         }
         if (action == Action.reuseRegion)
@@ -1809,9 +1811,9 @@ struct Renderer
             const wide = right-left >= 550;
             const hint = tooLarge ? (wide ? "Reduce the frame or scale to fit 3200 px per side"w : "Reduce frame or scale"w) :
                 wide ? (ui.region.ready() ?
-                    "B for bounds   /   S for scale   /   Enter to export   /   Esc to cancel   /   F5 for grid"w :
+                    "B for bounds   /   D for size   /   S for scale   /   Enter to export   /   Esc to cancel"w :
                     "Space + drag to pan   /   B for bounds   /   S for scale   /   Ctrl + A for the whole page"w) :
-                    "B for bounds   /   S for scale"w;
+                    "B bounds   /   D size   /   S scale"w;
             label(hint,caption,Box(left,h,right,h+40),tooLarge ? 0xff9689 : muted);
         }
         label("PNG"w,keyFont,Box(w-400,h,w-365,h+40),muted);
@@ -1819,18 +1821,21 @@ struct Renderer
         {
             const action = cast(Action)(Action.region1x+i);
             const b = ui.button(action);
-            const selected = ui.region.scale == (100u << i);
+            const selected = ui.region.scale == RegionScale(100u << i);
             panel(b,5,selected ? 0x603e34 : over == action ? 0x484953 : 0x35363f);
             label(name,buttonFont,b,selected ? 0xffaf86 : light);
         }
-        const output = Box(w-233,h,w-94,h+40);
-        if (!ui.region.ready()) label("No frame"w,caption,output,muted);
+        const output = ui.button(Action.regionSize);
+        const custom = ui.region.scale.exact();
+        panel(output,5,over == Action.regionSize && ui.region.ready() ? 0x484953 :
+              custom ? 0x603e34 : 0x35363f);
+        if (!ui.region.ready()) label("No frame"w,buttonFont,output,muted);
         else if (tooLarge) label("Max 3200 px"w,buttonFont,output,0xff9689);
         else
         {
             Label outputSize;
-            outputSize.number(pixels.width); outputSize.add(" × "w); outputSize.number(pixels.height); outputSize.add(" px"w);
-            label(outputSize.text(),buttonFont,output,light);
+            outputSize.number(pixels.width); outputSize.add(" × "w); outputSize.number(pixels.height); outputSize.add(" px…"w);
+            label(outputSize.text(),buttonFont,output,custom ? 0xffaf86 : light);
         }
         rect(Box(w-90,h+10,w-89,h+30),border);
         Label zoom;

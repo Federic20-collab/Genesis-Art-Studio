@@ -29,6 +29,16 @@ private bool expect(const(char)[] line, string reply, bool change = false, bool 
 
 private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const RasterFrame frame, PngResult* info)
 {
+    if (frame.x == 37 && frame.zoom != 1)
+    {
+        if (frame.y != 13 || frame.clipPage || frame.paper || frame.trim ||
+            !((frame.width == 137 && frame.height == 92 && frame.zoom == 137.0/91) ||
+              (frame.width == 151 && frame.height == 101 && frame.zoom == 101.0/61)) ||
+            !pixels.allocate(3)) return false;
+        *info = PngResult(frame.width,frame.height);
+        pixels.bytes[] = 'a';
+        return true;
+    }
     if (frame.zoom == 2)
     {
         if (frame.x || frame.y || frame.width != 3200 || frame.height != 2000 ||
@@ -190,6 +200,13 @@ private int runTests()
         if (!expect(bad,"invalid 61")) return 218;
     if (!expect("preview 37 13 91 61 100 transparent\n","ok 61 png 91 61 3 0 YWFh") ||
         session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 220;
+    if (!expect("preview 37 13 91 61 width 137 transparent\n","ok 61 png 137 92 3 0 YWFh") ||
+        !expect("preview 37 13 91 61 height 101 transparent\n","ok 61 png 151 101 3 0 YWFh") ||
+        session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 222;
+    foreach (bad; ["preview 37 13 91 61 width 0 white\n","preview 37 13 91 61 height 3200 transparent trim\n",
+                   "preview 37 13 91 61 width 3201 white\n","preview 37 13 91 61 width 137 height 101 white\n",
+                   "preview 37 13 91 61 height white\n","preview 37 13 91 61 size 137 white\n"])
+        if (!expect(bad,"invalid 61")) return 223;
     // A standard crop after a fit must forget its offset and page clip.
     if (!expect("preview 0 0 1600 1000 50 white\n","ok 61 png 800 500 6001 0 YWFh") ||
         !expect("preview-next 61 10\n","invalid 61") ||

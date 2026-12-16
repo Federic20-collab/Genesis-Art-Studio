@@ -44,8 +44,8 @@ On 16 December 2026, selecting 4× for the full 1600 × 1000 Lagoon Prism page d
 
 The automated checks also compared a 2× masked gradient with the Live renderer. Decoding the files independently confirmed the mask edge, the gradient, ten fully covered rows for a five-pixel stroke at 2× and a 4 × 4 result from the bottom-right page pixel at 4×.
 
-## Next check
+## Other dimensions
 
-The three export scales cover common enlargements. A 640-pixel square still needs a separate resize to become a 1024-pixel icon. A useful next step is an exact output width or height for a region, keeping proportions. Check rounding on odd source dimensions and compare a masked gradient at a fractional scale.
+In [Phase 053](PHASE-053.md) or newer, press **D** while framing to set the exact PNG width or height. Studio calculates the other side from the frame proportions.
 
 [Back to the guide](../README.md) · [Reuse a region](PHASE-051.md) · [Verification](TOOLCHAIN.md)

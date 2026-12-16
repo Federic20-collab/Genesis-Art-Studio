@@ -58,6 +58,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 052](PHASE-052.md) stores output scale in the temporary framing view. PageRegion computes the pixel dimensions for Studio, Live and the D assistant bridge. The input rectangle must fit the drawing and the scaled output must satisfy the 3200-pixel limit on each axis. The PNG writer and Live use the same RasterFrame scale with the origin in page coordinates. Each renders vectors at output resolution before optional trimming.
 
+[Phase 053](PHASE-053.md) adds an exact width or height to RegionScale. The last edited dimension fixes one side. The other uses integer rounding with a minimum of one pixel. RasterFrame computes one uniform zoom from the fixed side and clips a rounded-up fractional edge to the original rectangle. The editor and both assistant interfaces share the sizing rules. The temporary dialog updates its partner field without reinterpreting a rounded value as a second size change.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

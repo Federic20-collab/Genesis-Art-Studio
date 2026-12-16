@@ -218,8 +218,8 @@ private int regionChecks()
         ui.beginRegion();
         if (!ui.region.active || ui.region.ready() || ui.isPan() || ui.inList(Point(930,300)) ||
             ui.enabled(Action.exportRegion) || !ui.enabled(Action.cancelRegion)) return 141;
-        if (ui.enabled(Action.reuseRegion)) return 164;
-        if (ui.region.scale != 100 || !reachable(Action.region1x) || !reachable(Action.region2x) ||
+        if (ui.enabled(Action.reuseRegion) || ui.enabled(Action.regionSize)) return 164;
+        if (ui.region.scale != RegionScale(100) || !reachable(Action.region1x) || !reachable(Action.region2x) ||
             !reachable(Action.region4x)) return 181;
         ui.activate(Action.reuseRegion);
         if (ui.region.ready()) return 165;
@@ -281,22 +281,31 @@ private int regionChecks()
         if (ui.enabled(Action.regionBounds) || ui.applyBounds(page,iris)) return 160;
         ui.beginRegion();
         if (ui.enabled(Action.reuseRegion) || !ui.applyBounds(page,iris)) return 166;
+        if (!reachable(Action.regionSize)) return 189;
+        ui.region.scale = RegionScale(1024,RegionScale.Unit.width);
+        if (!ui.enabled(Action.exportRegion) || ui.region.bounds.pixels(page,ui.region.scale) != Page(1024,1024) ||
+            !renderer.paint(null,size,ui)) return 190;
+        ui.applyBounds(page,PageRegion(0,0,200,100));
+        if (ui.region.bounds.pixels(page,ui.region.scale) != Page(1024,512)) return 191;
+        ui.applyBounds(page,PageRegion(0,0,10,100));
+        if (ui.enabled(Action.exportRegion) || !ui.enabled(Action.regionSize)) return 192;
+        ui.applyBounds(page,iris);
         const framing = ui.view;
         ui.activate(Action.region4x);
-        if (ui.region.scale != 400 || ui.region.bounds != iris || ui.view != framing ||
+        if (ui.region.scale != RegionScale(400) || ui.region.bounds != iris || ui.view != framing ||
             !ui.enabled(Action.exportRegion) || !renderer.paint(null,size,ui)) return 182;
         ui.applyBounds(page,PageRegion(0,0,801,800));
         if (ui.enabled(Action.exportRegion) || !renderer.paint(null,size,ui)) return 183;
         ui.region.nudge(page,-1,0,true);
-        if (!ui.enabled(Action.exportRegion) || ui.region.scale != 400) return 184;
+        if (!ui.enabled(Action.exportRegion) || ui.region.scale != RegionScale(400)) return 184;
         ui.applyBounds(page,iris);
         ui.activate(Action.region2x);
-        if (!ui.enabled(Action.exportRegion) || ui.region.scale != 200 ||
+        if (!ui.enabled(Action.exportRegion) || ui.region.scale != RegionScale(200) ||
             ui.region.bounds.pixels(page,ui.region.scale) != Page(1280,1280) || ui.view != framing) return 185;
         ui.regionExported();
         if (ui.region.active || ui.enabled(Action.reuseRegion) || ui.view != original) return 167;
         ui.beginRegion();
-        if (ui.region.ready() || !reachable(Action.reuseRegion) || ui.region.scale != 100) return 168;
+        if (ui.region.ready() || !reachable(Action.reuseRegion) || ui.region.scale != RegionScale(100)) return 168;
         ui.activate(Action.region4x);
         ui.inside = true;
         ui.pointer = Point(92,668);
@@ -305,9 +314,9 @@ private int regionChecks()
         ui.view.actualSize();
         ui.activate(Action.reuseRegion);
         if (ui.region.bounds != iris || ui.view.zoom != 1 || !ui.enabled(Action.exportRegion)) return 170;
-        if (ui.region.scale != 400) return 186;
+        if (ui.region.scale != RegionScale(400)) return 186;
         ui.activate(Action.region1x);
-        if (ui.region.scale != 100 || ui.region.bounds != iris) return 187;
+        if (ui.region.scale != RegionScale(100) || ui.region.bounds != iris) return 187;
         ui.region.nudge(page,7,9,false);
         ui.endRegion();
         ui.beginRegion();
@@ -340,7 +349,8 @@ private int regionChecks()
     if (ui.hit(Point(324,30)) != Action.regionBounds || ui.hit(Point(425,30)) != Action.cancelRegion ||
         ui.hit(Point(545,30)) != Action.exportRegion) return 161;
     if (!reachable(Action.reuseRegion) || ui.hit(Point(92,500)) != Action.reuseRegion) return 174;
-    if (!reachable(Action.region1x) || !reachable(Action.region2x) || !reachable(Action.region4x)) return 188;
+    if (!reachable(Action.region1x) || !reachable(Action.region2x) || !reachable(Action.region4x) ||
+        !reachable(Action.regionSize)) return 188;
     ui.activate(Action.region2x);
     const oldPage = ui.view.page;
     ui.editor.layers.page = Page(31,53);
@@ -348,7 +358,7 @@ private int regionChecks()
     if (ui.applyBounds(oldPage,PageRegion(0,0,2,2))) return 162;
     ui.syncPage();
     if (ui.region.ready() || !ui.region.active || ui.view.page != Page(31,53)) return 153;
-    if (ui.enabled(Action.reuseRegion) || ui.region.scale != 100) return 176;
+    if (ui.enabled(Action.reuseRegion) || ui.region.scale != RegionScale(100)) return 176;
     if (ui.initialBounds() != PageRegion(0,0,31,53) || ui.applyBounds(oldPage,PageRegion(0,0,2,2)) ||
         ui.region.ready() || !ui.applyBounds(ui.view.page,PageRegion(30,52,1,1))) return 163;
     ui.endRegion();

@@ -203,6 +203,11 @@ private void runTests()
                    text["output"]["anchor"] == args["output"].field("anchor",J("center")) &&
                    text["background"] == args.field("background",J("transparent")));
         }
+        else if (args.has("pixelWidth") || args.has("pixelHeight"))
+        {
+            const side = args.has("pixelWidth") ? "pixelWidth" : "pixelHeight";
+            assert(!text.has("output") && !text.has("scale") && text.has("crop") && text[side] == args[side]);
+        }
         else assert(!text.has("output") && text.has("crop") && text.has("scale"));
         auto image = reply["result"]["content"][1];
         assert(image["type"].str == "image" && image["mimeType"].str == "image/png");
@@ -412,6 +417,13 @@ private void runTests()
                "scale",200,"background","transparent"),1280,1280);
     render(obj("crop",obj("x",0,"y",0,"width",800,"height",4),"scale",400),3200,16);
     call("preview",obj("crop",obj("x",0,"y",0,"width",801,"height",4),"scale",400,"trim",true),true);
+    auto exact = obj("x",37,"y",13,"width",91,"height",61);
+    render(obj("crop",exact,"pixelWidth",137,"background","transparent"),137,92);
+    render(obj("crop",exact,"pixelHeight",101,"background","white"),151,101);
+    call("preview",obj("crop",exact,"pixelHeight",3200),true);
+    call("preview",obj("crop",exact,"pixelWidth",100,"pixelHeight",100),true);
+    call("preview",obj("crop",exact,"pixelWidth",100,"scale",100),true);
+    call("preview",obj("output",obj("width",100,"height",100),"pixelHeight",100),true);
     call("preview", obj("scale",400), true);
     call("preview", obj("scale",72), true);
     call("preview", obj("crop",obj("x",1560,"y",0,"width",50,"height",80)), true);

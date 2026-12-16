@@ -444,6 +444,18 @@ private struct Studio
         refresh();
     }
 
+    void editRegionSize()
+    {
+        if (held || !ui.enabled(Action.regionSize)) return;
+        ui.space = false;
+        const frame = ui.region.bounds;
+        const page = ui.view.page;
+        auto scale = ui.region.scale;
+        if (chooseRegionSize(window,page,frame,scale) && ui.region.active && ui.view.page == page &&
+            ui.editor.layers.page == page && ui.region.bounds == frame) ui.region.scale = scale;
+        refresh();
+    }
+
     void editRegionBounds()
     {
         if (!ui.region.active || held) return;
@@ -460,6 +472,7 @@ private struct Studio
         if (action == Action.cancelRegion) { cancelRegion(); return; }
         if (action == Action.exportRegion) { command(Command.pngRegion); return; }
         if (action == Action.regionBounds) { editRegionBounds(); return; }
+        if (action == Action.regionSize) { editRegionSize(); return; }
         if (action == Action.eyedropper) { togglePick(); return; }
         ui.dropper.clear();
         if (action >= Action.brush0 && action <= Action.brush5) brushSlot(action);
@@ -909,10 +922,11 @@ private struct Studio
         else switch (code)
         {
             case 'B': editRegionBounds(); break;
+            case 'D': editRegionSize(); break;
             case 'R': ui.activate(Action.reuseRegion); break;
             case 'S':
-                ui.activate(ui.region.scale == 100 ? Action.region2x :
-                            ui.region.scale == 200 ? Action.region4x : Action.region1x);
+                ui.activate(ui.region.scale == RegionScale(100) ? Action.region2x :
+                            ui.region.scale == RegionScale(200) ? Action.region4x : Action.region1x);
                 break;
             case VK_RETURN:
                 if (ui.enabled(Action.exportRegion)) command(Command.pngRegion);
@@ -1434,7 +1448,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 ||
-                ((wp == 'B' || wp == 'R') && host.ui.region.active) ||
+                ((wp == 'B' || wp == 'R' || wp == 'D') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;

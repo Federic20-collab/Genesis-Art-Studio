@@ -4,7 +4,7 @@ module studio.preview;
 import studio.curves : Stroke;
 import studio.document : Reader, Writer;
 import studio.platform.files : Block;
-import studio.view : Sheet, Point, Page, PageFit, PageRegion, ResizeAnchor, resizeNames, maxPageEdge;
+import studio.view : Sheet, Point, Page, PageFit, PageRegion, RegionScale, ResizeAnchor, resizeNames, maxPageEdge;
 
 struct RasterFrame
 {
@@ -17,11 +17,18 @@ struct RasterFrame
     bool clipPage;
     bool trim; // Remove transparent margins at the rendered resolution.
 
-    bool crop(Page source, PageRegion region, uint scale = 100)
+    Point cropExtent; // Fractional right and bottom edges for a rounded custom size.
+
+    bool crop(Page source, PageRegion region, RegionScale scale = RegionScale.init)
     {
         const output = region.pixels(source,scale);
         if (!output.valid()) return false;
-        this = RasterFrame(region.x,region.y,output.width,output.height,scale/100.0,false,source);
+        this = RasterFrame(region.x,region.y,output.width,output.height,scale.factor(region),false,source);
+        if (scale.exact())
+        {
+            const w = region.width*zoom, h = region.height*zoom;
+            if (w+1e-8 < width || h+1e-8 < height) cropExtent = Point(w,h);
+        }
         return true;
     }
 
@@ -125,7 +132,16 @@ private bool parseArea(ref Reader r, ref RasterFrame area)
     region.y = r.number(page.height);
     region.width = r.number(page.width);
     region.height = r.number(page.height);
-    return area.crop(page,region,r.number(400)) && background(r,area);
+    const pos = r.pos;
+    RegionScale scale;
+    if (r.take("width")) scale = RegionScale(r.number(maxPageEdge),RegionScale.Unit.width);
+    else
+    {
+        r.pos = pos;
+        if (r.take("height")) scale = RegionScale(r.number(maxPageEdge),RegionScale.Unit.height);
+        else { r.pos = pos; scale = RegionScale(r.number(400)); }
+    }
+    return area.crop(page,region,scale) && background(r,area);
 }
 
 private void base64(ref Writer w, const(char)[] bytes)

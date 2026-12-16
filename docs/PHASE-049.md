@@ -18,6 +18,7 @@ Use **Ctrl+R** or **File → Export PNG region…** to save a detail while keepi
 | B | [Set exact bounds](PHASE-050.md) in Phase 050 or newer. |
 | R | [Reuse the last exported region](PHASE-051.md) in Phase 051 or newer. |
 | S | Cycle the [PNG scale](PHASE-052.md) in Phase 052 or newer. |
+| D | Set the [PNG output width or height](PHASE-053.md) in Phase 053 or newer. |
 | Arrow keys | Move the rectangle by one page pixel. |
 | Shift + arrow keys | Adjust the right or bottom edge by one pixel. |
 | Ctrl+A | Frame the whole page. |

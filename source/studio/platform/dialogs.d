@@ -7,7 +7,7 @@ import core.sys.windows.commdlg;
 import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW, GetModuleHandleW;
 import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
-import studio.view : Page, PageRegion, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
+import studio.view : Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
 import studio.editor;
 import studio.nodes;
 import studio.contour : maxNodes;
@@ -428,6 +428,106 @@ bool chooseRegionBounds(HWND owner, Page page, ref PageRegion frame)
     return true;
 }
 
+// Keep the most recently edited side exact. Updating its partner also emits
+// EN_CHANGE, so guard the write to avoid rounding the chosen side a second time.
+private struct RegionSizeDialog
+{
+    enum widthEdit = 301, heightEdit = 302, hint = 303;
+    Page page;
+    PageRegion frame;
+    RegionScale scale;
+    bool updating;
+
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("PNG region output size"w,108);
+        d.control(d.label,0xffff,SS_LEFT,12,10,207,14,"Edit either side to keep the frame proportions."w);
+        d.control(d.label,0xffff,SS_LEFT,12,31,98,12,"Output &width (px)"w);
+        d.control(d.edit,widthEdit,WS_TABSTOP | ES_AUTOHSCROLL,12,45,98,17,""w);
+        d.control(d.label,0xffff,SS_LEFT,121,31,98,12,"Output &height (px)"w);
+        d.control(d.edit,heightEdit,WS_TABSTOP | ES_AUTOHSCROLL,121,45,98,17,""w);
+        d.control(d.label,hint,SS_LEFT,12,72,207,27,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,108,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,157,108,62,18,"Cancel"w);
+        return d;
+    }
+
+    void update(HWND window, int id) nothrow
+    {
+        updating = true;
+        scope(exit) updating = false;
+        if (id)
+        {
+            const n = BoundsDialog.value(window,id);
+            scale = RegionScale(n > 0 ? n : 0,id == widthEdit ? RegionScale.Unit.width : RegionScale.Unit.height);
+        }
+        const pixels = frame.pixels(page,scale);
+        const valid = pixels.valid();
+        if (id != widthEdit)
+        {
+            if (pixels.width > 0) SetDlgItemInt(window,widthEdit,pixels.width,false);
+            else SetDlgItemTextW(window,widthEdit,""w.ptr);
+        }
+        if (id != heightEdit)
+        {
+            if (pixels.height > 0) SetDlgItemInt(window,heightEdit,pixels.height,false);
+            else SetDlgItemTextW(window,heightEdit,""w.ptr);
+        }
+        EnableWindow(GetDlgItem(window,IDOK),valid);
+        SetDlgItemTextW(window,hint,!valid ? "Use whole pixels. Both sides must fit within 1 to 3200 pixels before trimming."w.ptr :
+            scale.unit == RegionScale.Unit.height ? "Height stays fixed. Width follows the frame and rounds to the nearest pixel."w.ptr :
+            "Width stays fixed. Height follows the frame and rounds to the nearest pixel."w.ptr);
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        const id = cast(int)(wp & 0xffff);
+        if (msg == WM_INITDIALOG)
+        {
+            auto draft = cast(RegionSizeDialog*)lp;
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+            draft.update(window,0);
+            const first = draft.scale.unit == RegionScale.Unit.height ? heightEdit : widthEdit;
+            SetFocus(GetDlgItem(window,first));
+            SendDlgItemMessageW(window,first,EM_SETSEL,0,-1);
+            return 0;
+        }
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        if (msg != WM_COMMAND) return 0;
+        auto draft = cast(RegionSizeDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!draft || draft.updating) return 0;
+        if ((id == widthEdit || id == heightEdit) && (wp >> 16) == EN_CHANGE)
+            draft.update(window,id);
+        else if (id == IDOK && draft.frame.pixels(draft.page,draft.scale).valid())
+            EndDialog(window,IDOK);
+        else return 0;
+        return 1;
+    }
+}
+
+bool chooseRegionSize(HWND owner, Page page, PageRegion frame, ref RegionScale scale)
+{
+    if (!frame.valid(page)) return false;
+    static immutable layout = RegionSizeDialog.build();
+    auto draft = RegionSizeDialog(page,frame,scale);
+    if (!scale.exact())
+    {
+        const current = frame.pixels(page,scale);
+        draft.scale = RegionScale(current.valid() ? current.width : frame.width,RegionScale.Unit.width);
+    }
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
+        cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&RegionSizeDialog.respond,cast(LPARAM)&draft);
+    if (result == -1) error(owner,"Windows could not open the PNG output size dialog."w);
+    if (result != IDOK || !frame.pixels(page,draft.scale).valid()) return false;
+    scale = draft.scale;
+    return true;
+}
+
 private size_t length(const(wchar)* p)
 {
     size_t i;
@@ -453,7 +553,7 @@ private void documentsFolder(ref FilePath folder)
 }
 
 private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* current,
-                    bool afterRecovery = false, PngMode* mode = null, uint scale = 100)
+                    bool afterRecovery = false, PngMode* mode = null, RegionScale scale = RegionScale.init)
 {
     const recovery = cmd == Command.recover;
     const open = cmd == Command.open || recovery;
@@ -470,7 +570,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
             else end = n;
         }
         foreach (i; 0 .. end) path[i] = current[i];
-        const suffix = scale == 400 ? " - Region 4x"w : scale == 200 ? " - Region 2x"w : " - Region"w;
+        const suffix = scale.exact() ? " - Region Custom"w :
+                       scale.value == 400 ? " - Region 4x"w : scale.value == 200 ? " - Region 2x"w : " - Region"w;
         if (cmd == Command.pngRegion && end+suffix.length+ext.length+2 < path.length)
             foreach (c; suffix) path[end++] = c;
         if ((svg || png) && end+ext.length+2 < path.length)
@@ -661,11 +762,11 @@ struct Projects
     }
 
     bool execute(HWND owner, ref Editor e, Command cmd, out const(wchar)[] pngReport,
-                 PageRegion region = PageRegion.init, uint scale = 100)
+                 PageRegion region = PageRegion.init, RegionScale scale = RegionScale.init)
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 052\r\nWindows x64   ·   Version 0.52.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 053\r\nWindows x64   ·   Version 0.53.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

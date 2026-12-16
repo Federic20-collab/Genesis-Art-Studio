@@ -36,6 +36,20 @@ struct Page
     }
 }
 
+// A custom size fixes only one output dimension so reframing keeps proportions.
+struct RegionScale
+{
+    enum Unit { percent, width, height }
+    uint value = 100;
+    Unit unit;
+    bool exact() const nothrow { return unit != Unit.percent; }
+    double factor(PageRegion frame) const nothrow
+    {
+        if (!exact()) return value/100.0;
+        return cast(double)value / (unit == Unit.width ? frame.width : frame.height);
+    }
+}
+
 // Pixel edges in page coordinates. Right and bottom are exclusive.
 struct PageRegion
 {
@@ -49,12 +63,23 @@ struct PageRegion
 
     // The rectangle must fit the drawing. The output has its own pixel limit.
     // Validate before multiplying so malformed input cannot wrap the size.
-    Page pixels(Page source, uint percent) const nothrow
+    Page pixels(Page source, RegionScale scale) const nothrow
     {
-        if (!valid(source) || (percent != 50 && percent != 100 && percent != 200 && percent != 400))
-            return Page(0,0);
-        const scale = cast(int)percent;
-        return Page((width*scale+99)/100,(height*scale+99)/100);
+        if (!valid(source) || !scale.value || scale.value > maxPageEdge) return Page(0,0);
+        const n = cast(int)scale.value;
+        if (scale.exact())
+        {
+            if (scale.unit != RegionScale.Unit.width && scale.unit != RegionScale.Unit.height) return Page(0,0);
+            const byWidth = scale.unit == RegionScale.Unit.width;
+            const fixedSide = byWidth ? width : height;
+            const other = byWidth ? height : width;
+            // Round once to the nearest pixel, taking ties up. Keep thin slivers visible.
+            const rounded = (n*other+fixedSide/2)/fixedSide;
+            const side = rounded > 0 ? rounded : 1;
+            return byWidth ? Page(n,side) : Page(side,n);
+        }
+        if (n != 50 && n != 100 && n != 200 && n != 400) return Page(0,0);
+        return Page((width*n+99)/100,(height*n+99)/100);
     }
 }
 

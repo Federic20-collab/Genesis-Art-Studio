@@ -440,7 +440,10 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     auto clip = Box(cast(float)area.offset.x,cast(float)area.offset.y,
                     cast(float)(area.offset.x+area.page.width*area.zoom),
                     cast(float)(area.offset.y+area.page.height*area.zoom));
-    if (!compose(factory,drawing,bitmap,ink,page,items,area.paper,area.clipPage ? &clip : null)) return false;
+    // A rounded-up output pixel must not reveal the neighboring page content.
+    const clipCrop = area.cropExtent.x > 0;
+    if (clipCrop) clip = Box(0,0,cast(float)area.cropExtent.x,cast(float)area.cropExtent.y);
+    if (!compose(factory,drawing,bitmap,ink,page,items,area.paper,area.clipPage || clipCrop ? &clip : null)) return false;
     Region region;
     if (area.trim)
     {
@@ -520,7 +523,7 @@ bool writePngAtSize(const(wchar)* path, const(Stroke)[] items, Page canvas, Page
 }
 
 bool writePngRegion(const(wchar)* path, const(Stroke)[] items, Page canvas, PageRegion region,
-                    PngMode mode = PngMode.transparent, PngResult* result = null, uint scale = 100)
+                    PngMode mode = PngMode.transparent, PngResult* result = null, RegionScale scale = RegionScale.init)
 {
     RasterFrame area;
     if (!area.crop(canvas,region,scale))
