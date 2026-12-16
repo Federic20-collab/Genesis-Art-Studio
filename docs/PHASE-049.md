@@ -15,6 +15,7 @@ Use **Ctrl+R** or **File → Export PNG region…** to save a detail while keepi
 
 | Control | Effect |
 | --- | --- |
+| B | [Set exact bounds](PHASE-050.md) in Phase 050 or newer. |
 | Arrow keys | Move the rectangle by one page pixel. |
 | Shift + arrow keys | Adjust the right or bottom edge by one pixel. |
 | Ctrl+A | Frame the whole page. |
@@ -49,8 +50,8 @@ On 16 December 2026, a reverse drag at actual size framed a 640 × 640 region of
 
 Studio renders the region directly. Compared with the same area in the [existing full-page PNG](../art/eye-001/Lagoon-Prism.png), all 409,600 alpha values matched. RGB values differed on 612 pixels by at most 2 levels out of 255 per channel. This matters for workflows that require exact pixel matches between separate renders. Recheck against a fresh full-page export before using regions to assemble seamless tiles.
 
-## Next check
+## Exact coordinates
 
-Placing a frame by hand takes extra steps when an icon needs a specific width and height. A useful next step is numeric entry for X, Y, width and height. Check that values outside the page leave the current frame intact and that the same rectangle can be reproduced after a zoom change.
+[Phase 050](PHASE-050.md) adds **Set bounds…**. Enter the four page values directly to reproduce a region at any zoom. Invalid entries leave the current frame intact.
 
 [Back to the guide](../README.md) · [PNG backgrounds](PHASE-046.md) · [Verification](TOOLCHAIN.md)

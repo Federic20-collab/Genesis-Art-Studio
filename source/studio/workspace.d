@@ -44,7 +44,7 @@ enum Action
     layerMask, maskHide, maskReveal, maskBypass, cycleMask, releaseMask,
     layerClip, layerOpacity, layerAdd, layerDuplicate, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
-    transformBox, flipX, flipY, turn, cancelRegion, exportRegion
+    transformBox, flipX, flipY, turn, cancelRegion, exportRegion, regionBounds
 }
 enum header = 114;
 enum footer = 94;
@@ -392,6 +392,26 @@ struct Workspace
         space = false;
     }
 
+    PageRegion initialBounds() const
+    {
+        return region.ready() ? region.bounds : PageRegion(0,0,view.page.width,view.page.height);
+    }
+
+    bool applyBounds(Page page, PageRegion candidate)
+    {
+        if (!region.active || page != view.page || page != editor.layers.page ||
+            !candidate.valid(page)) return false;
+        region.bounds = candidate;
+        // Bring a distant detail into view without changing its scale.
+        const b = region.screenBox(view);
+        if (b.right <= 0 || b.left >= view.width || b.bottom <= view.top || b.top >= view.top+view.height)
+        {
+            view.center = Point(candidate.x+candidate.width/2.0,candidate.y+candidate.height/2.0);
+            view.fitted = false;
+        }
+        return true;
+    }
+
     void endRegion()
     {
         if (!region.active) return;
@@ -571,6 +591,7 @@ struct Workspace
         const r = w - 20;
         if (region.active)
         {
+            if (action == Action.regionBounds) return Box(r-336,14,r-224,50);
             if (action == Action.cancelRegion) return Box(r-214,14,r-130,50);
             if (action == Action.exportRegion) return Box(r-120,14,r,50);
             return Box(0,0,0,0);
@@ -868,7 +889,7 @@ struct Workspace
 
     bool enabled(Action action) const
     {
-        if (action == Action.cancelRegion) return region.active;
+        if (action == Action.cancelRegion || action == Action.regionBounds) return region.active;
         if (action == Action.exportRegion) return region.active && region.ready();
         if (region.active) return false;
         if (action == Action.radialAxis || action == Action.kaleidoscopeAxis) return placingAxis;
@@ -1672,8 +1693,13 @@ struct Renderer
         line(25,39,44,39,accent,2);
         line(20,25,39,25,accent,2);
         line(39,25,39,44,accent,2);
-        label("PNG region"w,title,Box(55,0,162,64),light);
-        rect(Box(166,19,167,45),border);
+        const start = w < 700 ? 56.0f : 173.0f;
+        if (w >= 700)
+        {
+            label("PNG region"w,title,Box(55,0,162,64),light);
+            rect(Box(166,19,167,45),border);
+        }
+        const bounds = ui.button(Action.regionBounds);
         const cancel = ui.button(Action.cancelRegion), save = ui.button(Action.exportRegion);
         if (ui.region.ready())
         {
@@ -1681,18 +1707,21 @@ struct Renderer
             Label origin, dims;
             origin.add("X  "w); origin.number(r.x); origin.add("    Y  "w); origin.number(r.y);
             dims.number(r.width); dims.add(" × "w); dims.number(r.height); dims.add(" px"w);
-            if (w < 700)
+            if (w < 810)
             {
-                label(dims.text(),buttonFont,Box(173,5,301,34),accent);
-                label(origin.text(),caption,Box(185,31,cancel.left-5,57),muted);
+                label(dims.text(),buttonFont,Box(start,5,start+128,34),accent);
+                label(origin.text(),caption,Box(start+12,31,bounds.left-5,57),muted);
             }
             else
             {
-                label(dims.text(),buttonFont,Box(173,0,301,64),accent);
-                label(origin.text(),caption,Box(313,0,cancel.left-5,64),muted);
+                label(dims.text(),buttonFont,Box(start,0,start+128,64),accent);
+                label(origin.text(),caption,Box(start+140,0,bounds.left-5,64),muted);
             }
         }
-        else label("Drag to frame the area to export"w,caption,Box(185,0,cancel.left-4,64),muted);
+        else label(w < 810 ? "Drag to frame an area"w : "Drag to frame the area to export"w,
+                   caption,Box(start+12,0,bounds.left-4,64),muted);
+        panel(bounds,6,over == Action.regionBounds ? 0x484953 : 0x35363f);
+        label("Set bounds…"w,buttonFont,bounds,light);
         panel(cancel,6,over == Action.cancelRegion ? 0x484953 : 0x35363f);
         label("Cancel"w,buttonFont,cancel,light);
         panel(save,6,!ui.region.ready() ? 0x383940 : over == Action.exportRegion ? 0xffb18d : accent);
@@ -1700,10 +1729,10 @@ struct Renderer
 
         rect(Box(0,h,w,h+ExportRegion.bottom),chrome);
         const hint = ui.region.ready() ?
-            (w >= 920 ? "Drag inside to move   /   Drag a corner to resize   /   Enter to export   /   Esc to cancel"w :
-                        "Drag inside to move   /   Corners resize   /   Enter exports   /   Esc cancels"w) :
-            (w >= 920 ? "Scroll to zoom   /   Space + drag to pan   /   Ctrl + A for the whole page   /   Esc to cancel"w :
-                        "Scroll to zoom   /   Space + drag to pan   /   Ctrl + A for the whole page"w);
+            (w >= 920 ? "Drag inside to move   /   Corners resize   /   B for bounds   /   Enter to export   /   Esc to cancel"w :
+                        "Drag to move   /   B for bounds   /   Enter exports   /   Esc cancels"w) :
+            (w >= 920 ? "Scroll to zoom   /   Space + drag to pan   /   B for bounds   /   Ctrl + A for the whole page   /   Esc to cancel"w :
+                        "Space + drag to pan   /   B for bounds   /   Ctrl + A for the whole page"w);
         label(hint,caption,Box(20,h,w-110,h+40),muted);
         if (w >= 920) label("F5   Transparency"w,caption,Box(w-247,h,w-110,h+40),muted);
         Label zoom;

@@ -62,6 +62,14 @@ private int test()
     if (pageEdge("1"w) != 1 || pageEdge("0032"w) != 32 || pageEdge("3200"w) != 3200 ||
         pageEdge(""w) || pageEdge("0"w) || pageEdge("3201"w) || pageEdge("99999999999"w) ||
         pageEdge("90.5"w) || pageEdge("8px"w) || pageEdge("-1"w) || pageEdge(" 24"w)) return 28;
+    if (pageNumber("0"w) != 0 || pageNumber("0000"w) != 0 ||
+        pageNumber("0417"w) != 417 || pageNumber("3200"w) != 3200) return 32;
+    foreach (bad; [""w," "w,"-1"w,"+0"w,"1.5"w,"0px"w,"1 "w,"3201"w,"9999999999999"w])
+        if (pageNumber(bad) >= 0) return 33;
+    if (!PageRegion(0,0,1,1).valid(Page(1,1)) ||
+        !PageRegion(3199,3199,1,1).valid(Page(3200,3200)) ||
+        PageRegion(1,0,int.max,1).valid(Page.init) ||
+        PageRegion(0,int.max,1,1).valid(Page.init)) return 34;
     if (Page(0,200).valid() || Page(1,3201).valid() || Page(-1,500).valid() ||
         !Page(1,1).valid() || !Page(3200,3200).valid() || Page(1537,911).preset()) return 29;
     foreach (page; [Page(1,1),Page(1,3200),Page(3200,1),Page(1537,911),Page(3200,3200)])

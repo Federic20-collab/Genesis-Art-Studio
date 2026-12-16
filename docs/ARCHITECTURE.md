@@ -52,6 +52,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 049](PHASE-049.md) keeps the export rectangle in the workspace. Its coordinates are integer page edges with exclusive right and bottom bounds. The temporary view retains the editing center and zoom or fits the larger viewport when the editor was fitted. A window resize updates both views. The host routes pointer and keyboard input to the frame while it is active and leaves editor history alone. A Live page size change clears the frame. The renderer dims the excluded area after drawing the scene. The file writer uses the same validated RasterFrame crop as Live at scale 100, independently of window DPI and zoom. Optional trimming happens within the rasterized region.
 
+[Phase 050](PHASE-050.md) reuses the native canvas dialog template for numeric region entry. The dialog edits a separate rectangle. The integer parser distinguishes zero from invalid input, and PageRegion validates the complete frame against the source page. The workspace checks that the active page still matches before applying the rectangle. Only a wholly offscreen frame recenters the temporary view. File output and Live keep the same renderer.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

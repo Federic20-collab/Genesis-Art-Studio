@@ -7,7 +7,7 @@ import core.sys.windows.commdlg;
 import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW, GetModuleHandleW;
 import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
-import studio.view : Page, PageRegion, pagePresets, pageEdge, maxPageEdge, ResizeAnchor;
+import studio.view : Page, PageRegion, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
 import studio.editor;
 import studio.nodes;
 import studio.contour : maxNodes;
@@ -136,19 +136,24 @@ private struct CanvasDialog
         ++words[4];
     }
 
+    void begin(wstring caption, uint bottom)
+    {
+        dword(WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT);
+        dword(0);
+        word(0); // Control count, incremented in control().
+        word(0); word(0); word(231); word(bottom+29);
+        word(0); word(0);
+        text(caption);
+        word(9); text("Segoe UI"w);
+    }
+
     static CanvasDialog build(Command operation)
     {
         const resizing = operation == Command.resize;
         const exporting = operation == Command.pngSize;
         CanvasDialog d;
-        d.dword(WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT);
-        d.dword(0);
-        d.word(0); // Control count, incremented in control().
         const bottom = resizing ? 220 : exporting ? 239 : 81;
-        d.word(0); d.word(0); d.word(231); d.word(bottom+29);
-        d.word(0); d.word(0);
-        d.text(resizing ? "Resize canvas"w : exporting ? "Export PNG at size"w : "New custom canvas"w);
-        d.word(9); d.text("Segoe UI"w);
+        d.begin(resizing ? "Resize canvas"w : exporting ? "Export PNG at size"w : "New custom canvas"w,bottom);
         static assert(maxPageEdge == 3200);
         d.control(label,0xffff,SS_LEFT,12,10,208,14,"Enter whole numbers from 1 to 3200 pixels."w);
         d.control(label,0xffff,SS_LEFT,12,31,64,12,"&Width (px)"w);
@@ -320,6 +325,107 @@ private struct CanvasDialog
         }
         return false;
     }
+}
+
+// Edit a draft. The workspace sees one complete rectangle only after Apply.
+private struct BoundsDialog
+{
+    enum xEdit = 201, yEdit = 202, widthEdit = 203, heightEdit = 204;
+    enum pageWidth = 205, pageHeight = 206, hint = 207;
+    Page page;
+    PageRegion frame;
+
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("Set PNG region bounds"w,145);
+        d.control(d.label,0xffff,SS_LEFT,12,10,63,12,"Page size (px)"w);
+        d.control(d.label,pageWidth,SS_RIGHT,77,10,26,12,""w);
+        d.control(d.label,0xffff,SS_CENTER,104,10,12,12,"×"w);
+        d.control(d.label,pageHeight,SS_LEFT,117,10,35,12,""w);
+        enum fields = ["&X (px)"w,"&Y (px)"w,"&Width (px)"w,"&Height (px)"w];
+        foreach (i,name; fields)
+        {
+            const x = 12 + cast(uint)i%2*109, y = 31 + cast(uint)i/2*38;
+            d.control(d.label,0xffff,SS_LEFT,x,y,98,12,name);
+            d.control(d.edit,xEdit+cast(uint)i,WS_TABSTOP | ES_AUTOHSCROLL,x,y+13,98,17,""w);
+        }
+        d.control(d.label,hint,SS_LEFT,12,111,207,27,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,145,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,157,145,62,18,"Cancel"w);
+        return d;
+    }
+
+    static int value(HWND window, int id) nothrow
+    {
+        wchar[16] input = void;
+        const n = GetDlgItemTextW(window,id,input.ptr,input.length);
+        // Reject an overlong paste, even if the buffered prefix looks valid.
+        return n == input.length-1 ? -1 : pageNumber(input[0..n]);
+    }
+
+    static wstring guidance(Page page, PageRegion r) nothrow
+    {
+        if (r.x < 0 || r.y < 0) return "Enter whole numbers for X and Y, starting at 0."w;
+        if (r.x >= page.width || r.y >= page.height) return "Start inside the page. X and Y begin at 0."w;
+        if (r.width < 1 || r.height < 1) return "Width and height must be positive whole numbers."w;
+        if (r.width > page.width-r.x) return "The frame crosses the right edge. Reduce X or width."w;
+        if (r.height > page.height-r.y) return "The frame crosses the bottom edge. Reduce Y or height."w;
+        return "X and Y start at 0 in the top-left corner. Apply to review the frame before exporting."w;
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && (wp & 0xffff) == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        const id = wp & 0xffff;
+        const apply = msg == WM_COMMAND && id == IDOK;
+        if (msg == WM_INITDIALOG)
+        {
+            const start = cast(const(BoundsDialog)*)lp;
+            SetDlgItemInt(window,pageWidth,start.page.width,false);
+            SetDlgItemInt(window,pageHeight,start.page.height,false);
+            SetDlgItemInt(window,xEdit,start.frame.x,false);
+            SetDlgItemInt(window,yEdit,start.frame.y,false);
+            SetDlgItemInt(window,widthEdit,start.frame.width,false);
+            SetDlgItemInt(window,heightEdit,start.frame.height,false);
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+        }
+        else if (!apply && !(msg == WM_COMMAND && id >= xEdit && id <= heightEdit && (wp >> 16) == EN_CHANGE))
+            return 0;
+
+        auto draft = cast(BoundsDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!draft) return 0;
+        const r = PageRegion(value(window,xEdit),value(window,yEdit),
+                             value(window,widthEdit),value(window,heightEdit));
+        const valid = r.valid(draft.page);
+        if (apply && valid)
+        {
+            draft.frame = r;
+            EndDialog(window,IDOK);
+        }
+        else
+        {
+            EnableWindow(GetDlgItem(window,IDOK),valid);
+            SetDlgItemTextW(window,hint,guidance(draft.page,r).ptr);
+        }
+        return 1;
+    }
+}
+
+bool chooseRegionBounds(HWND owner, Page page, ref PageRegion frame)
+{
+    static immutable layout = BoundsDialog.build();
+    auto draft = BoundsDialog(page,frame);
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
+        cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&BoundsDialog.respond,cast(LPARAM)&draft);
+    if (result == -1) error(owner,"Windows could not open the PNG region dialog."w);
+    if (result != IDOK || !draft.frame.valid(page)) return false;
+    frame = draft.frame;
+    return true;
 }
 
 private size_t length(const(wchar)* p)
@@ -559,7 +665,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 049\r\nWindows x64   ·   Version 0.49.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 050\r\nWindows x64   ·   Version 0.50.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

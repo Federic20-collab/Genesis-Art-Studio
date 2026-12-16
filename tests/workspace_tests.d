@@ -218,6 +218,9 @@ private int regionChecks()
         ui.beginRegion();
         if (!ui.region.active || ui.region.ready() || ui.isPan() || ui.inList(Point(930,300)) ||
             ui.enabled(Action.exportRegion) || !ui.enabled(Action.cancelRegion)) return 141;
+        const page = ui.view.page;
+        if (!ui.enabled(Action.regionBounds) || ui.hit(Point(660,30)) != Action.regionBounds ||
+            ui.initialBounds() != PageRegion(0,0,1600,1000)) return 155;
         ui.view.pan(9,-13);
         ui.view.zoomAt(ui.view.midpoint(),ui.view.zoom*1.15);
         void drag(Point a, Point b, bool cancel = false)
@@ -254,7 +257,22 @@ private int regionChecks()
         drag(Point(200,100),Point(1,1));
         ui.region.nudge(ui.view.page,-1,-1,true);
         if (ui.region.bounds != PageRegion(0,0,1,1)) return 151;
+
+        const iris = PageRegion(417,185,640,640);
+        const zoomed = ui.view;
+        if (!ui.applyBounds(page,iris) || ui.initialBounds() != iris || ui.view != zoomed) return 156;
+        foreach (invalid; [PageRegion(-1,0,1,1),PageRegion(0,-1,1,1),PageRegion(0,0,0,1),
+                          PageRegion(0,0,1,0),PageRegion(961,185,640,640),PageRegion(417,361,640,640)])
+            if (ui.applyBounds(page,invalid) || ui.region.bounds != iris || ui.view != zoomed) return 157;
+        ui.view.fit();
+        if (!ui.applyBounds(page,PageRegion(0,0,1600,1000)) || !ui.applyBounds(page,iris) ||
+            ui.region.bounds != iris || !ui.view.fitted) return 158;
+        ui.view.zoomAt(ui.view.midpoint(),8);
+        const corner = PageRegion(1599,999,1,1);
+        if (!ui.applyBounds(page,corner) || ui.region.bounds != corner ||
+            ui.view.zoom != 8 || ui.view.center != Point(1599.5,999.5)) return 159;
         ui.endRegion();
+        if (ui.enabled(Action.regionBounds) || ui.applyBounds(page,iris)) return 160;
         if (ui.region.active || ui.region.ready() || ui.view != original || !ui.grid ||
             !ui.list.opened || ui.editor.revision() != revision || ui.editor.selected != selection ||
             ui.editor.dirty()) return 152;
@@ -263,9 +281,15 @@ private int regionChecks()
     ui.beginRegion();
     ui.region.bounds = PageRegion(200,80,40,40);
     ui.resize(620,520,96);
+    if (ui.hit(Point(324,30)) != Action.regionBounds || ui.hit(Point(425,30)) != Action.cancelRegion ||
+        ui.hit(Point(545,30)) != Action.exportRegion) return 161;
+    const oldPage = ui.view.page;
     ui.editor.layers.page = Page(31,53);
+    if (ui.applyBounds(oldPage,PageRegion(0,0,2,2))) return 162;
     ui.syncPage();
     if (ui.region.ready() || !ui.region.active || ui.view.page != Page(31,53)) return 153;
+    if (ui.initialBounds() != PageRegion(0,0,31,53) || ui.applyBounds(oldPage,PageRegion(0,0,2,2)) ||
+        ui.region.ready() || !ui.applyBounds(ui.view.page,PageRegion(30,52,1,1))) return 163;
     ui.endRegion();
     if (ui.view.page != Page(31,53) || !ui.view.fitted) return 154;
     ui.grid = false;

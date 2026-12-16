@@ -120,6 +120,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 049](PHASE-049.md) exercises reverse drags, moves, corner resizing, cancelled gestures, zoom, pan and the region overlay at 96, 144 and 192 DPI. Tests also cover a replacement page, invalid rectangles, a one-pixel corner, a masked gradient, transparent and white crops, trimming, unchanged drawing bytes and pending Redo. The region files must match a Live crop at 100%. Independent PNG decoding checks the location and coverage of the visible stroke.
 
+[Phase 050](PHASE-050.md) checks zero origins, malformed input, page limits, stale page dimensions and the numeric bounds button. Workspace checks apply the same iris rectangle at different zoom levels, preserve the frame on rejection and bring an offscreen corner pixel into view. To check the native controls, enter X 417, Y 185, width 640 and height 640 on Lagoon Prism. Verify that changing X to 961 disables Apply. Cancel and check that the original rectangle remains. Export the valid region and compare its bytes with a transparent Live preview at scale 100.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

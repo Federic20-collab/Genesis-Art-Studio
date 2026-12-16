@@ -446,11 +446,22 @@ private struct Studio
         refresh();
     }
 
+    void editRegionBounds()
+    {
+        if (!ui.region.active || held) return;
+        ui.space = false;
+        const page = ui.view.page;
+        auto frame = ui.initialBounds();
+        if (chooseRegionBounds(window,page,frame)) ui.applyBounds(page,frame);
+        refresh();
+    }
+
     void activate(Action action)
     {
         if (!ui.enabled(action)) return;
         if (action == Action.cancelRegion) { cancelRegion(); return; }
         if (action == Action.exportRegion) { command(Command.pngRegion); return; }
+        if (action == Action.regionBounds) { editRegionBounds(); return; }
         if (action == Action.eyedropper) { togglePick(); return; }
         ui.dropper.clear();
         if (action >= Action.brush0 && action <= Action.brush5) brushSlot(action);
@@ -899,6 +910,7 @@ private struct Studio
         }
         else switch (code)
         {
+            case 'B': editRegionBounds(); break;
             case VK_RETURN:
                 if (ui.region.ready()) command(Command.pngRegion);
                 break;
@@ -1419,6 +1431,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 ||
+                (wp == 'B' && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;

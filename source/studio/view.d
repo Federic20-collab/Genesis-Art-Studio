@@ -41,7 +41,7 @@ struct PageRegion
 {
     int x, y, width, height;
 
-    bool valid(Page page) const
+    bool valid(Page page) const nothrow
     {
         return page.valid() && x >= 0 && y >= 0 && width > 0 && height > 0 &&
                x <= page.width-width && y <= page.height-height;
@@ -77,17 +77,24 @@ struct PageFit
     }
 }
 
-// Zero signals an empty, malformed or out-of-range entry in the new canvas dialog.
-int pageEdge(const(wchar)[] input) nothrow
+// Zero is a valid origin. Keep invalid text distinct from the first pixel.
+int pageNumber(const(wchar)[] input) nothrow
 {
+    if (!input.length) return -1;
     int n;
     foreach (c; input)
     {
-        if (c < '0' || c > '9') return 0;
+        if (c < '0' || c > '9') return -1;
         n = n*10 + c-'0';
-        if (n > maxPageEdge) return 0;
+        if (n > maxPageEdge) return -1;
     }
     return n;
+}
+
+int pageEdge(const(wchar)[] input) nothrow
+{
+    const n = pageNumber(input);
+    return n < 0 ? 0 : n;
 }
 
 immutable Page[6] pagePresets = [Page.init, Page(1000,1600), Page(1600,1600), Page(1920,1080),
