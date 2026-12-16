@@ -3,7 +3,7 @@
 
 The Windows editor stores editable vector paths and a layer stack in a versioned drawing. Navigation, comparison panes and reference guides stay separate from the artwork. Manual edits and accepted Live operations share the editor's undo history.
 
-Phase 099 reads drawing formats 1–18. Figure layouts (`.gasguides`) and saved expressions (`.gaslook`) are separate files. The [artist’s guide](GUIDE.md) covers the controls. The sections below describe the implementation and how it evolved.
+Phase 118 reads drawing formats 1–18. Figure layouts (`.gasguides`) and saved expressions (`.gaslook`) are separate files. The [artist’s guide](GUIDE.md) covers the controls. The sections below describe the implementation and how it evolved.
 
 ## Boundaries
 
@@ -32,7 +32,7 @@ The [workspace](../source/studio/workspace.d) draws the toolbar, a clipped viewp
 
 The platform-independent [stroke model](../source/studio/curves.d) stores the session ID, style and geometry. Open curves use two endpoints and two controls. A nonempty [contour](../source/studio/contour.d) supplies the geometry for a closed shape. Each of its 2–16 anchors has an incoming and outgoing cubic control. Boxes and ovals start with four anchors. Closing an open curve preserves the original cubic and adds a straight return segment. The [editor](../source/studio/editor.d) converts the pointer through the view's inverse transform and picks from the top of the drawing order. A selection stores membership and its primary row in the current drawing order. Insertion and removal restore order and retain IDs on undo and redo. One drag produces one reversible change. A canceled gesture restores its original state.
 
-The [palette](../source/studio/palette.d) stores two 24-bit RGB values with independent opacity percentages and visibility flags. Hiding one color preserves its value and opacity. An open curve uses its stroke channel. The host converts between RGB and Windows COLORREF only at the color dialog boundary. A path under construction lives in the editor until committed. Completed shapes and open strokes share the same 512 object slots, IDs, stacking order and a history of up to 128 edits.
+The [palette](../source/studio/palette.d) stores two 24-bit RGB values with independent opacity percentages and visibility flags. Hiding one color preserves its value and opacity. An open curve uses its stroke channel. The host converts between RGB and Windows COLORREF only at the color dialog boundary. A path under construction lives in the editor until committed. Completed shapes and open strokes share the same 1,024 object slots, IDs, stacking order and a history of up to 128 edits.
 
 The [outline renderer](../source/studio/ink.d) derives an open stroke's outline from arc-length samples. Width is evaluated along the stroke and offsets are applied along the local normal. The renderer closes non-tapered ends with rounded caps. It caches the Direct2D path in document units until the stroke or required sampling density changes. The view transform applies zoom and pan. The page clips ink, while handles can extend onto the surrounding workspace.
 
@@ -190,6 +190,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 117](PHASE-117.md) uses the nearest point of a cubic at press time. The editor and Live share a two-handle displacement calculation. The drag uses the original curve on each move and leaves adjoining edges untouched. Modal previews finish separately from pointer gestures.
 
+[Phase 118](PHASE-118.md) raises the limit to 1,024 objects and uses a temporary index for stable IDs. The editor and bridge share a 32,768-byte Live line limit. An unfiltered object page reads only its requested rows.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
@@ -288,7 +290,7 @@ The [preview protocol](../source/studio/preview.d) accepts bounded document coor
 
 ## Compound edits
 
-[History](../source/studio/history.d) keeps reversible changes and numeric revision identifiers. Single updates exchange one object. Inserts and removals retain one object and its index. An order change retains both indices. A compound edit records the positions that differ, a count and the old and new selections. Undo and Redo exchange only these positions. A ring of 2048 slots stores up to 128 complete steps. Creating a branch after Undo discards the previous redo branch and allocates a fresh revision.
+[History](../source/studio/history.d) keeps reversible changes and numeric revision identifiers. Single updates exchange one object. Inserts and removals retain one object and its index. An order change retains both indices. A compound edit records the positions that differ, a count and the old and new selections. Undo and Redo exchange only these positions. A ring of 4,096 slots stores up to 128 complete steps. Creating a branch after Undo discards the previous redo branch and allocates a fresh revision.
 
 [Phase 013](PHASE-013.md) uses this model for whole document replacements from disk and sets of transformed objects. The geometry code checks every member before committing any of them.
 
@@ -376,7 +378,7 @@ The window shrinks near endpoints. The first and newest points stay fixed, and e
 
 ## Shared stroke opacity
 
-[Phase 023](PHASE-023.md) gives every multi-piece Pencil stroke a fresh coat number from 1 to 512. The [selection code](../source/studio/selection.d) handles manual and Live assignments. Copies receive fresh numbers so crossing a source and its copy builds up paint. Group names have no effect on compositing. Individual geometry, selection outlines and hit tests still use separate curves.
+[Phase 023](PHASE-023.md) gives every multi-piece Pencil stroke a fresh coat number. The range was 1–512 and is now 1–1,024. The [selection code](../source/studio/selection.d) handles manual and Live assignments. Copies receive fresh numbers so crossing a source and its copy builds up paint. Group names have no effect on compositing. Individual geometry, selection outlines and hit tests still use separate curves.
 
 The [renderer](../source/studio/ink.d) finds each consecutive run of visible open curves with the same positive coat, stroke RGB and stroke opacity. For translucent runs of two or more curves, it draws the original outlines at full strength on a Direct2D layer, then composites that layer once at the requested opacity. The layer belongs to the target, clips to the control hull plus cap allowance and is reused until the cache is cleared. The [SVG writer](../source/studio/svg.d) uses the same run boundaries and emits a group with one opacity attribute around individually named paths.
 

@@ -8,7 +8,7 @@ import core.sys.windows.winerror : ERROR_IO_PENDING, ERROR_PIPE_CONNECTED;
 import studio.platform.files : FilePath, Block;
 import studio.live;
 import studio.platform.png : renderPng, renderPixels;
-import studio.document : Writer;
+import studio.document : Writer, liveLineBytes;
 import studio.editor;
 
 private extern(Windows) int ConvertStringSecurityDescriptorToSecurityDescriptorW(
@@ -16,7 +16,7 @@ private extern(Windows) int ConvertStringSecurityDescriptorToSecurityDescriptorW
 
 enum pipeName = "\\\\.\\pipe\\GenesisArtStudio.Live.v1"w;
 private enum Operation { connect, read, write, buffered }
-private enum maxLine = 8192;
+private enum maxLine = liveLineBytes;
 
 struct Link
 {

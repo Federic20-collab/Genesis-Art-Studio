@@ -145,7 +145,7 @@ private int invalidFiles()
     enum shape = "shape 2 \"A\" width 18 taper even stroke #234567 on fill #ffabcd off ";
     enum curve = "curve 7 \"B\" width 3 taper both stroke #000000 on fill #ffffff on cubic ";
     enum line = curve ~ "100 100 200 200 300 300 400 400 ";
-    foreach (s; ["","GenesisArtStudio 2",head ~ "513 end",head ~ "0 end garbage",
+    foreach (s; ["","GenesisArtStudio 2",head ~ "1025 end",head ~ "0 end garbage",
                   head ~ "2 " ~ line ~ line ~ "end",head ~ "1 " ~ shape ~ "nodes 17 end",
                   head ~ "1 " ~ curve ~ "NaN 100 100 100 100 100 100 100 end",
                   head ~ "1 " ~ curve ~ "0 0 0 0 0 0 1601 1 end",head ~ "1 " ~ line,
@@ -202,13 +202,13 @@ private int invalidFiles()
     enum base = v7 ~ "curve 7 \"Marked\" " ~ fields ~ "50 100 ";
     enum style = " width 10 taper even stroke #112233 on fill #ffffff off ";
     enum path = "cubic 1 1 1 1 2 2 2 2 end";
-    static foreach (s; ["","coat","coat -1","coat 513","coat 1.5","coat 1 coat 1"])
+    static foreach (s; ["","coat","coat -1","coat 1025","coat 1.5","coat 1 coat 1"])
         if (parse(base ~ s ~ style ~ "gradient solid " ~ path,doc)) return 61;
     if (parse(base ~ "coat 1" ~ style ~ path,doc) ||
         parse(v7 ~ "shape 1 \"S\" " ~ fields ~ "50 100 coat 1" ~ style ~ "gradient solid" ~ nodes,doc) ||
         parse(v7 ~ "shape 1 \"S\" " ~ fields ~ "50 100 coat 0" ~ style ~
               "gradient linear #123456 0 0 100 0" ~ nodes,doc) ||
-        !parse(base ~ "coat 512" ~ style ~ "gradient solid " ~ path,doc) ||
+        !parse(base ~ "coat 1024" ~ style ~ "gradient solid " ~ path,doc) ||
         doc.items[0].coat != maxCurves) return 62;
     enum v8 = "GenesisArtStudio 8 canvas 1600 1000 objects 1 ";
     enum trimmed = v8 ~ "curve 7 \"Marked\" " ~ fields ~ "50 100 coat 0 ";
@@ -1192,9 +1192,9 @@ private int copyLimits()
     if (e.copyStatus(false) != CopyStatus.locked || e.duplicateLayer(false) || e.dirty()) return 248;
     doc.items[0].locked = false;
     e.load(doc.items[0..maxCurves/2]);
-    if (!e.duplicateLayer(false) || e.count != maxCurves || e.strokes[256].id != 256 ||
-        e.strokes[256].coat == 1 || !e.strokes[256].coat || e.strokes[256].coat != e.strokes[511].coat ||
-        e.strokes[0].group == e.strokes[256].group || e.strokes[256].group != e.strokes[511].group ||
+    if (!e.duplicateLayer(false) || e.count != maxCurves || e.strokes[maxCurves/2].id != maxCurves/2 ||
+        e.strokes[maxCurves/2].coat == 1 || !e.strokes[maxCurves/2].coat || e.strokes[maxCurves/2].coat != e.strokes[maxCurves-1].coat ||
+        e.strokes[0].group == e.strokes[maxCurves/2].group || e.strokes[maxCurves/2].group != e.strokes[maxCurves-1].group ||
         e.copyStatus(false) != CopyStatus.objectsFull || e.duplicateLayer(false)) return 249;
     e.undo();
     if (e.dirty() || e.layers.count != 1 || e.scene() != doc.items[0..maxCurves/2]) return 250;

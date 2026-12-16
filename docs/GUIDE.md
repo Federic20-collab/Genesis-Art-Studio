@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 117** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 118** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -20,6 +20,12 @@ These controls apply to **Phase 117** on Windows x64. Open **File → About Gene
 4. Choose **Edit** (`V`). Move square anchors or pull round handles to reshape the selection. Drag the fill or outline to move the whole shape. Escape clears the selection and Ctrl+Z undoes an edit.
 5. For a tapered line, choose **Curve** (`B`), drag, then bend the line with the round handles. Press **C** to close the selected line with an editable return edge.
 6. Scroll to zoom. Pan by dragging with the middle button, holding **Space** while dragging, or switching to **Pan**. Press **0** for Fit, **1** for actual size or **G** for the alignment grid.
+
+### Space for a detailed drawing
+
+[Phase 118](PHASE-118.md) allows **1,024 objects across all layers**. Each shape takes one slot. A long Pencil stroke may split into several curves, and symmetry can multiply that count. Hidden objects still count. If a copy or symmetry stroke would exceed the limit, Studio leaves the original drawing intact.
+
+Keep a separate copy before sharing with someone on an older build. Studio 0.117.0 accepts at most 512 objects, coat numbers through 512 and files up to 4 MiB. A smaller drawing can still contain a higher coat number after you erase other strokes. Use Studio 0.118.0 or later for those files.
 
 ## Live editing with an assistant
 

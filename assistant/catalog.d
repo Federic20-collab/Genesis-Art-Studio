@@ -6,7 +6,7 @@ import std.algorithm : canFind;
 import std.math : isFinite, trunc;
 import std.conv : to;
 import std.utf : toUTF16;
-import studio.curves : validName;
+import studio.curves : validName, maxCurves;
 import studio.view : resizeNames, guideNames;
 
 J obj(T...)(T values)
@@ -65,7 +65,7 @@ J[] catalog(bool readOnly)
     auto rgb = obj("type", "string", "pattern", "^#[0-9A-Fa-f]{6}$", "description", "Opaque #RRGGBB color.");
     auto revision = integer(1, 4294967295, "Revision from your latest Studio inspection or successful edit.");
     auto id = integer(1, 4294967294, "Stable numeric object ID.");
-    auto index = integer(0, 511, "Zero-based stacking index from the back toward the front. Reorder within the same layer.");
+    auto index = integer(0, maxCurves-1, "Zero-based stacking index from the back toward the front. Reorder within the same layer.");
     auto opacity = integer(0, 100, "Opacity in percent. Zero is transparent and 100 is opaque.");
     auto width = integer(1, 96, "Line width in document pixels.");
     auto taper = choices("even", "start", "end", "both");
@@ -220,7 +220,7 @@ J[] catalog(bool readOnly)
             "target",integer(1,4294967294,"Artwork ID for direct ordering only. An outside folder is targeted as a unit."),
             "mode",choices("normal","multiply","screen"),
             "percent",integer(0,100,"Whole-layer opacity from fully transparent to fully opaque."),
-            "name",label,"ids",arrayOf(id,1,512,"Unique object IDs to move together.")),
+            "name",label,"ids",arrayOf(id,1,maxCurves,"Unique object IDs to move together.")),
         ["revision","layer","action"],true,true);
 
     add("selection", "Inspect the current selection",
@@ -239,7 +239,7 @@ J[] catalog(bool readOnly)
         "List object names, IDs, stacking indices, visibility and locks from front to back. Optional " ~
         "search by name, group or #ID.",
         obj("query", obj("type", "string", "maxLength", 80),
-            "offset", integer(0, 511, "Matches to skip."),
+            "offset", integer(0, maxCurves-1, "Matches to skip."),
             "limit", integer(1, 100, "Maximum matches, default 30.")),
         []);
 
@@ -278,7 +278,7 @@ J[] catalog(bool readOnly)
         "string clears membership. Use the same exact name to include another part. Each object belongs " ~
         "to at most one group.",
         obj("revision", revision,
-            "ids", arrayOf(id, 1, 512, "Unique IDs to group."),
+            "ids", arrayOf(id, 1, maxCurves, "Unique IDs to group."),
             "group", obj("type", "string", "maxLength", 48,
         "description", "Group name or the empty string to ungroup.")),
         ["revision", "ids", "group"], true);
@@ -287,7 +287,7 @@ J[] catalog(bool readOnly)
         "Shared applies opacity once across two or more consecutive open curves with the same stroke " ~
         "color and opacity. Separate restores per-curve opacity for one or more curves. All must be " ~
         "visible and unlocked. Geometry, order and named groups stay unchanged.",
-        obj("revision", revision, "ids", arrayOf(id, 1, 512, "Distinct curve IDs."),
+        obj("revision", revision, "ids", arrayOf(id, 1, maxCurves, "Distinct curve IDs."),
             "mode", choices("shared", "separate")),
         ["revision", "ids", "mode"], true);
 
@@ -295,7 +295,7 @@ J[] catalog(bool readOnly)
         "Cut visible, unlocked open strokes under a round brush. Only the listed IDs are affected. " ~
         "Supply one point for a tap or an ordered path for a sweep. A complete hit can remove a stroke. " ~
         "Returns surviving target IDs in drawing order after a saved edit, including new fragments.",
-        obj("revision", revision, "ids", arrayOf(id, 1, 512, "Distinct painted curve IDs."),
+        obj("revision", revision, "ids", arrayOf(id, 1, maxCurves, "Distinct painted curve IDs."),
             "diameter", integer(1, 96, "Eraser diameter in document pixels."),
             "points", arrayOf(point, 1, 128, "Ordered [x, y] samples on the current page.")),
         ["revision", "ids", "diameter", "points"], true, true);
@@ -350,7 +350,7 @@ J[] catalog(bool readOnly)
         "Use studio_find_color first, then choose IDs from that revision. Every target must match the " ~
         "source RGB in the specified channel. Replaces all matching stops, preserving opacity, handles " ~
         "and all other colors. One save and one Undo. Requires Studio 0.81.0 or newer.",
-        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of matching editable artwork."),
+        obj("revision",revision, "ids",arrayOf(id,1,maxCurves,"Unique IDs of matching editable artwork."),
             "channel",choices("stroke","fill"), "source",rgb, "target",rgb),
         ["revision","ids","channel","source","target"],true);
 
@@ -359,14 +359,14 @@ J[] catalog(bool readOnly)
         "the chosen axis. Default centers mode spaces centers equally. In Studio 0.112.0+ choose gaps for equal " ~
         "space between path edges excluding stroke thickness. Requires enough room. Preserves the other coordinate, " ~
         "drawing order and gradient offsets. One save. Requires Studio 0.111.0 or newer.",
-        obj("revision",revision, "ids",arrayOf(id,3,512,"Unique editable object IDs in any order."),
+        obj("revision",revision, "ids",arrayOf(id,3,maxCurves,"Unique editable object IDs in any order."),
             "axis",choices("horizontal","vertical"), "mode",choices("centers","gaps")), ["revision","ids","axis"],true);
 
     add("resize_objects", "Resize a selection to exact dimensions",
         "Resize all listed paths as one set about their combined center, excluding outline thickness. " ~
         "Supply width or height to keep proportions, both to scale independently. Outline thickness stays fixed. " ~
         "Unique visible unlocked artwork outside masks only. One saved edit. Requires Studio 0.114.0 or newer.",
-        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique object IDs."),
+        obj("revision",revision, "ids",arrayOf(id,1,maxCurves,"Unique object IDs."),
             "width",integer(1,3200,"Target width in drawing pixels."),
             "height",integer(1,3200,"Target height in drawing pixels.")),
         ["revision","ids"],true);
@@ -375,7 +375,7 @@ J[] catalog(bool readOnly)
         "Match width, height or both to the reference in ids. Each object keeps its own path center " ~
         "and stroke thickness. Requires a nonzero extent on each requested axis. Choose visible unlocked " ~
         "artwork outside masks. One saved edit. Requires Studio 0.113.0 or newer.",
-        obj("revision",revision, "ids",arrayOf(id,2,512,"Unique object IDs including the reference."),
+        obj("revision",revision, "ids",arrayOf(id,2,maxCurves,"Unique object IDs including the reference."),
             "reference",id, "dimensions",choices("width","height","both")),
         ["revision","ids","reference","dimensions"],true);
 
@@ -384,7 +384,7 @@ J[] catalog(bool readOnly)
         "Bounds follow the path, excluding stroke width. center-x moves horizontally, center-y vertically, " ~
         "center on both axes. Choose visible unlocked artwork outside masks. A failed move cancels the set. " ~
         "One saved edit. Requires Studio 0.110.0 or newer.",
-        obj("revision",revision, "ids",arrayOf(id,2,512,"Unique object IDs including the reference."),
+        obj("revision",revision, "ids",arrayOf(id,2,maxCurves,"Unique object IDs including the reference."),
             "reference",id, "alignment",choices("left","center-x","right","top","center-y","bottom","center")),
         ["revision","ids","reference","alignment"],true);
 
@@ -392,7 +392,7 @@ J[] catalog(bool readOnly)
         "Increase saturation toward its maximum or decrease it toward gray at fixed HSL lightness. " ~
         "A 100 percent decrease removes color. Neutral grays stay unchanged. Includes active gradient stops, " ~
         "preserves opacity and uses one saved edit. Requires Studio 0.109.0 or newer.",
-        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of visible unlocked artwork outside masks."),
+        obj("revision",revision, "ids",arrayOf(id,1,maxCurves,"Unique IDs of visible unlocked artwork outside masks."),
             "mode",choices("increase","decrease"), "percent",integer(1,100,"Percent of the distance to the chosen extreme."),
             "channel",choices("stroke","fill","both")),
         ["revision","ids","mode","percent","channel"],true);
@@ -402,7 +402,7 @@ J[] catalog(bool readOnly)
         "green, negative 120 changes red to blue. Grays, geometry and opacity stay unchanged. Choose visible " ~
         "unlocked objects outside masks with the requested paint. Each call rotates the current colors. " ~
         "One saved edit. Requires Studio 0.108.0 or newer.",
-        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of visible unlocked artwork."),
+        obj("revision",revision, "ids",arrayOf(id,1,maxCurves,"Unique IDs of visible unlocked artwork."),
             "direction",choices("positive","negative"), "degrees",integer(1,180,"Whole degrees of hue rotation."),
             "channel",choices("stroke","fill","both")),
         ["revision","ids","direction","degrees","channel"],true);
@@ -412,7 +412,7 @@ J[] catalog(bool readOnly)
         "Hidden objects, locked artwork and mask paths are ineligible. At least one target must have the " ~
         "requested paint enabled. Keeps opacity, handles and shape geometry. One save. " ~
         "Applying again compounds the effect. Requires Studio 0.77.0 or newer.",
-        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of visible unlocked artwork."),
+        obj("revision",revision, "ids",arrayOf(id,1,maxCurves,"Unique IDs of visible unlocked artwork."),
             "mode",choices("lighten","darken"), "percent",integer(1,100,"Amount to mix toward white or black."),
             "channel",choices("stroke","fill","both")),
         ["revision","ids","mode","percent","channel"],true);
@@ -421,7 +421,7 @@ J[] catalog(bool readOnly)
         "Place the same start and end on one or more gradient shapes, preserving each kind, colors and opacity. " ~
         "For radial fills the start is the center. Handles must be at least 0.01 pixel apart. " ~
         "One saved edit. Requires Studio 0.68.0 or newer.",
-        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of visible unlocked gradient shapes."),
+        obj("revision",revision, "ids",arrayOf(id,1,maxCurves,"Unique IDs of visible unlocked gradient shapes."),
             "start",gradientPoint, "end",gradientPoint),
         ["revision","ids","start","end"],true);
 
@@ -429,14 +429,14 @@ J[] catalog(bool readOnly)
         "Copy all gradient stops from one source shape to the listed destination IDs in one edit. " ~
         "Each shape must have a visible unlocked gradient fill. Keep the source out of ids. " ~
         "Destinations retain their axes, kind and overall fill opacity. Requires Studio 0.67.0 or newer.",
-        obj("revision",revision, "source",id, "ids",arrayOf(id,1,511,"Unique destination IDs only.")),
+        obj("revision",revision, "source",id, "ids",arrayOf(id,1,maxCurves-1,"Unique destination IDs only.")),
         ["revision","source","ids"],true);
 
     add("reverse_gradients", "Reverse one or more gradient fills",
         "Reverse colors, stop positions and individual stop opacities on all listed shapes in one edit. " ~
         "Each shape must have a visible, unlocked gradient fill. Keeps handles and overall fill opacity. " ~
         "Requires Studio 0.66.0 or newer.",
-        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of shapes with gradient fills.")),
+        obj("revision",revision, "ids",arrayOf(id,1,maxCurves,"Unique IDs of shapes with gradient fills.")),
         ["revision","ids"],true);
 
     auto view = choices(guideNames[0..4]);
@@ -465,7 +465,7 @@ J[] catalog(bool readOnly)
         "for horizontal alignment on the front view (Studio 0.95.0+). " ~
         "Crown aligns the top edge and ground the bottom. Supply the original target " ~
         "coordinate to detect guide changes. One save and one Undo. Requires Studio 0.62.0 or newer.",
-        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique object IDs to align together."),
+        obj("revision",revision, "ids",arrayOf(id,1,maxCurves,"Unique object IDs to align together."),
             "guide",choices(guideNames), "position",obj("type","number","minimum",0,"maximum",3200,
             "description","Use centerX, leftX, rightX, a landmark or face y, or the first or last level y in page pixels.")),
         ["revision","ids","guide","position"],true);
@@ -475,7 +475,7 @@ J[] catalog(bool readOnly)
         "default pivot is the center of their combined curve bounds. One save and one Undo. The full " ~
         "edit fails if any part is locked or would leave the page.",
         obj("revision", revision,
-            "ids", arrayOf(id, 1, 512, "Unique IDs to transform together."),
+            "ids", arrayOf(id, 1, maxCurves, "Unique IDs to transform together."),
             "scaleX", factor, "scaleY", factor,
             "degrees", obj("type", "number", "minimum", -3600, "maximum", 3600), "dx", delta,
             "dy", delta, "pivot", point),

@@ -300,7 +300,7 @@ struct Editor
         final switch (cuts.error)
         {
             case EraseError.none: return null;
-            case EraseError.capacity: return "Too many pieces for 512 objects. Erase cancelled."w;
+            case EraseError.capacity: return "Too many pieces for 1024 objects. Erase cancelled."w;
             case EraseError.boundary: return "Cut would leave an invalid endpoint. Erase cancelled."w;
         }
     }
@@ -489,15 +489,18 @@ struct Editor
     // profile, gradients, layer membership, names and drawing order.
     PathRestore restorePaths(const(Stroke)[] saved, Page savedPage)
     {
-        if (busy() || plotting() || selected < 0 || !savedPage.valid()) return PathRestore.invalid;
+        if (busy() || plotting() || selected < 0 || !savedPage.valid() || saved.length > maxCurves)
+            return PathRestore.invalid;
+        ObjectIndex ids;
+        ids.build(saved);
         snapshot();
         bool changed;
         foreach (i; 0 .. count) if (selectedAt(i))
         {
             auto dest = &staged[i];
-            const(Stroke)* source;
-            foreach (ref s; saved) if (s.id == dest.id) { source = &s; break; }
-            if (!source) return PathRestore.missing;
+            const row = ids.find(dest.id);
+            if (row < 0) return PathRestore.missing;
+            const source = &saved[row];
             if (!source.editable() || !dest.editable() || source.maskFor || dest.maskFor)
                 return PathRestore.protectedArt;
             if (source.closed() != dest.closed()) return PathRestore.kind;
@@ -721,7 +724,9 @@ struct Editor
         const main = items[copies.primary].id;
         if (!layers.regroup(items)) return false;
         Selection sorted;
-        foreach (i, ref s; items) if (find(s.id) < 0) sorted.add(cast(int)i);
+        ObjectIndex existing;
+        existing.build(strokes[0..count]);
+        foreach (i, ref s; items) if (existing.find(s.id) < 0) sorted.add(cast(int)i);
         foreach (i, ref s; items) if (s.id == main) sorted.primary = cast(int)i;
         if (sorted.parts.count != copies.parts.count) return false;
         copies = sorted;

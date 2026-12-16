@@ -213,7 +213,7 @@ private void openMask(ref Writer w, const(Stroke)[] base, Page page)
 bool writeSvg(const(wchar)* path, const(Stroke)[] items, Page page = Page.init)
 {
     Block block;
-    // At most 512 expanded outlines with 2,050 vertices each.
+    // At most 1024 expanded outlines with 2,050 vertices each.
     if (!block.allocate(65536+items.length*98304)) return false;
     scope(exit) block.free();
     auto w = Writer(block.bytes);

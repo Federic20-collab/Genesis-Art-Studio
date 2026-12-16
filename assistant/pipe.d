@@ -8,6 +8,7 @@ import core.sys.windows.winerror : ERROR_IO_PENDING, ERROR_PIPE_BUSY, ERROR_SEM_
 import std.algorithm : canFind, countUntil;
 import std.utf : validate;
 import assistant.catalog : check;
+import studio.document : liveLineBytes;
 
 private enum endpoint = "\\\\.\\pipe\\GenesisArtStudio.Live.v1"w;
 private enum unavailable = "Open a saved drawing in Studio, enable Live and check that another client is not using it.";
@@ -93,11 +94,11 @@ struct LivePipe
             check(done !is null, unavailable);
             pipe = openLive(endpoint.ptr,cancelled);
         }
-        check(command.length < 8192 && !command.canFind('\n') && !command.canFind('\r') &&
-              !command.canFind('\0'), "Expected a single Live command of at most 8191 bytes.");
+        check(command.length < liveLineBytes && !command.canFind('\n') && !command.canFind('\r') &&
+              !command.canFind('\0'), "Expected a single Live command of at most 32767 bytes.");
         auto line = command ~ "\n";
         check(transfer(cast(void*)line.ptr, cast(uint)line.length, true) == line.length, disconnected);
-        char[8192] buffer = void;
+        char[liveLineBytes] buffer = void;
         uint used;
         while (used < buffer.length)
         {

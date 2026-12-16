@@ -27,7 +27,62 @@ bool readBlend(const(char)[] token, out Blend mode)
 }
 enum minWidth = 1;
 enum maxWidth = 96;
-enum maxCurves = 512;
+enum maxCurves = 1024;
+
+// One index per stable drawing order. Never retain it across edits.
+// A half-full table bounds storage even for sparse 32-bit object IDs.
+struct ObjectIndex
+{
+    private enum slots = 2*maxCurves;
+    static assert((slots & (slots-1)) == 0 && maxCurves < ushort.max);
+    private ushort[slots] rows;
+    private uint[slots] keys = void;
+
+    private static uint bucket(uint id)
+    {
+        // Mix high bits too, including IDs from other tools with a fixed stride.
+        id ^= id >> 16;
+        id *= 0x7feb352du;
+        id ^= id >> 15;
+        return id & (slots-1);
+    }
+
+    bool add(uint id, int row)
+    {
+        if (row < 0 || row >= maxCurves) return false;
+        uint at = bucket(id);
+        foreach (probe; 0 .. slots)
+        {
+            if (!rows[at])
+            {
+                rows[at] = cast(ushort)(row+1);
+                keys[at] = id;
+                return true;
+            }
+            if (keys[at] == id) return false;
+            at = (at+1) & (slots-1);
+        }
+        return false;
+    }
+
+    void build(const(Stroke)[] items)
+    {
+        rows[] = 0;
+        foreach (i, ref s; items) add(s.id,cast(int)i);
+    }
+
+    int find(uint id) const
+    {
+        uint at = bucket(id);
+        foreach (probe; 0 .. slots)
+        {
+            if (!rows[at]) break;
+            if (keys[at] == id) return rows[at]-1;
+            at = (at+1) & (slots-1);
+        }
+        return -1;
+    }
+}
 
 struct Style
 {

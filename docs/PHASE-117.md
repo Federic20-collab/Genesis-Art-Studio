@@ -33,6 +33,6 @@ Tests dragged at parameters 0.25, 0.5 and 0.75. They checked fixed endpoints, mu
 
 ## Next check
 
-The checks use synthetic pointer positions. A physical mouse and pressure-sensitive pen session on a detailed reference drawing would test whether the nine-unit hit radius makes closely spaced controls easy to distinguish at different display scales. Revisit the radius if an intended edge drag repeatedly grabs a handle.
+The checks use synthetic pointer positions. A physical mouse and pressure-sensitive pen session on a detailed reference drawing would test whether the nine-unit hit radius makes closely spaced controls easy to distinguish at different display scales. Revisit the radius if an intended edge drag repeatedly grabs a handle. [Phase 118](PHASE-118.md) expands drawing capacity and measures object matching. The physical pen check remains open.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

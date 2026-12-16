@@ -15,7 +15,7 @@ begin {
         [Security.Principal.TokenImpersonationLevel]::Identification)
     try {
         $client.Connect(1000)
-        $reader = [IO.StreamReader]::new($client,$utf8,$false,8192,$true)
+        $reader = [IO.StreamReader]::new($client,$utf8,$false,32768,$true)
     } catch {
         $client.Dispose()
         throw "Cannot connect. Enable Live in the drawing window. $($_.Exception.Message)"
@@ -30,7 +30,7 @@ begin {
                 $line = "$Revision $line"
             }
             $bytes = $utf8.GetBytes($line + [char]10)
-            if ($bytes.Length -gt 8192) { throw 'The UTF-8 request exceeds 8192 bytes.' }
+            if ($bytes.Length -gt 32768) { throw 'The UTF-8 request exceeds 32768 bytes.' }
             $write = $client.WriteAsync($bytes,0,$bytes.Length)
             if (!$write.Wait(4000)) { throw 'Write timeout. Check status before retrying.' }
             $read = $reader.ReadLineAsync()

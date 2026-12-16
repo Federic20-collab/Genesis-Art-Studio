@@ -83,7 +83,7 @@ private int sparse()
     foreach (k; 1 .. 4098)
     {
         foreach (i; 0 .. maxCurves) candidate[i] = e.strokes[i];
-        foreach (i; [0,2,511]) candidate[i] = item(i,k);
+        foreach (i; [0,2,maxCurves-1]) candidate[i] = item(i,k);
         e.accept(candidate[]);
         if (!matchesSparse(k)) return 14;
     }
@@ -106,7 +106,7 @@ private bool matchesSparse(int generation)
 {
     if (e.count != maxCurves) return false;
     foreach (i; 0 .. maxCurves)
-        if (e.strokes[i] != item(i,i == 0 || i == 2 || i == 511 ? generation : 0)) return false;
+        if (e.strokes[i] != item(i,i == 0 || i == 2 || i == maxCurves-1 ? generation : 0)) return false;
     return true;
 }
 
@@ -206,6 +206,22 @@ private int combined()
     return 0;
 }
 
+private int objectIds()
+{
+    ObjectIndex index;
+    foreach (i; 0 .. maxCurves)
+    {
+        const id = uint.max-1-i*65536;
+        if (!index.add(id,i) || index.add(id,i)) return 45;
+    }
+    foreach (i; 0 .. maxCurves)
+        if (index.find(uint.max-1-i*65536) != i) return 46;
+    if (index.find(1) != -1 || index.add(1,maxCurves) || index.add(1,-1)) return 47;
+    index.build(null);
+    if (index.find(uint.max-1) != -1 || !index.add(1,0) || index.find(1) != 0) return 48;
+    return 0;
+}
+
 extern(C) void historyTestEntry()
 {
     auto code = wholeDrawing();
@@ -213,5 +229,6 @@ extern(C) void historyTestEntry()
     if (!code) code = mixed();
     if (!code) code = partial();
     if (!code) code = combined();
+    if (!code) code = objectIds();
     ExitProcess(code);
 }

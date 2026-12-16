@@ -15,7 +15,7 @@ private __gshared Editor editor;
 private __gshared Document verify;
 private __gshared Session session;
 private __gshared Block baseline;
-private __gshared char[8192] input, output;
+private __gshared char[liveLineBytes] input, output;
 private enum project = "bridge-test.genart"w;
 
 // Simulate a host with one comparison pane, outside any artist's session.

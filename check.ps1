@@ -201,6 +201,8 @@ function Invoke-ProjectBuild {
     $live = 'source/studio/live.d'
     $liveTests = @('tests/live_tests.d', $live, $swatchFile, $preview, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'live_tests' 'liveTestEntry' $liveTests @('kernel32')
+    $capacityTests = @('tests/capacity_tests.d', $objects) + $liveTests[1..($liveTests.Length-1)]
+    Invoke-Target 'capacity_tests' 'capacityTestEntry' $capacityTests @('kernel32')
     $recovery = "$platform/recovery.d"
     $recoveryTests = @('tests/recovery_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'recovery_tests' 'recoveryTestEntry' $recoveryTests @('kernel32')

@@ -132,7 +132,7 @@ private int capacity()
             list.position(i) != maxCurves-i-1) return 34;
     if (!list.selectMatches(e) || e.selectionCount() != maxCurves || !e.setGroup("Shared"w)) return 35;
     sync();
-    if (list.count != 1 || list.indexByGroup.rows[511].selected != 512) return 36;
+    if (list.count != 1 || list.indexByGroup.rows[maxCurves-1].selected != maxCurves) return 36;
     e.undo();
     sync();
     if (list.count != maxCurves || e.dirty()) return 37;

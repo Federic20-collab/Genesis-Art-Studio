@@ -41,18 +41,25 @@ struct Selection
     {
         Selection result;
         if (primary < 0 || primary >= old.length) return result;
+        if (!multiple())
+        {
+            foreach (i, ref s; next) if (s.id == old[primary].id)
+            {
+                result.single(cast(int)i);
+                break;
+            }
+            return result;
+        }
+        ObjectIndex ids;
+        ids.build(next);
         int main = -1;
         foreach (i; 0 .. old.length)
         {
             if (!parts.has(cast(int)i)) continue;
-            foreach (j,ref s; next)
-            {
-                if (old[i].id != s.id) continue;
-                if (multiple() && !s.editable()) break;
-                result.add(cast(int)j);
-                if (i == primary) main = cast(int)j;
-                break;
-            }
+            const j = ids.find(old[i].id);
+            if (j < 0 || !next[j].editable()) continue;
+            result.add(j);
+            if (i == primary) main = j;
         }
         if (main >= 0) result.primary = main;
         return result;

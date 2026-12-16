@@ -31,6 +31,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | --- | --- |
 | [Switch expressions](docs/PHASE-096.md) | Select a layer in a variant folder and use **Ctrl+Page Up** or **Ctrl+Page Down**. [Combine up to eight folders](docs/PHASE-098.md) in one edit. |
 | [Check a saved version](docs/PHASE-083.md) | Save a copy with **Ctrl+Shift+V**. During a comparison, use **F12** to review a change and **Ctrl+F12** to select it. [Restore selected paths](docs/PHASE-085.md) from a related version. |
+| [Draw a larger scene](docs/PHASE-118.md) | Studio 0.118.0 holds up to **1,024 objects** across all layers. Use this version or later to open drawings above the previous 512-object limit. |
 | [Bend a curve](docs/PHASE-117.md) | Select one path with **V** and **Ctrl+drag** between anchors to reshape the edge. |
 | [Position an anchor](docs/PHASE-115.md) | Select one path with **V**. Right-click a square to move its anchor or a [round handle](docs/PHASE-116.md) to adjust the bend. |
 | [Size a selection](docs/PHASE-114.md) | Press **Ctrl+T** to preview an exact width or height for one object or a set. |

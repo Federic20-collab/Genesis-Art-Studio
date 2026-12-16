@@ -24,7 +24,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 ## Connecting another assistant
 
-Studio 0.117.0 provides [57 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.118.0 provides [57 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
@@ -66,7 +66,9 @@ The optional D bridge can [wait briefly for the previous client](PHASE-063.md) i
 
 ### Pipe protocol v1
 
-The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in duplex mode. Use UTF-8 without a BOM, newline-delimited requests up to 8192 bytes including LF and one reply line per request. Wait for the reply before sending another. Only one Live window and one connected client are supported at a time. Close the connection when done.
+The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in duplex mode. Use UTF-8 without a BOM, newline-delimited requests up to 32,768 bytes including LF and one reply line per request. Wait for the reply before sending another. Only one Live window and one connected client are supported at a time. Close the connection when done.
+
+[Phase 118](PHASE-118.md) raises the line limit in both directions. Use a matching bridge for full-size edits. Studio 0.117.0 and earlier accept up to 8,192 bytes per line and at most 512 objects. Keep the revision from the read with the edit. If Studio reports a stale revision, read the drawing again.
 
 | Request | Meaning |
 | --- | --- |
@@ -101,6 +103,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV layer ID ACTION` | Use `hide`, `show`, `raise`, `lower`, `lock` or `remove`. Removal requires an empty layer and at least one other layer. Only the artist can unlock. |
 | `REV layer ID assign N IDS…` | Move N distinct, editable objects to a visible unlocked layer, retaining their relative order. |
 | `REV on ID COMMAND` | Target a visible unlocked layer for a new `put`, `pencil` or `brush-stroke`. Omit the prefix to use the highest visible unlocked artwork layer. |
+| `ids` | In 0.118.0 or later, read `ok REV ids COUNT IDS…` with every object ID in back-to-front order. The bridge uses this read before creating an object. |
 | `selection` | Read `ok REV selection PRIMARY COUNT IDS…` with all selected IDs in back-to-front order. The read-only MCP tool is `studio_selection`. Selection alone leaves the drawing revision unchanged. See [Phase 014](PHASE-014.md). |
 | `find-color CHANNEL #RRGGBB` | Read `ok REV matches COUNT IDS…` in back-to-front order. Use `stroke` or `fill`. [Phase 079](PHASE-079.md) includes any enabled gradient stop, even at zero opacity. The read-only MCP tool `studio_find_color` leaves selection unchanged. |
 | `get ID` / `at INDEX` | Return one object as a single-line native drawing. INDEX is zero-based in back-to-front order. |
@@ -140,9 +143,9 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `palette PAGE` | Read 16 RGB swatches followed by six gradient modes and stop lists. PAGE is `studio`, `lagoon`, `ember` or `personal`. The read-only MCP tool is `studio_palette`. |
 | `REV preset ID PAGE TARGET SLOT` | Use color slots 1–16 for `stroke` or `fill`, or slots 1–6 for `gradient` on a filled shape. See [Phase 019](PHASE-019.md) and `studio_preset`. |
 | `REV adjust-saturation N IDS… MODE PERCENT CHANNEL` | [Change saturation](PHASE-109.md) toward gray or full color. MODE is `increase` or `decrease`, PERCENT is 1–100 and CHANNEL is `stroke`, `fill` or `both`. Includes active gradient stops and preserves opacity. |
-| `REV distribute N IDS… AXIS [gaps]` | [Space centers evenly](PHASE-111.md) on the `horizontal` or `vertical` axis. In 0.112.0+ append `gaps` to [equalize the spaces between path edges](PHASE-112.md). Use 3 to 512 unique IDs. `crowded REV` means there is insufficient room. |
-| `REV resize-objects N IDS… AXIS PIXELS [HEIGHT]` | [Resize one set](PHASE-114.md) about its combined center in Studio 0.114.0+. Choose `width` or `height` with one whole number, or `both` followed by width and height. Each input must be 1 to 3200. Use 1 to 512 unique IDs. |
-| `REV match-size N IDS… REFERENCE DIMENSIONS` | [Match path sizes](PHASE-113.md) in Studio 0.113.0+. Include the fixed reference among 2 to 512 unique IDs. Choose `width`, `height` or `both`. A flat dimension returns `zero-size REV`. A failed resize returns `size-limit REV`. |
+| `REV distribute N IDS… AXIS [gaps]` | [Space centers evenly](PHASE-111.md) on the `horizontal` or `vertical` axis. In 0.112.0+ append `gaps` to [equalize the spaces between path edges](PHASE-112.md). Use 3 to 1,024 unique IDs. `crowded REV` means there is insufficient room. |
+| `REV resize-objects N IDS… AXIS PIXELS [HEIGHT]` | [Resize one set](PHASE-114.md) about its combined center in Studio 0.114.0+. Choose `width` or `height` with one whole number, or `both` followed by width and height. Each input must be 1 to 3200. Use 1 to 1,024 unique IDs. |
+| `REV match-size N IDS… REFERENCE DIMENSIONS` | [Match path sizes](PHASE-113.md) in Studio 0.113.0+. Include the fixed reference among 2 to 1,024 unique IDs. Choose `width`, `height` or `both`. A flat dimension returns `zero-size REV`. A failed resize returns `size-limit REV`. |
 | `REV align-objects N IDS… REFERENCE TARGET` | [Align each path](PHASE-110.md) to a fixed object included in the IDs. Choose `left`, `center-x`, `right`, `top`, `center-y`, `bottom` or `center`. Requires at least two visible unlocked objects outside masks. A failed move cancels the set. |
 | `REV shift-hue N IDS… DIRECTION DEGREES CHANNEL` | [Rotate hue](PHASE-108.md) on strokes, fills or both. DIRECTION is `positive` or `negative`, DEGREES is a whole number from 1 to 180 and CHANNEL is `stroke`, `fill` or `both`. Gradient fills include every stop. Neutral grays stay unchanged. |
 | `REV adjust-tone N IDS… MODE PERCENT CHANNEL` | [Lighten or darken](PHASE-077.md) enabled colors in one save. MODE is `lighten` or `darken`, PERCENT is 1–100 and CHANNEL is `stroke`, `fill` or `both`. Gradient fills include every stop. `needs-paint` indicates an ineligible target or no enabled paint for that channel. |
@@ -160,15 +163,15 @@ The format 9 `pressure FROM TO P0 … P8` field follows `range` and precedes `wi
 
 A saved erase returns `ok REV erased COUNT ID… saved` with all surviving target IDs in drawing order, including any new fragments. COUNT can be zero. A miss returns `ok REV unchanged`. The client can read a cut taper's original interval from `range FROM TO` between `coat` and `width` in format 8. Include that interval when replacing the record with `put` to retain the taper. Setting a new taper restores the full interval.
 
-For [kaleidoscope symmetry](PHASE-030.md), append `symmetry kaleidoscope SECTORS [X Y]` to `pencil` or `brush-stroke`. Use an even count of 4–16 sectors including the original. The pivot defaults to the current page center. For example, `REV brush-stroke 3 fine 2 510 350 540 150 symmetry kaleidoscope 8 510 350` draws four mirrored pairs. The saved reply lists the original IDs first, followed by its reflection and rotated pairs in path order. A line exactly on a mirror axis returns only the rotations. Off-page samples and results exceeding the 512-object limit reject the entire edit.
+For [kaleidoscope symmetry](PHASE-030.md), append `symmetry kaleidoscope SECTORS [X Y]` to `pencil` or `brush-stroke`. Use an even count of 4–16 sectors including the original. The pivot defaults to the current page center. For example, `REV brush-stroke 3 fine 2 510 350 540 150 symmetry kaleidoscope 8 510 350` draws four mirrored pairs. The saved reply lists the original IDs first, followed by its reflection and rotated pairs in path order. A line exactly on a mirror axis returns only the rotations. Off-page samples and results exceeding the 1,024-object limit reject the entire edit.
 
-For [radial symmetry](PHASE-029.md), append `symmetry radial SECTORS [X Y]` to either drawing command. SECTORS is an integer from 2 to 16 including the original. The pivot defaults to the current page center. For example, `REV brush-stroke 3 smooth 2 640 410 670 170 symmetry radial 8 640 410` draws eight strokes. The saved reply lists IDs sector by sector in clockwise order, with up to 512 curves in total. Invalid centers, off-page copies or insufficient space reject the entire edit.
+For [radial symmetry](PHASE-029.md), append `symmetry radial SECTORS [X Y]` to either drawing command. SECTORS is an integer from 2 to 16 including the original. The pivot defaults to the current page center. For example, `REV brush-stroke 3 smooth 2 640 410 670 170 symmetry radial 8 640 410` draws eight strokes. The saved reply lists IDs sector by sector in clockwise order, with up to 1,024 curves in total. Invalid centers, off-page copies or insufficient space reject the entire edit.
 
 For [mirror symmetry](PHASE-028.md), append `symmetry vertical` or `symmetry horizontal` to a `pencil` or `brush-stroke` command. The optional last integer sets X from zero to the page width or Y from zero to the page height. Omit it for an exact center, including half pixels on odd dimensions. Omit the entire option for an ordinary line, regardless of the artist's switch. For example, `REV brush-stroke 3 smooth 2 320 410 540 190 symmetry vertical 750` adds a reflected stroke around X = 750. The reply contains the original IDs in path order, then their reflected IDs in the same order, up to 256 IDs total. A line along the guide has one set of IDs. If a reflected sample leaves the page or the combined result exceeds the object budget, the entire edit fails.
 
 A successful Pencil request returns `ok REV pencil COUNT ID… saved` with the new curve IDs in path order. For example, `REV pencil 9 both #1675AE 100 fine 3 10 20 80 20 80 60` draws a right angle. Replace `REV` with the current revision. A single Undo removes the entire stroke. Multiple pieces now share a coat as well as a named group. The `coat` operation changes compositing independently of `group`.
 
-A [layer or folder copy](PHASE-039.md) returns `ok REV layer-copies N SOURCE_ID COPY_ID … saved`. The pairs include masks and run from back to front. The whole copy must fit within 16 rows and 512 objects. A locked row or object blocks the copy. Read `layers` again to see the generated names.
+A [layer or folder copy](PHASE-039.md) returns `ok REV layer-copies N SOURCE_ID COPY_ID … saved`. The pairs include masks and run from back to front. The whole copy must fit within 16 rows and 1,024 objects. A locked row or object blocks the copy. Read `layers` again to see the generated names.
 
 A successful mirror request returns `ok REV copies N SOURCE_ID COPY_ID … saved`. Each source ID is followed by its copy ID in back-to-front drawing order, independent of the order in the request. The client can use the returned revision immediately.
 

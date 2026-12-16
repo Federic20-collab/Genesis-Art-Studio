@@ -4,7 +4,7 @@ module assistant.tools;
 import assistant.catalog;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
-import studio.curves : Stroke, FillKind, blendNames, maskNames;
+import studio.curves : Stroke, FillKind, blendNames, maskNames, maxCurves;
 import studio.view : Point, Page, PageRegion, RegionScale, maxPageEdge, FigureGuides, Landmarks, FaceGuides;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
@@ -145,7 +145,7 @@ private J layerList(Reply r)
 private uint[] readIDs(ref string body)
 {
     auto count = number(body);
-    check(count <= 512);
+    check(count <= maxCurves);
     uint[] ids;
     foreach (i; 0 .. count)
     {
@@ -648,7 +648,7 @@ private struct Client
         check(["ready", "paused", "conflict", "invalid", "unavailable", "locked"].canFind(state));
         check(take(r.body) == "objects");
         uint objects = number(r.body);
-        check(objects <= 512 && take(r.body) == "selected");
+        check(objects <= maxCurves && take(r.body) == "selected");
         uint selected = number(r.body);
         check(take(r.body) == "updates");
         uint updates = number(r.body);
@@ -677,8 +677,14 @@ private struct Client
         check(view["state"].str != "paused", reason("paused"));
         auto revision = asUint(view["revision"]);
         auto words = a.field("query", J("")).str.toLower.split;
+        const count = asUint(view["objects"]);
+        const offset = asUint(a.field("offset", J(0)));
+        const limit = asUint(a.field("limit", J(30)));
+        // Only a filtered page needs to inspect objects outside the requested range.
+        const skip = words.length ? 0 : min(offset, count);
+        const end = words.length ? count : min(skip + limit, count);
         J[] matches;
-        foreach_reverse (i; 0 .. asUint(view["objects"]))
+        foreach_reverse (i; count-end .. count-skip)
         {
             auto item = describe(read(request("at " ~ i.to!string, revision)), true);
             auto label = item["name"].str.toLower;
@@ -694,10 +700,11 @@ private struct Client
             }
         }
         status(revision);
-        auto first = min(asUint(a.field("offset", J(0))), matches.length);
-        auto next = min(first + asUint(a.field("limit", J(30))), matches.length);
-        return obj("revision", revision, "total", matches.length, "matches", matches[first..next],
-                   "nextOffset", next < matches.length ? J(next) : J.init);
+        const total = words.length ? matches.length : count;
+        const first = min(offset, total);
+        const next = min(first + limit, total);
+        return obj("revision", revision, "total", total, "matches", matches[first-skip..next-skip],
+                   "nextOffset", next < total ? J(next) : J.init);
     }
 
     uint allocate(uint revision)
@@ -705,15 +712,28 @@ private struct Client
         auto view = status(revision);
         check(view["state"].str == "ready", "Studio is on hold. Wait for the artist.");
         auto count = asUint(view["objects"]);
-        check(count < 512, "The drawing is full.");
+        check(count < maxCurves, "The drawing is full.");
+        if (!count) return 1;
+        auto body = send("ids");
+        const code = take(body);
+        check(number(body) == revision, reason("stale"));
+        // Only an explicit rejection of this read permits the pre-118 fallback.
+        const legacy = code == "invalid" && !body.length;
+        if (!legacy)
+        {
+            check(code == "ok", reason(code));
+            check(take(body) == "ids" && number(body) == count);
+        }
         bool[uint] used;
         uint largest;
         foreach (i; 0 .. count)
         {
-            auto id = read(request("at " ~ i.to!string, revision)).id;
+            auto id = legacy ? read(request("at " ~ i.to!string, revision)).id : number(body);
+            check(id && id < uint.max && id !in used);
             used[id] = true;
             largest = max(id, largest);
         }
+        check(!body.length);
         uint next = largest < uint.max-1 ? largest+1 : 1;
         while (next in used) ++next;
         return next;
@@ -869,7 +889,7 @@ J callTool(Send send, J tool, J args)
     string command;
     if (name == "create_curve" || name == "create_shape")
     {
-        // Validate geometry before the scan. Use one revision for every read and the final put.
+        // Validate geometry before allocating an ID. Use one revision for every read and the final put.
         bool shape = name == "create_shape";
         auto body = record(args, shape);
         target = J(client.allocate(revision));
@@ -883,12 +903,12 @@ J callTool(Send send, J tool, J args)
     {
         check(take(saved.body) == (name == "erase" ? "erased" : "pencil"));
         const n = number(saved.body);
-        if (name == "erase") check(n <= 512);
+        if (name == "erase") check(n <= maxCurves);
         else if (centeredSymmetry(args))
         {
             const sectors = sectorCount(args);
             const rotations = sectors/2;
-            check(n && n <= 512 && ((n % sectors == 0 && n / sectors <= 128) ||
+            check(n && n <= maxCurves && ((n % sectors == 0 && n / sectors <= 128) ||
                 (args["symmetry"].str == "kaleidoscope" && n % rotations == 0 && n / rotations <= 128)));
         }
         else check(n && n <= (args.has("symmetry") ? 256 : 128));

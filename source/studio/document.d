@@ -9,7 +9,10 @@ import studio.contour;
 import studio.platform.files;
 
 // Shared producer version for the editor, assistant and exported records.
-enum studioVersion = "0.117.0";
+enum studioVersion = "0.118.0";
+// One complete UTF-8 Live line including its newline. Allow full ID sets
+// with ten-digit IDs, plus coordinates for an eraser stroke.
+enum liveLineBytes = 32*1024;
 enum signature = "GenesisArtStudio 1";
 enum RecordForm { plain, states, groups, opacity, gradients, stops, coats, ranges, pressures, either }
 enum string[4] profiles = ["even","start","end","both"];
@@ -723,6 +726,7 @@ bool parse(const(char)[] bytes, ref Document doc)
     doc.layers = LayerStack.init;
     if (layered && !readLayers(r,doc.layers,10+n[1]-'0')) return false;
     doc.layers.page = page;
+    ObjectIndex ids;
     int rank;
     foreach (i; 0 .. count)
     {
@@ -735,7 +739,7 @@ bool parse(const(char)[] bytes, ref Document doc)
         }
         if (!r.item(doc.items[i],form,page)) return false;
         doc.layers.bind(rank,doc.items[i]);
-        foreach (j; 0 .. i) if (doc.items[j].id == doc.items[i].id) return false;
+        if (!ids.add(doc.items[i].id,cast(int)i)) return false;
     }
     if (r.failed || !r.take("end")) return false;
     r.skip();

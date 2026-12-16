@@ -15,7 +15,7 @@ private __gshared Block baseline;
 private __gshared Editor e;
 private __gshared Session session;
 private __gshared Document doc;
-private __gshared char[8192] output;
+private __gshared char[liveLineBytes] output;
 private enum project = "live-test.genart"w;
 
 private bool expect(const(char)[] line, string reply, bool change = false, bool held = false)
@@ -1341,13 +1341,13 @@ private int colorQueries()
     session.revision = 42;
     if (!expect("find-color fill #443322\n","ok 42 matches 1 4294967291") ||
         !expect("find-color stroke #443322\n","ok 42 matches 0") ||
-        !expect("find-color stroke #445566\n","ok 42 matches 512 4294967294 ") ||
+        !expect("find-color stroke #445566\n","ok 42 matches 1024 4294967294 ") ||
         !expect("find-color fill #aabbcc\n","paused 42",false,true)) return 288;
     static foreach (invalid; ["both #ABCDEF","fill #ABC","fill 123456","fill #112233 extra","stroke #xxaa00",""])
         if (!expect("find-color " ~ invalid ~ "\n","invalid 42")) return 289;
     auto w = Writer(output[]);
     if (session.request("find-color fill #AaBbCc\n",w,project.ptr,baseline,e,false) ||
-        w.failed || w.used >= 8192) return 290;
+        w.failed || w.used <= 8192 || w.used >= liveLineBytes) return 290;
     auto r = Reader(output[0..w.used]);
     if (!r.take("ok") || !r.take("42") || !r.take("matches") ||
         r.number(maxCurves) != maxCurves) return 291;
@@ -1356,6 +1356,29 @@ private int colorQueries()
     if (r.failed || r.pos != w.used || e.selected != 2 || e.selectionCount() != 1 ||
         e.revision() != rev || e.dirty() || e.canUndo() || e.scene() != all[] ||
         session.revision != 42 || session.updates != updates) return 293;
+
+    if (!saveProject(project.ptr,all[],&baseline) || !loadProject(project.ptr,doc) ||
+        doc.count != maxCurves || !expect("ids","ok 42 ids 1024 4294967294 ") ||
+        !expect("ids extra","invalid 42") || !expect("ids","paused 42",false,true)) return 350;
+    static __gshared char[liveLineBytes] command;
+    auto edit = Writer(command[]);
+    edit.add("42 resize-objects ");
+    edit.number(maxCurves);
+    foreach (i, ref s; all)
+    {
+        if (!s.equivalent(doc.items[i])) return 351;
+        edit.put(' ');
+        edit.number(s.id);
+    }
+    edit.add(" width 50\n");
+    if (edit.failed || edit.used <= 8192) return 352;
+    if (!expect(command[0..edit.used],"ok 43 saved",true)) return 355;
+    if (!loadProject(project.ptr,doc) || doc.count != maxCurves) return 356;
+    foreach (i, ref s; all)
+        if (doc.items[i].id != s.id || doc.items[i].loop == s.loop ||
+            !doc.items[i].equivalent(e.strokes[i])) return 353;
+    e.undo();
+    if (e.scene() != all[] || !e.canRedo()) return 354;
     return 0;
 }
 

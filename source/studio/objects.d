@@ -29,18 +29,17 @@ struct VersionChanges
         if (current.length > maxCurves || saved.length > maxCurves) return;
         bool[maxCurves] retained, crossed;
         int[maxCurves] prior = void;
+        ObjectIndex savedIds;
+        savedIds.build(saved);
         int high = -1;
         foreach (i, ref s; current)
         {
-            prior[i] = -1;
-            foreach (j, ref old; saved) if (s.id == old.id)
-            {
-                prior[i] = cast(int)j;
-                retained[j] = true;
-                if (prior[i] < high) crossed[i] = true;
-                else high = prior[i];
-                break;
-            }
+            const j = savedIds.find(s.id);
+            prior[i] = j;
+            if (j < 0) continue;
+            retained[j] = true;
+            if (j < high) crossed[i] = true;
+            else high = j;
         }
         int low = cast(int)saved.length;
         foreach_reverse (i; 0 .. current.length)

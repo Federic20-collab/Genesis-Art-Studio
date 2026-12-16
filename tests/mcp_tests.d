@@ -4,6 +4,7 @@ module mcp_tests;
 import assistant.catalog;
 import assistant.server : Server;
 import assistant.tools : callTool;
+import studio.document : liveLineBytes;
 import core.sys.windows.windef;
 import core.sys.windows.winbase;
 import std.algorithm : canFind, startsWith;
@@ -156,14 +157,16 @@ private void runTests()
         assert(wait(child.pid) == 0, "The fixture could not reopen the saved drawing");
     }
     int sends;
+    string idsOverride;
     string send(string line)
     {
-        assert(line.length < 8192 && !line.canFind('\n') && !line.canFind('\r') && !line.canFind('\0'));
+        assert(line.length < liveLineBytes && !line.canFind('\n') && !line.canFind('\r') && !line.canFind('\0'));
         ++sends;
+        if (line == "ids" && idsOverride.length) return idsOverride;
         line ~= "\n";
         DWORD n;
         assert(WriteFile(child.stdin.windowsHandle, line.ptr, cast(uint)line.length, &n, null) && n == line.length);
-        char[8192] buffer = void;
+        char[liveLineBytes] buffer = void;
         uint used;
         while (used < buffer.length)
         {
@@ -470,7 +473,15 @@ private void runTests()
     auto shape = obj("name", "Loop", "fill", "#80C2E8", "fillOpacity", 65,
         "gradient", obj("mode", "linear", "endColor", "#0102FF", "start", [90,90], "end", [220.5,245]),
         "nodes", [obj("anchor",[50,50]), obj("anchor",[400,60],"outgoing",[605,60]), obj("anchor",[320,420])]);
-    assert(edit("create_shape", shape)["id"].integer == 2);
+    // An obsolete ID list must never allocate or send a put. Only a
+    // same-revision "invalid" response should fall back to reading rows.
+    const beforeIds = sends;
+    idsOverride = "ok 100 ids 1 1";
+    shape["revision"] = revision;
+    assert(call("create_shape",shape,true).str.canFind("revision changed") && sends == beforeIds+2);
+    idsOverride = "invalid " ~ revision.to!string;
+    assert(edit("create_shape", shape)["id"].integer == 2 && sends == beforeIds+6);
+    idsOverride = null;
     const beforeGuide = drawing();
     const sheet = call("guides");
     auto alignRequest = obj("ids",[2,1],"guide","side","position",sheet["columns"][1]["centerX"]);
@@ -1331,7 +1342,15 @@ private void runTests()
             "outgoing",[x+10,y],"incoming",[x+width-10,y],"end",[x+width,y],
             "stroke","#105060","width",5))["id"].integer;
     }
+    const creationStart = sends;
     const fixedId = segment(100,120,80), mobileId = segment(200,150,60), farId = segment(10,250,450);
+    assert(sends == creationStart+9); // status, IDs and one put per new object
+    // Stacking depends on the layer. Compare against the same unpaged list.
+    const firstPage = call("objects",obj("limit",3));
+    const pageStart = sends;
+    auto pageOfOne = call("objects",obj("offset",1,"limit",1));
+    assert(sends == pageStart+3 && pageOfOne["matches"][0] == firstPage["matches"][1] &&
+           pageOfOne["nextOffset"].integer == 2 && pageOfOne["total"].integer > 2);
     const fixedPath = get(fixedId), movingPath = get(mobileId);
     const pairIds = [mobileId,fixedId];
     const beforeAlign = drawing();
@@ -1449,6 +1468,16 @@ private void runTests()
            beforeBend[2]["incoming"] == afterBend[2]["incoming"]);
     point(afterBend[0]["incoming"],140,280);
     point(afterBend[2]["outgoing"],620,280);
+    // A valid 1,024-ID request reaches Studio and fails there on missing IDs.
+    // The bridge must reject an over-limit array before writing to the pipe.
+    uint[] manyIds;
+    foreach (i; 0 .. 1024) manyIds ~= uint.max-1-i;
+    const batchStart = sends;
+    reject("resize_objects",obj("ids",manyIds,"width",90));
+    assert(sends == batchStart+1);
+    manyIds ~= 1234;
+    reject("resize_objects",obj("ids",manyIds,"width",90));
+    assert(sends == batchStart+1);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";

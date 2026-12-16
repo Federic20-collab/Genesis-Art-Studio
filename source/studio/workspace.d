@@ -866,7 +866,7 @@ struct Workspace
         }
         if (editor.count+editor.selectionCount() > maxCurves)
         {
-            report = "Too many copies for this page (512 object limit)"w;
+            report = "Too many copies for this page (1024 object limit)"w;
             return;
         }
         focus = Action.none;
@@ -1621,7 +1621,7 @@ struct Workspace
             case CopyStatus.locked: return "Unlock the layers, masks and objects to copy"w;
             case CopyStatus.clipping: return "Keep the clipping base and its followers in the same folder"w;
             case CopyStatus.layersFull: return "The copy would exceed 16 layers, including masks"w;
-            case CopyStatus.objectsFull: return "The copy would exceed 512 objects"w;
+            case CopyStatus.objectsFull: return "The copy would exceed 1024 objects"w;
             case CopyStatus.ready:
                 if (folder) return "Duplicate the whole folder   /   Ctrl + Shift + D"w;
                 return "Duplicate this layer with its mask and attached clips   /   Ctrl + Shift + D"w;
@@ -4305,7 +4305,7 @@ struct Renderer
                       caption,Box(x+455,70,w-162,105),ui.fitsMirror ? muted : tone);
             Label total;
             total.number(ui.editor.count+(ui.fitsMirror ? ui.editor.selectionCount() : 0));
-            foreach (c; " / 512 objects"w) total.data[total.count++] = c;
+            foreach (c; " / 1024 objects"w) total.data[total.count++] = c;
             const counter = Box(w-x-148,73,w-x,102);
             panel(counter,5,0x1e1f25);
             label(total.text(),buttonFont,counter,light);
@@ -4700,7 +4700,7 @@ struct Renderer
             ui.editor.transformRejected() ? "Limit reached. Keeping the last valid position."w :
             ui.editor.transforming() && hit == Action.none ?
                 "Shift locks proportions or snaps rotation. Esc exits."w :
-            ui.editor.full ? "Not enough space. Maximum 512 objects."w :
+            ui.editor.full ? "Not enough space. Maximum 1024 objects."w :
             ui.editor.multiple() && hit == Action.none && !ui.isPan() ?
                 (ui.editor.canReverseSelection() ? "Ctrl + Shift + drag for a shared gradient axis"w :
                  coat == CoatState.combined ? "One coat   /   Ctrl + Shift + J to separate"w :

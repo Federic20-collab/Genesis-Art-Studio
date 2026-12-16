@@ -135,16 +135,16 @@ private int runTests()
     items[0].name[45] = 0xdf19;
     items[0].name[46..$] = 0;
     axis.center(false);
-    e.load(items[0..256]);
+    e.load(items[0..maxCurves/2]);
     e.selectAll();
-    if (!e.mirrorCopy(axis) || e.count != 512 || e.selectionCount() != 256 ||
-        !validName(e.strokes[256].label()) || e.mirrorCopy(axis)) return 22;
+    if (!e.mirrorCopy(axis) || e.count != maxCurves || e.selectionCount() != maxCurves/2 ||
+        !validName(e.strokes[maxCurves/2].label()) || e.mirrorCopy(axis)) return 22;
     foreach (i; 0 .. e.count)
         if (!e.strokes[i].id || e.strokes[i].id == uint.max || e.find(e.strokes[i].id) != i) return 23;
     e.undo();
-    e.load(items[0..257]);
+    e.load(items[0..maxCurves/2+1]);
     e.selectAll();
-    if (e.mirrorCopy(axis) || e.copyToColumn(g,1) || e.dirty() || e.count != 257 || e.canUndo()) return 24;
+    if (e.mirrorCopy(axis) || e.copyToColumn(g,1) || e.dirty() || e.count != maxCurves/2+1 || e.canUndo()) return 24;
     return 0;
 }
 

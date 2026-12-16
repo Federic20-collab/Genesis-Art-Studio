@@ -56,10 +56,12 @@ private bool readSet(ref Reader r, ref const Editor e, out Members parts, out bo
 {
     const n = r.number(e.count);
     if (r.failed || !n) return false;
+    ObjectIndex ids;
+    if (n > 4) ids.build(e.strokes[0..e.count]);
     foreach (i; 0 .. n)
     {
         const id = r.number(uint.max-1);
-        const index = e.find(id);
+        const index = n > 4 ? ids.find(id) : e.find(id);
         if (!id || r.failed || !parts.add(index)) return false;
         if (e.strokes[index].frozen()) { locked = true; return false; }
         if (e.strokes[index].layerHidden) return false;
@@ -261,9 +263,11 @@ private bool eraseStroke(ref Reader r, ref Document next, ref const Editor e,
     if (!cuts.build(items,next.items,e.copySeed(),seed,next.layers.page)) return false;
     next.count = cuts.count();
     result.applied = true;
+    ObjectIndex originals;
+    originals.build(e.strokes[0..e.count]);
     foreach (i; 0 .. next.count)
     {
-        const original = e.find(next.items[i].id);
+        const original = originals.find(next.items[i].id);
         if (original < 0 || parts.has(original)) result.survivors.add(i);
     }
     return true;
@@ -1027,10 +1031,12 @@ struct LiveArea
         page = current;
         bool[maxCurves] retained;
         int[maxCurves] prior = void;
+        ObjectIndex previous;
+        previous.build(e.strokes[0..e.count]);
         int high = -1;
         foreach (i, ref s; items)
         {
-            const k = e.find(s.id);
+            const k = previous.find(s.id);
             prior[i] = k;
             if (k < 0) { includeStroke(s); continue; }
             retained[k] = true;
@@ -1143,9 +1149,11 @@ struct Session
         }
         // Keep construction-only fields for unchanged objects so an
         // unrelated disk edit still fits a single undo entry.
+        ObjectIndex previous;
+        previous.build(e.strokes[0..e.count]);
         foreach (i; 0 .. next.count)
         {
-            const k = e.find(next.items[i].id);
+            const k = previous.find(next.items[i].id);
             if (k >= 0 && e.strokes[k].equivalent(next.items[i])) next.items[i] = e.strokes[k];
         }
         lastEdit.capture(e,next.content(),next.layers.page);
@@ -1247,6 +1255,14 @@ struct Session
             w.number(result.parts.count);
             foreach (i; 0 .. e.count)
                 if (result.parts.has(i)) { w.put(' '); w.number(e.strokes[i].id); }
+            return false;
+        }
+        if (equal(word,"ids") && complete(r))
+        {
+            answer(w,"ok");
+            w.add(" ids ");
+            w.number(e.count);
+            foreach (ref s; e.scene()) { w.put(' '); w.number(s.id); }
             return false;
         }
         if (equal(word,"selection") && complete(r))
