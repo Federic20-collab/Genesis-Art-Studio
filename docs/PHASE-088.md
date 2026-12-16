@@ -21,6 +21,6 @@ On 16 December 2026 a hidden Windows dialog with a 1,725 mm figure and custom sh
 
 ## Next check
 
-The landmark values are available as data, but placing them by hand in a modeling scene can introduce small discrepancies. Test separate optional 3D guide lines for the ground, knees, hips, waist, shoulders and crown. Verify imported heights with the same coordinate system as the image planes.
+The landmark values are available as data, but placing them by hand in a modeling scene can introduce small discrepancies. Test separate optional 3D guide lines for the ground, knees, hips, waist, shoulders and crown. Verify imported heights with the same coordinate system as the image planes. [Phase 089](PHASE-089.md) adds separate wire guides and verifies all six levels in Blender.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

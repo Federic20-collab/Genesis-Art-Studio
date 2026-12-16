@@ -218,6 +218,32 @@ private void referencePlanes(ref Writer obj, ref Writer mtl, Page page, ref cons
     }
 }
 
+// Separate wire objects let the modeler import the guides without the
+// artwork, or hide just one height. Each cross shares its center vertex.
+private void referenceLevels(ref Writer w, Page page, ref const GuideLayout layout, PlaneScale scale)
+{
+    static immutable string[6] names = ["Crown","Shoulders","Waist","Hips","Knees","Ground"];
+    const radius = scale.metersPerPixel(page,layout)*page.width/(2*layout.figures.columns);
+    w.add("# Genesis Art Studio reference levels in meters, Y up\n");
+    foreach (i, name; names)
+    {
+        const height = i == 0 ? scale.meters() : i == 5 ? 0.0 :
+            scale.hundredths(layout.landmarks.percent[i-1])/100000.0;
+        w.add("\no "); w.add(name); w.put('\n');
+        foreach (p; 0 .. 5)
+        {
+            w.add("v "); w.decimal(p == 1 ? -radius : p == 2 ? radius : 0);
+            w.put(' '); w.decimal(height);
+            w.put(' '); w.decimal(p == 3 ? -radius : p == 4 ? radius : 0); w.put('\n');
+        }
+        const start = cast(uint)(5*i+1);
+        foreach (k; 1 .. 5)
+        {
+            w.add("l "); w.number(start); w.put(' '); w.number(start+k); w.put('\n');
+        }
+    }
+}
+
 // Render the complete set before creating a single new destination. A
 // drawing can include blank views, which keep their transparent margins.
 bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const GuideLayout layout,
@@ -231,7 +257,7 @@ bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const
     auto guides = Writer(settings[]);
     positions(json,page,layout,planes,scale);
     if (json.failed || !writeLayout(guides,layout)) return false;
-    Member[8] files;
+    Member[9] files;
     Block[4] pixels;
     scope(exit) foreach (ref b; pixels) b.free();
     foreach (i; 0 .. count)
@@ -250,5 +276,10 @@ bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const
     if (obj.failed || mtl.failed) return false;
     files[count+2] = Member("References.obj",geometry[0..obj.used]);
     files[count+3] = Member("References.mtl",materials[0..mtl.used]);
-    return archive(path,files[0..count+4]);
+    char[4096] coordinates;
+    auto levels = Writer(coordinates[]);
+    referenceLevels(levels,page,layout,scale);
+    if (levels.failed) return false;
+    files[count+4] = Member("Landmarks.obj",coordinates[0..levels.used]);
+    return archive(path,files[0..count+5]);
 }

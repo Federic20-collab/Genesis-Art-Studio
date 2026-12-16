@@ -73,6 +73,8 @@ For all configured views at once, press **Ctrl+Shift+P** or choose **File → Ex
 
 For an offline 3D handoff, press **Ctrl+P** or choose **File → Export 3D reference planes**. Enter the [figure height in millimeters](docs/PHASE-088.md). Extract the ZIP, keep its files together and import `References.obj` in a separate modeling scene. The [reference planes](docs/PHASE-087.md) share a ground line and scale. The standard Studio build still needs only DMD.
 
+To see measured heights in the same scene, import [Landmarks.obj](docs/PHASE-089.md) with the same scale and axis settings. Hide individual guides as you work.
+
 In Phase 060 or newer, press **F9** or **Shift+F9** to [compare corresponding details](docs/PHASE-060.md) in the next or previous column. **Ctrl+F9** shows matching pointers in the other views.
 
 In Phase 071 or newer, **F11** opens the [next column beside the canvas](docs/PHASE-071.md). Work on the left. The reference on the right follows the same height, zoom and horizontal offset. Press **F11** again to close it.

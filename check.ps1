@@ -254,7 +254,7 @@ function Test-ReferencePlanes([string]$path) {
     $zip = [IO.Compression.ZipFile]::OpenRead($path)
     try {
         $names = 'Front','Side','Back','Three-quarter'
-        if ($zip.Entries.Count -ne 8) { throw 'Reference package entry count.' }
+        if ($zip.Entries.Count -ne 9) { throw 'Reference package entry count.' }
         $reader = [IO.StreamReader]::new($zip.GetEntry('References.obj').Open())
         try { $obj = $reader.ReadToEnd() } finally { $reader.Dispose() }
         $reader = [IO.StreamReader]::new($zip.GetEntry('References.mtl').Open())
@@ -278,6 +278,33 @@ function Test-ReferencePlanes([string]$path) {
         if ($vertices.Count -ne 16 -or $faces.Count -ne 4 -or !$obj.Contains("mtllib References.mtl"+[char]10)) {
             throw 'Unexpected geometry or material library.'
         }
+        $reader = [IO.StreamReader]::new($zip.GetEntry('Landmarks.obj').Open())
+        try { $wire = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        $parts = @($wire -split '\n' | Where-Object { $_ -clike 'o *' })
+        $points = @($wire -split '\n' | Where-Object { $_ -clike 'v *' })
+        $lines = @($wire -split '\n' | Where-Object { $_ -clike 'l *' })
+        if (($parts -join ',') -cne 'o Crown,o Shoulders,o Waist,o Hips,o Knees,o Ground' -or
+            $points.Count -ne 30 -or $lines.Count -ne 24 -or $wire -cmatch '(?m)^(f |usemtl |mtllib )') {
+            throw 'Unexpected landmark geometry.'
+        }
+        $levels = @($model.crown,$model.landmarks.shoulders,$model.landmarks.waist,
+                    $model.landmarks.hips,$model.landmarks.knees,$model.ground)
+        $radius = $meta.width*$model.metersPerPixel/8
+        for ($i=0; $i -lt 6; $i++) {
+            $center = 5*$i+1
+            for ($k=0; $k -lt 5; $k++) {
+                $values = $points[5*$i+$k] -split ' '
+                $x = @(0,(-$radius),$radius,0,0)[$k]
+                $z = @(0,0,0,(-$radius),$radius)[$k]
+                if ([Math]::Abs([double]$values[1]-$x) -gt 0.000001 -or
+                    [Math]::Abs([double]$values[2]-$levels[$i]) -gt 0.000001 -or
+                    [Math]::Abs([double]$values[3]-$z) -gt 0.000001 -or
+                    ($k -and $lines[4*$i+$k-1] -cne "l $center $($center+$k)")) {
+                    throw "Reference guide $i coordinate or edge mismatch."
+                }
+            }
+        }
+        Write-Host 'PASS  Six independent landmark crosses, five vertices and four edges per level'
         $d = [math]::Sqrt(0.5)
         $nx = @(0,1,0,$d)
         $nz = @(1,0,-1,$d)

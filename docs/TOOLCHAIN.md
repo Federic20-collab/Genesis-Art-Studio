@@ -198,6 +198,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 088](PHASE-088.md) validates whole millimeter input, rejects invalid heights before writing an archive and measures all four planes at 1,725 mm. The independent ZIP check compares each model landmark with the JSON pixel level and the meters-per-pixel conversion.
 
+[Phase 089](PHASE-089.md) checks names, vertex counts, shared centers, arm lengths, elevations, edge indices and the absence of faces and materials in `Landmarks.obj`. A separate offline Blender check covers import alongside the planes.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

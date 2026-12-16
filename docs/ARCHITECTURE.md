@@ -130,6 +130,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 088](PHASE-088.md) converts the figure’s crown-to-ground height from millimeters to meters once per export. Horizontal offsets, depth and vertical margins use that scale. The window remembers the last successful height. A model section in the 3D placement file expresses landmark heights above the ground. The two-dimensional version keeps the original schema.
 
+[Phase 089](PHASE-089.md) adds six separate, named line meshes to the 3D export. Each horizontal cross has one center vertex and four arms. It takes its elevation from the same measurements as `Views.json` and its span from the unrounded column width.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
