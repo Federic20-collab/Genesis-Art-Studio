@@ -227,7 +227,7 @@ private struct Studio
         auto menu = CreatePopupMenu();
         if (!menu) return;
         scope(exit) DestroyMenu(menu);
-        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve, eye, raise, lower, duplicateFolder, showOnly, previousVariant, nextVariant, combine, saveLook, loadLook }
+        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve, eye, raise, lower, duplicateFolder, showOnly, previousVariant, nextVariant, combine, saveLook, loadLook, compareLook, useLook }
         const rank = ui.editor.folderOwner();
         const owner = &ui.editor.layers.rows[rank];
         const id = owner.id;
@@ -263,6 +263,8 @@ private struct Studio
         }
         AppendMenuW(menu,MF_SEPARATOR,0,null);
         AppendMenuW(menu,0,Choice.combine,"Combine variants…\tCtrl+Shift+M"w.ptr);
+        AppendMenuW(menu,0,Choice.compareLook,"Compare saved expression…"w.ptr);
+        if (ui.expressionReference) AppendMenuW(menu,0,Choice.useLook,"Apply compared expression"w.ptr);
         AppendMenuW(menu,0,Choice.saveLook,"Save shown variants as…"w.ptr);
         AppendMenuW(menu,0,Choice.loadLook,"Apply saved expression…\tCtrl+M"w.ptr);
         const b = ui.button(Action.folders);
@@ -278,6 +280,8 @@ private struct Studio
             case Choice.above: case Choice.below: ui.editor.includeNeighbor(choice == Choice.above); break;
             case Choice.eye: ui.editor.toggleFolderEye(rank); break;
             case Choice.combine: mixExpression(); return;
+            case Choice.compareLook: command(Command.compareLook); return;
+            case Choice.useLook: command(Command.useLook); return;
             case Choice.saveLook: case Choice.loadLook: expressionFile(choice == Choice.saveLook); return;
             case Choice.previousVariant: case Choice.nextVariant:
                 ui.stepVariant(choice == Choice.previousVariant);
@@ -447,6 +451,22 @@ private struct Studio
         else if (op == Command.restorePaths) ui.restoreSelectedPaths();
         else if (op == Command.nextChange || op == Command.previousChange)
             ui.stepChange(op == Command.previousChange);
+        else if (op == Command.compareLook || op == Command.useLook)
+        {
+            if (occupied() || ui.editor.plotting() || !ui.canCompareDrawing()) return;
+            choosingFolder = true;
+            scope(exit) choosingFolder = false;
+            if (op == Command.compareLook)
+            {
+                auto drawing = projects.openExpression(window,ui.editor,ui.report);
+                if (drawing) ui.compareDrawing(drawing,projects.referenceName(),true);
+            }
+            else if (ui.expressionReference && ui.showReference())
+            {
+                ui.report = projects.applyExpression(ui.editor);
+                ui.list.reset();
+            }
+        }
         else if (op == Command.compareDrawing)
         {
             if (ui.savedReference) ui.closeDrawingReference();
@@ -698,7 +718,7 @@ private struct Studio
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
                              ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,
                              recovery.failed,ui.editor.multiple(),ui.transparency,ui.grayscale,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.showFace(),ui.matching(),
-                             ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following,ui.comparing && !ui.wholeReference(),ui.compareValues,ui.savedReference !is null));
+                             ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following,ui.comparing && !ui.wholeReference(),ui.compareValues,ui.savedReference !is null,ui.expressionReference));
         }
         else if (action == Action.reference) command(ui.savedReference ? Command.compareDrawing :
             ui.compareValues ? Command.grayscale : Command.chooseReference);

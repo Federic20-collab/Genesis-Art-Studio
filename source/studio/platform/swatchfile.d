@@ -76,6 +76,20 @@ struct VariantPreset
         return true;
     }
 
+    // A comparison can outlive a rename, a deletion or a Live edit. The
+    // captured layer names remain authoritative even if the preset file moves.
+    bool matches(ref const LayerStack snapshot, ref const LayerStack current) const
+    {
+        if (count < 1 || count > maxVariantFolders) return false;
+        foreach (id; choices())
+        {
+            const a = snapshot.find(id), b = current.find(id);
+            if (a < 0 || b < 0 || snapshot.rows[a].folder != current.rows[b].folder ||
+                snapshot.rows[a].name != current.rows[b].name) return false;
+        }
+        return true;
+    }
+
     bool load(const(wchar)* path, ref const LayerStack stack)
     {
         Block data;

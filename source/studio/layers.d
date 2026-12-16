@@ -614,7 +614,7 @@ struct LayerStack
 
     // Validate the entire selection against the original stack before
     // changing a single row. Every chosen base must own a distinct folder.
-    Placement setVariants(Stroke[] items, const(uint)[] ids)
+    Placement variantPlan(const(Stroke)[] items, const(uint)[] ids) const
     {
         if (!ids.length || ids.length > maxVariantFolders) return Placement.invalid;
         bool[maxLayers] seen;
@@ -628,8 +628,14 @@ struct LayerStack
             seen[key] = true;
             if (status == Placement.ready) changes = true;
         }
-        if (!changes) return Placement.unchanged;
         if (!ordered(items)) return Placement.invalid;
+        return changes ? Placement.ready : Placement.unchanged;
+    }
+
+    Placement setVariants(Stroke[] items, const(uint)[] ids)
+    {
+        const plan = variantPlan(items,ids);
+        if (plan != Placement.ready) return plan;
         foreach (id; ids)
         {
             const rank = find(id);

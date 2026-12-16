@@ -154,6 +154,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 099](PHASE-099.md) stores a separate `.gaslook` file of up to eight choices in 4 KiB of UTF-8 text. Capture uses the same visibility and lock checks as Combine variants. Recall matches each base ID, folder name and layer name before passing all choices to `Editor.setVariants` in one call. The Windows picker has its own path. It leaves the drawing path, Live session and `.genart` format unchanged.
 
+[Phase 100](PHASE-100.md) uses the saved comparison buffer for an expression snapshot. A shared, read-only layer plan checks every folder before the snapshot is replaced. The display keeps independent geometry and paint. Apply checks the original base IDs and both names, then validates current locks and clipping through the usual variant command. Path restoration stays exclusive to saved drawings.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

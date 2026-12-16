@@ -9,7 +9,7 @@ import studio.contour;
 import studio.platform.files;
 
 // Shared producer version for the editor, assistant and exported records.
-enum studioVersion = "0.99.0";
+enum studioVersion = "0.100.0";
 enum signature = "GenesisArtStudio 1";
 enum RecordForm { plain, states, groups, opacity, gradients, stops, coats, ranges, pressures, either }
 enum string[4] profiles = ["even","start","end","both"];
@@ -20,6 +20,20 @@ struct Document
     Stroke[maxCurves] items;
     int count;
     const(Stroke)[] content() const { return items[0..count]; }
+
+    // A failed preview must preserve the previous comparison, including its
+    // geometry. Validate before copying into this reusable document buffer.
+    Placement previewVariants(const(Stroke)[] source, ref const LayerStack stack, const(uint)[] ids)
+    {
+        if (source.length > items.length) return Placement.invalid;
+        const plan = stack.variantPlan(source,ids);
+        if (plan != Placement.ready && plan != Placement.unchanged) return plan;
+        layers = stack;
+        count = cast(int)source.length;
+        foreach (i, ref s; source) items[i] = s;
+        if (plan == Placement.ready) return layers.setVariants(items[0..count],ids);
+        return plan;
+    }
 }
 
 // Windows threads can start with the x87 significand limited to 53 bits.

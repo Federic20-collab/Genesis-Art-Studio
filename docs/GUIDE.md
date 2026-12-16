@@ -147,6 +147,8 @@ To [save an expression](PHASE-099.md), open **Layers** with **Shift+F3** and cho
 
 Try the [Lagoon Variants walkthrough](../README.md#try-a-saved-expression) before saving your own. The preset stores layer IDs and exact names. Renaming a selected layer or folder can prevent recall. If an included folder is locked, the whole edit stops.
 
+Use **File → [Compare saved expression…](PHASE-100.md)** to preview an expression on the right without changing the drawing. **File → Apply compared expression** changes the layer choices in your current drawing. The comparison stays fixed as you edit. Click **Close** or press **Ctrl+Shift+F11** to return to a single pane.
+
 ### Fade a sketch for tracing
 
 Open **Layers** with **Shift+F3**, select the sketch and drag [Layer opacity](PHASE-032.md) to 30%. Lock the sketch and choose **+ New** to draw over it. One **Ctrl+Z** reverses an entire slider drag.

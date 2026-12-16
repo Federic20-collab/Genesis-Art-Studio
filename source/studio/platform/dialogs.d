@@ -25,7 +25,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook }
 
 bool newCanvas(Command cmd)
 {
@@ -34,7 +34,7 @@ bool newCanvas(Command cmd)
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi,
-                 bool transparency, bool grayscale, bool navigator, bool figures, bool landmarks, bool face, bool matching, bool gradients, bool lastEdit, bool following, bool comparing, bool values, bool savedDrawing)
+                 bool transparency, bool grayscale, bool navigator, bool figures, bool landmarks, bool face, bool matching, bool gradients, bool lastEdit, bool following, bool comparing, bool values, bool savedDrawing, bool expression)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
@@ -84,7 +84,9 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,grayscale ? MF_CHECKED : 0,Command.grayscale,"Grayscale view\tShift+F5"w.ptr);
     AppendMenuW(menu,savedDrawing ? MF_CHECKED : 0,Command.compareDrawing,savedDrawing ?
         "Close saved comparison\tCtrl+Shift+F11"w.ptr : "Compare saved drawing…\tCtrl+Shift+F11"w.ptr);
-    if (savedDrawing)
+    AppendMenuW(menu,0,Command.compareLook,"Compare saved expression…"w.ptr);
+    if (expression) AppendMenuW(menu,0,Command.useLook,"Apply compared expression"w.ptr);
+    else if (savedDrawing)
     {
         AppendMenuW(menu,0,Command.nextChange,"Next change\tF12"w.ptr);
         AppendMenuW(menu,0,Command.previousChange,"Previous change\tShift+F12"w.ptr);
@@ -1319,8 +1321,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
 {
     const recovery = cmd == Command.recover;
     const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
-    const look = cmd == Command.loadLook || cmd == Command.saveLook;
-    const open = cmd == Command.open || recovery || cmd == Command.loadGuides || cmd == Command.loadLook || cmd == Command.compareDrawing;
+    const look = cmd == Command.loadLook || cmd == Command.saveLook || cmd == Command.compareLook;
+    const open = cmd == Command.open || recovery || cmd == Command.loadGuides || cmd == Command.loadLook || cmd == Command.compareLook || cmd == Command.compareDrawing;
     const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion;
     const set = cmd == Command.viewSet || cmd == Command.planeSet;
     const ext = look ? "gaslook"w : set ? "zip"w : layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
@@ -1386,7 +1388,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     dialog.lpstrFile = path.ptr;
     dialog.nMaxFile = path.length;
     dialog.lpstrDefExt = ext.ptr;
-    dialog.lpstrTitle = look ? (open ? "Apply saved expression"w.ptr : "Save shown variants as an expression"w.ptr) :
+    dialog.lpstrTitle = cmd == Command.compareLook ? "Compare saved expression"w.ptr :
+                         look ? (open ? "Apply saved expression"w.ptr : "Save shown variants as an expression"w.ptr) :
                          cmd == Command.planeSet ? "Export 3D reference planes to a new ZIP"w.ptr :
                          set ? "Export all figure views to a new ZIP"w.ptr :
                          cmd == Command.compareDrawing ? "Compare a saved drawing"w.ptr :
@@ -1431,7 +1434,11 @@ const(wchar)[] variantFile(HWND owner, bool save, const(wchar)* drawing, ref Edi
         return preset.save(path.ptr,e.layers,e.scene()) ? "Expression saved   /   Ctrl + M to apply"w :
                                                           "Could not save this expression"w;
     if (!preset.load(path.ptr,e.layers)) return "Cannot match this expression to the drawing"w;
-    const status = e.setVariants(preset.choices());
+    return expressionStatus(e.setVariants(preset.choices()));
+}
+
+private const(wchar)[] expressionStatus(Placement status)
+{
     if (status == Placement.ready) return "Expression applied   /   Ctrl + Z to undo"w;
     if (status == Placement.unchanged) return "This expression is already visible"w;
     if (status == Placement.locked) return "Unlock the expression layers and masks first"w;
@@ -1468,12 +1475,45 @@ struct Projects
     // overwrite a visible reference.
     private Document comparison;
     private FilePath referencePath = 0;
+    private VariantPreset compared;
+
+    const(Document)* openExpression(HWND owner, ref Editor e, ref const(wchar)[] report)
+    {
+        FilePath candidate = 0;
+        if (!choose(owner,Command.compareLook,candidate,path.ptr,true)) return null;
+        VariantPreset next;
+        if (!next.load(candidate.ptr,e.layers))
+        {
+            report = "Cannot match this expression to the drawing"w;
+            return null;
+        }
+        const status = comparison.previewVariants(e.scene(),e.layers,next.choices());
+        if (status != Placement.ready && status != Placement.unchanged)
+        {
+            report = expressionStatus(status);
+            return null;
+        }
+        referencePath = candidate;
+        compared = next;
+        return &comparison;
+    }
+
+    const(wchar)[] applyExpression(ref Editor e)
+    {
+        if (!compared.matches(comparison.layers,e.layers))
+            return "Expression layers changed   /   Compare again"w;
+        return expressionStatus(e.setVariants(compared.choices()));
+    }
 
     const(Document)* openReference(HWND owner)
     {
         referencePath = path;
         if (!choose(owner,Command.compareDrawing,referencePath,path.ptr,afterRecovery)) return null;
-        if (loadProject(referencePath.ptr,comparison)) return &comparison;
+        if (loadProject(referencePath.ptr,comparison))
+        {
+            compared = VariantPreset.init;
+            return &comparison;
+        }
         error(owner,"Cannot read this saved drawing. The current canvas is unchanged."w);
         return null;
     }
@@ -1648,7 +1688,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 099\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 100\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

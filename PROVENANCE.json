@@ -42,7 +42,8 @@
         "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
-        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -211,7 +212,8 @@
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "Phase 099 save and restore named expression choices with guarded layer matching",
-        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -324,7 +326,8 @@
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "Phase 099 save and restore named expression choices with guarded layer matching",
-        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -443,7 +446,8 @@
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "Phase 099 save and restore named expression choices with guarded layer matching",
-        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -565,7 +569,8 @@
       "inputs": [
         "check.ps1",
         "Registered files excluding this checksum list",
-        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -697,7 +702,8 @@
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -797,7 +803,8 @@
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
-        "Phase 099 save and restore named expression choices with guarded layer matching"
+        "Phase 099 save and restore named expression choices with guarded layer matching",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -1084,7 +1091,8 @@
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
-        "Phase 099 save and restore named expression choices with guarded layer matching"
+        "Phase 099 save and restore named expression choices with guarded layer matching",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1238,7 +1246,8 @@
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
-        "Phase 099 save and restore named expression choices with guarded layer matching"
+        "Phase 099 save and restore named expression choices with guarded layer matching",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2609,7 +2618,8 @@
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 099 save and restore named expression choices with guarded layer matching"
+        "Phase 099 save and restore named expression choices with guarded layer matching",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -2626,7 +2636,8 @@
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
         "Phase 099 save and restore named expression choices with guarded layer matching",
-        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -3017,7 +3028,8 @@
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -3092,7 +3104,8 @@
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
-        "Phase 098 apply an expression from multiple variant folders in one edit"
+        "Phase 098 apply an expression from multiple variant folders in one edit",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -5570,7 +5583,8 @@
         "source/studio/objects.d",
         "docs/PHASE-097.md",
         "art/eye-001/Lagoon-Prism.genart",
-        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
       ]
     },
     {
@@ -5665,7 +5679,35 @@
         "source/app.d",
         "source/studio/platform/dialogs.d",
         "source/studio/workspace.d",
-        "source/studio/document.d"
+        "source/studio/document.d",
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
+      ]
+    },
+    {
+      "path": "docs/PHASE-100.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Preview the saved choices against a frozen copy of the active drawing. Apply only the matched base IDs in one Undo step. Verify the Lagoon example and reference view.",
+      "inputs": [
+        "docs/PHASE-099.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/layers.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/preset_tests.d",
+        "tests/workspace_tests.d",
+        "docs/PHASE-083.md",
+        "docs/PHASE-098.md",
+        "art/eye-001/Lagoon-Variants.genart",
+        "art/eye-001/Amber-Lift.gaslook",
+        "source/studio/editor.d",
+        "source/studio/platform/files.d"
       ]
     }
   ],
@@ -8375,6 +8417,36 @@
             "check.ps1"
           ],
           "source": "Local D example assembler, review copies and isolated verification files for the Phase 099 GitHub guide. Original verification code under 0BSD. Original drawings and preset data under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase100-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-099.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/app.d",
+            "source/studio/workspace.d",
+            "source/studio/layers.d",
+            "source/studio/platform/swatchfile.d",
+            "tests/preset_tests.d",
+            "tests/workspace_tests.d",
+            "docs/PHASE-083.md",
+            "docs/PHASE-098.md",
+            "art/eye-001/Lagoon-Variants.genart",
+            "art/eye-001/Amber-Lift.gaslook",
+            "source/studio/editor.d",
+            "source/studio/platform/files.d",
+            "check.ps1",
+            "Local verified Phase 099 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

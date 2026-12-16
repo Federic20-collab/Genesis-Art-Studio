@@ -277,6 +277,37 @@ private int gallery()
     const int[7] expected = [19,46,46,35,1,1,36];
     if (counts != expected || demo.items[22].style.paint.fill == demo.items[68].style.paint.fill) return 74;
     e.load(demo.content(),demo.layers);
+    static __gshared Document preview;
+    if (!e.selectId(1)) return 78;
+    const rev = e.revision(), selected = e.selected;
+    if (preview.previewVariants(e.scene(),e.layers,preset.choices()) != Placement.ready ||
+        VariantPreset.capture(preview.layers,preview.content()).choices() != alternate[] ||
+        !preset.matches(preview.layers,e.layers) || e.layers != demo.layers || e.scene() != demo.content() ||
+        rev != e.revision() || selected != e.selected || e.canUndo() || e.dirty()) return 79;
+    auto changed = demo.layers;
+    changed.rows[5].name = demo.layers.rows[4].name;
+    if (preset.matches(preview.layers,changed)) return 80;
+    changed = demo.layers;
+    changed.rows[5].folder = demo.layers.rows[1].folder;
+    if (preset.matches(preview.layers,changed)) return 81;
+    changed = demo.layers;
+    changed.rows[5].id = 42;
+    if (preset.matches(preview.layers,changed)) return 82;
+    changed = demo.layers;
+    changed.rows[4].locked = true;
+    const rejected = preview.previewVariants(e.scene(),changed,current.choices());
+    if (rejected != Placement.locked ||
+        VariantPreset.capture(preview.layers,preview.content()).choices() != alternate[]) return 83;
+    // A real paint edit after preview must survive applying and undoing the choices.
+    auto revised = demo.items[0].style.paint.fill ^ 0x0000ff;
+    demo.items[0].style.paint.fill = revised;
+    e.accept(demo.content(),false,&demo.layers);
+    if (preview.items[0].style.paint.fill == revised || !preset.matches(preview.layers,e.layers) ||
+        e.setVariants(preset.choices()) != Placement.ready || e.scene()[0].style.paint.fill != revised) return 84;
+    e.undo();
+    if (e.scene() != demo.content() || e.layers != demo.layers) return 85;
+    demo.items[0].style.paint.fill ^= 0x0000ff;
+    e.load(demo.content(),demo.layers);
     if (e.setVariants(preset.choices()) != Placement.ready ||
         VariantPreset.capture(e.layers,e.scene()).choices() != alternate[]) return 75;
     foreach (ref path; e.scene())

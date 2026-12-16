@@ -41,6 +41,6 @@ The example was also checked in the visible Windows editor. The native **Apply s
 
 ## Next check
 
-Exact names protect against applying a saved choice to a replacement layer. They also mean a renamed expression layer requires saving a new preset. Revisit matching if artists need to carry existing presets across a drawing reorganization.
+Exact names protect against applying a saved choice to a replacement layer. They also mean a renamed expression layer requires saving a new preset. Revisit matching if artists need to carry existing presets across a drawing reorganization. [Phase 100](PHASE-100.md) adds a visual comparison before applying a matching preset.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

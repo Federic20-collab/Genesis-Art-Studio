@@ -256,6 +256,7 @@ struct Workspace
 
     bool comparing, compareValues;
     const(Document)* savedReference;
+    bool expressionReference;
     private const(wchar)[] referenceName;
 
     private uint reviewedId;
@@ -265,6 +266,11 @@ struct Workspace
     {
         if (preview || region.active || mirroring || picking() || dragging ||
             editor.busy() || editor.plotting() || movingLandmark >= 0) return false;
+        if (expressionReference)
+        {
+            report = "Use Apply compared expression for layer choices"w;
+            return false;
+        }
         if (!savedReference)
         {
             report = "Compare a saved drawing with Ctrl + Shift + F11"w;
@@ -368,16 +374,18 @@ struct Workspace
         return false;
     }
 
-    bool compareDrawing(const(Document)* drawing, const(wchar)[] name)
+    bool compareDrawing(const(Document)* drawing, const(wchar)[] name, bool expression = false)
     {
         if (!drawing || !canCompareDrawing()) return false;
         reviewedId = 0;
         savedReference = drawing;
+        expressionReference = expression;
         referenceName = name;
         compareValues = false;
         comparing = true;
         syncReference();
-        report = "Saved drawing on right   /   F12 steps through changes"w;
+        report = expression ? "Expression on right   /   File to apply   /   Ctrl + Shift + F11 to close"w :
+                              "Saved drawing on right   /   F12 steps through changes"w;
         return true;
     }
 
@@ -385,6 +393,7 @@ struct Workspace
     {
         if (!savedReference) return;
         savedReference = null;
+        expressionReference = false;
         referenceName = null;
         comparing = false;
         syncReference();
@@ -431,6 +440,7 @@ struct Workspace
             return;
         }
         savedReference = null;
+        expressionReference = false;
         referenceName = null;
         comparing = opening;
         compareValues = opening && values;

@@ -1057,6 +1057,39 @@ private int comparisonChecks()
         if (!ui.compareDrawing(&saved,"Square.genart"w)) return 373;
         ui.resetDrawingView();
         if (ui.savedReference || ui.comparing || ui.view.width != 960) return 374;
+        // Same geometry in two base layers. Preview changes only the right pane.
+        import studio.layers : Layer, layerName;
+        LayerStack options;
+        options.count = 2;
+        auto pair = items;
+        foreach (i; 0 .. 2)
+        {
+            options.rows[i] = Layer(cast(uint)i+1,layerName(i ? "Violet"w : "Blue"w));
+            options.rows[i].folder = layerName("Iris"w);
+            options.rows[i].hidden = i == 1;
+            pair[i] = items[0];
+            pair[i].id = cast(uint)i+1;
+            pair[i].style.paint.stroke = i ? 0x8054bb : 0x1268a0;
+            options.bind(i,pair[i]);
+        }
+        ui.editor.load(pair[],options);
+        const uint[1] pick = [2];
+        const start = ui.editor.revision();
+        if (saved.previewVariants(ui.editor.scene(),ui.editor.layers,pick[]) != Placement.ready ||
+            !ui.compareDrawing(&saved,"Violet.gaslook"w,true) || !ui.expressionReference) return 427;
+        ui.view.center = Point(200,500);
+        if (!renderer.paint(null,size,ui) || sample(false) != 0x1268a0 || sample(true) != 0x8054bb ||
+            ui.editor.revision() != start || ui.editor.dirty() || ui.editor.canUndo()) return 428;
+        ui.stepChange(false);
+        ui.restoreSelectedPaths();
+        if (ui.editor.dirty() || ui.editor.scene() != pair[] ||
+            ui.report != "Use Apply compared expression for layer choices"w) return 429;
+        ui.toggleReference(true);
+        if (ui.expressionReference || ui.savedReference || !ui.compareValues) return 430;
+        ui.toggleReference(true);
+        if (!ui.compareDrawing(&saved,"Violet.gaslook"w,true)) return 431;
+        ui.resetDrawingView();
+        if (ui.expressionReference || ui.savedReference || ui.comparing) return 432;
         items[0].style.paint.stroke = 0xc36a27;
         ui.figures.columns = 4;
     }

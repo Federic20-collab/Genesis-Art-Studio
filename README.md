@@ -19,6 +19,8 @@ Press **N** to sketch, **Shift+B** to choose a brush or **V** to edit a path. Sc
 2. Press **Shift+F3** to see the **Iris** and **Wing** folders. Press **Ctrl+M** and choose `Amber-Lift.gaslook`. The iris turns amber and the tip of the wing rises 90 pixels.
 3. Before saving, press **Ctrl+Shift+F11** and open the same `.genart` file for comparison. The left side shows your edit. The right side shows the saved drawing. **Ctrl+Z** restores both choices together.
 
+To check a preset before changing the drawing, use **File → [Compare saved expression…](docs/PHASE-100.md)**. Choose **Apply compared expression** in File if you want to keep those choices.
+
 ![The applied Amber Lift preset on the left raises the upper lid and changes the iris. The saved blue version is on the right.](docs/Studio-099-Review.jpg)
 
 To make your own combination, press **Ctrl+Shift+M**. Choose an alternative in each folder, then **Apply**. In Layers, choose **Folders → Save shown variants as…**. A [saved expression](docs/PHASE-099.md) records the chosen layers by ID and name. Keep the drawing with it.
