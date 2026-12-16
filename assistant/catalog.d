@@ -142,6 +142,12 @@ J[] catalog(bool readOnly)
         obj(),
         []);
 
+    add("guides", "Read figure guides and landmarks",
+        "Read column centers, head divisions and the shoulder, waist, hip and knee lines in page pixels. " ~
+        "Check visible and landmarksVisible before relying on them. Settings can change without advancing " ~
+        "the drawing revision. Read again before aligning an edit. Requires Studio 0.57.0 or newer.",
+        obj(), []);
+
     add("canvas", "Choose a size for an empty canvas",
         "Choose whole pixel dimensions before drawing. Each side can be 1 to 3200 pixels. " ~
         "Requires no objects or locked layers. Saves immediately. Custom sizes need Studio 0.42.0 or newer.",

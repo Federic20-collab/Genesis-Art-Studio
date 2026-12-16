@@ -38,7 +38,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 39 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 40 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
@@ -133,6 +133,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 055](PHASE-055.md) checks the guide layout across every column count and head height, including odd and single-pixel pages. The workspace probe samples all four axes, shared levels, optional half steps and an opaque stroke above the guides at 96, 144 and 192 DPI. Tests also cover zoom, pan, Clean view, PNG framing, picking, drawing bytes and PNG equality.
 
 [Phase 056](PHASE-056.md) checks increasing percentages, exact landmark positions, a six-point waist adjustment across the page, neighboring limits, label separation, cancellation and retention across visibility changes. Workspace probes compare actual pixels at three display scales and verify identical drawing and PNG output.
+
+[Phase 057](PHASE-057.md) checks a complete four-column Live reply, hidden settings, invalid input, a paused session, fractional centers on an odd canvas and unchanged drawing bytes. The bridge exposes ten read-only tools. Tests exercise all 40 tools on the private fixture and verify a single request for each guide snapshot.
 
 ## Windows downloads
 

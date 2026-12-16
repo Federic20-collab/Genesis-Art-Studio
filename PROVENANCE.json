@@ -166,7 +166,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
-        "Phase 056 adjustable figure landmarks shared across views"
+        "Phase 056 adjustable figure landmarks shared across views",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ]
     },
     {
@@ -235,7 +236,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
-        "Phase 056 adjustable figure landmarks shared across views"
+        "Phase 056 adjustable figure landmarks shared across views",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ]
     },
     {
@@ -310,7 +312,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
-        "Phase 056 adjustable figure landmarks shared across views"
+        "Phase 056 adjustable figure landmarks shared across views",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ]
     },
     {
@@ -592,7 +595,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
-        "Phase 056 adjustable figure landmarks shared across views"
+        "Phase 056 adjustable figure landmarks shared across views",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ]
     },
     {
@@ -960,7 +964,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
-        "Phase 056 adjustable figure landmarks shared across views"
+        "Phase 056 adjustable figure landmarks shared across views",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1184,7 +1189,8 @@
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
-        "Phase 044 proportional scaling of artwork to fit a resized canvas"
+        "Phase 044 proportional scaling of artwork to fit a resized canvas",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1213,7 +1219,8 @@
         "Windows .NET named pipe APIs",
         "Phase 020 pixel, palette and selection queries over Live",
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
-        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1267,7 +1274,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1327,7 +1335,8 @@
         "Phase 050 exact PNG region coordinates, validation and verification",
         "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1516,7 +1525,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
-        "Phase 056 adjustable figure landmarks shared across views"
+        "Phase 056 adjustable figure landmarks shared across views",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1557,7 +1567,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1609,7 +1620,8 @@
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1673,7 +1685,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1724,7 +1737,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3336,6 +3350,36 @@
         "tests/view_tests.d",
         "tests/workspace_tests.d",
         "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+      ]
+    },
+    {
+      "path": "docs/PHASE-057.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Expose the active page, column centers, vertical measurements and named landmark coordinates in one read-only snapshot. Verify the same settings through the native host, PowerShell and assistant protocol.",
+      "inputs": [
+        "assistant/catalog.d",
+        "assistant/server.d",
+        "assistant/tools.d",
+        "docs/ARCHITECTURE.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-056.md",
+        "docs/TOOLCHAIN.md",
+        "live.ps1",
+        "source/app.d",
+        "source/studio/live.d",
+        "source/studio/platform/dialogs.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "source/studio/view.d",
+        "source/studio/workspace.d",
+        "source/studio/document.d",
+        "tests/bridge_fixture.d",
+        "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -4356,6 +4400,35 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 055 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase057-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/catalog.d",
+            "assistant/server.d",
+            "assistant/tools.d",
+            "docs/ARCHITECTURE.md",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "docs/PHASE-056.md",
+            "docs/TOOLCHAIN.md",
+            "live.ps1",
+            "source/app.d",
+            "source/studio/live.d",
+            "source/studio/platform/dialogs.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "source/studio/view.d",
+            "source/studio/workspace.d",
+            "source/studio/document.d",
+            "tests/bridge_fixture.d",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 056 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

@@ -74,12 +74,12 @@ private void protocol()
     assert(replies.length == 11);
     assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
     auto tools = replies[1]["result"]["tools"].array;
-    assert(tools.length == 9);
+    assert(tools.length == 10);
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
         assert(["studio_preview","studio_status","studio_selection","studio_objects","studio_get",
-                "studio_palette","studio_sample","studio_brushes","studio_layers"].canFind(tool["name"].str));
+                "studio_palette","studio_sample","studio_brushes","studio_layers","studio_guides"].canFind(tool["name"].str));
     }
     error(replies[2], -32602);
     assert(replies[3]["result"]["supportedVersions"][0].str == "2026-07-28");
@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 39);
+    assert(tools.length == 40);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -221,6 +221,21 @@ private void runTests()
     auto initial = call("status");
     assert(initial["revision"].integer == revision && initial["objects"].integer == 0);
     assert(initial["canvas"]["width"].integer == 1600);
+    const baseline = drawing();
+    const beforeGuides = sends;
+    auto guides = call("guides");
+    assert(sends == beforeGuides+1 && drawing() == baseline && guides["revision"].integer == revision);
+    assert(guides["canvas"] == initial["canvas"] && !guides["visible"].boolean &&
+           !guides["landmarksVisible"].boolean && guides["halfDivisions"].boolean);
+    assert(guides["heightInHeads"].get!double == 7.5 && guides["marginPercent"].integer == 6);
+    assert(guides["columns"].array.length == 3 && guides["columns"][1]["view"].str == "side" &&
+           guides["columns"][1]["centerX"].get!double == 800);
+    assert(guides["levels"].array.length == 16 && guides["levels"][0]["y"].get!double == 60 &&
+           guides["levels"][15]["y"].get!double == 940);
+    assert(guides["landmarks"]["knees"]["percent"].integer == 75 &&
+           guides["landmarks"]["knees"]["y"].get!double == 720);
+    call("guides",obj("waist",50),true);
+    assert(sends == beforeGuides+1);
     assert(call("preview",obj("trim",true),true).str.canFind("No visible pixels to trim"));
     reject("canvas",obj("width",1600,"height",0));
     reject("canvas",obj("width",3201,"height",1100));
@@ -230,6 +245,9 @@ private void runTests()
     edit("canvas",obj("width",1537,"height",911));
     assert(drawing().canFind("GenesisArtStudio 18") && drawing().canFind("canvas 1537 911"));
     assert(call("status")["canvas"] == obj("width",1537,"height",911));
+    auto oddGuides = call("guides");
+    assert(oddGuides["revision"].integer == revision && oddGuides["columns"][1]["centerX"].get!double == 768.5);
+    assert(oddGuides["levels"][0]["y"].get!double == 54.66);
     render(obj(),769,456);
     auto oddStroke = cast(int)edit("pencil",obj("color","#1053AF","points",[[1,880],[1,910]]))["ids"][0].integer;
     auto oddCopy = edit("mirror_copy",obj("ids",[oddStroke],"axis","vertical"));

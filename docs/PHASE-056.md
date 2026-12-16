@@ -26,6 +26,6 @@ On 16 December 2026 the standalone Windows build opened a blank page with only W
 
 ## Next check
 
-An assistant can see the artwork through Live but cannot read the artist's guide positions. Give it a read-only way to report the actual column centers, head measurements and landmark coordinates, with the same page size and revision as the drawing.
+An assistant can see the artwork through Live but cannot read the artist's guide positions. Give it a read-only way to report the actual column centers, head measurements and landmark coordinates, with the same page size and revision as the drawing. [Phase 057](PHASE-057.md) adds this read-only request.
 
 [Back to the guide](../README.md) · [Verification](TOOLCHAIN.md)

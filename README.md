@@ -23,6 +23,8 @@ Check **File → About Genesis Art Studio** for the version. Amber Orbit uses dr
 
 Open a saved working copy and press **Ctrl+L**. Studio applies, saves and redraws each accepted assistant edit. You can connect a local tool through the [Live client](docs/LIVE.md) or use the optional [MCP tools](docs/PHASE-009.md) in a compatible assistant such as Qwen Code. The [source build](#build-and-check) includes the separate assistant bridge. Run `.\build\studio-mcp.exe --config --read-only` for a local inspection-only configuration. Omit `--read-only` to make editing tools available when you choose to enable them.
 
+In Phase 057 or newer, assistants can use [`studio_guides`](docs/PHASE-057.md) to read the current figure proportions, view centers and landmark positions. This works in read-only mode.
+
 ## Choosing a canvas size
 
 Choose **File → New canvas size → Custom…** to start a new drawing with a width and height from 1 to 3200 pixels each. **Swap** exchanges the two numbers. **Ctrl+N** keeps the original 1600 × 1000 page.
@@ -236,7 +238,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 39 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 40 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 

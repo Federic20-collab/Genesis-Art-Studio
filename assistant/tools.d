@@ -5,7 +5,7 @@ import assistant.catalog;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, blendNames, maskNames;
-import studio.view : Point, Page, PageRegion, RegionScale, maxPageEdge;
+import studio.view : Point, Page, PageRegion, RegionScale, maxPageEdge, FigureGuides, Landmarks;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
 import std.ascii : isDigit;
@@ -174,6 +174,62 @@ private J brushes(Reply r)
     }
     check(!r.body.length);
     return obj("revision",r.revision,"brushes",list);
+}
+
+private J guides(Reply r)
+{
+    uint fieldNumber(string name)
+    {
+        check(take(r.body) == name);
+        return number(r.body);
+    }
+    bool flag(string name)
+    {
+        const value = fieldNumber(name);
+        check(value <= 1);
+        return value == 1;
+    }
+    double position(double expected)
+    {
+        const value = take(r.body).to!double;
+        check(abs(value-expected) < 1e-8);
+        return expected;
+    }
+    check(take(r.body) == "guides");
+    Page page;
+    page.width = fieldNumber("canvas");
+    page.height = number(r.body);
+    check(page.valid());
+    const visible = flag("visible");
+    FigureGuides g;
+    g.columns = fieldNumber("columns");
+    g.halves = fieldNumber("halves");
+    g.margin = fieldNumber("margin");
+    g.subdivisions = flag("divisions");
+    const show = flag("landmarks");
+    check(g.valid() && (visible || !show));
+    check(take(r.body) == "axes");
+    static immutable names = ["front","side","back","three-quarter"];
+    J[] views;
+    foreach (i; 0 .. g.columns)
+        views ~= obj("view",names[i],"centerX",position(g.axis(page,i)));
+    check(take(r.body) == "levels");
+    J[] levels;
+    foreach (i; 0 .. g.halves+1)
+        levels ~= obj("heads",i/2.0,"y",position(g.level(page,i)));
+    Landmarks marks;
+    auto lines = obj();
+    foreach (i,key; ["shoulders","waist","hips","knees"])
+    {
+        marks.percent[i] = fieldNumber(key);
+        check(marks.percent[i] >= 1 && marks.percent[i] <= 99);
+        lines[key] = obj("percent",marks.percent[i],"y",position(marks.level(page,g,cast(int)i)));
+    }
+    check(!r.body.length && marks.valid());
+    return obj("revision",r.revision,"canvas",obj("width",page.width,"height",page.height),
+               "visible",visible,"columns",views,"heightInHeads",g.halves/2.0,
+               "marginPercent",g.margin,"halfDivisions",g.subdivisions,"levels",levels,
+               "landmarksVisible",show,"landmarks",lines);
 }
 
 private J palette(Reply r, string name)
@@ -656,6 +712,7 @@ J callTool(Send send, J tool, J args)
     switch (name)
     {
         case "status": return client.status();
+        case "guides": return guides(client.request("guides"));
         case "layers": return layerList(client.request("layers"));
         case "selection": return selection(client.request("selection"));
         case "brushes": return brushes(client.request("brushes"));

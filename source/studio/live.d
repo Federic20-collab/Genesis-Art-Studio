@@ -704,8 +704,44 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     return complete(r);
 }
 
+// Capture the workspace options once on the window thread. Derive every
+// document coordinate from the same page that supplies the drawing revision.
+struct GuideState
+{
+    FigureGuides figures;
+    Landmarks landmarks;
+    bool visible, marksVisible;
+
+    bool valid() const
+    {
+        return figures.valid() && landmarks.valid() && (visible || !marksVisible);
+    }
+
+    void write(ref Writer w, Page page) const
+    {
+        w.add(" guides canvas "); w.number(page.width); w.put(' '); w.number(page.height);
+        w.add(" visible "); w.number(visible);
+        w.add(" columns "); w.number(figures.columns);
+        w.add(" halves "); w.number(figures.halves);
+        w.add(" margin "); w.number(figures.margin);
+        w.add(" divisions "); w.number(figures.subdivisions);
+        w.add(" landmarks "); w.number(marksVisible);
+        w.add(" axes");
+        foreach (i; 0 .. figures.columns) { w.put(' '); w.decimal(figures.axis(page,i)); }
+        w.add(" levels");
+        foreach (i; 0 .. figures.halves+1) { w.put(' '); w.decimal(figures.level(page,i)); }
+        static immutable string[Landmarks.count] names = [" shoulders "," waist "," hips "," knees "];
+        foreach (i,p; landmarks.percent)
+        {
+            w.add(names[i]); w.number(p); w.put(' ');
+            w.decimal(landmarks.level(page,figures,cast(int)i));
+        }
+    }
+}
+
 struct Session
 {
+    GuideState guides;
     uint revision;
     uint updates;
     Disk disk;
@@ -832,6 +868,13 @@ struct Session
             return false;
         }
         if (blocked) { answer(w,"paused"); return false; }
+        if (equal(word,"guides"))
+        {
+            if (!complete(r) || !guides.valid()) { answer(w,"invalid"); return false; }
+            answer(w,"ok");
+            guides.write(w,e.layers.page);
+            return false;
+        }
         if (equal(word,"sample"))
         {
             SampleRequest sample;

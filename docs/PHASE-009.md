@@ -34,6 +34,7 @@ The available tools have typed fields. Coordinates are absolute document pixels 
 | `studio_preview` | Read a [PNG preview](PHASE-010.md). To [fit the whole page at an exact size](PHASE-045.md), pass `output` with `width`, `height` and an optional `anchor`. This read-only operation returns image data. |
 | `studio_canvas` | Set `width` and `height` to whole pixels from 1 to 3200 on an empty, unlocked drawing. Include the current `revision`. The response returns the saved [canvas dimensions](PHASE-042.md) and revision. |
 | `studio_resize_canvas` | [Resize the page](PHASE-043.md) around existing artwork. Send `revision`, `width`, `height` and `anchor`. Use `center` to distribute space equally or `top-left` to align the origins. Set `fit` to `true` to [scale artwork proportionally](PHASE-044.md) in Studio 0.44.0 or newer. The default is `false`. Inspect positions and widths again after the saved edit. |
+| `studio_guides` | Read [view centers, head divisions and landmark heights](PHASE-057.md) in page coordinates. Read again before aligning artwork because the artist can move a guide without changing the drawing revision. |
 | `studio_status`, `studio_objects`, `studio_get` | Read the revision, find names or inspect geometry, colors, locks and visibility. |
 | `studio_create_curve`, `studio_create_shape` | Construct a fresh cubic stroke or closed shape. Studio returns a new ID. Missing shape handles sit on the anchor. |
 | `studio_move`, `studio_point` | Translate an object or adjust one anchor or handle. Moving an anchor carries its handles. |

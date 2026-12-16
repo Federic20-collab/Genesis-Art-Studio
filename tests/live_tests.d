@@ -91,6 +91,16 @@ private int runTests()
     if (!saveProject(project.ptr,null,&baseline)) return 2;
     session.revision = 42;
     if (!expect("status\n","ok 42 ready objects 0")) return 3;
+    if (!expect("guides","ok 42 guides canvas 1600 1000 visible 0 columns 3 halves 15 margin 6 divisions 1 landmarks 0 ") ||
+        !expect("guides set","invalid 42") || !expect("guides","paused 42",false,true)) return 231;
+    session.guides = GuideState(FigureGuides(4,16,10,false),Landmarks([18,44,51,75]),true,true);
+    if (!expect("guides\n","ok 42 guides canvas 1600 1000 visible 1 columns 4 halves 16 margin 10 divisions 0 landmarks 1 " ~
+        "axes 200 600 1000 1400 levels 100 150 200 250 300 350 400 450 500 550 600 650 700 750 800 850 900 " ~
+        "shoulders 18 244 waist 44 452 hips 51 508 knees 75 700") || session.revision != 42 ||
+        session.updates || e.dirty() || !unchanged(project.ptr,baseline)) return 232;
+    session.guides.visible = false;
+    if (!expect("guides","invalid 42")) return 233;
+    session.guides = GuideState.init;
     if (!expect("42 canvas 1600 1000\n","ok 42 unchanged") ||
         !expect("42 canvas 1600 0\n","invalid 42") ||
         !expect("42 canvas 3201 1601\n","invalid 42") ||

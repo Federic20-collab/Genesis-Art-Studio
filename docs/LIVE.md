@@ -61,6 +61,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 
 | Request | Meaning |
 | --- | --- |
+| `guides` | Read [figure coordinates](PHASE-057.md), visibility, proportions and landmark heights in one response. Guide changes leave the drawing revision alone. |
 | `status` | Read the revision, availability, object count, primary selected ID and accepted update count. ID 0 means no selection. On nonstandard pages the reply ends in `canvas WIDTH HEIGHT`. Otherwise the size is 1600 × 1000. |
 | `REV resize WIDTH HEIGHT ANCHOR` | [Resize a drawing](PHASE-043.md) without scaling. Each side must be 1–3200 pixels. Choose `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom` or `bottom-right`. For example, `REV resize 1801 1103 center`. Replies include `would-crop`, `locked` and `out-of-range` for rejected changes. |
 | `REV resize WIDTH HEIGHT ANCHOR fit` | [Scale artwork to fit](PHASE-044.md) using the smaller page ratio. The same nine anchors position the scaled page. Example command `REV resize 800 800 center fit`. Active outline widths round to whole pixels with a minimum of 1. A rounded width above 96 returns `stroke-too-wide`. Locks and handle or gradient limits still apply. |

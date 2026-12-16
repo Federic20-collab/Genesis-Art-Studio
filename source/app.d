@@ -15,7 +15,7 @@ import studio.platform.dialogs;
 import studio.platform.link;
 import studio.platform.png : renderPixels;
 import studio.platform.recovery;
-import studio.live : Disk;
+import studio.live : Disk, GuideState;
 import core.sys.windows.winbase : INFINITE;
 import core.sys.windows.winuser;
 import core.sys.windows.winbase : ExitProcess, GetModuleHandleW;
@@ -113,6 +113,7 @@ private struct Studio
         }
         else
         {
+            link.session.guides = GuideState(ui.figures,ui.landmarks,ui.showFigureGuides(),ui.showLandmarks());
             const accepted = link.step(projects.path.ptr,projects.baseline,ui.editor,occupied());
             if (accepted)
             {
