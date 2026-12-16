@@ -29,6 +29,8 @@ Choose **File → New canvas size → Custom…** to start a new drawing with a 
 
 [Custom dimensions](docs/PHASE-042.md) use drawing format 18 and need Phase 042 or newer. The five additional [presets](docs/PHASE-041.md) use format 17 and need Phase 041 or newer. Check **File → About Genesis Art Studio** to see which version you have.
 
+To change the page around existing artwork, choose **File → Resize canvas…** in Phase 043 or newer. Keep **Center** to split the change across opposite edges or choose **Top left** to keep coordinates fixed. All nine positions preserve the scale of the drawing. A resize that could crop artwork is blocked. **Ctrl+Z** undoes a [canvas resize](docs/PHASE-043.md) in one step.
+
 ## Viewing the artwork
 
 Press **F4** for a clean, fitted view with no panels, selection handles or grid. Drag to pan and scroll to zoom independently. **F4** or **Esc** restores the editing view. The optional [assistant preview](docs/PHASE-010.md) renders a page or detail directly from the drawing, even when the editor is zoomed elsewhere. A client with read access to Live can receive the visible artwork as PNG.
@@ -200,7 +202,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 38 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 39 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 

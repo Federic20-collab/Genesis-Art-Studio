@@ -344,6 +344,28 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     bool locked;
     scope(exit) if (locked) error = "locked";
     auto op = r.token();
+    if (equal(op,"resize"))
+    {
+        Page target;
+        target.width = r.number(maxPageEdge);
+        target.height = r.number(maxPageEdge);
+        const name = r.token();
+        if (!complete(r)) return false;
+        foreach (i,key; resizeNames) if (equal(name,key))
+        {
+            const status = e.prepareResize(target,cast(ResizeAnchor)i,next.items[0..next.count]);
+            final switch (status)
+            {
+                case ResizeResult.resized: next.layers.page = target; return true;
+                case ResizeResult.unchanged: return true;
+                case ResizeResult.locked: locked = true; return false;
+                case ResizeResult.wouldCrop: error = "would-crop"; return false;
+                case ResizeResult.range: error = "out-of-range"; return false;
+                case ResizeResult.invalid: return false;
+            }
+        }
+        return false;
+    }
     if (equal(op,"canvas"))
     {
         // Never clear or move the artist's work to satisfy a size request.

@@ -152,7 +152,8 @@
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ]
     },
     {
@@ -207,7 +208,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ]
     },
     {
@@ -268,7 +270,8 @@
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ]
     },
     {
@@ -384,7 +387,8 @@
         "Phase 001 requirements",
         "Canvas dimensions and zoom conventions",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ]
     },
     {
@@ -626,7 +630,8 @@
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
-        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -853,7 +858,8 @@
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -888,7 +894,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -903,7 +910,8 @@
         "Microsoft API references",
         "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1062,7 +1070,8 @@
         "Phase 037 whole-folder movement, visibility and saved Live checks",
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
-        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1137,7 +1146,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1186,7 +1196,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1291,7 +1302,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1359,7 +1371,8 @@
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 040 Windows milestone, layered Amber Orbit example, release verification and version information",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1392,7 +1405,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1438,7 +1452,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1494,7 +1509,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1542,7 +1558,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1583,7 +1600,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
-        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1594,7 +1612,8 @@
       "source": "Original tests for transform geometry and gestures",
       "inputs": [
         "Transform module",
-        "History and viewport model"
+        "History and viewport model",
+        "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2736,6 +2755,29 @@
         "tests/view_tests.d",
         "tests/workspace_tests.d"
       ]
+    },
+    {
+      "path": "docs/PHASE-043.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Resize an existing canvas without scaling artwork, protect locks and ink bounds, verify history, recovery, exports and Live",
+      "inputs": [
+        "docs/PHASE-042.md",
+        "assistant/catalog.d",
+        "assistant/server.d",
+        "assistant/tools.d",
+        "source/studio/editor.d",
+        "source/studio/live.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/transform.d",
+        "source/studio/view.d",
+        "tests/document_tests.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "tests/recovery_tests.d",
+        "tests/transform_tests.d"
+      ]
     }
   ],
   "local_only": [
@@ -3396,6 +3438,25 @@
           "source": "Local editor backup and verification under 0BSD. Private canvas, recovery and export checks with project test data under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-15"
+        },
+        {
+          "path": "build/phase043-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "art/eye-001/Lagoon-Prism.genart",
+            "source/studio/view.d",
+            "source/studio/document.d",
+            "tests/bridge_fixture.d",
+            "tests/document_tests.d",
+            "source/studio/live.d",
+            "source/studio/editor.d",
+            "source/studio/transform.d",
+            "source/studio/platform/dialogs.d",
+            "check.ps1"
+          ],
+          "source": "Local editor backup and verification under 0BSD. Private canvas, recovery and export checks with project test data under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
         }
       ]
     },

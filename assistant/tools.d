@@ -26,7 +26,9 @@ private string reason(string code)
         case "paused": return "A manual edit or a gesture is in progress. Wait for the artist to finish.";
         case "stale": return "The revision changed. Read the drawing and reassess the edit.";
         case "conflict": return "The file changed on disk. Ask the artist to resolve the conflict.";
-        case "locked": return "This object is locked. The artist controls locks in Studio.";
+        case "locked": return "An object or layer is locked. The artist controls locks in Studio.";
+        case "would-crop": return "The smaller canvas could crop artwork. Try another anchor or a larger size.";
+        case "out-of-range": return "A handle or gradient would exceed drawing limits. Try top-left or a smaller change.";
         case "invalid": return "Check the object ID, geometry, paint and object count. Studio rejected the operation.";
         case "empty": return "That pixel is empty. Choose painted artwork or use the white background.";
         case "render-failed": return "Studio could not render the drawing. Inspect the document and try again.";
@@ -340,6 +342,7 @@ private string editCommand(string tool, J a)
     auto id = a.has("id") ? val("id") : null;
     switch (tool)
     {
+        case "resize_canvas": return "resize" ~ values("width height anchor");
         case "canvas":
             check(Page(cast(int)asUint(a["width"]),cast(int)asUint(a["height"])).valid(),
                   "Choose a width and height of 1 to 3200 pixels each.");
@@ -688,8 +691,9 @@ J callTool(Send send, J tool, J args)
     }
     check(saved.body == "saved" || saved.body == "unchanged");
     auto result = obj("revision", saved.revision, "result", saved.body);
-    if (name == "canvas")
+    if (name == "canvas" || name == "resize_canvas")
     {
+        if (name == "resize_canvas") result["anchor"] = args["anchor"];
         result["canvas"] = obj("width",args["width"],"height",args["height"]);
         return result;
     }

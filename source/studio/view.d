@@ -36,6 +36,18 @@ struct Page
     }
 }
 
+// Row-major positions keep the chosen point on the old and new pages aligned.
+enum ResizeAnchor { topLeft, top, topRight, left, center, right, bottomLeft, bottom, bottomRight }
+enum string[9] resizeNames = ["top-left","top","top-right","left","center","right",
+                              "bottom-left","bottom","bottom-right"];
+
+Point resizeOffset(Page before, Page after, ResizeAnchor anchor)
+{
+    const index = cast(int)anchor;
+    return Point((after.width-before.width)*(index%3)*0.5,
+                 (after.height-before.height)*(index/3)*0.5);
+}
+
 // Zero signals an empty, malformed or out-of-range entry in the new canvas dialog.
 int pageEdge(const(wchar)[] input) nothrow
 {

@@ -765,6 +765,7 @@ private int runTests()
     e.redo();
     if (e.layers.page != doc.layers.page || e.dirty() || e.symmetryGuide().pivot != Point(1000,1600) ||
         !expect("168 layer 1 lock\n","ok 169 saved",true) ||
+        !expect("169 resize 1537 911 center\n","locked 169") ||
         !expect("169 canvas 1537 911\n","locked 169") || !unchanged(project.ptr,baseline)) return 204;
     e.load(null);
     if (!saveProject(project.ptr,null,&baseline,true) ||
@@ -776,6 +777,28 @@ private int runTests()
     e.redo();
     if (e.dirty() || e.layers.page != doc.layers.page || e.symmetryAxis().position != 768.5 ||
         e.symmetryGuide().pivot != Point(768.5,455.5) || !unchanged(project.ptr,baseline)) return 207;
+    if (!expect("170 put curve 10 \"Resize\" width 8 taper even stroke #234567 on fill #ffaa88 off cubic 100 200 200 80 300 400 500 200\n","ok 171 saved",true)) return 208;
+    const originalLine = e.strokes[0];
+    e.selectId(10);
+    if (!expect("170 resize 1600 1000 center\n","stale 171") ||
+        !expect("171 resize 1600 1000 center\n","paused 171",false,true) ||
+        !expect("171 resize 0 1000 center\n","invalid 171") ||
+        !expect("171 resize 1600 1000\n","invalid 171") ||
+        !expect("171 resize 1600 1000 top extra\n","invalid 171") ||
+        !expect("171 resize 1600 1000 invalid\n","invalid 171") ||
+        !expect("171 resize 502 911 top-left\n","would-crop 171") ||
+        !expect("171 resize 1537 911 top\n","ok 171 unchanged") ||
+        !unchanged(project.ptr,baseline) || e.strokes[0] != originalLine) return 209;
+    if (!expect("171 resize 1600 1000 center\n","ok 172 saved",true) ||
+        !loadProject(project.ptr,doc) || doc.layers.page != Page.init || e.layers != doc.layers ||
+        e.selected != 0 || e.strokes[0].a != Point(131.5,244.5) ||
+        !doc.items[0].equivalent(e.strokes[0]) || e.dirty()) return 210;
+    e.undo();
+    if (e.layers.page != Page(1537,911) || e.strokes[0] != originalLine || !e.dirty() ||
+        !expect("172 resize 1600 1000 left\n","paused 172")) return 211;
+    e.redo();
+    if (e.dirty() || e.layers.page != Page.init || e.strokes[0].a != Point(131.5,244.5) ||
+        !unchanged(project.ptr,baseline)) return 212;
     return 0;
 }
 

@@ -152,10 +152,92 @@ private int contours()
     return 0;
 }
 
+private int canvasResize()
+{
+    Stroke line;
+    line.id = 41;
+    line.defaultName();
+    line.style.width = 20;
+    line.style.profile = Profile.even;
+    line.span(Point(120,100),Point(420,300));
+    const bigger = Page(1801,1103);
+    static immutable Point[9] shifts =
+        [Point(0,0),Point(100.5,0),Point(201,0),
+         Point(0,51.5),Point(100.5,51.5),Point(201,51.5),
+         Point(0,103),Point(100.5,103),Point(201,103)];
+    foreach (i,shift; shifts)
+    {
+        e.load((&line)[0..1]);
+        e.selectId(line.id);
+        const anchor = cast(ResizeAnchor)i;
+        if (e.resizeCanvas(bigger,anchor) != ResizeResult.resized || e.layers.page != bigger ||
+            !e.dirty() || e.selected != 0 || e.strokes[0].a != plus(line.a,shift) ||
+            e.strokes[0].h2 != plus(line.h2,shift) || e.strokes[0].style != line.style) return 33;
+        const after = e.strokes[0];
+        if (e.resizeCanvas(bigger,anchor) != ResizeResult.unchanged) return 34;
+        e.undo();
+        if (e.dirty() || e.canUndo() || !e.canRedo() || e.selected != 0 || e.layers.page != Page.init ||
+            e.strokes[0] != line) return 35;
+        if (e.resizeCanvas(Page(0,1),anchor) != ResizeResult.invalid ||
+            e.resizeCanvas(Page(50,50),anchor) != ResizeResult.wouldCrop || !e.canRedo()) return 36;
+        e.redo();
+        if (!e.dirty() || e.canRedo() || e.strokes[0] != after || e.layers.page != bigger) return 37;
+    }
+
+    // The last anchor fits, but ten pixels of stroke need room too.
+    e.load((&line)[0..1]);
+    if (e.resizeCanvas(Page(429,310),ResizeAnchor.topLeft) != ResizeResult.wouldCrop ||
+        e.canUndo() || e.dirty() || e.strokes[0] != line ||
+        e.resizeCanvas(Page(430,310),ResizeAnchor.topLeft) != ResizeResult.resized ||
+        e.strokes[0] != line) return 38;
+    line.h1.y = line.h2.y = 900;
+    e.load((&line)[0..1]);
+    if (e.resizeCanvas(Page(1000,600),ResizeAnchor.topLeft) != ResizeResult.wouldCrop ||
+        e.resizeCanvas(Page(1000,800),ResizeAnchor.topLeft) != ResizeResult.resized) return 39;
+    line.locked = true;
+    e.load((&line)[0..1]);
+    if (e.resizeCanvas(bigger,ResizeAnchor.center) != ResizeResult.locked ||
+        e.layers.page != Page.init || e.dirty()) return 40;
+    line.locked = false;
+    line.hidden = true;
+    e.load((&line)[0..1]);
+    if (e.resizeCanvas(Page(400,910),ResizeAnchor.topLeft) != ResizeResult.wouldCrop ||
+        e.resizeCanvas(bigger,ResizeAnchor.bottomRight) != ResizeResult.resized ||
+        !e.strokes[0].hidden || e.strokes[0].a != Point(321,203)) return 41;
+    e.load(null);
+    if (e.resizeCanvas(Page(1,1),ResizeAnchor.center) != ResizeResult.resized ||
+        !e.dirty() || e.layers.page != Page(1,1)) return 42;
+    e.undo();
+    if (e.layers.page != Page.init || e.dirty()) return 43;
+    // The projected right tip reaches x = 441.23 even with a 10 px radius.
+    Stroke corner;
+    corner.id = 42;
+    corner.defaultName();
+    corner.style.width = 20;
+    corner.loop.add(Point(200,150));
+    corner.loop.add(Point(400,200));
+    corner.loop.add(Point(200,250));
+    e.load((&corner)[0..1]);
+    if (e.resizeCanvas(Page(441,400),ResizeAnchor.topLeft) != ResizeResult.wouldCrop ||
+        e.resizeCanvas(Page(442,400),ResizeAnchor.topLeft) != ResizeResult.resized) return 44;
+    corner.gradient = Gradient(FillKind.linear,0x184b92,Point(100,200),Point(100000,200));
+    e.load((&corner)[0..1]);
+    if (e.resizeCanvas(bigger,ResizeAnchor.center) != ResizeResult.range ||
+        e.strokes[0] != corner || e.dirty() || e.canUndo()) return 45;
+    // A stroke bleeding off the left edge can retain that edge when trimming the right.
+    line.hidden = false;
+    line.span(Point(0,100),Point(250,300));
+    e.load((&line)[0..1]);
+    if (e.resizeCanvas(Page(260,310),ResizeAnchor.topLeft) != ResizeResult.resized ||
+        e.strokes[0] != line) return 46;
+    return 0;
+}
+
 extern(C) void transformTestEntry()
 {
     auto code = geometry();
     if (!code) code = gestures();
     if (!code) code = contours();
+    if (!code) code = canvasResize();
     ExitProcess(code);
 }

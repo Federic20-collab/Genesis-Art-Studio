@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 38);
+    assert(tools.length == 39);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -221,6 +221,18 @@ private void runTests()
     auto savedPortrait = drawing();
     reject("canvas",obj("width",1600,"height",1000));
     reject("pencil",obj("color","#1053AF","points",[[990,1300],[1001,1500]]));
+    assert(drawing() == savedPortrait);
+    auto resized = edit("resize_canvas",obj("width",1101,"height",1703,"anchor","center"));
+    assert(resized["canvas"] == call("status")["canvas"] && resized["anchor"].str == "center");
+    point(get(edge)["nodes"][1]["anchor"],1010.5,1551.5);
+    render(obj(),551,852);
+    auto expanded = drawing();
+    reject("resize_canvas",obj("width",200,"height",200,"anchor","center"));
+    reject("resize_canvas",obj("width",1300,"height",1800,"anchor","around"));
+    reject("resize_canvas",obj("width",1300,"height",1800));
+    reject("resize_canvas",obj("width",0,"height",1800,"anchor","bottom"));
+    assert(drawing() == expanded);
+    edit("resize_canvas",obj("width",1000,"height",1600,"anchor","center"));
     assert(drawing() == savedPortrait);
     edit("remove",obj("id",edge));
     edit("canvas",obj("width",1600,"height",1000));

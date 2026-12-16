@@ -38,7 +38,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 38 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 39 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
@@ -105,6 +105,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 041](PHASE-041.md) checks drawing format 17, all six canvas sizes and the original format restrictions. A portrait test checks SVG bounds, transparent PNG pixels and the eyedropper at Y = 1500. Recovery restores a path below Y = 1000. The bridge changes an empty drawing to portrait, previews it, saves a stroke and rejects resizing that would affect artwork.
 
 [Phase 042](PHASE-042.md) tests format 18 from 1 × 1 through 3200 × 3200, rejects custom dimensions in format 17 and checks an odd-sized portrait draft. For 1537 × 911 the tests check the last PNG pixel, the SVG viewBox, half-pixel guide centers, the 769 × 456 default assistant preview and a one-pixel crop.
+
+[Phase 043](PHASE-043.md) checks all nine resize anchors and a one-step round trip through history. Tests move a masked gradient, sample corresponding pixels, reopen a resized drawing and compare file bytes after Undo. Live checks cover stale revisions, locks, invalid anchors and cropping. The bridge verifies exact file bytes after a centered expansion and reduction.
 
 ## Windows downloads
 

@@ -7,7 +7,7 @@ import core.sys.windows.commdlg;
 import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW, GetModuleHandleW;
 import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
-import studio.view : Page, pagePresets, pageEdge, maxPageEdge;
+import studio.view : Page, pagePresets, pageEdge, maxPageEdge, ResizeAnchor;
 import studio.editor;
 import studio.nodes;
 import studio.contour : maxNodes;
@@ -18,7 +18,7 @@ import studio.platform.png;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom }
+               portrait, square, hd, large, largePortrait, custom, resize }
 
 bool newCanvas(Command cmd)
 {
@@ -46,6 +46,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
         if (!AppendMenuW(menu,MF_POPUP,cast(UINT_PTR)sizes,"New &canvas size"w.ptr))
             DestroyMenu(sizes);
     }
+    AppendMenuW(menu,0,Command.resize,"Resi&ze canvas…"w.ptr);
     AppendMenuW(menu,0,Command.open,"&Open…\tCtrl+O"w.ptr);
     AppendMenuW(menu,0,Command.recover,"Recover &draft…\tCtrl+Shift+R"w.ptr);
     if (failed) AppendMenuW(menu,0,Command.retry,"Retry recovery cop&y"w.ptr);
@@ -101,7 +102,14 @@ private struct CanvasDialog
 {
     enum widthEdit = 101, heightEdit = 102, swapButton = 103;
     enum button = 0x80, edit = 0x81, label = 0x82;
-    align(4) ushort[384] words;
+    enum firstAnchor = 110, lastAnchor = firstAnchor + ResizeAnchor.max;
+    struct Request
+    {
+        Page page;
+        ResizeAnchor anchor;
+        bool resizing;
+    }
+    align(4) ushort[640] words;
     size_t used;
 
     void word(uint n) { words[used++] = cast(ushort)n; }
@@ -120,15 +128,16 @@ private struct CanvasDialog
         ++words[4];
     }
 
-    static CanvasDialog build()
+    static CanvasDialog build(bool resizing)
     {
         CanvasDialog d;
         d.dword(WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT);
         d.dword(0);
         d.word(0); // Control count, incremented in control().
-        d.word(0); d.word(0); d.word(231); d.word(110);
+        const bottom = resizing ? 207 : 81;
+        d.word(0); d.word(0); d.word(231); d.word(bottom+29);
         d.word(0); d.word(0);
-        d.text("New custom canvas"w);
+        d.text(resizing ? "Resize canvas"w : "New custom canvas"w);
         d.word(9); d.text("Segoe UI"w);
         static assert(maxPageEdge == 3200);
         d.control(label,0xffff,SS_LEFT,12,10,208,14,"Enter whole numbers from 1 to 3200 pixels."w);
@@ -137,8 +146,25 @@ private struct CanvasDialog
         d.control(label,0xffff,SS_LEFT,12,54,64,12,"&Height (px)"w);
         d.control(edit,heightEdit,WS_TABSTOP | ES_AUTOHSCROLL,77,51,69,16,""w);
         d.control(button,swapButton,WS_TABSTOP,157,39,62,17,"&Swap"w);
-        d.control(button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,81,62,18,"&Create"w);
-        d.control(button,IDCANCEL,WS_TABSTOP,157,81,62,18,"Cancel"w);
+        if (resizing)
+        {
+            d.control(label,0xffff,SS_LEFT,12,78,208,13,"Keep this point fixed"w);
+            enum names = ["Top left"w,"Top"w,"Top right"w,"Left"w,"Center"w,"Right"w,
+                          "Bottom left"w,"Bottom"w,"Bottom right"w];
+            static assert(names.length == lastAnchor-firstAnchor+1);
+            foreach (i,name; names)
+            {
+                const style = BS_AUTORADIOBUTTON | BS_PUSHLIKE | (i == 0 ? WS_GROUP : 0) |
+                              (i == ResizeAnchor.center ? WS_TABSTOP : 0);
+                d.control(button,firstAnchor+cast(uint)i,style,12+cast(uint)i%3*70,
+                          94+cast(uint)i/3*22,67,20,name);
+            }
+            d.control(label,0xffff,SS_LEFT,12,167,208,33,
+                "Artwork stays at its current scale. A smaller canvas must leave room for every path, including hidden artwork and masks."w);
+        }
+        d.control(button,IDOK,WS_GROUP | WS_TABSTOP | BS_DEFPUSHBUTTON,91,bottom,62,18,
+                  resizing ? "&Resize"w : "&Create"w);
+        d.control(button,IDCANCEL,WS_TABSTOP,157,bottom,62,18,"Cancel"w);
         return d;
     }
 
@@ -161,10 +187,12 @@ private struct CanvasDialog
     {
         if (msg == WM_INITDIALOG)
         {
-            const start = cast(const(Page)*)lp;
+            const start = cast(const(Request)*)lp;
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+            if (start.resizing) CheckRadioButton(window,firstAnchor,lastAnchor,firstAnchor+start.anchor);
             foreach (id; [widthEdit,heightEdit])
                 SendDlgItemMessageW(window,id,EM_SETLIMITTEXT,12,0);
-            fill(window,start.width,start.height);
+            fill(window,start.page.width,start.page.height);
             return 0; // Focus is already on the selected width.
         }
         if (msg == WM_CLOSE || (msg == WM_COMMAND && (wp & 0xffff) == IDCANCEL))
@@ -185,20 +213,60 @@ private struct CanvasDialog
         if (p.valid())
         {
             if (id == swapButton) fill(window,p.height,p.width);
-            else EndDialog(window,(p.width << 16) | p.height);
+            else
+            {
+                auto request = cast(Request*)GetWindowLongPtrW(window,GWLP_USERDATA);
+                if (!request) return 0;
+                request.page = p;
+                if (request.resizing) foreach (i; firstAnchor .. lastAnchor+1)
+                    if (IsDlgButtonChecked(window,i) == BST_CHECKED)
+                        request.anchor = cast(ResizeAnchor)(i-firstAnchor);
+                EndDialog(window,IDOK);
+            }
         }
         return 1;
     }
 
-    static bool chooseSize(HWND owner, ref Page page)
+    static bool chooseSize(HWND owner, ref Page page, ResizeAnchor* anchor = null)
     {
-        static immutable layout = build();
+        static immutable fresh = build(false);
+        static immutable existing = build(true);
+        auto request = Request(page,anchor ? *anchor : ResizeAnchor.center,anchor !is null);
+        const layout = anchor ? existing.words.ptr : fresh.words.ptr;
         const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
-            cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&respond,cast(LPARAM)&page);
+            cast(const(DLGTEMPLATE)*)layout,owner,&respond,cast(LPARAM)&request);
         if (result == -1) error(owner,"Windows could not open the canvas size dialog."w);
-        if (result <= 0) return false;
-        page = Page(cast(int)(result >> 16),cast(int)(result & 0xffff));
-        return page.valid();
+        if (result != IDOK || !request.page.valid()) return false;
+        if (anchor) *anchor = request.anchor;
+        page = request.page;
+        return true;
+    }
+
+    static bool resize(HWND owner, ref Editor e)
+    {
+        auto target = e.layers.page;
+        auto anchor = ResizeAnchor.center;
+        while (chooseSize(owner,target,&anchor))
+        {
+            final switch (e.resizeCanvas(target,anchor))
+            {
+                case ResizeResult.resized: return true;
+                case ResizeResult.unchanged: return false;
+                case ResizeResult.locked:
+                    error(owner,"Unlock the locked layers and objects before resizing the canvas."w);
+                    return false;
+                case ResizeResult.wouldCrop:
+                    error(owner,"This size could crop artwork. Choose a larger page or a different fixed point. Hidden paths and masks also need room."w);
+                    break;
+                case ResizeResult.range:
+                    error(owner,"A handle or gradient would move beyond the drawing limits. Try Top left or a smaller change."w);
+                    break;
+                case ResizeResult.invalid:
+                    error(owner,"Finish the current edit before resizing the canvas."w);
+                    return false;
+            }
+        }
+        return false;
     }
 }
 
@@ -413,7 +481,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 042\r\nWindows x64   ·   Version 0.42.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 043\r\nWindows x64   ·   Version 0.43.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
@@ -423,6 +491,7 @@ struct Projects
         if (cmd == Command.none || !ready(owner,e)) return false;
         if (cmd == Command.save || cmd == Command.saveAs)
             return save(owner,e,cmd == Command.saveAs);
+        if (cmd == Command.resize) return CanvasDialog.resize(owner,e);
         if (newCanvas(cmd))
         {
             typeof(e.layers) stack;

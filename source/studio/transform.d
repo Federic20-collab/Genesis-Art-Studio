@@ -75,6 +75,58 @@ Bounds boundsOf(ref const Stroke s, bool hull = false)
     return b;
 }
 
+// Preserve the previously visible part of every path, including hidden
+// rows and masks. Ink can already extend past the old page boundary.
+bool fitsResize(ref const Stroke s, Page before, Page after, Point offset)
+{
+    if (after.width >= before.width && after.height >= before.height) return true;
+    auto b = boundsOf(s);
+    if (s.style.paint.outline)
+    {
+        const radius = s.style.width * 0.5;
+        b.left -= radius;
+        b.right += radius;
+        b.top -= radius;
+        b.bottom += radius;
+        // A closed path can have projecting joins. Bound the intersection
+        // of the two offset tangent lines, up to the renderer's miter limit.
+        if (s.closed()) foreach (i; 0 .. s.loop.count)
+        {
+            const n = &s.loop.nodes[i];
+            const prev = &s.loop.nodes[i ? i-1 : s.loop.count-1];
+            const next = &s.loop.nodes[s.loop.next(i)];
+            Point direction(Point first, Point second, Point third)
+            {
+                auto d = minus(first,n.anchor);
+                if (d == Point.init) d = minus(second,n.anchor);
+                if (d == Point.init) d = minus(third,n.anchor);
+                const len = length(d);
+                return len > 0 ? times(d,1/len) : Point.init;
+            }
+            const a = direction(n.incoming,prev.outgoing,prev.anchor);
+            const c = direction(n.outgoing,next.incoming,next.anchor);
+            const den = 1-dot(a,c);
+            if (den <= 0.02 || a == Point.init || c == Point.init)
+            {
+                // Very acute or degenerate joins can differ between renderers.
+                // Keep the full miter allowance around that corner.
+                const guard = Point(10*radius,10*radius);
+                b.includePoint(plus(n.anchor,guard));
+                b.includePoint(minus(n.anchor,guard));
+                continue;
+            }
+            const tip = times(minus(c,a),radius/den);
+            const delta = Point(-tip.y,tip.x);
+            b.includePoint(plus(n.anchor,delta));
+            b.includePoint(minus(n.anchor,delta));
+        }
+    }
+    return clamp(b.left,0,before.width)+offset.x >= -1e-9 &&
+           clamp(b.top,0,before.height)+offset.y >= -1e-9 &&
+           clamp(b.right,0,before.width)+offset.x <= after.width+1e-9 &&
+           clamp(b.bottom,0,before.height)+offset.y <= after.height+1e-9;
+}
+
 private double magnitude(double x) { return x < 0 ? -x : x; }
 
 struct Mapping

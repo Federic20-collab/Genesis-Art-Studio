@@ -22,6 +22,8 @@ enum Part { none, draw, pencil, eraser, pressure, start, end, first, second, bod
 public import studio.history : moveTo;
 import studio.history : History;
 
+enum ResizeResult { invalid, unchanged, resized, locked, wouldCrop, range }
+
 struct Editor
 {
     enum historyLimit = History.limit;
@@ -29,6 +31,38 @@ struct Editor
     int count;
     LayerStack layers;
     uint activeLayer = 1;
+
+    // The editor and Live both validate into a private candidate first.
+    ResizeResult prepareResize(Page target, ResizeAnchor anchor, Stroke[] dest) const
+    {
+        if (busy() || plotting() || !target.valid() || dest.length != count ||
+            cast(uint)anchor >= resizeNames.length) return ResizeResult.invalid;
+        if (target == layers.page) return ResizeResult.unchanged;
+        foreach (ref row; layers.rows[0..layers.count]) if (row.locked) return ResizeResult.locked;
+        foreach (ref s; strokes[0..count]) if (s.frozen()) return ResizeResult.locked;
+        Mapping m;
+        m.page = target;
+        m.offset = resizeOffset(layers.page,target,anchor);
+        foreach (i,ref s; strokes[0..count])
+        {
+            if (!fitsResize(s,layers.page,target,m.offset)) return ResizeResult.wouldCrop;
+            if (m.offset == Point.init) dest[i] = s;
+            else if (!m.apply(s,dest[i])) return ResizeResult.range;
+        }
+        return ResizeResult.resized;
+    }
+
+    ResizeResult resizeCanvas(Page target, ResizeAnchor anchor)
+    {
+        const status = prepareResize(target,anchor,staged[0..count]);
+        if (status != ResizeResult.resized) return status;
+        auto next = layers;
+        next.page = target;
+        const styleBefore = pen;
+        if (!commitAs(staged[0..count],chosen,&next)) return ResizeResult.invalid;
+        pen = styleBefore;
+        return ResizeResult.resized;
+    }
 
     bool chooseLayer(uint id)
     {

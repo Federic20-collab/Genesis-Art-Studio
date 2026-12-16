@@ -1225,6 +1225,74 @@ private int customSizes()
     return 0;
 }
 
+private int resizeArt()
+{
+    LayerStack stack;
+    stack.count = 3;
+    stack.rows[1] = Layer(2,layerName("Window"w));
+    stack.rows[1].mask = Mask.reveal;
+    stack.rows[2] = Layer(3,layerName("Hidden"w),true);
+    doc.count = 3;
+    foreach (i; 0 .. 3)
+    {
+        auto s = &doc.items[i];
+        *s = Stroke.init;
+        s.id = i+1;
+        s.defaultName();
+        s.style.width = 8+6*i;
+        s.style.paint.solid = true;
+        s.style.paint.outline = i != 1;
+        stack.bind(i,*s);
+    }
+    doc.items[0].loop.box(Point(100,100),Point(500,500),false);
+    doc.items[0].gradient = Gradient(FillKind.linear,0x184b92,Point(100,200),Point(500,200));
+    doc.items[1].loop.box(Point(200,100),Point(640,500),false);
+    doc.items[2].loop.box(Point(390,190),Point(460,340),false);
+    e.load(doc.content(),stack);
+    e.selectId(1);
+    if (!e.chooseLayer(2) || !e.onMask()) return 268;
+    auto w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),stack) || !matchesDocument(scratch[0..w.used],e.scene(),stack)) return 269;
+    PixelMap map;
+    scope(exit) map.clear();
+    Pixel before, after, clear;
+    if (!map.prepare(&renderPixels,e.scene(),false,stack.page) ||
+        !map.read(Point(270,300),before) || before.alpha != 255 ||
+        !map.read(Point(180,300),clear) || clear.alpha) return 270;
+    // The mask extends beyond the artwork. A late failure must not move any earlier object.
+    if (e.resizeCanvas(Page(600,1000),ResizeAnchor.topLeft) != ResizeResult.wouldCrop ||
+        e.canUndo() || e.layers != stack || e.scene() != doc.content()) return 271;
+    const target = Page(1800,1200);
+    if (e.resizeCanvas(target,ResizeAnchor.center) != ResizeResult.resized || !e.dirty() ||
+        e.layers.page != target || e.activeLayer != 2 || !e.onMask() || e.selected != 0 ||
+        e.strokes[0].gradient.start != Point(200,300) || e.strokes[0].gradient.end != Point(600,300) ||
+        e.strokes[1].maskFor != 1 || !e.strokes[2].layerHidden) return 272;
+    foreach (i; 0 .. 3)
+    {
+        if (e.strokes[i].style != doc.items[i].style || e.strokes[i].id != doc.items[i].id) return 273;
+        foreach (j; 0 .. doc.items[i].loop.count)
+        {
+            auto shifted = doc.items[i].loop.nodes[j];
+            shifted.shift(Point(100,100));
+            if (shifted != e.strokes[i].loop.nodes[j]) return 274;
+        }
+    }
+    if (!map.prepare(&renderPixels,e.scene(),false,target) || !map.read(Point(370,400),after) ||
+        after != before || !map.read(Point(280,400),clear) || clear.alpha) return 275;
+    auto saved = Writer(scratch[w.used..$]);
+    if (!serialize(saved,e.scene(),e.layers) ||
+        !matchesDocument(scratch[w.used..w.used+saved.used],e.scene(),e.layers)) return 276;
+    e.undo();
+    auto again = Writer(scratch[w.used+saved.used..$]);
+    if (e.dirty() || e.canUndo() || e.layers != stack || e.scene() != doc.content() ||
+        e.activeLayer != 2 || e.selected != 0 || !serialize(again,e.scene(),e.layers) ||
+        w.used != again.used || scratch[0..w.used] != scratch[w.used+saved.used..w.used*2+saved.used]) return 277;
+    e.redo();
+    if (!e.dirty() || e.layers.page != target || e.activeLayer != 2 || e.selected != 0 ||
+        !matchesDocument(scratch[w.used..w.used+saved.used],e.scene(),e.layers)) return 278;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -1245,5 +1313,6 @@ extern(C) void documentTestEntry()
     if (!status) status = copyLimits();
     if (!status) status = canvasSizes();
     if (!status) status = customSizes();
+    if (!status) status = resizeArt();
     ExitProcess(status);
 }

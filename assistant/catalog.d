@@ -7,6 +7,7 @@ import std.math : isFinite, trunc;
 import std.conv : to;
 import std.utf : toUTF16;
 import studio.curves : validName;
+import studio.view : resizeNames;
 
 J obj(T...)(T values)
 {
@@ -131,6 +132,15 @@ J[] catalog(bool readOnly)
         obj("revision", revision, "width", integer(1, 3200, "Canvas width in pixels."),
             "height", integer(1, 3200, "Canvas height in pixels.")),
         ["revision", "width", "height"], true, true);
+
+    add("resize_canvas", "Resize the current page without scaling artwork",
+        "Keep the chosen anchor of the old canvas aligned with the same point on the new canvas. " ~
+        "Use top-left for unchanged coordinates or center to split the difference. " ~
+        "Applies to all paths, including masks and hidden artwork. Locks and possible cropping block the edit. " ~
+        "Saves immediately in Studio 0.43.0 or newer. Read object coordinates again after the change.",
+        obj("revision",revision, "width",integer(1,3200,"New width in pixels."),
+            "height",integer(1,3200,"New height in pixels."), "anchor",choices(resizeNames[])),
+        ["revision","width","height","anchor"],true,true);
 
     auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked artwork layer. Specify mask IDs explicitly.");
     add("layers", "Inspect drawing layers",
