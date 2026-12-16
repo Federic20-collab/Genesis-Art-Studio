@@ -29,8 +29,13 @@ private bool expect(const(char)[] line, string reply, bool change = false, bool 
 
 private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const RasterFrame frame)
 {
-    if (frame.width != 800 || frame.height != 500 || !frame.paper ||
-        frame.x || frame.y || frame.zoom != 0.5 || items.length != 1) return false;
+    if (frame.width != 800 || frame.x || frame.y || frame.zoom != 0.5 ||
+        frame.page != Page.init || items.length != 1) return false;
+    if (frame.clipPage)
+    {
+        if (frame.height != 800 || frame.paper || frame.offset != Point(0,300)) return false;
+    }
+    else if (frame.height != 500 || !frame.paper || frame.offset != Point.init) return false;
     if (!pixels.allocate(6001)) return false;
     pixels.bytes[] = 'a';
     return true;
@@ -148,6 +153,15 @@ private int runTests()
         !e.strokes[0].hidden || !expect("60 visible 10 on\n","ok 61 saved",true) ||
         e.strokes[0].hidden || !expect("get 10\n","ok 61 GenesisArtStudio 1")) return 38;
     session.preview.render = &fakeImage;
+    if (!expect("preview fit 800 800 bottom transparent\n","paused 61",false,true) ||
+        !expect("preview fit 800 800 bottom transparent\n","ok 61 png 800 800 6001 0 YWFh") ||
+        !expect("preview-next 61 6000\n","ok 61 png 800 800 6001 6000 YQ==") ||
+        session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 217;
+    foreach (bad; ["preview fit 0 800 bottom transparent\n","preview fit 800 3201 center white\n",
+                   "preview fit 800 800 unknown white\n","preview fit 800 800 bottom\n",
+                   "preview fit 800 800 center other\n","preview fit 800 800 bottom transparent extra\n"])
+        if (!expect(bad,"invalid 61")) return 218;
+    // A standard crop after a fit must forget its offset and page clip.
     if (!expect("preview 0 0 1600 1000 50 white\n","ok 61 png 800 500 6001 0 YWFh") ||
         !expect("preview-next 61 10\n","invalid 61") ||
         !expect("preview-next 61 6000\n","ok 61 png 800 500 6001 6000 YQ==") ||

@@ -48,6 +48,23 @@ Point resizeOffset(Page before, Page after, ResizeAnchor anchor, double scale = 
                  (after.height-before.height*scale)*(index/3)*0.5);
 }
 
+// Both editable resizing and raster export fit the same page rectangle.
+// Keep the integer ratio for rounding widths only when editing artwork.
+struct PageFit
+{
+    int numerator = 1, denominator = 1;
+    Point offset;
+    double scale() const { return cast(double)numerator/denominator; }
+
+    this(Page before, Page after, ResizeAnchor anchor)
+    {
+        const byWidth = after.width*before.height <= after.height*before.width;
+        numerator = byWidth ? after.width : after.height;
+        denominator = byWidth ? before.width : before.height;
+        offset = resizeOffset(before,after,anchor,scale());
+    }
+}
+
 // Zero signals an empty, malformed or out-of-range entry in the new canvas dialog.
 int pageEdge(const(wchar)[] input) nothrow
 {

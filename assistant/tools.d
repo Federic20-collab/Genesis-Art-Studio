@@ -565,19 +565,41 @@ private struct Client
 
     J preview(J a)
     {
+        const fit = a.has("output");
+        check(!fit || !(a.has("scale") || a.has("crop")),
+              "Choose output dimensions or a scaled crop.");
         auto current = status();
+        const revision = asUint(current["revision"]);
         auto canvas = current["canvas"];
         auto fullWidth = asUint(canvas["width"]), fullHeight = asUint(canvas["height"]);
-        auto crop = a.field("crop", obj("x", 0, "y", 0, "width", fullWidth, "height", fullHeight));
-        auto scale = asUint(a.field("scale", J(50)));
-        auto background = a.field("background", J("white")).str;
-        auto x = asUint(crop["x"]), y = asUint(crop["y"]);
-        auto width = asUint(crop["width"]), height = asUint(crop["height"]);
-        auto w = (width*scale+99)/100, h = (height*scale+99)/100;
-        check(x+width <= fullWidth && y+height <= fullHeight && w <= fullWidth && h <= fullHeight,
-              "Keep the crop and scaled output within the current page dimensions.");
-        auto r = request(format!"preview %s %s %s %s %s %s"(x, y, width, height, scale, background),
-                         asUint(current["revision"]));
+        auto background = a.field("background", J(fit ? "transparent" : "white")).str;
+        uint w, h;
+        string command;
+        auto result = obj("revision",revision, "background",background);
+        if (fit)
+        {
+            auto output = a["output"];
+            w = asUint(output["width"]);
+            h = asUint(output["height"]);
+            auto anchor = output.field("anchor",J("center")).str;
+            command = format!"preview fit %s %s %s %s"(w,h,anchor,background);
+            result["output"] = obj("width",w,"height",h,"anchor",anchor);
+        }
+        else
+        {
+            auto crop = a.field("crop", obj("x", 0, "y", 0, "width", fullWidth, "height", fullHeight));
+            auto scale = asUint(a.field("scale", J(50)));
+            auto x = asUint(crop["x"]), y = asUint(crop["y"]);
+            auto width = asUint(crop["width"]), height = asUint(crop["height"]);
+            w = (width*scale+99)/100;
+            h = (height*scale+99)/100;
+            check(x+width <= fullWidth && y+height <= fullHeight && w <= fullWidth && h <= fullHeight,
+                  "Keep the crop and scaled output within the current page dimensions.");
+            command = format!"preview %s %s %s %s %s %s"(x,y,width,height,scale,background);
+            result["crop"] = crop;
+            result["scale"] = scale;
+        }
+        auto r = request(command,revision);
         uint size;
         ubyte[] png;
         for (;;)
@@ -595,8 +617,9 @@ private struct Client
         check(png[0..8] == cast(const(ubyte)[])"\x89PNG\r\n\x1a\n" &&
               bigEndianToNative!uint(png[16..20]) == w && bigEndianToNative!uint(png[20..24]) == h &&
               png[$-8..$-4] == cast(const(ubyte)[])"IEND");
-        return obj("revision", r.revision, "crop", crop, "scale", scale, "background", background,
-                   "pixels", [w,h], "image", Base64.encode(png));
+        result["pixels"] = [w,h];
+        result["image"] = Base64.encode(png);
+        return result;
     }
 }
 

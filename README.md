@@ -178,8 +178,11 @@ Use **File** to start a new page, reopen a drawing, save an editable copy or exp
 | New / Open | Ctrl+N / Ctrl+O |
 | Save / Save as | Ctrl+S / Ctrl+Shift+S |
 | Rename the selection | F2 |
-| Export transparent PNG | Ctrl+E |
+| Export transparent PNG at the page size | Ctrl+E |
+| [Export PNG at size…](docs/PHASE-045.md) | File menu |
 | Export SVG | Ctrl+Shift+E |
+
+In Phase 045 or newer, choose **File → Export PNG at size…** to fit the whole drawing into an image from 1 to 3200 pixels on each side. The page keeps its proportions. Pick one of nine positions for the extra transparent space. The editable page and Undo history stay unchanged.
 
 **Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit hidden objects, the white paper, grid and selection. Manual drawing edits still need Ctrl+S. Live commands save their own changes.
 

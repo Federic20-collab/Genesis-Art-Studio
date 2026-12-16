@@ -9,9 +9,9 @@ Clean view hides menus, editing handles, the grid and unfinished paths. Local po
 
 ## Assistant preview
 
-The optional [MCP bridge](PHASE-009.md) exposes `studio_preview` in both inspection and editing mode. The tool returns the current revision, crop, dimensions and a PNG [image result](https://modelcontextprotocol.io/specification/2026-07-28/server/tools). A client needs image support to display or interpret it. The bridge only returns artwork pixels and never captures the desktop. As with other drawing data, choose a client you trust to see that content.
+The optional [MCP bridge](PHASE-009.md) exposes `studio_preview` in both inspection and editing mode. The tool returns the current revision, framing, dimensions and a PNG [image result](https://modelcontextprotocol.io/specification/2026-07-28/server/tools). A client needs image support to display or interpret it. The bridge only returns artwork pixels and never captures the desktop. As with other drawing data, choose a client you trust to see that content.
 
-Call it without arguments for an 800 × 500 view on white. To look at the outer wing of Lagoon, try the following arguments.
+Call it without arguments for a half-size view on white, or 800 × 500 on the default page. To look at the outer wing of Lagoon, try the following arguments.
 
 ```json
 {
@@ -21,7 +21,9 @@ Call it without arguments for an 800 × 500 view on white. To look at the outer 
 }
 ```
 
-This returns 720 × 800 pixels. The scale is a percentage. Choose 50, 100, 200 or 400. Output is bounded by 1600 × 1000 pixels. The crop must fit the page. At half scale an odd size rounds up to the next output pixel. Choose `transparent` to see the same alpha as a PNG export. The preview excludes hidden objects, toolbars, controls, grid and guides. It does not navigate the artist's viewport, write a file or advance the drawing revision.
+This returns 720 × 800 pixels. The scale is a percentage. Choose 50, 100, 200 or 400. A scaled crop must fit within the current page dimensions. The crop must fit the page. At half scale an odd size rounds up to the next output pixel. Choose `transparent` to see the same alpha as a PNG export. The preview excludes hidden objects, toolbars, controls, grid and guides. It does not navigate the artist's viewport, write a file or advance the drawing revision.
+
+For [exact PNG dimensions](PHASE-045.md) in Studio 0.45.0 or newer, send an `output` object with `width`, `height` and an optional `anchor`. Omit `crop` and `scale`. This mode defaults to a transparent background and centers the whole page. The Live command is `preview fit WIDTH HEIGHT ANCHOR BACKGROUND`. Both modes use the same response and transfer limits.
 
 ## Local wire protocol
 

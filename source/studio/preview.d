@@ -4,7 +4,7 @@ module studio.preview;
 import studio.curves : Stroke;
 import studio.document : Reader, Writer;
 import studio.platform.files : Block;
-import studio.view : Sheet, Point, Page;
+import studio.view : Sheet, Point, Page, PageFit, ResizeAnchor, resizeNames, maxPageEdge;
 
 struct RasterFrame
 {
@@ -13,6 +13,16 @@ struct RasterFrame
     double zoom = 1;
     bool paper;
     Page page;
+    Point offset; // Page origin in output pixels for a proportional export.
+    bool clipPage;
+
+    bool fitPage(Page source, Page output, ResizeAnchor anchor)
+    {
+        if (!source.valid() || !output.valid() || cast(uint)anchor >= resizeNames.length) return false;
+        const fit = PageFit(source,output,anchor);
+        this = RasterFrame(0,0,output.width,output.height,fit.scale(),false,source,fit.offset,source.width*output.height != source.height*output.width);
+        return true;
+    }
 }
 
 alias Rasterizer = bool function(ref Block, const(Stroke)[], ref const RasterFrame);
@@ -67,22 +77,42 @@ private bool finished(ref Reader r)
     return !r.failed && r.pos == r.text.length;
 }
 
+private bool background(ref Reader r, ref RasterFrame area)
+{
+    const saved = r.pos;
+    area.paper = r.take("white");
+    if (!area.paper) { r.pos = saved; if (!r.take("transparent")) return false; }
+    return finished(r);
+}
+
 private bool parseArea(ref Reader r, ref RasterFrame area)
 {
     const page = area.page;
+    const start = r.pos;
+    if (r.take("fit"))
+    {
+        Page output;
+        output.width = r.number(maxPageEdge);
+        output.height = r.number(maxPageEdge);
+        const name = r.pos;
+        foreach (i,key; resizeNames)
+        {
+            r.pos = name;
+            if (r.take(key)) return area.fitPage(page,output,cast(ResizeAnchor)i) && background(r,area);
+        }
+        return false;
+    }
+    r.pos = start;
     area.x = r.number(page.width);
     area.y = r.number(page.height);
     const w = r.number(page.width), h = r.number(page.height);
     const scale = r.number(400);
     if (!w || !h || area.x+w > page.width || area.y+h > page.height ||
         (scale != 50 && scale != 100 && scale != 200 && scale != 400)) return false;
-    const saved = r.pos;
-    area.paper = r.take("white");
-    if (!area.paper) { r.pos = saved; if (!r.take("transparent")) return false; }
     area.width = (w*scale+99)/100;
     area.height = (h*scale+99)/100;
     area.zoom = scale/100.0;
-    return finished(r) && area.width <= page.width && area.height <= page.height;
+    return area.width <= page.width && area.height <= page.height && background(r,area);
 }
 
 private void base64(ref Writer w, const(char)[] bytes)
@@ -137,6 +167,7 @@ struct Preview
         else
         {
             clear();
+            area = RasterFrame.init;
             area.page = page;
             if (!parseArea(r,area)) { answer(w,"invalid",revision); return; }
             if (!render || !render(image,items,area) || !image.bytes.length || image.bytes.length > 8*1024*1024)

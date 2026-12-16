@@ -1259,6 +1259,10 @@ private int resizeArt()
     if (!map.prepare(&renderPixels,e.scene(),false,stack.page) ||
         !map.read(Point(270,300),before) || before.alpha != 255 ||
         !map.read(Point(180,300),clear) || clear.alpha) return 270;
+    // A fitted export retains the mask, the active layer and the source geometry.
+    if (!writePngAtSize("phase045-mask.png"w.ptr,e.scene(),stack.page,Page(800,800),ResizeAnchor.center) ||
+        e.canUndo() || e.dirty() || !e.onMask() || e.activeLayer != 2 || e.selected != 0 ||
+        e.layers != stack || e.scene() != doc.content()) return 285;
     // The mask extends beyond the artwork. A late failure must not move any earlier object.
     if (e.resizeCanvas(Page(600,1000),ResizeAnchor.topLeft) != ResizeResult.wouldCrop ||
         e.canUndo() || e.layers != stack || e.scene() != doc.content()) return 271;
@@ -1325,6 +1329,72 @@ private int resizeArt()
     return 0;
 }
 
+private int sizedPng()
+{
+    LayerStack stack;
+    stack.page = Page(160,100);
+    doc.count = 4;
+    auto lines = doc.items[0..doc.count];
+    foreach (i,ref line; lines)
+    {
+        line = Stroke.init;
+        line.id = cast(uint)i+1;
+        line.defaultName();
+        line.style.width = i == 1 ? 5 : 20;
+        line.style.profile = Profile.even;
+        line.style.paint.stroke = 0x184b92;
+        line.style.paint.solid = false;
+        line.span(Point(0,50*i),Point(160,50*i));
+    }
+    // Top and bottom strokes extend outside the original page. Hidden
+    // paint in the middle must not appear in either exported image.
+    lines[3].span(Point(0,25),Point(160,25));
+    lines[3].hidden = true;
+    e.load(lines,stack);
+    if (!e.selectId(2) || !e.rename("Temporary"w)) return 286;
+    e.undo();
+    auto before = Writer(scratch[]);
+    if (e.dirty() || e.canUndo() || !e.canRedo() || e.selected != 1 ||
+        !serialize(before,e.scene(),e.layers)) return 287;
+
+    RasterFrame frame;
+    foreach (i; 0 .. 9)
+    {
+        const pos = cast(ResizeAnchor)i;
+        if (!frame.fitPage(stack.page,Page(80,81),pos) || frame.zoom != 0.5 ||
+            frame.offset != Point(0,(i/3)*15.5) || !frame.clipPage ||
+            !frame.fitPage(stack.page,Page(401,200),pos) || frame.zoom != 2 ||
+            frame.offset != Point((i%3)*40.5,0)) return 288;
+    }
+    if (!frame.fitPage(Page(3200,3200),Page(1,1),ResizeAnchor.center) ||
+        frame.zoom != 1.0/3200 || frame.clipPage ||
+        !frame.fitPage(Page(1,1),Page(3200,3200),ResizeAnchor.center) || frame.zoom != 3200 ||
+        frame.fitPage(stack.page,Page(0,10),ResizeAnchor.center) ||
+        frame.fitPage(stack.page,Page(10,3201),ResizeAnchor.center) ||
+        frame.fitPage(stack.page,Page(10,10),cast(ResizeAnchor)9)) return 289;
+
+    enum square = "phase045-square.png"w;
+    enum wide = "phase045-wide.png"w;
+    if (!writePngAtSize(square.ptr,e.scene(),stack.page,Page(80,80),ResizeAnchor.center) ||
+        !writePngAtSize(wide.ptr,e.scene(),stack.page,Page(400,200),ResizeAnchor.right)) return 290;
+    // The same frame requested through Live must produce identical PNG bytes.
+    Block preview;
+    scope(exit) preview.free();
+    if (!frame.fitPage(stack.page,Page(80,80),ResizeAnchor.center) ||
+        !renderPng(preview,e.scene(),frame) || !unchanged(square.ptr,preview) ||
+        writePngAtSize(square.ptr,e.scene(),stack.page,Page(3201,1),ResizeAnchor.top) ||
+        !unchanged(square.ptr,preview)) return 291;
+    auto after = Writer(scratch[before.used..$]);
+    if (e.dirty() || e.canUndo() || !e.canRedo() || e.selected != 1 || e.layers != stack ||
+        !serialize(after,e.scene(),e.layers) || after.used != before.used ||
+        after.buffer[0..after.used] != scratch[0..before.used]) return 292;
+    e.redo();
+    if (!e.dirty() || !e.canUndo() || e.canRedo() ||
+        !writePngAtSize(wide.ptr,e.scene(),stack.page,Page(400,200),ResizeAnchor.right) ||
+        !e.dirty() || !e.canUndo() || e.layers != stack) return 293;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -1346,5 +1416,6 @@ extern(C) void documentTestEntry()
     if (!status) status = canvasSizes();
     if (!status) status = customSizes();
     if (!status) status = resizeArt();
+    if (!status) status = sizedPng();
     ExitProcess(status);
 }

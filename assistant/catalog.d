@@ -109,8 +109,13 @@ J[] catalog(bool readOnly)
 
     add("preview", "Inspect the rendered drawing",
         "Return PNG pixels of the visible artwork only. The default is a half-size white page. Crop in " ~
-        "document coordinates to magnify a detail. No writes.",
-        obj("crop", obj("type", "object", "properties", obj("x", integer(0, 3199, "Left edge."),
+        "document coordinates to magnify a detail. In Studio 0.45.0+ use output alone for an exact " ~
+        "PNG size. It fits the page proportionally and defaults to transparent, centered padding. " ~
+        "Choose output or crop/scale. No writes. Maximum encoded PNG size is 8 MiB.",
+        obj("output", obj("type", "object", "properties", obj(
+            "width",integer(1,3200,"PNG width in pixels."), "height",integer(1,3200,"PNG height in pixels."),
+            "anchor",choices(resizeNames[])), "required",["width","height"], "additionalProperties",false),
+            "crop", obj("type", "object", "properties", obj("x", integer(0, 3199, "Left edge."),
             "y", integer(0, 3199, "Top edge."),
             "width", integer(1, 3200, "Crop width."),
             "height", integer(1, 3200, "Crop height.")),

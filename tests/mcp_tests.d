@@ -182,6 +182,14 @@ private void runTests()
         auto start = sends;
         auto text = call("preview", args);
         assert(text["revision"].integer == revision && !text.has("image"));
+        if (args.has("output"))
+        {
+            assert(!text.has("scale") && !text.has("crop") && text["output"]["width"].integer == width &&
+                   text["output"]["height"].integer == height &&
+                   text["output"]["anchor"] == args["output"].field("anchor",J("center")) &&
+                   text["background"] == args.field("background",J("transparent")));
+        }
+        else assert(!text.has("output") && text.has("crop") && text.has("scale"));
         auto image = reply["result"]["content"][1];
         assert(image["type"].str == "image" && image["mimeType"].str == "image/png");
         auto png = Base64.decode(image["data"].str);
@@ -235,7 +243,20 @@ private void runTests()
     assert(drawing() == expanded);
     edit("resize_canvas",obj("width",1000,"height",1600,"anchor","center"));
     assert(drawing() == savedPortrait);
+    render(obj("output",obj("width",1137,"height",701)),1137,701);
+    render(obj("output",obj("width",101,"height",301,"anchor","bottom-left"),"background","white"),101,301);
+    render(obj("output",obj("width",1,"height",1)),1,1);
+    render(obj(),500,800);
+    assert(drawing() == savedPortrait && call("status")["canvas"] == portrait["canvas"]);
     auto beforeFit = sends;
+    reject("preview",obj("output",obj("width",0,"height",800)));
+    reject("preview",obj("output",obj("width",100,"height",3201)));
+    reject("preview",obj("output",obj("width",400,"height",100,"anchor","middle")));
+    reject("preview",obj("output",obj("width",400)));
+    reject("preview",obj("output",obj("width",100,"height",100,"file","copy.png")));
+    reject("preview",obj("output",obj("width",100,"height",100),"scale",100));
+    reject("preview",obj("output",obj("width",100,"height",100),
+                         "crop",obj("x",0,"y",0,"width",10,"height",20)));
     reject("resize_canvas",obj("width",800,"height",800,"anchor","right","fit","yes"));
     assert(sends == beforeFit && drawing() == savedPortrait);
     auto fitted = edit("resize_canvas",obj("width",800,"height",800,"anchor","right","fit",true));

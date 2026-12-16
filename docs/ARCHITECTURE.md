@@ -42,7 +42,9 @@ The [document codec](../source/studio/document.d) encodes the drawing in stackin
 
 The [file commands](../source/studio/platform/dialogs.d) use [Windows file operations](../source/studio/platform/files.d) to load into temporary storage, then install a fully validated drawing in the editor. The saved input bytes are retained to detect external edits. The writer parses its own output and compares each active coordinate, style, ID and name before replacing a file.
 
-The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path construction. Both exports sample open strokes at document scale. The [PNG encoder](../source/studio/platform/png.d) draws through a separate Direct2D target at 96 DPI with an initially transparent bitmap. Windows Imaging Component converts the pixels from premultiplied to straight alpha and encodes a PNG in memory. The host writes the completed bytes using the same staged replacement as drawing files.
+The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path construction. SVG and native-size PNG sample open strokes at document scale. The [PNG encoder](../source/studio/platform/png.d) draws through a separate Direct2D target at 96 DPI with an initially transparent bitmap. Windows Imaging Component converts the pixels from premultiplied to straight alpha and encodes a PNG in memory. The host writes the completed bytes using the same staged replacement as drawing files.
+
+[Phase 045](PHASE-045.md) uses the same PageFit ratio and offset for custom PNG export and sized Live previews. A RasterFrame carries output dimensions separately from the source page. Its temporary view maps original vectors into output pixels, retaining fractional stroke widths. When aspect ratios differ, each drawing pass clears the full bitmap and clips ink to the fitted page before compositing. Blank margins remain transparent or white according to the requested background. The export path reads the current scene without editing the drawing, changing history or advancing the Live revision.
 
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 

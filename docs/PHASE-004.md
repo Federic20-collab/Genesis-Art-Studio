@@ -20,6 +20,7 @@
 | Save | Ctrl+S | Write the current project. The first save asks for a filename. |
 | Save as | Ctrl+Shift+S | Choose a destination and continue editing that file. |
 | Export PNG | Ctrl+E | Write a transparent PNG at the page size and 96 DPI. |
+| Export PNG at size | File menu | [Fit the page into a transparent PNG](PHASE-045.md) with exact pixel dimensions. |
 | Export SVG | Ctrl+Shift+E | Write vector paths with stable IDs and title elements. |
 | Rename object | F2 | Rename a selected curve or closed shape. Undo and redo include name edits. |
 

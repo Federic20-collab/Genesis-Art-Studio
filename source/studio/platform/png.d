@@ -80,7 +80,7 @@ private extern(Windows)
 private __gshared InkCache ink;
 
 private bool paintRange(Factory factory, Bitmap bitmap, ref InkCache cache, ref const View page,
-                        const(Stroke)[] items, size_t start, size_t end, bool white)
+                        const(Stroke)[] items, size_t start, size_t end, bool white, const(Box)* clip)
 {
     TargetOptions options;
     options.kind = 1;
@@ -97,7 +97,11 @@ private bool paintRange(Factory factory, Bitmap bitmap, ref InkCache cache, ref 
     target.begin();
     auto paper = Color(1,1,1,1);
     target.clear(white ? &paper : &transparent);
+    // Clip only the ink. Clearing the entire target first keeps every
+    // margin transparent (or white) even when a path crosses the old edge.
+    if (clip) target.pushClip(clip,0);
     const ok = cache.draw(factory,target,brush,page,items,start,end);
+    if (clip) target.popClip();
     return target.end(null,null) >= 0 && ok;
 }
 
@@ -175,17 +179,17 @@ bool needsBlend(const(Stroke)[] items)
 // coverage after coats and row opacity, regardless of the artist's RGB.
 private bool paintLayer(Imaging imaging, Factory factory, Bitmap output, ref Bitmap mask,
                         ref InkCache cache, ref const View page, const(Stroke)[] items,
-                        size_t first, size_t end)
+                        size_t first, size_t end, const(Box)* clip)
 {
     const row = &items[first];
-    if (row.layerMask == Mask.none) return paintRange(factory,output,cache,page,items,first,end,false);
+    if (row.layerMask == Mask.none) return paintRange(factory,output,cache,page,items,first,end,false,clip);
     const hide = row.layerMask == Mask.hide;
     if (end == items.length || items[end].maskFor != row.layer)
-        return paintRange(factory,output,cache,page,items,first,hide ? end : first,false);
+        return paintRange(factory,output,cache,page,items,first,hide ? end : first,false,clip);
     const width = cast(uint)page.width, height = cast(uint)page.height;
     if (mask is null && imaging.bitmap(width,height,&pbgra,2,&mask) < 0) return false;
-    if (!paintRange(factory,output,cache,page,items,first,end,false) ||
-        !paintRange(factory,mask,cache,page,items,end,layerEnd(items,end),false)) return false;
+    if (!paintRange(factory,output,cache,page,items,first,end,false,clip) ||
+        !paintRange(factory,mask,cache,page,items,end,layerEnd(items,end),false,clip)) return false;
     Access src, dst;
     scope(exit) { release(src.handle); release(dst.handle); }
     if (!src.open(mask,1,width,height) || !dst.open(output,3,width,height)) return false;
@@ -208,11 +212,11 @@ private bool paintLayer(Imaging imaging, Factory factory, Bitmap output, ref Bit
 // Consecutive normal layers can share one pass. Each other layer paints
 // its complete contents, including coats and opacity, onto clear pixels.
 private bool compose(Imaging imaging, Factory factory, Bitmap output, ref InkCache cache,
-                     ref const View page, const(Stroke)[] items, bool paper)
+                     ref const View page, const(Stroke)[] items, bool paper, const(Box)* clip = null)
 {
     cache.detachTarget();
     if (!needsBlend(items))
-        return paintRange(factory,output,cache,page,items,0,items.length,paper);
+        return paintRange(factory,output,cache,page,items,0,items.length,paper,clip);
     const width = cast(uint)page.width, height = cast(uint)page.height;
     Bitmap temp, paint, mask;
     scope(exit) { release(temp); release(paint); release(mask); }
@@ -237,7 +241,7 @@ private bool compose(Imaging imaging, Factory factory, Bitmap output, ref InkCac
         }
         if (started && temp is null && imaging.bitmap(width,height,&pbgra,2,&temp) < 0) return false;
         auto group = started ? temp : output;
-        if (!paintLayer(imaging,factory,group,mask,cache,page,items,first,limit)) return false;
+        if (!paintLayer(imaging,factory,group,mask,cache,page,items,first,limit,clip)) return false;
         limit = skipMasks(items,limit);
         while (limit < items.length && items[limit].clipBase == base.layer)
         {
@@ -246,7 +250,7 @@ private bool compose(Imaging imaging, Factory factory, Bitmap output, ref InkCac
             if (!child.layerHidden && child.layerOpacity && !base.layerHidden && base.layerOpacity)
             {
                 if (paint is null && imaging.bitmap(width,height,&pbgra,2,&paint) < 0) return false;
-                if (!paintLayer(imaging,factory,paint,mask,cache,page,items,limit,end) ||
+                if (!paintLayer(imaging,factory,paint,mask,cache,page,items,limit,end,clip) ||
                     !composite(group,paint,width,height,child.layerBlend,true)) return false;
             }
             limit = skipMasks(items,end);
@@ -254,7 +258,7 @@ private bool compose(Imaging imaging, Factory factory, Bitmap output, ref InkCac
         if (started && !composite(output,group,width,height,base.layerBlend,false)) return false;
         started = true;
     }
-    if (!started && !paintRange(factory,output,cache,page,items,0,0,false)) return false;
+    if (!started && !paintRange(factory,output,cache,page,items,0,0,false,clip)) return false;
     // Paper, canvas guides and the pasteboard sit outside the isolated artwork.
     if (paper)
     {
@@ -365,8 +369,12 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     page.page = area.page;
     page.resize(area.width,area.height,0,1);
     page.zoom = area.zoom;
-    page.center = Point(area.x+area.width/(2*area.zoom),area.y+area.height/(2*area.zoom));
-    if (!compose(factory,drawing,bitmap,ink,page,items,area.paper)) return false;
+    page.center = Point(area.x+(area.width*0.5-area.offset.x)/area.zoom,
+                        area.y+(area.height*0.5-area.offset.y)/area.zoom);
+    auto clip = Box(cast(float)area.offset.x,cast(float)area.offset.y,
+                    cast(float)(area.offset.x+area.page.width*area.zoom),
+                    cast(float)(area.offset.y+area.page.height*area.zoom));
+    if (!compose(factory,drawing,bitmap,ink,page,items,area.paper,area.clipPage ? &clip : null)) return false;
     // The eyedropper and the PNG encoder read the same straight-alpha pixels.
     Converter pixels;
     if (factory.converter(&pixels) < 0) return false;
@@ -411,6 +419,13 @@ bool renderPixels(ref Block result, const(Stroke)[] items, bool paper, Page canv
 bool renderPng(ref Block result, const(Stroke)[] items, ref const RasterFrame area)
 {
     return produce(null,&result,items,area);
+}
+
+// Render from the original vectors. No editable widths or document state change.
+bool writePngAtSize(const(wchar)* path, const(Stroke)[] items, Page canvas, Page pixels, ResizeAnchor anchor)
+{
+    RasterFrame area;
+    return area.fitPage(canvas,pixels,anchor) && produce(path,null,items,area);
 }
 
 // The original paired Lagoon proof uses a wide proof surface.

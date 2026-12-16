@@ -18,7 +18,7 @@ import studio.platform.png;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize }
 
 bool newCanvas(Command cmd)
 {
@@ -54,6 +54,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,0,Command.saveAs,"Save &as…\tCtrl+Shift+S"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
     AppendMenuW(menu,0,Command.png,"Export &PNG…\tCtrl+E"w.ptr);
+    AppendMenuW(menu,0,Command.pngSize,"Export PNG at s&ize…"w.ptr);
     AppendMenuW(menu,0,Command.svg,"Export S&VG…\tCtrl+Shift+E"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
     AppendMenuW(menu,live ? MF_CHECKED : 0,Command.live,"&Live edits\tCtrl+L"w.ptr);
@@ -106,7 +107,7 @@ private struct CanvasDialog
     struct Request
     {
         Page page;
-        bool resizing;
+        Command operation = Command.custom;
         ResizeAnchor anchor = ResizeAnchor.center;
         bool fit;
     }
@@ -129,16 +130,18 @@ private struct CanvasDialog
         ++words[4];
     }
 
-    static CanvasDialog build(bool resizing)
+    static CanvasDialog build(Command operation)
     {
+        const resizing = operation == Command.resize;
+        const exporting = operation == Command.pngSize;
         CanvasDialog d;
         d.dword(WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT);
         d.dword(0);
         d.word(0); // Control count, incremented in control().
-        const bottom = resizing ? 220 : 81;
+        const bottom = resizing ? 220 : exporting ? 202 : 81;
         d.word(0); d.word(0); d.word(231); d.word(bottom+29);
         d.word(0); d.word(0);
-        d.text(resizing ? "Resize canvas"w : "New custom canvas"w);
+        d.text(resizing ? "Resize canvas"w : exporting ? "Export PNG at size"w : "New custom canvas"w);
         d.word(9); d.text("Segoe UI"w);
         static assert(maxPageEdge == 3200);
         d.control(label,0xffff,SS_LEFT,12,10,208,14,"Enter whole numbers from 1 to 3200 pixels."w);
@@ -147,9 +150,10 @@ private struct CanvasDialog
         d.control(label,0xffff,SS_LEFT,12,54,64,12,"&Height (px)"w);
         d.control(edit,heightEdit,WS_TABSTOP | ES_AUTOHSCROLL,77,51,69,16,""w);
         d.control(button,swapButton,WS_TABSTOP,157,39,62,17,"&Swap"w);
-        if (resizing)
+        if (resizing || exporting)
         {
-            d.control(label,0xffff,SS_LEFT,12,78,208,13,"Align the canvas at"w);
+            d.control(label,0xffff,SS_LEFT,12,78,208,13,
+                      exporting ? "Align the page in the PNG"w : "Align the canvas at"w);
             enum names = ["Top left"w,"Top"w,"Top right"w,"Left"w,"Center"w,"Right"w,
                           "Bottom left"w,"Bottom"w,"Bottom right"w];
             static assert(names.length == lastAnchor-firstAnchor+1);
@@ -160,13 +164,21 @@ private struct CanvasDialog
                 d.control(button,firstAnchor+cast(uint)i,style,12+cast(uint)i%3*70,
                           94+cast(uint)i/3*22,67,20,name);
             }
+        }
+        if (exporting)
+        {
+            d.control(label,0xffff,SS_LEFT,12,168,208,30,
+                "The whole page fits without stretching. Extra space stays transparent. Your editable drawing keeps its original size."w);
+        }
+        else if (resizing)
+        {
             d.control(button,fitCheck,WS_GROUP | WS_TABSTOP | BS_AUTOCHECKBOX,
                       12,166,208,14,"Scale artwork to &fit"w);
             d.control(label,0xffff,SS_LEFT,12,185,208,30,
                 "Fit scales the whole page and stroke widths together, keeping proportions. Leave unchecked to keep artwork at its current size."w);
         }
         d.control(button,IDOK,WS_GROUP | WS_TABSTOP | BS_DEFPUSHBUTTON,91,bottom,62,18,
-                  resizing ? "&Resize"w : "&Create"w);
+                  resizing ? "&Resize"w : exporting ? "&Next…"w : "&Create"w);
         d.control(button,IDCANCEL,WS_TABSTOP,157,bottom,62,18,"Cancel"w);
         return d;
     }
@@ -192,11 +204,10 @@ private struct CanvasDialog
         {
             const start = cast(const(Request)*)lp;
             SetWindowLongPtrW(window,GWLP_USERDATA,lp);
-            if (start.resizing)
-            {
+            if (start.operation != Command.custom)
                 CheckRadioButton(window,firstAnchor,lastAnchor,firstAnchor+start.anchor);
+            if (start.operation == Command.resize)
                 CheckDlgButton(window,fitCheck,start.fit ? BST_CHECKED : BST_UNCHECKED);
-            }
             foreach (id; [widthEdit,heightEdit])
                 SendDlgItemMessageW(window,id,EM_SETLIMITTEXT,12,0);
             fill(window,start.page.width,start.page.height);
@@ -225,9 +236,10 @@ private struct CanvasDialog
                 auto request = cast(Request*)GetWindowLongPtrW(window,GWLP_USERDATA);
                 if (!request) return 0;
                 request.page = p;
-                if (request.resizing)
-                {
+                if (request.operation == Command.resize)
                     request.fit = IsDlgButtonChecked(window,fitCheck) == BST_CHECKED;
+                if (request.operation != Command.custom)
+                {
                     foreach (i; firstAnchor .. lastAnchor+1)
                         if (IsDlgButtonChecked(window,i) == BST_CHECKED)
                             request.anchor = cast(ResizeAnchor)(i-firstAnchor);
@@ -240,18 +252,20 @@ private struct CanvasDialog
 
     static bool chooseSize(HWND owner, ref Request request)
     {
-        static immutable fresh = build(false);
-        static immutable existing = build(true);
-        const layout = request.resizing ? existing.words.ptr : fresh.words.ptr;
+        static immutable fresh = build(Command.custom);
+        static immutable existing = build(Command.resize);
+        static immutable output = build(Command.pngSize);
+        const layout = request.operation == Command.resize ? existing.words.ptr :
+                       request.operation == Command.pngSize ? output.words.ptr : fresh.words.ptr;
         const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
             cast(const(DLGTEMPLATE)*)layout,owner,&respond,cast(LPARAM)&request);
-        if (result == -1) error(owner,"Windows could not open the canvas size dialog."w);
+        if (result == -1) error(owner,"Windows could not open the size dialog."w);
         return result == IDOK && request.page.valid();
     }
 
     static bool resize(HWND owner, ref Editor e)
     {
-        auto request = Request(e.layers.page,true);
+        auto request = Request(e.layers.page,Command.resize);
         while (chooseSize(owner,request))
         {
             final switch (e.resizeCanvas(request.page,request.anchor,request.fit))
@@ -490,7 +504,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 044\r\nWindows x64   ·   Version 0.44.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 045\r\nWindows x64   ·   Version 0.45.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
@@ -532,10 +546,14 @@ struct Projects
             initialized = false;
             return true;
         }
-        if (cmd != Command.png && cmd != Command.svg) return false;
-        if (!choose(owner,cmd,target,path.ptr,afterRecovery)) return false;
+        if (cmd != Command.png && cmd != Command.pngSize && cmd != Command.svg) return false;
+        auto output = CanvasDialog.Request(e.layers.page,Command.pngSize);
+        if (cmd == Command.pngSize && !CanvasDialog.chooseSize(owner,output)) return false;
+        const format = cmd == Command.pngSize ? Command.png : cmd;
+        if (!choose(owner,format,target,path.ptr,afterRecovery)) return false;
         const items = e.strokes[0..e.count];
-        const ok = cmd == Command.png ? writePng(target.ptr,items,e.layers.page) : writeSvg(target.ptr,items,e.layers.page);
+        const ok = cmd == Command.pngSize ? writePngAtSize(target.ptr,items,e.layers.page,output.page,output.anchor) :
+                   cmd == Command.png ? writePng(target.ptr,items,e.layers.page) : writeSvg(target.ptr,items,e.layers.page);
         if (!ok) error(owner,"Could not export. Check the output folder and available space."w);
         return ok;
     }

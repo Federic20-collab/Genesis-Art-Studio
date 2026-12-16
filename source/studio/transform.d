@@ -218,23 +218,21 @@ struct Mapping
 struct CanvasFit
 {
     private Mapping mapping;
-    private int numerator = 1, denominator = 1;
+    private PageFit fit;
 
     this(Page before, Page after, ResizeAnchor anchor)
     {
-        const byWidth = after.width*before.height <= after.height*before.width;
-        numerator = byWidth ? after.width : after.height;
-        denominator = byWidth ? before.width : before.height;
+        fit = PageFit(before,after,anchor);
         mapping.page = after;
-        mapping.sx = mapping.sy = cast(double)numerator/denominator;
-        mapping.offset = resizeOffset(before,after,anchor,mapping.sx);
+        mapping.sx = mapping.sy = fit.scale();
+        mapping.offset = fit.offset;
     }
 
     int width(ref const Stroke s) const
     {
         if (!s.style.paint.outline) return s.style.width;
         // Exact half pixels round up even when the ratio is a repeating decimal.
-        const rounded = (s.style.width*numerator + denominator/2)/denominator;
+        const rounded = (s.style.width*fit.numerator + fit.denominator/2)/fit.denominator;
         return rounded < minWidth ? minWidth : rounded;
     }
 

@@ -470,6 +470,35 @@ function Test-DocumentExports([string]$exe) {
         [xml]$custom = [IO.File]::ReadAllText((Join-Path $fixture 'phase042-edge.svg'))
         if ($custom.svg.width -ne '1537' -or $custom.svg.height -ne '911' -or
             $custom.svg.viewBox -ne '0 0 1537 911') { throw 'Custom SVG viewport changed.' }
+        $square = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase045-square.png'))
+        try {
+            if ($square.Width -ne 80 -or $square.Height -ne 80 -or
+                $square.GetPixel(40,14).A -or $square.GetPixel(40,65).A -or
+                $square.GetPixel(40,15).A -ne 255 -or $square.GetPixel(40,64).A -ne 255 -or
+                $square.GetPixel(40,27).A -or $square.GetPixel(40,39).A -ne 255 -or
+                $square.GetPixel(40,40).A -ne 255) { throw 'Fitted PNG margins, hidden ink or stroke changed.' }
+            # The 5 px line covers 2.5 px after scaling. Its two edge rows share half a pixel.
+            $edges = $square.GetPixel(40,38).A + $square.GetPixel(40,41).A
+            if ($edges -lt 116 -or $edges -gt 140) { throw "Fractional line coverage changed ($edges)." }
+        } finally { $square.Dispose() }
+        $wide = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase045-wide.png'))
+        try {
+            if ($wide.Width -ne 400 -or $wide.Height -ne 200 -or
+                $wide.GetPixel(79,100).A -or $wide.GetPixel(80,100).A -ne 255 -or
+                $wide.GetPixel(399,100).A -ne 255 -or $wide.GetPixel(200,94).A -or
+                $wide.GetPixel(200,95).A -ne 255 -or $wide.GetPixel(200,104).A -ne 255 -or
+                $wide.GetPixel(200,105).A) { throw 'Enlarged PNG alignment or stroke width changed.' }
+        } finally { $wide.Dispose() }
+        $masked = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase045-mask.png'))
+        try {
+            if ($masked.Width -ne 800 -or $masked.Height -ne 800 -or
+                $masked.GetPixel(135,300).A -ne 255 -or $masked.GetPixel(90,300).A -or
+                $masked.GetPixel(135,75).A -or
+                $masked.GetPixel(135,300).ToArgb() -eq $masked.GetPixel(200,300).ToArgb()) {
+                throw 'Custom PNG lost its gradient, mask or transparent margin.'
+            }
+        } finally { $masked.Dispose() }
+        Write-Host 'PASS  Custom PNG sizes, transparent margins, edge clipping, fractional and enlarged widths, masks and gradients'
         Write-Host 'PASS  Drawing formats 1 to 18, custom sizes, canvas presets, folder visibility and movement, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
     } finally {
         Pop-Location
@@ -482,7 +511,8 @@ function Test-DocumentExports([string]$exe) {
                           'phase034-masks.svg','phase034-masks.png','phase034-crop.png',
                           'phase035-masks.svg','phase035-masks.png','phase035-paper.png',
                           'phase041-portrait.svg','phase041-portrait.png',
-                          'phase042-edge.svg','phase042-edge.png') {
+                          'phase042-edge.svg','phase042-edge.png',
+                          'phase045-square.png','phase045-wide.png','phase045-mask.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

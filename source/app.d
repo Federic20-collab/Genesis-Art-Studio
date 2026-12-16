@@ -363,7 +363,7 @@ private struct Studio
                 ui.channel = Channel.stroke;
             }
             ui.report = op == Command.svg ? "SVG exported"w :
-                        op == Command.png ? "Transparent PNG exported"w :
+                        (op == Command.png || op == Command.pngSize) ? "Transparent PNG exported"w :
                         op == Command.save || op == Command.saveAs ? "Drawing saved"w : null;
         }
         refresh();
