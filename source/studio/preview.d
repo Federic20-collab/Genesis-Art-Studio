@@ -221,6 +221,94 @@ private void base64(ref Writer w, const(char)[] bytes)
     }
 }
 
+// A correction compares the entire native page, including transparent
+// pixels and composited edge effects. Two 1024-square BGRA tiles bound
+// scratch storage independently of the size of the page.
+struct CorrectionImages
+{
+    private Block before, after;
+    PageRegion region, changed;
+    uint scale, pixels;
+
+    void clear()
+    {
+        before.free();
+        after.free();
+        pixels = 0;
+        changed = PageRegion.init;
+    }
+
+    string prepare(StripRenderer raw, Rasterizer png, Page canvas,
+                   const(Stroke)[] original, const(Stroke)[] proposed,
+                   PageRegion allowed, uint percent)
+    {
+        clear();
+        RasterFrame crop;
+        if ((percent != 100 && percent != 200 && percent != 400) ||
+            !crop.crop(canvas,allowed,RegionScale(percent))) return "invalid";
+        if (!raw || !png) return "render-failed";
+        int left = canvas.width, top = canvas.height, right, bottom;
+        enum side = 1024;
+        for (int y; y < canvas.height; y += side)
+        for (int x; x < canvas.width; x += side)
+        {
+            const w = canvas.width-x < side ? canvas.width-x : side;
+            const h = canvas.height-y < side ? canvas.height-y : side;
+            const tile = PageRegion(x,y,w,h);
+            Block a,b;
+            scope(exit) { a.free(); b.free(); }
+            if (!raw(a,original,canvas,tile) || !raw(b,proposed,canvas,tile) ||
+                a.bytes.length != w*h*4 || b.bytes.length != a.bytes.length) return "render-failed";
+            const from = cast(const(uint)*)a.bytes.ptr;
+            const to = cast(const(uint)*)b.bytes.ptr;
+            foreach (row; 0 .. h)
+            foreach (col; 0 .. w)
+            {
+                const i = row*w+col;
+                if (from[i] == to[i]) continue;
+                const px = x+col, py = y+row;
+                if (px < allowed.x || px >= allowed.x+allowed.width ||
+                    py < allowed.y || py >= allowed.y+allowed.height) return "outside-region";
+                if (px < left) left = px;
+                if (py < top) top = py;
+                if (px >= right) right = px+1;
+                if (py >= bottom) bottom = py+1;
+                ++pixels;
+            }
+        }
+        if (!pixels) return "no-visible-change";
+        changed = PageRegion(left,top,right-left,bottom-top);
+        region = allowed;
+        scale = percent;
+        PngResult first, second;
+        if (!png(before,original,crop,&first) || !png(after,proposed,crop,&second) ||
+            first != PngResult(crop.width,crop.height) || first != second ||
+            !before.bytes.length || !after.bytes.length ||
+            before.bytes.length > 8*1024*1024 || after.bytes.length > 8*1024*1024)
+        {
+            clear();
+            return "render-failed";
+        }
+        if (before.bytes[] == after.bytes[]) { clear(); return "no-visible-change"; }
+        return null;
+    }
+
+    // Unlike ordinary preview chunks these can be read again after a
+    // disconnect, but only while the same proposal is awaiting a decision.
+    bool chunk(ref Writer w, bool proposed, uint offset) const
+    {
+        const bytes = proposed ? after.bytes : before.bytes;
+        if (offset >= bytes.length || offset%6000) return false;
+        const total = cast(uint)bytes.length;
+        const end = total-offset > 6000 ? offset+6000 : total;
+        w.add(" png "); w.number(region.width*scale/100);
+        w.put(' '); w.number(region.height*scale/100);
+        w.put(' '); w.number(total); w.put(' '); w.number(offset);
+        w.put(' '); base64(w,bytes[offset..end]);
+        return true;
+    }
+}
+
 // One image belongs to one client connection at one revision. A response
 // carries at most 6,000 bytes encoded as 8,000 characters, plus its header.
 struct Preview

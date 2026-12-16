@@ -1175,6 +1175,23 @@ private int comparisonChecks()
         ui.windowWidth = priorWidth;
         if (!ui.canShowExpression()) return 437;
         if (ui.enabled(Action.applyExpression) || ui.enabled(Action.reference)) return 457;
+        const prior = ui.view;
+        if (!ui.compareCorrection(&saved,77,PageRegion(140,450,120,100)) || ui.correctionId != 77 ||
+            ui.expressionReference || !reachable(Action.applyExpression) || !reachable(Action.reference) ||
+            ui.referenceView().zoom != ui.view.zoom || ui.referenceView().center != ui.view.center ||
+            ui.editor.revision() != start || ui.editor.canUndo()) return 458;
+        ui.restoreSelectedPaths();
+        if (ui.report != "Apply or discard the complete proposal"w || ui.editor.scene() != pair[]) return 459;
+        ui.resize(500*dpi/96,size.h,dpi);
+        const applyBox = ui.button(Action.applyExpression), discardBox = ui.button(Action.reference);
+        if (!reachable(Action.applyExpression) || !reachable(Action.reference) ||
+            !renderer.paint(null,small,ui) ||
+            narrow.rgb(cast(uint)((applyBox.left+6)*dpi/96),cast(uint)((applyBox.top+6)*dpi/96)) != 0x275f57 ||
+            narrow.rgb(cast(uint)((discardBox.left+6)*dpi/96),cast(uint)((discardBox.top+6)*dpi/96)) != 0x333640)
+            return 460;
+        ui.resize(size.w,size.h,dpi);
+        ui.closeDrawingReference();
+        if (ui.correctionId || ui.view != prior || ui.savedReference || ui.editor.dirty()) return 461;
         items[0].style.paint.stroke = 0xc36a27;
         ui.figures.columns = 4;
     }

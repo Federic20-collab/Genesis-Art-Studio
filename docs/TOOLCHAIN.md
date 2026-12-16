@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 154 checks 66 MCP tools, including 15 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 155 checks 69 MCP tools, including 15 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -333,6 +333,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 153](PHASE-153.md) uses four original rectangles to test an overlap, a reveal mask and hidden artwork. It checks fitted margins, trimming, custom scales, stale images, read-only state, clipping, temporary expressions and a 100-path overlap across two responses. The suite also checks legacy preview framing.
 
 [Phase 154](PHASE-154.md) checks separate composite and component maps, including hidden artwork and a mask. A synthetic scene has a four-pixel break, a covered section, an intended eight-pixel overlap and a vertical join. A cubic crosses the scan line three times. Tests verify the handles, reject stale or invalid requests and compare the file, status and history before and after read-only queries.
+
+[Phase 155](PHASE-155.md) tests a two-anchor correction, paired PNGs, a separate protected cuff, an antialiased edge in another tile, stale requests, lock and busy states, a disk conflict, a blocked replacement, discard, retry, Undo and Redo. Workspace checks exercise both controls at narrow widths and verify the restored view.
 
 ## Windows downloads
 

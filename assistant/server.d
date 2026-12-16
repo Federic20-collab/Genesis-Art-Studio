@@ -49,6 +49,9 @@ private J content(string text, bool error, J image = J.init)
     auto parts = [obj("type", "text", "text", text)];
     if (image.type == Kind.string)
         parts ~= obj("type", "image", "mimeType", "image/png", "data", image);
+    else if (image.type == Kind.array)
+        foreach (item; image.array)
+            parts ~= obj("type", "image", "mimeType", "image/png", "data", item);
     return obj("content", parts, "isError", error);
 }
 
@@ -135,7 +138,7 @@ final class Server
             {
                 auto result = execute(cancelled, current.tool, current.args);
                 auto image = result.field("image");
-                if (image.type == Kind.string) result.object.remove("image");
+                if (image.type == Kind.string || image.type == Kind.array) result.object.remove("image");
                 reply = content(result.toString, false, image);
             }
             catch (Exception e) { reply = content(e.msg, true); }

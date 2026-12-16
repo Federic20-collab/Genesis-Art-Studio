@@ -183,7 +183,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 66);
+    assert(tools.length == 69);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -498,6 +498,113 @@ private void runTests()
         point(centerHit["incoming"],380,60.5);
         foreach (id; [wave,patchId,lower,eastPanel,middleId,west]) edit("remove",obj("id",id));
         assert(drawing() == baseline);
+        server.finish();
+        server = new Server(false,execute,emit);
+        // Original wrist test. Extend only the wrist across the four-pixel
+        // gap. The cuff and all history must survive every rejected attempt.
+        {
+            import core.sys.windows.winnt : GENERIC_READ, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_ATTRIBUTE_NORMAL;
+            import std.file : write;
+            const wrist = panel("Wrist",1,40,60,90,120,100);
+            const cuff = panel("Cuff",1,94,60,160,120,100);
+            auto keep = get(cuff);
+            auto approved = drawing();
+            auto priorState = call("status"), history = call("capacity");
+            auto wristRegion = obj("x",70,"y",50,"width",50,"height",80);
+            auto compare = obj("crop",wristRegion,"scale",200,"background","transparent");
+            auto beforeImage = render(compare,100,160);
+            auto first = obj("kind","anchor","id",wrist,"node",1,"position",[94,60]);
+            auto last = obj("kind","anchor","id",wrist,"node",2,"position",[94,120]);
+            J plan(J[] ops, J region)
+            {
+                return obj("revision",revision,"allowedIds",[wrist],"region",region,"scale",200,"changes",ops);
+            }
+            auto stale = plan([first,last],wristRegion);
+            stale["revision"] = revision-1;
+            assert(call("propose_edit",stale,true).str.canFind("revision changed"));
+            auto forbidden = obj("kind","move","id",cuff,"dx",1,"dy",0);
+            assert(call("propose_edit",plan([first,forbidden],wristRegion),true).str.canFind("outside the allowed IDs"));
+            auto narrowRegion = obj("x",90,"y",60,"width",3,"height",60);
+            assert(call("propose_edit",plan([first,last],narrowRegion),true).str.canFind("outside the allowed region"));
+            reject("propose_edit",plan([obj("kind","move","id",wrist,"dx",1,"node",0)],wristRegion));
+            auto noChange = obj("kind","anchor","id",wrist,"node",1,"position",[90,60]);
+            reject("propose_edit",plan([noChange],wristRegion));
+            reject("review_edit",obj("revision",revision));
+            auto offer = plan([first,last],wristRegion);
+            auto proof = call("propose_edit",offer);
+            auto images = reply["result"]["content"].array;
+            assert(images.length == 3 && images[1]["mimeType"].str == "image/png" &&
+                   images[2]["mimeType"].str == "image/png" && images[1]["data"].str == beforeImage &&
+                   images[2]["data"].str != beforeImage && !proof.has("image"));
+            auto afterImage = images[2]["data"].str;
+            assert(proof["revision"].integer == revision && proof["scale"].integer == 200 &&
+                   proof["changedIds"] == J([wrist]) && proof["changedPixels"].integer == 240 &&
+                   proof["region"] == wristRegion && proof["changedBounds"] == obj("x",90,"y",60,"width",4,"height",60),
+                   proof.toString);
+            assert(call("review_edit",obj("revision",revision)) == proof &&
+                   reply["result"]["content"][2]["data"].str == afterImage);
+            assert(call("propose_edit",offer,true).str.canFind("pending proposal"));
+            J resolve(long ticket, string action)
+            {
+                return obj("revision",revision,"proposalId",ticket,"action",action);
+            }
+            auto oldId = proof["proposalId"].integer;
+            reject("resolve_edit",resolve(oldId+1,"accept"));
+            assert(call("resolve_edit",resolve(oldId,"discard"))["result"].str == "discarded");
+            reject("resolve_edit",resolve(oldId,"accept"));
+            assert(drawing() == approved && call("status") == priorState && call("capacity") == history);
+            auto ticket = call("propose_edit",offer)["proposalId"].integer;
+            assert(ticket != oldId);
+            reject("resolve_edit",resolve(oldId,"accept"));
+            auto accept = resolve(ticket,"accept");
+            // An external writer won the race. Never replace their bytes.
+            write("bridge-test.genart",approved ~ " ");
+            assert(call("resolve_edit",accept,true).str.canFind("changed on disk") && drawing() == approved ~ " ");
+            write("bridge-test.genart",approved);
+            {
+                // Refuse replacement while permitting the baseline read.
+                auto hold = CreateFileW("bridge-test.genart"w.ptr,GENERIC_READ,FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                        null,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,null);
+                assert(hold != INVALID_HANDLE_VALUE);
+                scope(exit) CloseHandle(hold);
+                assert(call("resolve_edit",accept,true).str.canFind("could not save"));
+            }
+            assert(drawing() == approved && call("status") == priorState && call("capacity") == history);
+            assert(call("review_edit",obj("revision",revision))["proposalId"].integer == ticket);
+            edit("resolve_edit",accept);
+            assert(get(cuff) == keep && render(compare,100,160) == afterImage && drawing() != approved);
+            assert(call("capacity")["undo"].integer == history["undo"].integer+1);
+            reject("resolve_edit",accept);
+            reject("review_edit",obj("revision",revision));
+            auto shift = obj("kind","move","id",wrist,"dx",1,"dy",0);
+            auto wide = obj("x",0,"y",0,"width",1600,"height",1000);
+            auto pending = call("propose_edit",plan([shift],wide))["proposalId"].integer;
+            edit("move",obj("id",cuff,"dx",3,"dy",0));
+            reject("resolve_edit",resolve(pending,"accept"));
+            foreach (id; [wrist,cuff]) edit("remove",obj("id",id));
+            // Centerlines fit the region. The half-pixel antialiased edge does not.
+            auto line = cast(int)edit("create_curve",obj("name","Edge","start",[1100,200],"end",[1180,200],
+                "outgoing",[1120,200],"incoming",[1160,200],"stroke","#225599","width",5))["id"].integer;
+            auto edge = obj("revision",revision,"allowedIds",[line],
+                "region",obj("x",1090,"y",198,"width",100,"height",5),
+                "changes",[obj("kind","move","id",line,"dx",0,"dy",1)]);
+            assert(call("propose_edit",edge,true).str.canFind("outside the allowed region"));
+            edge["region"] = obj("x",1090,"y",197,"width",100,"height",7);
+            auto fringe = call("propose_edit",edge);
+            assert(fringe["changedBounds"]["y"].integer == 197 &&
+                   fringe["changedBounds"]["height"].integer == 7 && fringe["scale"].integer == 100);
+            call("resolve_edit",resolve(fringe["proposalId"].integer,"discard"));
+            edge["region"] = obj("x",1090,"y",170,"width",100,"height",60);
+            edge["scale"] = 400;
+            edge["changes"] = [obj("kind","in","id",line,"node",1,"position",[1160,210]),
+                               obj("kind","out","id",line,"node",0,"position",[1120,188]),
+                               obj("kind","bend","id",line,"edge",0,"t",0.5,"dx",0,"dy",5)];
+            auto contour = call("propose_edit",edge);
+            assert(contour["pixels"] == J([400,240]) && contour["changedIds"] == J([line]));
+            call("resolve_edit",resolve(contour["proposalId"].integer,"discard"));
+            edit("remove",obj("id",line));
+            assert(drawing() == baseline);
+        }
         server.finish();
         server = new Server(false,execute,emit);
     }

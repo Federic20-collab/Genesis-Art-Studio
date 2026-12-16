@@ -8,7 +8,7 @@ import core.sys.windows.winbase;
 import studio.document;
 import studio.editor;
 import studio.live;
-import studio.platform.png : renderPng, renderPixels, tracePixel, renderStrip;
+import studio.platform.png : renderPng, renderPixels, tracePixel, renderStrip, renderTile;
 import studio.platform.files;
 
 private __gshared Editor editor;
@@ -36,10 +36,22 @@ private __gshared Review review;
 private bool exchange(HANDLE sink, size_t length)
 {
     auto w = Writer(output[]);
-    session.request(input[0..length],w,project.ptr,baseline,editor,false,&review.show);
+    const saved = session.request(input[0..length],w,project.ptr,baseline,editor,false,&review.show);
+    if (saved && length >= 12 && input[0..12] == "resolve-edit")
+    {
+        // verify still holds the last approved drawing read from disk.
+        editor.undo();
+        if (verify.count != editor.count || verify.layers != editor.layers || !editor.canRedo()) return false;
+        foreach (i; 0 .. editor.count)
+            if (!editor.strokes[i].equivalent(verify.items[i])) return false;
+        editor.redo();
+        if (editor.canRedo()) return false;
+    }
     w.put('\n');
-    if (w.failed || !unchanged(project.ptr,baseline) || !loadProject(project.ptr,verify) ||
-        verify.count != editor.count || verify.layers != editor.layers || editor.dirty()) return false;
+    const conflict = w.used >= 9 && output[0..9] == "conflict ";
+    if (w.failed || unchanged(project.ptr,baseline) == conflict ||
+        (!conflict && !loadProject(project.ptr,verify)) || verify.count != editor.count ||
+        verify.layers != editor.layers || editor.dirty()) return false;
     foreach (i; 0 .. editor.count)
         if (!editor.strokes[i].equivalent(verify.items[i])) return false;
     DWORD wrote;
@@ -57,6 +69,7 @@ private int runTests()
     session.preview.render = &renderPng;
     session.trace = &tracePixel;
     session.strip = &renderStrip;
+    session.tile = &renderTile;
     session.renderPixels = &renderPixels;
     size_t used;
     for (;;)
@@ -81,6 +94,7 @@ extern(C) void bridgeTestEntry()
 {
     const code = runTests();
     session.preview.clear();
+    session.discardProposal();
     session.samples.clear();
     baseline.free();
     ExitProcess(code);

@@ -1194,6 +1194,180 @@ struct Session
     uint updates;
     Disk disk;
     private Document next;
+    // Never use the pending drawing as the ordinary Live scratch buffer.
+    // The comparison pane can hold its address across unrelated inspections.
+    Document proposed;
+    uint proposalId;
+    bool proposalShown;
+    StripRenderer tile;
+    private uint proposalSerial, approvedRevision;
+    private ulong approvedHistory;
+    private CorrectionImages proof;
+    private Members changedPaths;
+
+    void discardProposal()
+    {
+        proposalId = approvedRevision = 0;
+        proposalShown = false;
+        proof.clear();
+    }
+
+    PageRegion proposalRegion() const { return proof.region; }
+
+    bool currentProposal(ref const Editor e) const
+    {
+        return proposalId && approvedRevision == revision && e.revision() == approvedHistory;
+    }
+
+    private string propose(ref Reader r, const(wchar)* path, ref Block baseline, ref Editor e)
+    {
+        if (proposalId) return "proposal-busy";
+        const area = PageRegion(r.number(maxPageEdge-1),r.number(maxPageEdge-1),
+                                r.number(maxPageEdge),r.number(maxPageEdge));
+        const percent = r.number(400);
+        Members allowed;
+        bool locked;
+        if (!area.valid(e.layers.page) || !readSet(r,e,allowed,locked))
+            return locked ? "locked" : "invalid";
+        foreach (i; 0 .. e.count)
+            if (allowed.has(i) && (e.strokes[i].invisible() || e.strokes[i].maskFor)) return "invalid";
+        const total = r.number(64);
+        if (!total || r.failed) return "invalid";
+        if (!unchanged(path,baseline)) return "conflict";
+        proposed.count = e.count;
+        proposed.layers = e.layers;
+        proposed.items[0..e.count] = e.strokes[0..e.count];
+        foreach (j; 0 .. total)
+        {
+            r.skip();
+            const start = r.pos;
+            while (r.pos < r.text.length && r.text[r.pos] != '|') ++r.pos;
+            if ((j+1 < total) != (r.pos < r.text.length)) return "invalid";
+            auto row = Reader(r.text[start..r.pos]);
+            if (r.pos < r.text.length) ++r.pos;
+            auto check = row;
+            const op = check.token();
+            if (!equal(op,"move") && !equal(op,"bend") && !equal(op,"anchor") &&
+                !equal(op,"in") && !equal(op,"out")) return "invalid";
+            const id = check.number(uint.max-1);
+            if (check.failed || !id) return "invalid";
+            if (!allowed.has(e.find(id))) return "outside-ids";
+            string error;
+            Members sources;
+            int pencil, insertion;
+            EraseResult erased;
+            LayerCopy copied;
+            if (!modify(row,proposed,e,this,error,sources,pencil,erased,insertion,copied))
+                return error.length ? error : "invalid";
+        }
+        // Check the final candidate independently of the command parser.
+        if (proposed.count != e.count || proposed.layers != e.layers) return "outside-ids";
+        changedPaths = Members.init;
+        foreach (i; 0 .. e.count)
+        {
+            if (proposed.items[i] == e.strokes[i]) continue;
+            if (!allowed.has(i) || proposed.items[i].id != e.strokes[i].id ||
+                !changedPaths.add(i)) return "outside-ids";
+        }
+        if (!changedPaths.count) return "no-visible-change";
+        const failure = proof.prepare(tile,preview.render,e.layers.page,e.scene(),proposed.content(),area,percent);
+        if (failure.length) return failure;
+        if (!unchanged(path,baseline)) { proof.clear(); return "conflict"; }
+        approvedHistory = e.revision();
+        approvedRevision = revision;
+        if (!++proposalSerial) ++proposalSerial;
+        proposalId = proposalSerial;
+        return null;
+    }
+
+    private void describeProposal(ref Writer w)
+    {
+        answer(w,"ok");
+        w.add(" proposed "); w.number(proposalId);
+        w.put(' '); w.number(proof.scale);
+        w.put(' '); w.number(proof.pixels);
+        foreach (rect; [proof.region,proof.changed])
+        {
+            w.put(' '); w.number(rect.x); w.put(' '); w.number(rect.y);
+            w.put(' '); w.number(rect.width); w.put(' '); w.number(rect.height);
+        }
+        w.put(' '); w.number(changedPaths.count);
+        foreach (i; 0 .. proposed.count)
+            if (changedPaths.has(i)) { w.put(' '); w.number(proposed.items[i].id); }
+    }
+
+    // Shared by the native Apply button and the writable assistant. Only
+    // a successful guarded disk replacement may advance the Live revision.
+    string acceptProposal(uint ticket, const(wchar)* path, ref Block baseline, ref Editor e)
+    {
+        if (!ticket || ticket != proposalId || !currentProposal(e)) return "stale-proposal";
+        if (e.dirty() || e.busy() || e.protectRedo()) return "paused";
+        if (e.count != proposed.count || e.layers != proposed.layers) return "stale-proposal";
+        foreach (i; 0 .. e.count)
+        {
+            const s = &e.strokes[i];
+            if (s.id != proposed.items[i].id || (!changedPaths.has(i) && *s != proposed.items[i]))
+                return "stale-proposal";
+            if (changedPaths.has(i) && !s.editable()) return "locked";
+        }
+        if (!unchanged(path,baseline)) return "conflict";
+        if (!saveProject(path,proposed.content(),&baseline,true,proposed.layers)) return "write-failed";
+        lastEdit.capture(e,proposed.content(),proposed.layers.page);
+        e.accept(proposed.content(),true,&proposed.layers);
+        advance();
+        ++updates;
+        disk = Disk.current;
+        return null;
+    }
+
+    private bool proposalCommand(const(char)[] word, ref Reader r, ref Writer w, const(wchar)* path,
+                                 ref Block baseline, ref Editor e)
+    {
+        const expected = r.number(uint.max);
+        if (r.failed || !expected) { answer(w,"invalid"); return false; }
+        if (expected != revision) { answer(w,"stale"); return false; }
+        if (equal(word,"propose-edit"))
+        {
+            const error = propose(r,path,baseline,e);
+            if (error.length) answer(w,error);
+            else describeProposal(w);
+            return false;
+        }
+        if (!currentProposal(e)) { answer(w,"stale-proposal"); return false; }
+        if (equal(word,"review-edit"))
+        {
+            if (!complete(r)) answer(w,"invalid");
+            else describeProposal(w);
+            return false;
+        }
+        const ticket = r.number(uint.max);
+        const action = r.token();
+        if (r.failed || !ticket) { answer(w,"invalid"); return false; }
+        if (ticket != proposalId) { answer(w,"stale-proposal"); return false; }
+        if (equal(word,"edit-image"))
+        {
+            const offset = r.number(8*1024*1024);
+            const after = equal(action,"after");
+            if (!complete(r) || (!after && !equal(action,"before"))) { answer(w,"invalid"); return false; }
+            const start = w.used;
+            answer(w,"ok");
+            if (!proof.chunk(w,after,offset)) { w.used = start; answer(w,"invalid"); }
+            return false;
+        }
+        if (!complete(r)) { answer(w,"invalid"); return false; }
+        if (equal(action,"discard"))
+        {
+            discardProposal();
+            answer(w,"ok"); w.add(" discarded");
+            return false;
+        }
+        if (!equal(action,"accept")) { answer(w,"invalid"); return false; }
+        const error = acceptProposal(ticket,path,baseline,e);
+        if (error.length) { answer(w,error); return false; }
+        answer(w,"ok"); w.add(" saved");
+        return true;
+    }
+
     Preview preview;
     PixelRenderer renderPixels;
     PixelMap samples;
@@ -1357,6 +1531,7 @@ struct Session
 
     void advance()
     {
+        discardProposal();
         preview.clear();
         mapping.revision = isolated.revision = 0;
         samples.clear();
@@ -1471,6 +1646,9 @@ struct Session
             return false;
         }
         if (blocked) { answer(w,"paused"); return false; }
+        if (equal(word,"propose-edit") || equal(word,"review-edit") ||
+            equal(word,"edit-image") || equal(word,"resolve-edit"))
+            return proposalCommand(word,r,w,path,baseline,e);
         if (equal(word,"check-seam"))
         {
             checkSeam(r,w,e);

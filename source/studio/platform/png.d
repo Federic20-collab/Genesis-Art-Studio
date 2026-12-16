@@ -653,6 +653,14 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     return true;
 }
 
+// Corrections reuse the full PNG compositor on native-size tiles.
+bool renderTile(ref Block result, const(Stroke)[] items, Page canvas, PageRegion tile)
+{
+    RasterFrame area;
+    if (tile.width > 1024 || tile.height > 1024 || !area.crop(canvas,tile)) return false;
+    return produce(null,&result,items,area,true);
+}
+
 // Seam checks use a single native-resolution row or column, never a
 // full-page pixel buffer. Keep the same mask, clipping and blend rules.
 bool renderStrip(ref Block result, const(Stroke)[] items, Page canvas, PageRegion strip)

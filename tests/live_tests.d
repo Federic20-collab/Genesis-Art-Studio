@@ -205,6 +205,7 @@ private int runTests()
     session.disk = Disk.current;
     if (!expect("get 10\n","ok 57 GenesisArtStudio 2") ||
         !expect("57 pick 10 stroke 0 0 white\n","locked 57") ||
+        !expect("propose-edit 57 0 0 1600 1000 100 1 10 1 move 10 1 2","locked 57") ||
         !expect("57 remove 10\n","locked 57") || !expect("57 move 10 5 5\n","locked 57") ||
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
@@ -248,6 +249,16 @@ private int runTests()
         !expect("check-seam 60 10 11 0 0 horizontal 100","stale 61") ||
         !expect("check-seam 61 10 11 0 0 horizontal 100","paused 61",false,true) ||
         e.dirty() || !unchanged(project.ptr,baseline)) return 312;
+    enum proposal = "propose-edit 61 0 0 1600 1000 100 1 10 ";
+    if (!expect(proposal ~ "1 move 10 1 0","paused 61",false,true) ||
+        !expect(proposal ~ "1 remove 10","invalid 61") ||
+        !expect(proposal ~ "2 move 10 1 0","invalid 61") ||
+        !expect(proposal ~ "1 move 10 1 0 | move 10 2 0","invalid 61") ||
+        !expect(proposal ~ "1 move 10 1 0","render-failed 61") ||
+        !expect("propose-edit 60 0 0 1 1 100 1 10 1 move 10 1 0","stale 61") ||
+        !expect("review-edit 61","stale-proposal 61") ||
+        !expect("resolve-edit 61 1 accept","stale-proposal 61") ||
+        session.proposalId || e.dirty() || !unchanged(project.ptr,baseline)) return 371;
     if (!expect("preview fit 800 800 bottom transparent trim grayscale\n","ok 61 png 21 37 6001 0 Z2dn") ||
         !expect("preview-next 61 6000\n","ok 61 png 21 37 6001 6000 Zw==") ||
         !expect("preview 0 0 1600 1000 50 white grayscale\n","ok 61 png 800 500 6001 0 Z2dn") ||

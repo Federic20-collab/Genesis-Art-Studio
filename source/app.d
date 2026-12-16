@@ -142,6 +142,7 @@ private struct Studio
         {
             link.session.guides = GuideState(ui.figures,ui.landmarks,ui.showFigureGuides(),ui.showLandmarks(),
                                             ui.face,ui.showFace());
+            const previousProposal = link.session.proposalId;
             const accepted = link.step(projects.path.ptr,projects.baseline,ui.editor,occupied(),&showLiveExpression);
             if (accepted)
             {
@@ -155,7 +156,14 @@ private struct Studio
                 return;
             }
             if (!link.active()) ui.report = "Live disconnected. Press Ctrl + L to reconnect."w;
-            else return;
+            else if (previousProposal == link.session.proposalId) return;
+            else if (link.session.proposalId)
+            {
+                link.session.proposalShown = !searchBox && !occupied() &&
+                    ui.compareCorrection(&link.session.proposed,link.session.proposalId,link.session.proposalRegion());
+                if (!link.session.proposalShown) ui.report = "Proposal ready for Live review"w;
+            }
+            else ui.report = "Proposal discarded"w;
         }
         refresh();
         UpdateWindow(window);
@@ -563,7 +571,12 @@ private struct Studio
         }
         else if (op == Command.compareDrawing)
         {
-            if (ui.savedReference) ui.closeDrawingReference();
+            if (ui.savedReference)
+            {
+                const discard = ui.correctionId != 0;
+                ui.closeDrawingReference();
+                if (discard) ui.report = "Proposal discarded"w;
+            }
             else if (ui.canCompareDrawing())
             {
                 auto drawing = projects.openReference(window);
@@ -832,6 +845,19 @@ private struct Studio
                              recovery.failed,ui.editor.multiple(),ui.transparency,ui.grayscale,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.showFace(),ui.matching(),
                              ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following,ui.comparing && !ui.wholeReference(),ui.compareValues,ui.savedReference !is null,ui.expressionReference));
         }
+        else if (action == Action.applyExpression && ui.correctionId)
+        {
+            const error = !link.active() || occupied() ? "paused" :
+                link.session.acceptProposal(ui.correctionId,projects.path.ptr,projects.baseline,ui.editor);
+            if (!error.length)
+            {
+                ui.closeDrawingReference();
+                ui.report = "Proposal saved   /   Ctrl + Z to undo"w;
+            }
+            else ui.report = error == "conflict" ? "File changed on disk. Discard and review the drawing."w :
+                error == "write-failed" ? "Save failed. Original kept. Retry or discard."w :
+                "Proposal unavailable. Check Live and the current drawing."w;
+        }
         else if (action == Action.applyExpression) command(Command.useLook);
         else if (action == Action.reference) command(ui.savedReference ? Command.compareDrawing :
             ui.compareValues ? Command.grayscale : Command.chooseReference);
@@ -858,6 +884,15 @@ private struct Studio
     {
         if (link.active() && link.session.disk == Disk.waiting && !occupied() &&
             !ui.editor.dirty() && !ui.editor.protectRedo()) watch();
+        if (link.session.proposalId && (!link.session.currentProposal(ui.editor) ||
+            ui.editor.dirty() || (link.session.proposalShown && !ui.correctionId)))
+            link.session.discardProposal();
+        if (ui.correctionId && (!link.active() || ui.correctionId != link.session.proposalId))
+        {
+            const status = ui.report;
+            ui.closeDrawingReference();
+            ui.report = status;
+        }
         ui.syncPage();
         ui.linked = link.active();
         if (!ui.linked) ui.following = firstFollow = false;

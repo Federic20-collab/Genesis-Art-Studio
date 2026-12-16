@@ -108,6 +108,32 @@ J[] catalog(bool readOnly)
             "x", pixelX, "y", pixelY, "background", backdrop),
         ["revision", "id", "target", "x", "y"], true);
 
+    auto correction = obj("type","object","properties",obj(
+        "kind",choices("move","anchor","in","out","bend"),"id",id,
+        "dx",delta,"dy",delta,"node",nodeIndex,"position",point,"coupling",choices("link","mirror"),
+        "edge",nodeIndex,"t",obj("type","number","minimum",0,"maximum",1)),
+        "required",["kind","id"],"additionalProperties",false);
+    add("propose_edit","Preview a local correction",
+        "Stage one correction without saving. Allowed IDs and a document pixel region are required. " ~
+        "Each change needs kind and id. Supply dx,dy for move. Add edge,t (0<t<1) for bend. " ~
+        "Use node,position for anchor/in/out, with optional coupling for in/out. " ~
+        "Rejects visible changes outside the region at native resolution. Returns matching transparent " ~
+        "before and after PNGs. Review before accepting. Requires Studio 0.155.0+.",
+        obj("revision",revision,"allowedIds",arrayOf(id,1,maxCurves,"Unique, visible, unlocked artwork IDs."),
+            "region",obj("type","object","properties",obj("x",pixelX,"y",pixelY,
+                "width",integer(1,8192,"Region width."),"height",integer(1,8192,"Region height.")),
+                "required",["x","y","width","height"],"additionalProperties",false),
+            "scale",obj("type","integer","minimum",100,"maximum",400,"enum",[100,200,400]),
+            "changes",arrayOf(correction,1,64,"Ordered geometry operations on the allowed IDs.")),
+        ["revision","allowedIds","region","changes"],true);
+    add("review_edit","Review the pending correction",
+        "Retrieve the pending proposal ID, changed pixels and matching before and after PNGs without saving.",
+        obj("revision",revision),["revision"],true);
+    add("resolve_edit","Accept or discard the reviewed correction",
+        "Accept the reviewed proposal as one saved, undoable edit or discard it without writing.",
+        obj("revision",revision,"proposalId",integer(1,4294967295,"ID of the reviewed proposal."),
+            "action",choices("accept","discard")),["revision","proposalId","action"],true);
+
     add("check_seam", "Check the seam between two paths",
         "Scan a row or column of document pixels to the right or down. Supply two visible artwork IDs " ~
         "and the revision. Returns isolated paint spans, composite coverage, bounds and curve crossings. " ~

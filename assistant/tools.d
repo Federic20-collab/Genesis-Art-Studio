@@ -33,6 +33,11 @@ private string reason(string code)
         case "wrong-view": return "Inspect the objects and studio_guides. The paths must fit in the stated source view.";
         case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
         case "no-component": return "Choose visible artwork, a grouped member or the appropriate layer or mask row.";
+        case "outside-ids": return "A change targets a path outside the allowed IDs.";
+        case "outside-region": return "Rendered pixels would change outside the allowed region.";
+        case "no-visible-change": return "No visible change at document resolution.";
+        case "proposal-busy": return "Review and resolve the pending proposal first.";
+        case "stale-proposal": return "The proposal is no longer available. Review the current drawing.";
         case "stale-preview": return "This image is out of date. Call studio_preview again and use its revision and mapping.previewId.";
         case "stale": return "The revision changed. Read the drawing and reassess the edit.";
         case "review-busy": return "Studio cannot open a comparison now. Let the artist finish the current review or gesture and leave room for both panes.";
@@ -915,6 +920,71 @@ private struct Client
                    "framePixels",[w,h]);
     }
 
+    J reviewEdit(J a, bool fresh)
+    {
+        const revision = asUint(a["revision"]);
+        auto command = "review-edit " ~ revision.to!string;
+        if (fresh)
+        {
+            auto area = a["region"], ids = a["allowedIds"];
+            string[] changes;
+            foreach (change; a["changes"].array)
+            {
+                const kind = change["kind"].str;
+                const move = kind == "move", bend = kind == "bend";
+                const fields = bend ? "dx dy edge t" : move ? "dx dy" :
+                    change.has("coupling") ? "node position coupling" : "node position";
+                check(change.object.length == 2 + fields.split.length, "Check the fields for this correction.");
+                foreach (field; fields.split) check(change.has(field), "Missing correction field " ~ field);
+                changes ~= editCommand(move || bend ? kind : "point",change);
+            }
+            command = format!"propose-edit %s %s %s %s %s %s %s %s %s %s"(revision,
+                asUint(area["x"]),asUint(area["y"]),asUint(area["width"]),asUint(area["height"]),
+                asUint(a.field("scale",J(100))),ids.array.length,token(ids),changes.length,changes.join(" | "));
+        }
+        auto r = request(command,revision);
+        check(take(r.body) == "proposed");
+        const ticket = number(r.body), scale = number(r.body), pixels = number(r.body);
+        check(ticket && (scale == 100 || scale == 200 || scale == 400) && pixels);
+        PageRegion readRegion()
+        {
+            auto box = PageRegion(number(r.body),number(r.body),number(r.body),number(r.body));
+            check(box.valid(Page(maxPageEdge,maxPageEdge)));
+            return box;
+        }
+        J rectangle(PageRegion box)
+        {
+            return obj("x",box.x,"y",box.y,"width",box.width,"height",box.height);
+        }
+        const outer = readRegion(), bounds = readRegion();
+        check(bounds.x >= outer.x && bounds.y >= outer.y && bounds.x + bounds.width <= outer.x + outer.width &&
+              bounds.y + bounds.height <= outer.y + outer.height && pixels <= bounds.width*bounds.height);
+        auto changed = readIDs(r.body);
+        check(changed.length > 0);
+        const w = outer.width*(scale/100), h = outer.height*(scale/100);
+        check(w <= maxPageEdge && h <= maxPageEdge);
+        J[] images;
+        foreach (side; ["before","after"])
+        {
+            auto prefix = format!"edit-image %s %s %s "(revision,ticket,side);
+            auto first = request(prefix ~ "0",revision);
+            images ~= readPng(first,w,h,false,obj("revision",revision),prefix,Page.init)["image"];
+        }
+        return obj("revision",revision,"proposalId",ticket,"scale",scale,"pixels",[w,h],
+            "region",rectangle(outer),"changedBounds",rectangle(bounds),"changedIds",changed,
+            "changedPixels",pixels,"imageOrder",["before","after"],"image",images);
+    }
+
+    J resolveEdit(J a)
+    {
+        const rev = asUint(a["revision"]), ticket = asUint(a["proposalId"]);
+        auto action = a["action"].str;
+        auto r = request(format!"resolve-edit %s %s %s"(rev,ticket,action));
+        if (action == "discard") check(r.body == "discarded" && r.revision == rev);
+        else check(r.body == "saved" && r.revision == (rev == uint.max ? 1 : rev+1));
+        return obj("revision",r.revision,"proposalId",ticket,"result",r.body);
+    }
+
     J checkSeam(J a)
     {
         const revision = asUint(a["revision"]);
@@ -1079,6 +1149,11 @@ private struct Client
             result["variants"] = ids;
         }
         auto r = request(command,revision);
+        return readPng(r,w,h,trim,result,"",Page(fullWidth,fullHeight));
+    }
+
+    private J readPng(Reply r, uint w, uint h, bool trim, J result, string continuation, Page page)
+    {
         const frameW = w, frameH = h;
         uint size;
         ubyte[] png;
@@ -1096,13 +1171,14 @@ private struct Client
             uint total = number(r.body);
             if (!size) size = total;
             check(size > 32 && size <= 8*1024*1024 && size == total && number(r.body) == png.length);
-            if (!png.length)
-                result["mapping"] = framing(r.body,w,h,frameW,frameH,Page(fullWidth,fullHeight));
+            if (!png.length && !continuation.length)
+                result["mapping"] = framing(r.body,w,h,frameW,frameH,page);
             auto block = Base64.decode(r.body);
             check(block.length == min(6000, total-png.length) && Base64.encode(block) == r.body);
             png ~= block;
             if (png.length == total) break;
-            r = request(format!"preview-next %s %s"(r.revision, png.length), r.revision);
+            r = request(continuation.length ? continuation ~ png.length.to!string :
+                format!"preview-next %s %s"(r.revision, png.length), r.revision);
         }
         check(png[0..8] == cast(const(ubyte)[])"\x89PNG\r\n\x1a\n" &&
               bigEndianToNative!uint(png[16..20]) == w && bigEndianToNative!uint(png[20..24]) == h &&
@@ -1163,6 +1239,9 @@ J callTool(Send send, J tool, J args)
                        "color", alpha ? J(color) : J.init, "alpha", alpha);
         case "preview": return client.preview(args);
         case "inspect_pixel": return client.inspectPixel(args);
+        case "propose_edit": return client.reviewEdit(args,true);
+        case "review_edit": return client.reviewEdit(args,false);
+        case "resolve_edit": return client.resolveEdit(args);
         case "check_seam": return client.checkSeam(args);
         case "show_variants":
             auto choices = args["layers"];

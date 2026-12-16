@@ -264,6 +264,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 154](PHASE-154.md) retains an isolated preview map alongside the composite map. Both share a ticket sequence and expire on revision changes. The editor rebuilds isolated paths in scratch storage with layer effects detached. Seam inspection renders three one-pixel-wide or one-pixel-high strips and reports coverage intervals and path bounds. At the same revision the D bridge reads the two paths, splits each cubic at its extrema along the scan normal and bisects for crossings. No new document record or dependency is required.
 
+[Phase 155](PHASE-155.md) keeps one proposed document separate from the editor, file watcher and ordinary preview buffers. A revision and proposal ID bind the two PNGs to the reviewed geometry. A full native pixel comparison in 1024 × 1024 tiles rejects changes beyond the requested rectangle. Apply and Live acceptance share the guarded save and history path.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

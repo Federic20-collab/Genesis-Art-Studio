@@ -7,7 +7,7 @@ import core.sys.windows.winnt;
 import core.sys.windows.winerror : ERROR_IO_PENDING, ERROR_PIPE_CONNECTED;
 import studio.platform.files : FilePath, Block;
 import studio.live;
-import studio.platform.png : renderPng, renderPixels, tracePixel, renderStrip;
+import studio.platform.png : renderPng, renderPixels, tracePixel, renderStrip, renderTile;
 import studio.document : Writer, liveLineBytes;
 import studio.editor;
 
@@ -64,6 +64,7 @@ struct Link
         session.preview.render = &renderPng;
         session.trace = &tracePixel;
         session.strip = &renderStrip;
+        session.tile = &renderTile;
         session.renderPixels = &renderPixels;
         session.disk = Disk.current;
         used = 0;
@@ -74,6 +75,7 @@ struct Link
     void stop()
     {
         session.preview.clear();
+        session.discardProposal();
         session.samples.clear();
         if (pipe)
         {

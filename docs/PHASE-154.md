@@ -55,6 +55,6 @@ The [assistant tests](../tests/mcp_tests.d) compare a raw path against a reveal 
 
 ## Next check
 
-Try a reversible local proposal on a small sample. Verify that a stale proposal or a change outside the allowed paths cannot overwrite protected artwork.
+Try a reversible local proposal on a small sample. Verify that a stale proposal or a change outside the allowed paths cannot overwrite protected artwork. [Phase 155](PHASE-155.md) adds a guarded comparison and one reversible save for a reviewed correction.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

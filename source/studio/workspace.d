@@ -258,6 +258,8 @@ struct Workspace
     bool comparing, compareValues;
     const(Document)* savedReference;
     bool expressionReference;
+    uint correctionId;
+    private View beforeCorrection;
     private const(wchar)[] referenceName;
 
     private uint reviewedId;
@@ -267,6 +269,11 @@ struct Workspace
     {
         if (preview || region.active || mirroring || picking() || dragging ||
             editor.busy() || editor.plotting() || movingLandmark >= 0) return false;
+        if (correctionId)
+        {
+            report = "Apply or discard the complete proposal"w;
+            return false;
+        }
         if (expressionReference)
         {
             report = "Use Apply compared expression for layer choices"w;
@@ -382,9 +389,31 @@ struct Workspace
         return false;
     }
 
+    bool compareCorrection(const(Document)* drawing, uint ticket, PageRegion area)
+    {
+        if (!ticket || !area.valid(view.page) || !canShowExpression()) return false;
+        beforeCorrection = view;
+        if (!compareDrawing(drawing,"Proposed edit"w)) return false;
+        correctionId = ticket;
+        Bounds(area.x,area.x+area.width,area.y,area.y+area.height).frame(view,0);
+        report = "Proposal on right   /   Apply saves one edit   /   Discard leaves the original"w;
+        return true;
+    }
+
+    private void endCorrection()
+    {
+        if (!correctionId) return;
+        correctionId = 0;
+        auto target = (preview || region.active) ? &editing : &view;
+        target.center = beforeCorrection.center;
+        target.zoom = beforeCorrection.zoom;
+        target.fitted = beforeCorrection.fitted;
+    }
+
     bool compareDrawing(const(Document)* drawing, const(wchar)[] name, bool expression = false)
     {
         if (!drawing || !canCompareDrawing()) return false;
+        endCorrection();
         reviewedId = 0;
         savedReference = drawing;
         expressionReference = expression;
@@ -400,6 +429,7 @@ struct Workspace
     void closeDrawingReference()
     {
         if (!savedReference) return;
+        endCorrection();
         savedReference = null;
         expressionReference = false;
         referenceName = null;
@@ -447,6 +477,7 @@ struct Workspace
             report = "Widen the window or hide Objects with F3"w;
             return;
         }
+        endCorrection();
         savedReference = null;
         expressionReference = false;
         referenceName = null;
@@ -1800,6 +1831,8 @@ struct Workspace
             if (!showReference()) return Box(0,0,0,0);
             const bar = referenceBar();
             const end = bar.right, y = bar.top;
+            if (correctionId) return action == Action.applyExpression ?
+                Box(end-136,y,end-74,bar.bottom) : Box(end-68,y,end,bar.bottom);
             if (action == Action.applyExpression)
                 return expressionReference ? Box(end-124,y,end-62,bar.bottom) : Box(0,0,0,0);
             if (savedReference) return Box(end-56,y,end,bar.bottom);
@@ -2000,7 +2033,7 @@ struct Workspace
             return hasDraft && windowWidth >= 980 && button(Action.undo).left >= 535 &&
                    !named && !editor.dirty() && !editor.count;
         if (action == Action.applyExpression)
-            return expressionReference && savedReference && !editor.plotting() && enabled(Action.reference);
+            return (expressionReference || correctionId) && savedReference && !editor.plotting() && enabled(Action.reference);
         if (action == Action.reference) return showReference() && !picking() && !dragging && !editor.busy();
         if (action == Action.objects) return windowWidth >= 1230;
         if (action >= Action.closeObjects && !list.opened) return false;
@@ -2879,7 +2912,7 @@ struct Renderer
         {
             const bar = ui.referenceBar();
             const close = ui.button(Action.reference);
-            const first = ui.expressionReference ? ui.button(Action.applyExpression) : close;
+            const first = (ui.expressionReference || ui.correctionId) ? ui.button(Action.applyExpression) : close;
             const title = Box(bar.left,bar.top,first.left-6,bar.bottom);
             panel(title,6,chrome);
             label(ui.referenceName.length ? ui.referenceName : "Saved"w,keyFont,
@@ -2888,7 +2921,7 @@ struct Renderer
             foreach (action; [Action.applyExpression,Action.reference])
             {
                 const apply = action == Action.applyExpression;
-                if (apply && !ui.expressionReference) continue;
+                if (apply && !ui.expressionReference && !ui.correctionId) continue;
                 const control = ui.button(action);
                 const enabled = ui.enabled(action);
                 const hot = enabled && over == action;
@@ -2898,7 +2931,7 @@ struct Renderer
                     (pressed ? 0x363840 : hot ? 0x484b55 : 0x333640);
                 panel(control,6,fill);
                 if (enabled && (ui.focus == action || hot)) panel(control,6,apply ? 0xa2e9df : light,true);
-                label(apply ? "Apply"w : "Close"w,keyFont,control,enabled ? light : muted);
+                label(apply ? "Apply"w : ui.correctionId ? "Discard"w : "Close"w,keyFont,control,enabled ? light : muted);
             }
             return;
         }
@@ -4964,6 +4997,8 @@ struct Renderer
                 (!ui.editor.canGradient() ? "Select one unlocked shape with a fill"w :
                 ui.pageIndex == personalIndex ? "Click to apply. Shift-click to store this gradient."w :
                 "Apply this gradient   /   Ctrl + Z to undo"w) :
+            hit == Action.applyExpression && ui.correctionId ? "Save the proposed edit   /   Ctrl + Z to undo"w :
+            hit == Action.reference && ui.correctionId ? "Discard the proposal without saving"w :
             hit == Action.applyExpression ? "Apply the compared layer choices   /   Ctrl + Z to undo"w :
             hit == Action.reference ? (ui.savedReference ? "Close comparison   /   Ctrl + Shift + F11"w :
                 ui.compareValues ? "Swap color and grayscale   /   Shift + F5"w :

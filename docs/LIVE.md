@@ -10,6 +10,7 @@ A **Draft saved** message during manual editing refers to a private [recovery co
 ## How it feels
 
 - A client changes an object or transforms several together. Studio checks the revision, validates the candidate, saves the whole editable drawing, updates the canvas and replies. Each changed command is one undo step. There is no separate Send or Save step in Studio.
+- A writable client can [preview a local correction](PHASE-155.md) without saving. The artist or the client can apply or discard the reviewed geometry. Other editing commands stay immediate.
 - A client with write access can [show a proposed expression](PHASE-102.md) beside the drawing. This opens a comparison without saving or changing the Live count. Apply it in Studio or close the comparison.
 - An editor saves a complete `.genart` file. A Windows directory notification triggers a read of the open file. If it is valid, Studio applies it and keeps the view, tool and selected object by ID where possible. The complete replacement supports one Undo step, including changes to multiple objects and their order. [Phase 013](PHASE-013.md) explains history limits.
 - Studio uses events, with no scheduled poll or artificial playback. Each complete command or complete file save is visible as it arrives. Model generation time, an assistant that batches a whole response, disk writes, open modal dialogs and screen refresh can all affect what you see.
@@ -26,7 +27,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 For [Phase 151](PHASE-151.md) and later, use up to 64 layer rows including masks, 32 variant folders and 8192 pixels per side. With older builds stay within their reported capabilities. Through Phase 150 the respective maximums were 16, 8 and 3200. Use a matching bridge and editor.
 
-Studio 0.154.0 provides [66 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 15 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.155.0 provides [69 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 15 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
@@ -116,6 +117,9 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `show-variants REV N IDS…` | [Show an expression beside the drawing](PHASE-102.md). Use one independent base from each of 1 to 32 distinct folders. Replies `ok REV shown` or `ok REV unchanged`. On `review-busy REV`, leave the existing view alone. |
 | `preview-isolate REV KIND ID OPTIONS…` | Render a [raw component](PHASE-154.md). Choose path or group by object ID, layer or mask by row ID. Uses mapped preview options and a separate preview ID. |
 | `check-seam REV A B X Y AXIS LENGTH` | [Scan two paths](PHASE-154.md) from document pixel X,Y. Choose horizontal or vertical and 2–8192 pixels within the page. Read isolated runs and composite coverage. |
+| `propose-edit REV X Y W H SCALE N IDS… M OP…` | [Preview a correction](PHASE-155.md#raw-live-protocol) on specified paths. Compare native pixels across the whole page. |
+| `review-edit REV`, `edit-image REV TICKET SIDE OFFSET` | Read the pending proposal or its matched before and after PNG blocks. |
+| `resolve-edit REV TICKET ACTION` | Use `accept` for one guarded save or `discard` for no write. |
 | `preview-map OPTIONS…`, `preview-map-variants REV N IDS… OPTIONS…` | Request the same PNG with a [revision-bound mapping](PHASE-153.md). The first block adds source bounds, scale, padding and trim offsets. |
 | `inspect-pixel REV ID X Y OFFSET` | Read [candidate paths and masks](PHASE-153.md) at a zero-based PNG pixel in the latest composite or isolated preview. Start at offset 0. Up to 96 records per response. |
 | `preview-variants REV N IDS… OPTIONS…` | [Preview an expression](PHASE-101.md) at the inspected revision without applying it. Choose one base in each of 1 to 32 distinct folders. OPTIONS means everything after `preview` in a crop or fit request. Read further chunks with `preview-next` as usual. |
