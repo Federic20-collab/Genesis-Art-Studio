@@ -126,6 +126,33 @@ private int test()
         }
         if (w >= n && right != w) return 50;
     }
+    foreach (page; [Page.init,Page(1,1),Page(1537,911),Page(3200,2000)])
+    foreach (n; 2 .. 5)
+    foreach (column; 0 .. n)
+    foreach (fraction; [0.0,0.125,0.5,0.993])
+    {
+        const g = FigureGuides(n);
+        View referenceView;
+        referenceView.page = page;
+        referenceView.center = Point((column+fraction)*page.width/n,page.height*0.41);
+        referenceView.zoom = 3.75;
+        const start = referenceView.center;
+        if (g.columnAt(page,start.x) != column || g.columnAt(page,-1) != -1 ||
+            g.columnAt(page,page.width) != -1) return 51;
+        const next = (column+1)%n;
+        if (referenceView.stepColumn(g,false) != next || !near(referenceView.center.x,(next+fraction)*page.width/n) ||
+            referenceView.center.y != start.y || referenceView.zoom != 3.75 || referenceView.fitted) return 52;
+        if (referenceView.stepColumn(g,true) != column || !same(start,referenceView.center)) return 53;
+        foreach (repeat; 0 .. 10*n) referenceView.stepColumn(g,false);
+        if (!same(start,referenceView.center)) return 54;
+        referenceView.center.x = -12;
+        if (referenceView.stepColumn(g,false) || !near(referenceView.center.x,g.axis(page,0))) return 55;
+        referenceView.center.x = page.width+15;
+        if (referenceView.stepColumn(g,true) != n-1 || !near(referenceView.center.x,g.axis(page,n-1))) return 56;
+        const single = FigureGuides(1);
+        const before = referenceView;
+        if (referenceView.stepColumn(single,true) != -1 || referenceView != before) return 57;
+    }
     Landmarks marks;
     if (!marks.valid()) return 41;
     static immutable int[4][4] invalidMarks = [[0,20,30,40],[1,20,30,100],[7,8,8,9],[7,6,9,10]];

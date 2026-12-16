@@ -31,6 +31,6 @@ On 16 December 2026 the standalone editor opened an isolated copy of Lagoon Pris
 
 ## Next check
 
-When drawing several views, a close-up of a feature in the next column takes careful panning to find. Add a way to jump between corresponding positions in neighboring columns while preserving the vertical location and zoom. Check fractional column widths and the first and last views.
+When drawing several views, a close-up of a feature in the next column takes careful panning to find. Add a way to jump between corresponding positions in neighboring columns while preserving the vertical location and zoom. Check fractional column widths and the first and last views. [Phase 060](PHASE-060.md) adds matching navigation and pointers.
 
 [Back to the guide](../README.md) · [Region sizing](PHASE-053.md) · [Verification](TOOLCHAIN.md)

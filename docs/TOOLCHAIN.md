@@ -140,6 +140,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 059](PHASE-059.md) partitions every page width from 1 through 3200 into one to four columns. Tests check adjacency, half-pixel ties, exact coverage, too few pixels, scale retention and the editing view after leaving framing. The workspace probe exercises three window widths at three display scales. The bridge passes the middle crop of a 1537 × 911 sheet directly to the preview tool.
 
+[Phase 060](PHASE-060.md) checks forward and reverse jumps, wraparound, repeated full cycles, off-page recovery and single-column layouts. The workspace probe samples all three companion pointers on a four-view sheet at 96, 144 and 192 DPI. Tests also cover visibility, direct centering, temporary views and identical exports.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

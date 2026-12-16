@@ -245,11 +245,58 @@ struct Workspace
     bool preview;
     bool navigatorOpen, navigating;
     FigureGuides figures;
-    bool figuresVisible, landmarksVisible;
+    bool figuresVisible, landmarksVisible, linkedPointers;
     Landmarks landmarks;
     int movingLandmark = -1;
     private double startY = 0;
     private int startPercent;
+
+    bool matching() const
+    {
+        return linkedPointers && showFigureGuides() && !mirroring && figures.columns > 1;
+    }
+
+    bool showMatches() const
+    {
+        if (!matching() || !inside || dragging || movingLandmark >= 0 || !view.contains(pointer) ||
+            navigator().contains(pointer) || landmarkAt(pointer) >= 0) return false;
+        const p = view.document(pointer);
+        return p.y >= 0 && p.y < view.page.height && figures.columnAt(view.page,p.x) >= 0;
+    }
+
+    void toggleMatches()
+    {
+        if (figures.columns < 2)
+        {
+            report = "Choose two or more columns with Shift + F7"w;
+            return;
+        }
+        linkedPointers = !matching();
+        if (linkedPointers) figuresVisible = true;
+        report = linkedPointers ? "Matching pointers   /   Ctrl + F9 to hide"w : "Matching pointers hidden"w;
+    }
+
+    void visitColumn(int index, bool previous = false)
+    {
+        if (preview || region.active || mirroring || picking() || dragging || editor.busy()) return;
+        if (index < 0) index = view.stepColumn(figures,previous);
+        else if (index < figures.columns)
+        {
+            view.center.x = figures.axis(view.page,index);
+            view.fitted = false;
+        }
+        if (index < 0 || index >= figures.columns)
+        {
+            report = "Choose more columns with Shift + F7"w;
+            return;
+        }
+        static immutable wstring[4] messages = [
+            "Front   /   F9 next   /   Shift + F9 previous"w,
+            "Side   /   F9 next   /   Shift + F9 previous"w,
+            "Back   /   F9 next   /   Shift + F9 previous"w,
+            "Three-quarter   /   F9 next   /   Shift + F9 previous"w];
+        report = messages[index];
+    }
 
     bool showLandmarks() const
     {
@@ -1920,12 +1967,36 @@ struct Renderer
             else if (s.closed()) contourControls(ui,s.loop,false);
             else controls(ui,*s);
         }
+        if (ui.showMatches()) matchingPointers(ui,page);
         if (ui.showLandmarks()) landmarkLabels(ui,page);
         const n = ui.navigator();
         if (n.visible()) drawNavigator(ui,n);
         else discardOverview();
         target.popClip();
         return ok;
+    }
+
+    private void matchingPointers(ref const Workspace ui, Box page)
+    {
+        const view = ui.view;
+        const p = view.document(ui.pointer);
+        const source = ui.figures.columnAt(view.page,p.x);
+        target.pushClip(&page,1);
+        foreach (i; 0 .. ui.figures.columns)
+        {
+            if (i == source) continue;
+            const q = view.screen(ui.figures.corresponding(view.page,p,i));
+            if (!view.contains(q)) continue;
+            const x = cast(float)q.x, y = cast(float)q.y;
+            const ring = Oval(XY(x,y),6,6);
+            target.ellipse(&ring,ink(0xffffff),3.5f,null);
+            target.ellipse(&ring,ink(0x075c66),1.6f,null);
+            line(x-10,y,x+10,y,0xffffff,3);
+            line(x,y-10,x,y+10,0xffffff,3);
+            line(x-10,y,x+10,y,0x087d82,1.5f);
+            line(x,y-10,x,y+10,0x087d82,1.5f);
+        }
+        target.popClip();
     }
 
     private void landmarkLabels(ref const Workspace ui, Box page)

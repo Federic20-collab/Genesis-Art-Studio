@@ -53,6 +53,8 @@ In Phase 058 or newer, press **Ctrl+F8** to [save a guide layout](docs/PHASE-058
 
 In Phase 059 or newer, press **Ctrl+R** and choose **Column** to [export an individual reference view](docs/PHASE-059.md) at the full height of the page.
 
+In Phase 060 or newer, press **F9** or **Shift+F9** to [compare corresponding details](docs/PHASE-060.md) in the next or previous column. **Ctrl+F9** shows matching pointers in the other views.
+
 ## Recovering unfinished work
 
 Studio keeps a local recovery copy of unsaved edits after each completed gesture, including individual Path anchors. The star in the title means the drawing itself still needs **Ctrl+S**. After an interruption use **File → Recover draft** or **Ctrl+Shift+R**. The restored drawing opens as an unsaved copy with Live off. See [Phase 007](docs/PHASE-007.md) for what is preserved and when Studio removes drafts.

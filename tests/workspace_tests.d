@@ -638,6 +638,78 @@ private int columnChecks()
     return 0;
 }
 
+private int matchedViewChecks()
+{
+    import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+    import studio.platform.direct2d : Pixels;
+    import studio.platform.png : CanvasProbe, renderPng;
+    import studio.preview : RasterFrame;
+    import studio.platform.files : Block;
+    if (CoInitializeEx(null,2) < 0) return 241;
+    scope(exit) CoUninitialize();
+    ui.editor.load(null);
+    ui.syncPage();
+    ui.editor.use(Tool.edit);
+    ui.figures = FigureGuides(4,16,10,false);
+    ui.displayLandmarks(false);
+    ui.showFigures(false);
+    const revision = ui.editor.revision();
+    RasterFrame frame;
+    Block before, after;
+    scope(exit) { before.free(); after.free(); }
+    if (!frame.fitPage(ui.view.page,Page(160,100),ResizeAnchor.center) ||
+        !renderPng(before,ui.editor.scene(),frame)) return 242;
+    foreach (uint dpi; [96u,144u,192u])
+    {
+        CanvasProbe probe;
+        scope(exit) { renderer.discard(); probe.close(); }
+        const size = Pixels(960*dpi/96,688*dpi/96);
+        ui.resize(size.w,size.h,dpi);
+        ui.view.fit();
+        ui.inside = true;
+        ui.pointer = ui.view.screen(Point(123,365));
+        uint at(double x)
+        {
+            const p = ui.view.screen(Point(x,365));
+            return probe.rgb(cast(uint)(p.x*dpi/96),cast(uint)(p.y*dpi/96));
+        }
+        if (!renderer.attachProbe(probe,size) || !renderer.paint(null,size,ui) ||
+            ui.matching() || at(523) != 0xffffff) return 243;
+        ui.toggleMatches();
+        if (!ui.showMatches() || !renderer.paint(null,size,ui) || at(123) != 0xffffff ||
+            at(523) >= 0xb00000 || at(923) >= 0xb00000 || at(1323) >= 0xb00000) return 244;
+        ui.inside = false;
+        if (ui.showMatches() || !renderer.paint(null,size,ui) || at(923) != 0xffffff) return 245;
+        ui.inside = true;
+        ui.view.zoomAt(ui.view.midpoint(),2*ui.view.pixelRatio);
+        ui.view.center = Point(123,365);
+        const start = ui.view;
+        ui.visitColumn(-1,true);
+        if (ui.view.center != Point(1323,365) || ui.view.zoom != start.zoom) return 246;
+        ui.visitColumn(-1);
+        if (ui.view != start) return 247;
+        ui.visitColumn(1);
+        if (ui.view.center != Point(600,365) || ui.view.zoom != start.zoom) return 248;
+        const second = ui.view;
+        ui.visitColumn(4);
+        ui.togglePreview();
+        ui.visitColumn(2);
+        if (ui.showMatches()) return 249;
+        ui.togglePreview();
+        ui.beginRegion();
+        if (ui.showMatches()) return 250;
+        ui.endRegion();
+        if (ui.view != second) return 251;
+        ui.showFigures(false);
+        if (ui.matching()) return 252;
+        ui.showFigures(true);
+        ui.toggleMatches();
+    }
+    if (ui.editor.dirty() || ui.editor.revision() != revision || ui.editor.count ||
+        ui.editor.canUndo() || !renderPng(after,ui.editor.scene(),frame) || before.bytes != after.bytes) return 253;
+    return 0;
+}
+
 private int runTests()
 {
     scope(exit) renderer.close();
@@ -1044,7 +1116,8 @@ private int runTests()
     ui.activate(Action.cancelMirror);
     if (const result = navigatorChecks()) return result;
     if (const result = figureChecks()) return result;
-    return columnChecks();
+    if (const result = columnChecks()) return result;
+    return matchedViewChecks();
 }
 
 extern(C) void workspaceTestEntry()

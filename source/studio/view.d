@@ -176,6 +176,23 @@ struct FigureGuides
         return PageRegion(x,0,right-x,page.height);
     }
 
+    // Editing retains the exact fractional column width. Only PNG frames
+    // use rounded pixel edges. Points on a division belong to its right.
+    int columnAt(Page page, double x) const
+    {
+        if (!valid() || !page.valid() || !(x >= 0 && x < page.width)) return -1;
+        const i = cast(int)(x*columns/page.width+1e-12);
+        return i < columns ? i : columns-1;
+    }
+
+    Point corresponding(Page page, Point p, int to) const
+    {
+        const from = columnAt(page,p.x);
+        if (from < 0 || to < 0 || to >= columns || from == to) return p;
+        const x = p.x+(to-from)*cast(double)page.width/columns;
+        return Point(x < 0 ? 0 : x,p.y);
+    }
+
     double axis(Page page, int column) const
     {
         return page.width*(column+0.5)/columns;
@@ -292,6 +309,18 @@ struct View
         center.x -= dx / scale();
         center.y -= dy / scale();
         fitted = false;
+    }
+
+    // Keep the same height and zoom, even if the whole page was fitted.
+    int stepColumn(ref const FigureGuides g, bool previous)
+    {
+        if (!g.valid() || g.columns < 2) return -1;
+        const from = g.columnAt(page,center.x);
+        const to = from < 0 ? (previous ? g.columns-1 : 0) :
+                   (from+g.columns+(previous ? -1 : 1))%g.columns;
+        center.x = from < 0 ? g.axis(page,to) : g.corresponding(page,center,to).x;
+        fitted = false;
+        return to;
     }
 
     void zoomAt(Point cursor, double requested)

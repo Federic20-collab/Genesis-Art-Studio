@@ -72,6 +72,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 059](PHASE-059.md) maps the current FigureGuides columns to adjacent page rectangles. Rounding occurs on shared boundaries, including the final page edge. The editor uses the same PageRegion and output scale checks as a manual frame. An explicit column choice suggests a view-specific filename only while the frame matches that column. The assistant bridge uses the same calculation to supply preview crops.
 
+[Phase 060](PHASE-060.md) moves the view center by the exact fractional column spacing. Moving past an end wraps to the opposite view at the same offset and height. Direct centering changes only the horizontal position. The editor maps the pointer through the same coordinate transform to draw markers over the other columns. Neither navigation nor these screen indicators enter the document or scene cache.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
