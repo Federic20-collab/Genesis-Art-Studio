@@ -15,6 +15,9 @@ struct Matrix { float xx = 1, xy = 0, yx = 0, yy = 1, dx = 0, dy = 0; }
 struct Cubic { XY first, second, end; }
 struct XY { float x, y; }
 struct Pixels { uint w, h; }
+struct BitmapOptions { uint format, alpha; float dpiX = 96, dpiY = 96; }
+struct TileOptions { uint extendX, extendY, interpolation; }
+static assert(BitmapOptions.sizeof == 16 && TileOptions.sizeof == 12);
 struct Box { float left, top, right, bottom; }
 struct Rounded { Box rect; float rx, ry; }
 struct Oval { XY center; float rx, ry; }
@@ -94,6 +97,13 @@ extern(Windows) interface GeometrySink : IUnknown
     void cubicTo(const(Cubic)*);
 }
 
+extern(Windows) interface BitmapBrush : IUnknown
+{
+    void _factory();
+    void _setOpacity();
+    void transform(const(Matrix)*);
+}
+
 extern(Windows) interface SolidBrush : IUnknown
 {
     void _factory();
@@ -107,10 +117,10 @@ extern(Windows) interface SolidBrush : IUnknown
 extern(Windows) interface WindowTarget : IUnknown
 {
     void _factory();
-    void _bitmap();
+    int createBitmap(Pixels, const(void)*, uint, const(BitmapOptions)*, IUnknown*);
     int createFromWic(IUnknown,const(void)*,IUnknown*);
     void _sharedBitmap();
-    void _bitmapBrush();
+    int createBitmapBrush(IUnknown, const(TileOptions)*, const(void)*, BitmapBrush*);
     int createSolidBrush(const(Color)*, const(void)*, SolidBrush*);
     int gradientStops(const(GradientStop)*, uint, uint, uint, IUnknown*);
     int linearBrush(const(LinearOptions)*, const(void)*, IUnknown, IUnknown*);

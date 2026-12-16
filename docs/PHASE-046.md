@@ -34,6 +34,6 @@ With `output`, omitting `background` gives a transparent PNG. The ordinary half-
 
 The tests compare exported PNG bytes with the Live renderer and independently check fractional edge coverage, blank margins, masked gradients and partially transparent Multiply and Screen layers.
 
-A transparent image can look identical to a white one in a viewer. A useful next step is a checkerboard view in Studio so an artist can spot gaps and translucent edges before exporting. Verify that changing the view leaves saved drawings, sampled colors and exports untouched.
+In [Phase 047](PHASE-047.md) or newer, press **F5** to check gaps and translucent edges against a checkerboard before exporting. White and transparent PNGs still use the background chosen in the export dialog.
 
 [Back to the guide](../README.md) · [File commands](PHASE-004.md) · [Custom export size](PHASE-045.md)

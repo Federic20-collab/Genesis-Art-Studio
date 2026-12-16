@@ -90,7 +90,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `get ID` / `at INDEX` | Return one object as a single-line native drawing. INDEX is zero-based in back-to-front order. |
 | `sample X Y BACKGROUND` | Read `ok REV pixel #RRGGBB ALPHA` or `ok REV pixel none 0`. Use integer document pixels and `transparent` or `white`. Alpha is 0–255. |
 | `REV pick ID TARGET [SLOT] X Y BACKGROUND` | Apply sampled RGB to `stroke`, `fill` or `stop`. Only `stop` takes a one-based slot. See [Phase 020](PHASE-020.md). |
-| `preview X Y WIDTH HEIGHT SCALE BACKGROUND` | Read a PNG of a document region. SCALE is 50, 100, 200 or 400 percent. BACKGROUND is `white` or `transparent`. |
+| `preview X Y WIDTH HEIGHT SCALE BACKGROUND` | Read a PNG of a document region. SCALE is 50, 100, 200 or 400 percent. BACKGROUND is `white` or `transparent`. The artist’s [F5 transparency grid](PHASE-047.md) stays out of previews and pixel samples. |
 | `preview fit WIDTH HEIGHT ANCHOR BACKGROUND` | [Fit the whole page](PHASE-045.md) into a PNG with each side from 1 to 3200 pixels. Use a resize anchor and `transparent` or `white`. For example, `preview fit 800 800 center white` matches the [PNG on white](PHASE-046.md) export. Use `transparent` for clear margins. The usual 8 MiB preview limit applies. |
 | `preview-next REV OFFSET` | Read the next block on the same connection. See [Phase 010](PHASE-010.md) for limits and framing. |
 | `REV put RECORD` | Insert a new ID at the front of its layer or replace an existing ID in place on its original layer. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |

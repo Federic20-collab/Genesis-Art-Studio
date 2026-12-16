@@ -88,6 +88,113 @@ private int dragChecks(uint dpi, uint width)
     return 0;
 }
 
+private int gridChecks()
+{
+    import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+    import studio.platform.direct2d : Pixels;
+    import studio.platform.png : CanvasProbe, renderPng;
+    import studio.preview : RasterFrame;
+    import studio.platform.files : Block;
+    import studio.document : Writer, serialize, matchesDocument;
+
+    if (CoInitializeEx(null,2) < 0) return 120;
+    scope(exit) CoUninitialize();
+    // Cross both squares with 50% black on an otherwise empty part of the page.
+    ui.editor.use(Tool.curve);
+    ui.editor.pen.paint.stroke = 0;
+    ui.editor.pen.paint.strokeOpacity = 50;
+    ui.editor.pen.width = 16;
+    if (!ui.editor.begin(ui.view,Point(100,100),false,true)) return 135;
+    ui.editor.move(ui.view,Point(500,100));
+    ui.editor.finish();
+    ui.showList(false);
+    ui.editor.use(Tool.pan);
+    ui.editor.markSaved();
+    const revision = ui.editor.revision();
+    const selection = ui.editor.selected;
+    char[8192] data;
+    auto saved = Writer(data);
+    RasterFrame frame;
+    Block clear, white;
+    scope(exit) { clear.free(); white.free(); }
+    if (ui.transparency || !serialize(saved,ui.editor.scene(),ui.editor.layers) ||
+        !frame.fitPage(ui.view.page,Page(160,100),ResizeAnchor.center) ||
+        !renderPng(clear,ui.editor.scene(),frame)) return 121;
+    frame.paper = true;
+    if (!renderPng(white,ui.editor.scene(),frame)) return 122;
+
+    // Check alternating cells on the page and the pasteboard outside it.
+    foreach (uint dpi; [96u,144u,192u])
+    {
+        CanvasProbe probe;
+        scope(exit) { renderer.discard(); probe.close(); }
+        const size = Pixels(960*dpi/96,688*dpi/96);
+        ui.resize(size.w,size.h,dpi);
+        ui.view.fit();
+        uint at(double x, double y)
+        {
+            const origin = ui.view.screen(Point());
+            return probe.rgb(cast(uint)((origin.x+x)*dpi/96),cast(uint)((origin.y+y)*dpi/96));
+        }
+        bool checks()
+        {
+            return renderer.paint(null,size,ui) && renderer.hasGridBrush() &&
+                   at(6,6) == 0xf3f4f6 && at(18,6) == 0xd4d7de && at(6,18) == 0xd4d7de &&
+                   at(18,18) == 0xf3f4f6 && at(30,6) == 0xf3f4f6 && at(-6,6) < 0x404040;
+        }
+        if (!renderer.attachProbe(probe,size) || !renderer.paint(null,size,ui) ||
+            at(6,6) != 0xffffff || at(18,6) != 0xffffff) return 123;
+        const initial = ui.view;
+        ui.toggleTransparency();
+        if (!ui.transparency || ui.view != initial || !checks()) return 124;
+        ui.view.zoomAt(ui.view.screen(Point()),1);
+        ui.view.pan(23,16);
+        if (!checks() || at(300*96.0/dpi,300*96.0/dpi) != 0x804000) return 125;
+        if (dpi == 96)
+        {
+            const pale = at(270,100) >> 16, gray = at(282,100) >> 16;
+            if (pale < 120 || pale > 123 || gray < 105 || gray > 107) return 136;
+        }
+
+        const editing = ui.view;
+        ui.togglePreview();
+        if (!ui.preview || !checks()) return 126;
+        ui.toggleTransparency();
+        if (!renderer.paint(null,size,ui) || at(18,6) != 0xffffff) return 127;
+        ui.togglePreview();
+        if (ui.preview || ui.transparency || ui.view != editing) return 128;
+    }
+
+    // The sample map remains active, with no background color in empty pixels.
+    scope(exit) ui.dropper.clear();
+    Pixel p;
+    if (!ui.dropper.prepare(&renderPixels,ui.editor.scene(),false)) return 129;
+    ui.activate(Action.grid);
+    ui.toggleTransparency();
+    if (!ui.grid || !ui.picking() || !ui.dropper.read(Point(18,6),p) || p.alpha ||
+        !ui.dropper.read(Point(300,300),p) || p != Pixel(0x804000,255) ||
+        !ui.dropper.prepare(&renderPixels,ui.editor.scene(),true) ||
+        !ui.dropper.read(Point(18,6),p) || p != Pixel(0xffffff,255)) return 130;
+    foreach (paper; [false,true])
+    {
+        frame.paper = paper;
+        Block result;
+        scope(exit) result.free();
+        if (!renderPng(result,ui.editor.scene(),frame) ||
+            result.bytes != (paper ? white.bytes : clear.bytes)) return 131;
+    }
+    if (ui.editor.dirty() || ui.editor.revision() != revision || ui.editor.selected != selection ||
+        !matchesDocument(data[0..saved.used],ui.editor.scene(),ui.editor.layers)) return 132;
+    ui.dropper.clear();
+    ui.activate(Action.grid);
+    ui.editor.undo();
+    ui.toggleTransparency();
+    if (!ui.editor.dirty() || !ui.editor.canRedo() || ui.grid || ui.transparency) return 133;
+    ui.editor.redo();
+    if (ui.editor.dirty() || ui.editor.revision() != revision) return 134;
+    return 0;
+}
+
 private int runTests()
 {
     scope(exit) renderer.close();
@@ -441,6 +548,8 @@ private int runTests()
     Pixel p;
     if (!map.prepare(&renderPixels,ui.editor.scene(),false) || !map.read(Point(300,300),p) ||
         p.rgb != 0x804000 || p.alpha != 255) return 71;
+    const gridResult = gridChecks();
+    if (gridResult) return gridResult;
     ui.togglePreview();
     ui.editor.load(null);
     ui.editor.layers.page = Page(2000,3200);

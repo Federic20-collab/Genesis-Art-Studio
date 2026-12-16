@@ -120,6 +120,39 @@ private struct Access
     }
 }
 
+version (WorkspaceTests)
+{
+    // Exercise the real canvas on an in-memory Direct2D surface without opening a window.
+    struct CanvasProbe
+    {
+        private Bitmap bitmap;
+        private Pixels size;
+
+        void close() { release(bitmap); }
+
+        bool open(Factory factory, Pixels pixels, ref WindowTarget target)
+        {
+            Imaging imaging;
+            auto cls = factoryClass, iid = factoryInterface;
+            if (CoCreateInstance(&cls,null,1,&iid,cast(void**)&imaging) < 0) return false;
+            scope(exit) release(imaging);
+            size = pixels;
+            auto options = TargetOptions(1,87,1);
+            return imaging.bitmap(size.w,size.h,&pbgra,2,&bitmap) >= 0 &&
+                   factory.createBitmapTarget(bitmap,&options,&target) >= 0;
+        }
+
+        uint rgb(uint x, uint y)
+        {
+            Access pixels;
+            scope(exit) release(pixels.handle);
+            if (x >= size.w || y >= size.h || !pixels.open(bitmap,1,size.w,size.h)) return uint.max;
+            const p = pixels.data + y*pixels.stride + x*4;
+            return (p[2]<<16) | (p[1]<<8) | p[0];
+        }
+    }
+}
+
 private uint rounded(uint n) { return (n+127)/255; }
 
 // Blend premultiplied, encoded RGB. The two uncovered regions keep their

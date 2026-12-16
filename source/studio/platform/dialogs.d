@@ -18,7 +18,7 @@ import studio.platform.png;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency }
 
 bool newCanvas(Command cmd)
 {
@@ -26,7 +26,8 @@ bool newCanvas(Command cmd)
 }
 private enum title = "Genesis Art Studio"w;
 
-Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi)
+Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi,
+                 bool transparency)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
@@ -61,6 +62,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,selected && !multi ? 0 : MF_GRAYED,Command.rename,"&Rename object…\tF2"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.transformBox,"&Transform selection\tT"w.ptr);
     AppendMenuW(menu,0,Command.preview,"&Clean view\tF4"w.ptr);
+    AppendMenuW(menu,transparency ? MF_CHECKED : 0,Command.transparency,"Transparency &grid\tF5"w.ptr);
     AppendMenuW(menu,objects ? MF_CHECKED : 0,Command.objects,"O&bjects\tF3"w.ptr);
     AppendMenuW(menu,0,Command.search,"&Find object…\tCtrl+F"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
@@ -516,7 +518,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 046\r\nWindows x64   ·   Version 0.46.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 047\r\nWindows x64   ·   Version 0.47.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

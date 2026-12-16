@@ -2,6 +2,7 @@
 module studio.workspace;
 
 import core.sys.windows.windef : HWND;
+import core.sys.windows.unknwn : IUnknown;
 import studio.platform.direct2d;
 import studio.platform.directwrite;
 import studio.view;
@@ -101,7 +102,7 @@ struct Workspace
     Channel channel;
     private uint channelObject;
     Point pointer;
-    bool inside, grid, dragging, space, named;
+    bool inside, grid, transparency, dragging, space, named;
     wstring report;
     bool linked, paused, hasDraft, backupFailed, protectedDraft;
     uint changes;
@@ -257,6 +258,13 @@ struct Workspace
             editing.page = view.page;
             editing.fit();
         }
+    }
+
+    void toggleTransparency()
+    {
+        transparency = !transparency;
+        report = transparency ? "Transparency grid on   /   F5 for white"w :
+                                "White page   /   F5 for transparency grid"w;
     }
 
     void togglePreview()
@@ -1200,6 +1208,7 @@ struct Renderer
     private Factory factory;
     private WindowTarget target;
     private SolidBrush brush;
+    private BitmapBrush checks;
     private WriteFactory writing;
     private TextFormat title, caption, buttonFont, keyFont;
     private Pixels size;
@@ -1222,6 +1231,7 @@ struct Renderer
         paths.trim(0);
         paths.clearTips();
         blended.clear();
+        release(checks);
         release(brush);
         release(target);
     }
@@ -1252,6 +1262,25 @@ struct Renderer
             options.kind = 1; // Software fallback.
             if (factory.createWindowTarget(&options, &window, &target) < 0) return false;
         }
+        return prepareBrush();
+    }
+
+    version (WorkspaceTests)
+    {
+        import studio.platform.png : CanvasProbe;
+
+        bool attachProbe(ref CanvasProbe probe, Pixels next)
+        {
+            discard();
+            size = next;
+            return probe.open(factory,next,target) && prepareBrush();
+        }
+
+        bool hasGridBrush() const { return checks !is null; }
+    }
+
+    private bool prepareBrush()
+    {
         auto initial = color(light);
         if (target.createSolidBrush(&initial, null, &brush) < 0)
         {
@@ -1354,7 +1383,8 @@ struct Renderer
             const d = i * 1.5f;
             rect(Box(page.left-d, page.top-d+4, page.right+d, page.bottom+d+4), 0, 0.047f);
         }
-        rect(page, 0xffffff);
+        if (ui.transparency) transparencyGrid(page,clip);
+        else rect(page, 0xffffff);
         if (ui.grid && !ui.preview && !ui.picking()) drawGrid(ui.view, page, clip);
         target.pushClip(&page,1);
         // Draw the working guide below ink. It never enters exports or Live previews.
@@ -1713,15 +1743,51 @@ struct Renderer
         }
     }
 
-    private void checker(Box b)
+    // A single repeated brush fills only the visible page, even at maximum zoom.
+    private void transparencyGrid(Box page, Box clip)
     {
-        rect(b,0x646570);
+        enum pale = 0xf3f4f6, gray = 0xd4d7de;
+        enum cell = 12.0f;
+        if (checks is null)
+        {
+            enum a = 0xff000000u | pale, b = 0xff000000u | gray;
+            const uint[4] tile = [a,b,b,a];
+            auto format = BitmapOptions(87,1); // Premultiplied BGRA.
+            auto repeat = TileOptions(1,1,0); // Wrap both axes, nearest neighbor.
+            IUnknown bitmap;
+            scope(exit) release(bitmap);
+            if (target.createBitmap(Pixels(2,2),tile.ptr,8,&format,&bitmap) >= 0)
+                target.createBitmapBrush(bitmap,&repeat,null,&checks);
+        }
+        if (checks !is null)
+        {
+            auto placement = Matrix(cell,0,0,cell,page.left,page.top);
+            checks.transform(&placement);
+            target.fill(&page,checks);
+            return;
+        }
+
+        // If the driver cannot allocate a bitmap brush, reuse the swatch pattern.
+        const step = 2*cell;
+        const x = page.left + step*cast(int)((clip.left-page.left)/step);
+        const y = page.top + step*cast(int)((clip.top-page.top)/step);
+        target.pushClip(&page,1);
+        target.antialias(1);
+        for (float row = y; row < clip.bottom && row < page.bottom; row += step)
+            checker(Box(x,row,clip.right < page.right ? clip.right : page.right,row+step),gray,pale);
+        target.antialias(0);
+        target.popClip();
+    }
+
+    private void checker(Box b, uint dark = 0x646570, uint bright = 0xbfc1cc)
+    {
+        rect(b,dark);
         const size = (b.bottom-b.top)/2;
         bool bottom;
         for (float x = b.left; x < b.right; x += size)
         {
             const y = bottom ? b.top+size : b.top;
-            rect(Box(x,y,x+size < b.right ? x+size : b.right,y+size),0xbfc1cc);
+            rect(Box(x,y,x+size < b.right ? x+size : b.right,y+size),bright);
             bottom = !bottom;
         }
     }
@@ -3073,7 +3139,7 @@ struct Renderer
                 (!ui.editor.canGradient() ? "Select one unlocked shape with a fill"w :
                 ui.pageIndex == personalIndex ? "Click to apply. Shift-click to store this gradient."w :
                 "Apply this gradient   /   Ctrl + Z to undo"w) :
-            hit == Action.preview ? "Clean view   /   F4 to enter or exit"w :
+            hit == Action.preview ? "F4 for Clean view   /   F5 for transparency grid"w :
             hit == Action.recover ? "Recover a draft   /   Ctrl + Shift + R"w :
             ui.hasDraft && !ui.named && !ui.editor.dirty() && !ui.editor.count && hit == Action.none ?
                 "Drafts available   /   File → Recover draft"w :

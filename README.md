@@ -35,7 +35,9 @@ In Phase 044 or newer, check [**Scale artwork to fit**](docs/PHASE-044.md) to en
 
 ## Viewing the artwork
 
-Press **F4** for a clean, fitted view with no panels, selection handles or grid. Drag to pan and scroll to zoom independently. **F4** or **Esc** restores the editing view. The optional [assistant preview](docs/PHASE-010.md) renders a page or detail directly from the drawing, even when the editor is zoomed elsewhere. A client with read access to Live can receive the visible artwork as PNG.
+Press **F4** for a clean, fitted view with no panels, selection handles or alignment grid. Drag to pan and scroll to zoom independently. **F4** or **Esc** restores the editing view. The optional [assistant preview](docs/PHASE-010.md) renders a page or detail directly from the drawing, even when the editor is zoomed elsewhere. A client with read access to Live can receive the visible artwork as PNG.
+
+In Phase 047 or newer, press **F5** or choose **File → [Transparency grid](docs/PHASE-047.md)** to see which parts of the page are clear. A checkerboard shows through gaps and soft edges. Press **F5** again for white. This works in Clean view too. The squares stay out of samples and exports.
 
 ## Recovering unfinished work
 
@@ -197,7 +199,7 @@ For personal drawings, choose a folder outside the source repository and its tem
 3. Choose **Path** (`P`) to place your own points. Click for a corner or drag for a smooth point. After three or more points, click the first again or press Enter.
 4. Choose **Edit** (`V`). Move square anchors or pull round handles to reshape the selection. Drag the fill or outline to move the whole shape. Escape clears the selection and Ctrl+Z undoes an edit.
 5. For a tapered line, choose **Curve** (`B`), drag, then bend the line with the round handles. Press **C** to close the selected line with an editable return edge.
-6. Scroll to zoom. Pan by dragging with the middle button, holding **Space** while dragging, or switching to **Pan**. Press **0** for Fit, **1** for actual size or **G** for a grid.
+6. Scroll to zoom. Pan by dragging with the middle button, holding **Space** while dragging, or switching to **Pan**. Press **0** for Fit, **1** for actual size or **G** for the alignment grid.
 
 ## Build and check
 

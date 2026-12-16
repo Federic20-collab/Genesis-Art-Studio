@@ -635,6 +635,7 @@ function Invoke-Target {
           [switch]$Windowed, [switch]$StandardD)
 
     $flags = @('-m64', '-O', '-w', '-c', '-Isource', "-deps=build/$name.imports.txt", "-of=build/$name.obj")
+    if ($name -eq 'workspace_tests') { $flags += '-version=WorkspaceTests' }
     if ($StandardD) {
         $flags += @('-I.', '-mscrtlib=msvcrt')
         if ($name -eq 'mcp_tests') { $flags += '-version=BridgeTests' }

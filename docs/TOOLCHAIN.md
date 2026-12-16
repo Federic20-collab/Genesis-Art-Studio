@@ -114,6 +114,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 046](PHASE-046.md) compares white PNG files with Live renders at native and fitted sizes. An independent PNG decoder checks all 6400 pixels of an 80 × 80 image against the transparent version over white, including fractional edge coverage. Other checks cover masked gradients, translucent Multiply and Screen, and returning to transparent output after a white preview.
 
+[Phase 047](PHASE-047.md) builds the workspace test with `-version=WorkspaceTests`. The test draws the canvas to a Windows Imaging Component bitmap at 96, 144 and 192 DPI. It checks page boundaries, repeated cells, translucent paint, opaque Multiply strokes, zoom, pan and Clean view. It also checks sampling, saved document contents, history and identical transparent and white PNG bytes before and after toggling the grid. The test surface is excluded from the editor.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

@@ -156,7 +156,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ]
     },
     {
@@ -215,7 +216,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ]
     },
     {
@@ -280,7 +282,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ]
     },
     {
@@ -300,7 +303,8 @@
         "Phase 017 editable linear and radial fills",
         "Phase 018 multi-stop gradients with individual color and opacity",
         "Phase 023 shared opacity for editable Pencil strokes and open curves",
-        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits"
+        "Phase 033 Multiply and Screen blending, isolated layer rendering and saved assistant edits",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ]
     },
     {
@@ -374,7 +378,8 @@
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ]
     },
     {
@@ -471,7 +476,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ]
     },
     {
@@ -530,7 +536,8 @@
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ]
     },
     {
@@ -848,7 +855,8 @@
         "Phase 035 editable layer masks, saved Live actions and rendering checks",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -880,7 +888,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1231,7 +1240,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1410,7 +1420,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1633,7 +1644,8 @@
       "source": "Original guide to clean viewing and in-memory assistant previews",
       "inputs": [
         "Phase 010 source and local checks",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2391,7 +2403,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes"
+        "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
       ]
     },
     {
@@ -2908,7 +2921,34 @@
         "source/studio/platform/png.d",
         "tests/document_tests.d",
         "tests/live_tests.d",
-        "tests/mcp_tests.d"
+        "tests/mcp_tests.d",
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+      ]
+    },
+    {
+      "path": "docs/PHASE-047.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Toggle a view-only checkerboard in the workspace or Clean view and verify the rendered page, drawing state, samples and PNG output",
+      "inputs": [
+        "docs/PHASE-046.md",
+        "docs/PHASE-010.md",
+        "docs/PHASE-020.md",
+        "source/studio/view.d",
+        "source/studio/document.d",
+        "source/studio/ink.d",
+        "source/studio/preview.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Windows SDK d2d1.h bitmap brush ABI and method order (reference only)",
+        "assistant/server.d",
+        "check.ps1",
+        "source/app.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/platform/png.d",
+        "source/studio/workspace.d",
+        "tests/workspace_tests.d"
       ]
     }
   ],
@@ -3651,6 +3691,32 @@
             "tests/mcp_tests.d"
           ],
           "source": "Local editor backup under 0BSD. Private drawing copies, PNG export and preview checks with project data under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase047-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-046.md",
+            "docs/PHASE-010.md",
+            "docs/PHASE-020.md",
+            "source/studio/view.d",
+            "source/studio/document.d",
+            "source/studio/ink.d",
+            "source/studio/preview.d",
+            "art/eye-001/Lagoon-Prism.genart",
+            "Windows SDK d2d1.h bitmap brush ABI and method order (reference only)",
+            "assistant/server.d",
+            "check.ps1",
+            "source/app.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/platform/direct2d.d",
+            "source/studio/platform/png.d",
+            "source/studio/workspace.d",
+            "tests/workspace_tests.d"
+          ],
+          "source": "Local editor backup under 0BSD. Private drawing copies and grid checks with project data under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

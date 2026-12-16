@@ -130,7 +130,9 @@ There are two separate gates. The client can expose inspection tools only. The a
 
 ## Clean view and image previews
 
-The window preserves its editing viewport during clean view. Only the temporary viewport navigates. The renderer composes the drawing over white paper with no editing overlays. Live remains in the same event loop.
+The window preserves its editing viewport during clean view. Only the temporary viewport navigates. Clean view hides editing overlays and shares the workspace background with the editor. Live remains in the same event loop.
+
+The [transparency grid](PHASE-047.md) is a workspace flag. The renderer fills the page before drawing guides and compositing the scene. The Direct2D render target owns a cached 2 × 2 bitmap brush. Nearest-neighbor sampling repeats the tile every 24 device-independent pixels from the displayed page origin. The brush transform follows the page during panning and keeps each cell the same size during zoom. If brush creation fails, visible rows use the swatch checker routine. Discarding the target releases the brush. The background choice stays outside the artwork cache, editor history, sample map, PNG and SVG writers and Live protocol.
 
 The [preview protocol](../source/studio/preview.d) accepts bounded document coordinates and renders through the same Direct2D and WIC path as PNG export. It has no destination path. A single in-memory PNG is sent in sequential base64 blocks and released on completion, disconnect, replacement or revision change. The assistant validates dimensions, revision, offsets and PNG framing before returning an image. See [Phase 010](PHASE-010.md).
 

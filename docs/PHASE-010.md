@@ -5,7 +5,9 @@
 
 Press **F4** or choose **File → Clean view** to give the drawing the whole client area. A wide window also has a Clean view button in the bottom bar. The view initially fits the page. Zoom with the wheel, drag to pan, press **1** for actual size or **0** to fit again. **Esc** or **F4** returns to the previous editing view, including the panel, zoom, selected object and grid setting.
 
-Clean view hides menus, editing handles, the grid and unfinished paths. Local pointer input navigates the view. Live can keep applying saved edits while you watch. The title bar indicates when Live is connected or on hold. Ctrl+L toggles it. An in-progress gesture or an unsaved edit still protects the drawing.
+Clean view hides menus, editing handles, the alignment grid and unfinished paths. Local pointer input navigates the view. Live can keep applying saved edits while you watch. The title bar indicates when Live is connected or on hold. Ctrl+L toggles it. An in-progress gesture or an unsaved edit still protects the drawing.
+
+In Phase 047 and later, **F5** switches between white and a [transparency grid](PHASE-047.md) while you watch. The editor keeps that choice when you leave Clean view.
 
 ## Assistant preview
 
