@@ -997,6 +997,53 @@ private int comparisonChecks()
     return 0;
 }
 
+private int reviewChecks()
+{
+    import studio.document : Document;
+    import studio.curves : Stroke;
+    static __gshared Document saved;
+    static __gshared Stroke[3] current;
+    saved.count = 3;
+    foreach (i, ref s; saved.items[0..3])
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        s.span(Point(100+i*400,350),Point(200+i*400,350));
+        current[i] = s;
+    }
+    current[0].span(Point(150,250),Point(250,250));
+    current[0].locked = true;
+    current[2].id = 4;
+    current[2].hidden = true;
+    ui.editor.load(current[]);
+    ui.syncPage();
+    ui.resize(1100,800,96);
+    if (!ui.editor.selectId(2) || !ui.compareDrawing(&saved,"Reference.genart"w)) return 375;
+    const rev = ui.editor.revision();
+    ui.stepChange(false);
+    if (ui.view.center != Point(175,300) || ui.referenceView().center != ui.view.center ||
+        ui.report != "1 / 3   Changed #1"w) return 376;
+    const first = ui.view;
+    ui.stepChange(false);
+    if (ui.report != "2 / 3   Added #4   Hidden"w || ui.view != first) return 377;
+    ui.stepChange(false);
+    if (ui.report != "3 / 3   Removed #3"w || ui.view.center != Point(950,350)) return 378;
+    ui.stepChange(false);
+    if (ui.view != first) return 379;
+    ui.stepChange(true);
+    if (ui.view.center != Point(950,350) || ui.editor.revision() != rev || ui.editor.canUndo() ||
+        ui.editor.dirty() || ui.editor.selected != 1 || ui.editor.scene() != current[] ||
+        !ui.editor.strokes[0].locked || !ui.editor.strokes[2].hidden) return 380;
+    ui.editor.accept(saved.content());
+    ui.stepChange(false);
+    if (ui.report != "No object changes"w || !ui.editor.canUndo()) return 381;
+    ui.editor.undo();
+    ui.stepChange(true);
+    if (ui.report != "3 / 3   Removed #3"w || !ui.editor.canRedo()) return 382;
+    ui.closeDrawingReference();
+    return 0;
+}
+
 private int grayscaleChecks()
 {
     import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
@@ -1541,6 +1588,7 @@ private int runTests()
     if (const result = columnChecks()) return result;
     if (const result = matchedViewChecks()) return result;
     if (const result = comparisonChecks()) return result;
+    if (const result = reviewChecks()) return result;
     if (const result = grayscaleChecks()) return result;
     if (const result = selectPaintChecks()) return result;
     return alignmentChecks();

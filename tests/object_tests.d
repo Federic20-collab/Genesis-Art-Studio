@@ -161,4 +161,46 @@ private int runTests()
     return 0;
 }
 
-extern(C) void objectTestEntry() { ExitProcess(runTests()); }
+private int compareChecks()
+{
+    static __gshared Stroke[maxCurves] old, now;
+    foreach (i, ref s; old)
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        s.loop.box(Point(20,30),Point(400,200),false);
+        now[i] = s;
+    }
+    VersionChanges c;
+    now[0].a = Point(0,0); // Closed paths keep their anchors in loop.
+    c.compare(now[],old[]);
+    if (c.count || c.step(0,false) != -1) return 41;
+    now[0] = old[0];
+    now[1] = old[3];
+    now[2] = old[1];
+    now[3] = old[2];
+    c.compare(now[],old[]);
+    if (c.count != 3 || c.rows[0] != ObjectChange(4,1,3,ChangeKind.reordered) ||
+        c.rows[1] != ObjectChange(2,2,1,ChangeKind.reordered) ||
+        c.rows[2] != ObjectChange(3,3,2,ChangeKind.reordered)) return 42;
+    now[1] = old[4];
+    now[1].id = 99999;
+    now[3].hidden = true;
+    c.compare(now[0..4],old[0..4]);
+    if (c.count != 3 || c.rows[0] != ObjectChange(99999,1,-1,ChangeKind.added) ||
+        c.rows[1] != ObjectChange(3,3,2,ChangeKind.changed) ||
+        c.rows[2] != ObjectChange(4,-1,3,ChangeKind.removed) ||
+        c.step(0,false) != 0 || c.step(0,true) != 2 || c.step(4,false) != 0 ||
+        c.step(99999,true) != 2 || c.step(3,true) != 0 || c.step(3,false) != 2) return 43;
+    foreach (i, ref s; now) s.id = uint.max-1-cast(uint)i;
+    c.compare(now[],old[]);
+    if (c.count != 2*maxCurves || c.rows[0].id != uint.max-1 ||
+        c.rows[c.count-1].id != maxCurves || c.step(maxCurves,false)) return 44;
+    return 0;
+}
+
+extern(C) void objectTestEntry()
+{
+    const code = runTests();
+    ExitProcess(code ? code : compareChecks());
+}

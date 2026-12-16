@@ -256,6 +256,64 @@ struct Workspace
     const(Document)* savedReference;
     private const(wchar)[] referenceName;
 
+    private uint reviewedId;
+    private Label changeReport;
+
+    void stepChange(bool previous)
+    {
+        if (preview || region.active || mirroring || picking() || dragging ||
+            editor.busy() || editor.plotting() || movingLandmark >= 0) return;
+        if (!savedReference)
+        {
+            report = "Compare a saved drawing with Ctrl + Shift + F11"w;
+            return;
+        }
+        if (!showReference())
+        {
+            report = "Widen the window or hide Objects with F3"w;
+            return;
+        }
+        VersionChanges changes;
+        changes.compare(editor.scene(),savedReference.content());
+        const i = changes.step(reviewedId,previous);
+        if (i < 0)
+        {
+            reviewedId = 0;
+            report = savedReference.layers == editor.layers ? "No object changes"w :
+                "Objects match   /   Check canvas or layer settings"w;
+            return;
+        }
+        const item = changes.rows[i];
+        reviewedId = item.id;
+        Bounds area;
+        double width = 0;
+        void include(ref const Stroke s)
+        {
+            if (s.invisible()) return;
+            const b = boundsOf(s);
+            area.includePoint(Point(b.left,b.top));
+            area.includePoint(Point(b.right,b.bottom));
+            if (s.style.paint.outline && s.style.width > width) width = s.style.width;
+        }
+        if (item.current >= 0) include(editor.strokes[item.current]);
+        if (item.saved >= 0) include(savedReference.items[item.saved]);
+        const shown = area.frame(view,width);
+        changeReport.count = 0;
+        changeReport.number(i+1);
+        changeReport.add(" / "w);
+        changeReport.number(changes.count);
+        final switch (item.kind)
+        {
+            case ChangeKind.added: changeReport.add("   Added #"w); break;
+            case ChangeKind.changed: changeReport.add("   Changed #"w); break;
+            case ChangeKind.reordered: changeReport.add("   Reordered #"w); break;
+            case ChangeKind.removed: changeReport.add("   Removed #"w); break;
+        }
+        changeReport.number(item.id);
+        if (!shown) changeReport.add("   Hidden"w);
+        report = changeReport.text();
+    }
+
     bool wholeReference() const { return compareValues || savedReference !is null; }
 
     bool canCompareDrawing()
@@ -269,12 +327,13 @@ struct Workspace
     bool compareDrawing(const(Document)* drawing, const(wchar)[] name)
     {
         if (!drawing || !canCompareDrawing()) return false;
+        reviewedId = 0;
         savedReference = drawing;
         referenceName = name;
         compareValues = false;
         comparing = true;
         syncReference();
-        report = "Saved drawing on right   /   Ctrl + Shift + F11 to close"w;
+        report = "Saved drawing on right   /   F12 steps through changes"w;
         return true;
     }
 
@@ -1880,7 +1939,7 @@ private Color color(uint rgb, float alpha = 1)
 // Tiny stack formatter for the toolbar and live document coordinates.
 private struct Label
 {
-    wchar[24] data = void;
+    wchar[48] data = void;
     uint count;
 
     void add(wstring s)

@@ -7,6 +7,71 @@ import studio.view;
 import studio.groups;
 import studio.layers;
 
+enum ChangeKind { added, changed, reordered, removed }
+
+struct ObjectChange
+{
+    uint id;
+    int current, saved;
+    ChangeKind kind;
+}
+
+// Match stable IDs first. An insertion by itself moves indices but does
+// not change the order of any two surviving objects.
+struct VersionChanges
+{
+    ObjectChange[2*maxCurves] rows;
+    int count;
+
+    void compare(const(Stroke)[] current, const(Stroke)[] saved)
+    {
+        count = 0;
+        if (current.length > maxCurves || saved.length > maxCurves) return;
+        bool[maxCurves] retained, crossed;
+        int[maxCurves] prior = void;
+        int high = -1;
+        foreach (i, ref s; current)
+        {
+            prior[i] = -1;
+            foreach (j, ref old; saved) if (s.id == old.id)
+            {
+                prior[i] = cast(int)j;
+                retained[j] = true;
+                if (prior[i] < high) crossed[i] = true;
+                else high = prior[i];
+                break;
+            }
+        }
+        int low = cast(int)saved.length;
+        foreach_reverse (i; 0 .. current.length)
+        {
+            if (prior[i] < 0) continue;
+            if (prior[i] > low) crossed[i] = true;
+            else low = prior[i];
+        }
+        foreach (i, ref s; current)
+        {
+            const j = prior[i];
+            ChangeKind kind;
+            if (j < 0) kind = ChangeKind.added;
+            else if (!s.equivalent(saved[j])) kind = ChangeKind.changed;
+            else if (crossed[i]) kind = ChangeKind.reordered;
+            else continue;
+            rows[count++] = ObjectChange(s.id,cast(int)i,j,kind);
+        }
+        foreach (j, ref s; saved) if (!retained[j])
+            rows[count++] = ObjectChange(s.id,-1,cast(int)j,ChangeKind.removed);
+    }
+
+    int step(uint last, bool previous) const
+    {
+        if (!count) return -1;
+        foreach (i; 0 .. count)
+            if (rows[i].id == last) return (i+(previous ? count-1 : 1))%count;
+        return previous ? count-1 : 0;
+    }
+}
+
 // This list is a transient view of the drawing. Only the editor changes art.
 private wchar fold(wchar c)
 {

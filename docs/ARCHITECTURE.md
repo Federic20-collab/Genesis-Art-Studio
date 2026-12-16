@@ -120,6 +120,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 083](PHASE-083.md) holds a saved document separately from both the active editor and the scratch space for Open and Recover. The reference renderer uses its own geometry cache, the saved page bounds and the working camera. Manual edits, history, Live, recovery, sampling and exports read the working scene only.
 
+[Phase 084](PHASE-084.md) builds a transient list of differences between two scenes. Stable IDs identify common objects. The forward and reverse passes mark both sides of any order crossing among surviving IDs. Stored fields are checked with the document equivalence rules. The controller tracks only the last ID, rebuilding from the current scenes on demand so Live edits and Undo are reflected.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -402,6 +402,8 @@ private struct Studio
         else if (op == Command.navigator) ui.toggleNavigator();
         else if (op == Command.compareViews) ui.toggleReference();
         else if (op == Command.compareValues) ui.toggleReference(true);
+        else if (op == Command.nextChange || op == Command.previousChange)
+            ui.stepChange(op == Command.previousChange);
         else if (op == Command.compareDrawing)
         {
             if (ui.savedReference) ui.closeDrawingReference();
@@ -1209,6 +1211,12 @@ private struct Studio
                 command(GetKeyState(VK_SHIFT) < 0 ? Command.copyView : Command.alignGuide);
             return true;
         }
+        if (code == VK_F12 && GetKeyState(VK_CONTROL) >= 0)
+        {
+            if (!held && !ui.preview && !ui.picking())
+                command(GetKeyState(VK_SHIFT) < 0 ? Command.previousChange : Command.nextChange);
+            return true;
+        }
         if (code == VK_F11)
         {
             const ctrl = GetKeyState(VK_CONTROL) < 0, shift = GetKeyState(VK_SHIFT) < 0;
@@ -1726,7 +1734,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == 'A' ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == VK_F12 || wp == 'A' ||
                 ((wp == 'B' || wp == 'R' || wp == 'D' || wp == 'C') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X' || wp == 'J' || wp == 'K') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J' || wp == 'K' || wp == 'V') && GetKeyState(VK_CONTROL) < 0))) return 0;

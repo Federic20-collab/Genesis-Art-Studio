@@ -20,6 +20,6 @@ On 16 December 2026 a background Windows renderer loaded Lagoon A and B, focused
 
 ## Next check
 
-On a complex sheet, small edits can be hard to locate even with both drawings visible. Test finding changed, new and missing object IDs in related versions. Keep hidden or locked artwork protected and make it possible to review the differences without changing the saved drawing.
+On a complex sheet, small edits can be hard to locate even with both drawings visible. Test finding changed, new and missing object IDs in related versions. Keep hidden or locked artwork protected and make it possible to review the differences without changing the saved drawing. [Phase 084](PHASE-084.md) adds navigation by stable object ID and covers related versions and fully disjoint drawings.
 
 [Compare columns](PHASE-071.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

@@ -89,6 +89,8 @@ Use **Ctrl+Shift+V** or **File → Save a copy** to [keep a separate version](do
 
 Press **Ctrl+Shift+F11** to [compare a saved drawing](docs/PHASE-083.md) with the current one. Edit on the left. The saved version stays on the right as you pan, zoom and watch Live changes. Click **Close** on the filename to return to one view.
 
+While comparing versions, press **F12** for the [next changed object](docs/PHASE-084.md) and **Shift+F12** to go back. Both panes frame the change without disturbing your selection.
+
 ## Recovering unfinished work
 
 Studio keeps a local recovery copy of unsaved edits after each completed gesture, including individual Path anchors. The star in the title means the drawing itself still needs **Ctrl+S**. After an interruption use **File → Recover draft** or **Ctrl+Shift+R**. The restored drawing opens as an unsaved copy with Live off. See [Phase 007](docs/PHASE-007.md) for what is preserved and when Studio removes drafts.

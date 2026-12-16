@@ -188,6 +188,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 083](PHASE-083.md) checks a second document with the same object ID and a different color. Pixel probes cover working and reference views at three display scales, navigation, grayscale and an incoming edit. Further checks cover a smaller page, switching comparison modes, Clean view, Undo and identical exported PNG bytes.
 
+[Phase 084](PHASE-084.md) checks the maximum 1,024 changes, object equivalence, positions after an insertion, both sides of a reorder and navigation in either direction. Separate workspace checks cover protected artwork, combined bounds, selection preservation, incoming edits, Undo and Redo.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.
