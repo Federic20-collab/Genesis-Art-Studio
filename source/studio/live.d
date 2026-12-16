@@ -700,7 +700,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     if (equal(op,"put"))
     {
         Stroke item;
-        if (!r.item(item,RecordForm.either,next.layers.page) || !complete(r)) return false;
+        if (!r.item(item,RecordForm.either,next.layers.page,true) || !complete(r)) return false;
         int target = e.find(item.id);
         // Only the person in the app can remove a lock. A replacement
         // changes content in place without accidentally revealing a part.

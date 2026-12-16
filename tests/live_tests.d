@@ -1406,10 +1406,32 @@ private int colorQueries()
     return 0;
 }
 
+private int primitiveChecks()
+{
+    e.load(null);
+    if (!saveProject(project.ptr,null,&baseline)) return 364;
+    session.revision = 178;
+    session.disk = Disk.current;
+    enum presetRecord = "shape 901 \"Sample\" width 4 taper even stroke #004f8f off fill #ffaa66 on preset ";
+    enum starArgs = "20 40 220 240 star 8 55";
+    Stroke preset;
+    auto fileRecord = Reader(presetRecord ~ starArgs);
+    if (fileRecord.item(preset,RecordForm.either)) return 361;
+    static foreach (bad; ["10 10 10 80 box","20 40 220 240 polygon 17","20 40 220 240 rounded 46",
+                          "20 40 220 240 star 4 91","20 40 220 240 star 9 55","10 10 1601 300 oval"])
+        if (!expect("178 put " ~ presetRecord ~ bad,"invalid 178") || !unchanged(project.ptr,baseline)) return 362;
+    if (!expect("178 put " ~ presetRecord ~ starArgs,"ok 179 saved",true) ||
+        e.count != 1 || e.strokes[0].loop.count != 16 || !loadProject(project.ptr,doc) ||
+        !doc.items[0].equivalent(e.strokes[0])) return 363;
+    e.undo();
+    return e.count == 0 ? 0 : 365;
+}
+
 extern(C) void liveTestEntry()
 {
     int code = runTests();
     if (!code) code = colorQueries();
+    if (!code) code = primitiveChecks();
     session.preview.clear();
     session.samples.clear();
     baseline.free();

@@ -234,6 +234,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 139](PHASE-139.md) rebuilds the current shape from the press and current pointer on each parameter change. Cancel restores the original settings. The status shows the current values.
 
+[Phase 140](PHASE-140.md) allows an explicit preset geometry suffix only in the Live put path. The file reader continues to require nodes. The bridge validates the fields for each shape before allocating an ID.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -183,7 +183,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 58);
+    assert(tools.length == 59);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1486,6 +1486,20 @@ private void runTests()
     assert(get(bentId)["width"].integer == 23 && get(mobileId)["width"].integer == 23 &&
            get(bentId)["nodes"] == oldDest["nodes"]);
     assert(call("match_appearance",obj("source",fixedId,"ids",styleIds,"revision",revision))["result"].str == "unchanged");
+    auto primitiveArgs = obj("name","Light","layer",13,"kind","star","start",[10,20],
+                             "end",[210,220],"fill","#678ABC","tips",5,"depth",55);
+    const beforePrimitive = drawing();
+    reject("create_primitive",obj("name","Bad","kind","polygon","start",[10,20],"end",[30,40],"fill","#ffffff"));
+    reject("create_primitive",obj("name","Bad","kind","oval","start",[10,20],"end",[30,40],"tips",4,"fill","#ffffff"));
+    reject("create_primitive",obj("name","Bad","kind","star","start",[10,20],"end",[10,40],"tips",4,"fill","#ffffff"));
+    assert(beforePrimitive == drawing());
+    const starId = cast(int)edit("create_primitive",primitiveArgs)["id"].integer;
+    auto star = get(starId);
+    assert(star["nodes"].array.length == 10 && star["fill"]["color"].str == "#678ABC");
+    point(star["nodes"][0]["anchor"],110,20);
+    const roundId = cast(int)edit("create_primitive",obj("name","Badge","layer",13,"kind","rounded",
+        "start",[220,140],"end",[20,40],"stroke","#112233"))["id"].integer;
+    point(get(roundId)["nodes"][0]["anchor"],40,40);
     // A valid 1,024-ID request reaches Studio and fails there on missing IDs.
     // The bridge must reject an over-limit array before writing to the pipe.
     uint[] manyIds;

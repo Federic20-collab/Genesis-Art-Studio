@@ -380,6 +380,23 @@ private string axis(J g, string first, bool includeFirst)
            (includeFirst && first.length ? " " ~ first : "") ~ suffix;
 }
 
+private string primitive(J a)
+{
+    const kind = a["kind"].str;
+    check(a.has("sides") == (kind == "polygon"),"Polygons require sides. Omit sides for all other shapes.");
+    check(a.has("tips") == (kind == "star") && (!a.has("depth") || kind == "star"),
+          "A star requires tips. Only a star uses tips or depth.");
+    check(!a.has("radius") || kind == "rounded","Use radius only for a rounded box.");
+    auto start = a["start"], end = a["end"];
+    check(start[0].get!double != end[0].get!double && start[1].get!double != end[1].get!double,
+          "The bounding box needs nonzero width and height.");
+    auto spec = "preset " ~ coord(start) ~ " " ~ coord(end) ~ " " ~ kind;
+    if (kind == "rounded") return spec ~ " " ~ token(a.field("radius",J(20)));
+    if (kind == "polygon") return spec ~ " " ~ token(a["sides"]);
+    if (kind == "star") return spec ~ " " ~ token(a["tips"]) ~ " " ~ token(a.field("depth",J(55)));
+    return spec;
+}
+
 private string record(J a, bool shape)
 {
     string geometry;
@@ -387,13 +404,17 @@ private string record(J a, bool shape)
     string shading;
     if (shape)
     {
-        auto nodes = a["nodes"].array;
-        geometry = "nodes " ~ nodes.length.to!string;
-        foreach (n; nodes)
+        if (a.has("kind")) geometry = primitive(a);
+        else
         {
-            auto anchor = n["anchor"];
-            geometry ~= " node " ~ coord(anchor) ~ " " ~ token(n.field("incoming", anchor)) ~
-                        " " ~ token(n.field("outgoing", anchor));
+            auto nodes = a["nodes"].array;
+            geometry = "nodes " ~ nodes.length.to!string;
+            foreach (n; nodes)
+            {
+                auto anchor = n["anchor"];
+                geometry ~= " node " ~ coord(anchor) ~ " " ~ token(n.field("incoming", anchor)) ~
+                            " " ~ token(n.field("outgoing", anchor));
+            }
         }
         if (a.has("gradient"))
         {
@@ -890,10 +911,10 @@ J callTool(Send send, J tool, J args)
     uint revision = asUint(args["revision"]);
     J target = args.field("id");
     string command;
-    if (name == "create_curve" || name == "create_shape")
+    if (name == "create_curve" || name == "create_shape" || name == "create_primitive")
     {
         // Validate geometry before allocating an ID. Use one revision for every read and the final put.
-        bool shape = name == "create_shape";
+        bool shape = name != "create_curve";
         auto body = record(args, shape);
         target = J(client.allocate(revision));
         command = (shape ? "put shape " : "put curve ") ~ token(target) ~ " " ~ body;

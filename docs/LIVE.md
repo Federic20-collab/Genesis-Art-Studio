@@ -24,7 +24,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 ## Connecting another assistant
 
-Studio 0.139.0 provides [58 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.140.0 provides [59 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
@@ -118,6 +118,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `preview 37 13 91 61 100 transparent` | Example matching a [PNG region](PHASE-049.md) with its top-left corner at (37, 13) and size 91 × 61. In [Phase 050](PHASE-050.md) the artist can enter the four values with Ctrl+R, then B. Close the dialog before a Live request. For a matching read-only preview use the same coordinates and scale 100 at 1×, 200 at 2× or 400 at 4×. A preview leaves the artist’s [last exported region](PHASE-051.md) unchanged. |
 | `preview … BACKGROUND [trim] grayscale` | In [Phase 074](PHASE-074.md) or newer, add `grayscale` last for a value study. This keeps alpha and applies only to the requested image. The read-only MCP equivalent is `studio_preview` with `grayscale` set to `true`. |
 | `preview-next REV OFFSET` | Read the next block on the same connection. See [Phase 010](PHASE-010.md) for limits and framing. |
+| `REV put RECORD` with `preset X1 Y1 X2 Y2 KIND …` | [Construct a closed path](PHASE-140.md) with `box`, `oval`, `rounded RADIUS`, `polygon SIDES` or `star TIPS DEPTH` in place of `nodes …`. Saved drawings contain explicit nodes. |
 | `REV put RECORD` | Insert a new ID at the front of its layer or replace an existing ID in place on its original layer. RECORD is one complete curve or shape record from the [format guide](PHASE-004.md), without a file header or end marker. |
 | `REV transform ID SX SY DEGREES [PX PY]` | Scale, then rotate clockwise around the curve bounds center or an optional pivot. Negative scale flips an axis. See [Phase 011](PHASE-011.md). |
 | `REV erase DIAMETER N IDS… M X1 Y1 … XM YM` | [Erase](PHASE-025.md) with a 1–96 px disk. List N distinct visible, unlocked open strokes with nonzero opacity, then M page points (1–128). A single point makes a tap. |

@@ -17,6 +17,6 @@ Greater depth creates longer tips. Read the current value in the status bar. Rel
 
 ## Next check
 
-An assistant could create the same shapes by computing every handle manually. Expose one typed operation that reuses the editor geometry and validates the whole request.
+An assistant could create the same shapes by computing every handle manually. Expose one typed operation that reuses the editor geometry and validates the whole request. [Phase 140](PHASE-140.md) constructs the same paths from a compact set of assistant arguments.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

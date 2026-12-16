@@ -256,6 +256,19 @@ J[] catalog(bool readOnly)
             "end", point, "stroke", rgb, "width", width, "taper", taper, "strokeOpacity", opacity),
         ["revision", "name", "start", "outgoing", "incoming", "end", "stroke"], true);
 
+    add("create_primitive", "Draw a preset shape",
+        "Create an editable path inside the box from start to end. Supply fill, stroke or both. " ~
+        "Polygon needs sides. Star needs tips and accepts depth (default 55%). Rounded accepts radius " ~
+        "(default 20% of the shorter side). Use a square box for equal radii. Requires Studio 0.140.0 or newer.",
+        obj("revision",revision, "layer",layerId, "name",label,
+            "kind",choices("box","oval","rounded","polygon","star"), "start",point, "end",point,
+            "sides",integer(3,16,"Polygon sides."), "tips",integer(4,8,"Star tips."),
+            "depth",integer(35,90,"Star recess depth in percent."),
+            "radius",integer(5,45,"Rounded box radius in percent."),
+            "fill",rgb, "stroke",rgb, "width",width, "strokeOpacity",opacity, "fillOpacity",opacity,
+            "gradient",gradient),
+        ["revision","name","kind","start","end"],true);
+
     add("create_shape", "Draw a closed shape",
         "Create and save a new closed cubic path on top. Supply fill, stroke or both. A gradient uses " ~
         "fill and endColor or an ordered stops list including both endpoints. For radial shading use " ~

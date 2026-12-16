@@ -9,7 +9,7 @@ import studio.contour;
 import studio.platform.files;
 
 // Shared producer version for the editor, assistant and exported records.
-enum studioVersion = "0.139.0";
+enum studioVersion = "0.140.0";
 // One complete UTF-8 Live line including its newline. Allow full ID sets
 // with ten-digit IDs, plus coordinates for an eraser stroke.
 enum liveLineBytes = 32*1024;
@@ -483,7 +483,42 @@ struct Reader
         return take("off");
     }
 
-    bool item(ref Stroke s, RecordForm form = RecordForm.plain, Page page = Page.init)
+    // Construction shorthand is for Live only. Drawing files always use
+    // explicit cubic nodes, including after a preset has been edited.
+    private bool construct(ref Contour loop, Page page)
+    {
+        const a = point(), b = point();
+        if (failed || !inPage(a,page) || !inPage(b,page) || a.x == b.x || a.y == b.y) return false;
+        const start = pos;
+        if (take("box")) { loop.box(a,b,false); return true; }
+        pos = start;
+        if (take("oval")) { loop.box(a,b,true); return true; }
+        pos = start;
+        if (take("rounded"))
+        {
+            const radius = number(45);
+            if (radius < 5) return false;
+            loop.roundedBox(a,b,radius);
+            return true;
+        }
+        pos = start;
+        if (take("polygon"))
+        {
+            const sides = number(maxNodes);
+            if (sides < 3) return false;
+            loop.polygon(a,b,sides);
+            return true;
+        }
+        pos = start;
+        if (!take("star")) return false;
+        const tips = number(8);
+        const depth = number(90);
+        if (tips < 4 || depth < 35) return false;
+        loop.polygon(a,b,2*tips,100-depth);
+        return true;
+    }
+
+    bool item(ref Stroke s, RecordForm form = RecordForm.plain, Page page = Page.init, bool allowPreset = false)
     {
         size_t start = pos;
         const shape = take("shape");
@@ -604,6 +639,10 @@ struct Reader
         }
         if (shape)
         {
+            const mark = pos;
+            if (allowPreset && take("preset"))
+                return construct(s.loop,page) && !failed && s.validTaper() && s.pressure.valid(s.closed());
+            pos = mark;
             if (!take("nodes")) return false;
             s.loop.count = number(maxNodes);
             if (s.loop.count < 2) return false;
