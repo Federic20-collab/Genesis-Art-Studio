@@ -731,6 +731,7 @@ private struct Studio
                              recovery.failed,ui.editor.multiple(),ui.transparency,ui.grayscale,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.showFace(),ui.matching(),
                              ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following,ui.comparing && !ui.wholeReference(),ui.compareValues,ui.savedReference !is null,ui.expressionReference));
         }
+        else if (action == Action.applyExpression) command(Command.useLook);
         else if (action == Action.reference) command(ui.savedReference ? Command.compareDrawing :
             ui.compareValues ? Command.grayscale : Command.chooseReference);
         else if (action == Action.recover) command(Command.recover);

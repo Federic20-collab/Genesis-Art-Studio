@@ -160,6 +160,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 102](PHASE-102.md) routes `show-variants` through a synchronous host callback. The host checks for an available pane before capturing a stable expression snapshot. Studio requests a repaint before replying. This does not enter the saved-edit path.
 
+[Phase 103](PHASE-103.md) gives the comparison header separate rectangles for the title, Apply and Close. The normal pointer and keyboard dispatch calls the same command as the menu. The title accepts no action.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

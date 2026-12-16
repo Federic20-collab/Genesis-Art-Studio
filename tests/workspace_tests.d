@@ -1030,6 +1030,8 @@ private int comparisonChecks()
             !renderer.paint(null,size,ui) || sample(false) != 0x1268a0 || sample(true) != 0xc36a27 ||
             !renderPng(current,ui.editor.scene(),frame) || current.bytes != initial.bytes ||
             ui.editor.revision() != drawingRev) return 363;
+        if (!reachable(Action.reference) || ui.enabled(Action.applyExpression) ||
+            ui.hit(Point(ui.referenceBar().left+16,ui.referenceBar().top+16)) != Action.none) return 451;
         ui.view.pan(-16,14);
         ui.view.zoomAt(ui.view.midpoint(),2*ui.view.pixelRatio);
         if (ui.referenceView().center != ui.view.center || ui.referenceView().zoom != ui.view.zoom ||
@@ -1095,6 +1097,33 @@ private int comparisonChecks()
         ui.view.center = Point(200,500);
         if (!renderer.paint(null,size,ui) || sample(false) != 0x1268a0 || sample(true) != 0x8054bb ||
             ui.editor.revision() != start || ui.editor.dirty() || ui.editor.canUndo()) return 434;
+        if (!reachable(Action.applyExpression) || !reachable(Action.reference)) return 452;
+        ui.resize(500*dpi/96,size.h,dpi);
+        const accept = ui.button(Action.applyExpression);
+        const dismiss = ui.button(Action.reference);
+        const bar = ui.referenceBar();
+        const yBar = bar.top+16;
+        if (!reachable(Action.applyExpression) || !reachable(Action.reference) ||
+            bar.left < ui.view.width+8 || accept.left-bar.left < 100 || dismiss.left-accept.right < 6 ||
+            dismiss.right > ui.panelLeft()-8 || ui.hit(Point(accept.right+2,yBar)) != Action.none ||
+            ui.hit(Point(accept.left-12,yBar)) != Action.none ||
+            ui.view.contains(Point(accept.left+3,yBar))) return 453;
+        ui.focus = Action.applyExpression;
+        const small = Pixels(500*dpi/96,size.h);
+        CanvasProbe narrow;
+        scope(exit) { renderer.discard(); narrow.close(); }
+        if (renderer.paint(null,small,ui) || !renderer.attachProbe(narrow,small) ||
+            !renderer.paint(null,small,ui) ||
+            narrow.rgb(cast(uint)((accept.left+6)*dpi/96),cast(uint)((accept.top+6)*dpi/96)) != 0x275f57 ||
+            narrow.rgb(cast(uint)((dismiss.left+6)*dpi/96),cast(uint)((dismiss.top+6)*dpi/96)) != 0x333640)
+            return 454;
+        ui.focus = Action.none;
+        ui.resize(498*dpi/96,size.h,dpi);
+        if (ui.enabled(Action.applyExpression) || ui.enabled(Action.reference) ||
+            ui.hit(Point(accept.left+3,yBar)) != Action.none) return 455;
+        ui.resize(size.w,size.h,dpi);
+        if (!reachable(Action.applyExpression) || !reachable(Action.reference) ||
+            ui.editor.revision() != start || ui.editor.canUndo()) return 456;
         ui.closeDrawingReference();
         ui.toggleReference(true);
         if (ui.canShowExpression()) return 435;
@@ -1104,6 +1133,7 @@ private int comparisonChecks()
         if (ui.canShowExpression()) return 436;
         ui.windowWidth = priorWidth;
         if (!ui.canShowExpression()) return 437;
+        if (ui.enabled(Action.applyExpression) || ui.enabled(Action.reference)) return 457;
         items[0].style.paint.stroke = 0xc36a27;
         ui.figures.columns = 4;
     }

@@ -230,6 +230,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 102](PHASE-102.md) exercises 50 tools. A private host accepts one expression review, rejects the next and verifies an untouched drawing. Workspace tests check both panes at three display scales and protect an existing comparison.
 
+[Phase 103](PHASE-103.md) samples the separate buttons at the minimum split width at 96, 144 and 192 DPI. Test surfaces use a fresh fixed-size bitmap at each size and reject window-only resize operations.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

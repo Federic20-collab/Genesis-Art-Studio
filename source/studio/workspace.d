@@ -40,7 +40,7 @@ enum Action
     ramp0, ramp1, ramp2, ramp3, ramp4, ramp5,
     brush0, brush1, brush2, brush3, brush4, brush5,
     stopStrip, addStop, dropStop, linear, radial, swapColors, resetAxis, solid,
-    reference, objects, closeObjects, objectTab, groupTab, layerTab, search, clearQuery,
+    applyExpression, reference, objects, closeObjects, objectTab, groupTab, layerTab, search, clearQuery,
     folders, blendNormal, blendMultiply, blendScreen, cycleBlend,
     layerMask, maskHide, maskReveal, maskBypass, cycleMask, releaseMask,
     layerClip, layerOpacity, layerAdd, layerDuplicate, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
@@ -391,7 +391,7 @@ struct Workspace
         compareValues = false;
         comparing = true;
         syncReference();
-        report = expression ? "Expression on right   /   File to apply   /   Ctrl + Shift + F11 to close"w :
+        report = expression ? "Review on right   /   Apply or Close   /   Ctrl + Z to undo"w :
                               "Saved drawing on right   /   F12 steps through changes"w;
         return true;
     }
@@ -1266,6 +1266,15 @@ struct Workspace
     bool compact() const { return windowWidth < 1100; }
     bool narrow() const { return windowWidth < 780; }
 
+    // Only the two labeled controls are actionable. The title is inert.
+    Box referenceBar() const
+    {
+        const end = cast(float)panelLeft()-10, y = cast(float)view.top+10;
+        const edge = cast(float)view.width+10;
+        const left = end-354 > edge ? end-354 : edge;
+        return Box(left,y,end,y+32);
+    }
+
     Box button(Action action) const
     {
         const w = cast(float) windowWidth;
@@ -1434,10 +1443,14 @@ struct Workspace
             if (editor.selected < 0 || w < 980) return Box(0,0,0,0);
             return Box(417,14,button(Action.undo).left-12,48);
         }
-        if (action == Action.reference)
+        if (action == Action.reference || action == Action.applyExpression)
         {
             if (!showReference()) return Box(0,0,0,0);
-            const end = cast(float)panelLeft()-10, y = cast(float)view.top+10;
+            const bar = referenceBar();
+            const end = bar.right, y = bar.top;
+            if (action == Action.applyExpression)
+                return expressionReference ? Box(end-124,y,end-62,bar.bottom) : Box(0,0,0,0);
+            if (savedReference) return Box(end-56,y,end,bar.bottom);
             return Box(end-228,y,end,y+30);
         }
         if (action == Action.objects)
@@ -1634,6 +1647,8 @@ struct Workspace
         if (action == Action.recover)
             return hasDraft && windowWidth >= 980 && button(Action.undo).left >= 535 &&
                    !named && !editor.dirty() && !editor.count;
+        if (action == Action.applyExpression)
+            return expressionReference && savedReference && !editor.plotting() && enabled(Action.reference);
         if (action == Action.reference) return showReference() && !picking() && !dragging && !editor.busy();
         if (action == Action.objects) return windowWidth >= 1230;
         if (action >= Action.closeObjects && !list.opened) return false;
@@ -2140,6 +2155,8 @@ struct Renderer
     {
         if (target !is null && (size.w != next.w || size.h != next.h))
         {
+            // Fixed-size test bitmaps lack the window target's resize method.
+            version (WorkspaceTests) if (!hwnd) return false;
             if (target.resize(&next) < 0) discard();
         }
         size = next;
@@ -2470,10 +2487,36 @@ struct Renderer
             }
         }
         rect(Box(x,top,x+2,bottom),0x474e59);
+        if (ui.savedReference)
+        {
+            const bar = ui.referenceBar();
+            const close = ui.button(Action.reference);
+            const first = ui.expressionReference ? ui.button(Action.applyExpression) : close;
+            const title = Box(bar.left,bar.top,first.left-6,bar.bottom);
+            panel(title,6,chrome);
+            label(ui.referenceName.length ? ui.referenceName : "Saved"w,keyFont,
+                  Box(title.left+4,title.top,title.right-4,title.bottom),0xa2e9df);
+            const over = ui.inside ? ui.hit(ui.pointer) : Action.none;
+            foreach (action; [Action.applyExpression,Action.reference])
+            {
+                const apply = action == Action.applyExpression;
+                if (apply && !ui.expressionReference) continue;
+                const control = ui.button(action);
+                const enabled = ui.enabled(action);
+                const hot = enabled && over == action;
+                const pressed = hot && ui.pressed == action;
+                const fill = !enabled ? chrome : apply ?
+                    (pressed ? 0x22584f : hot ? 0x32776b : 0x275f57) :
+                    (pressed ? 0x363840 : hot ? 0x484b55 : 0x333640);
+                panel(control,6,fill);
+                if (enabled && (ui.focus == action || hot)) panel(control,6,apply ? 0xa2e9df : light,true);
+                label(apply ? "Apply"w : "Close"w,keyFont,control,enabled ? light : muted);
+            }
+            return;
+        }
         static immutable wstring[4] names = ["Front"w,"Side"w,"Back"w,"Three-quarter"w];
         Label tag;
-        if (ui.savedReference) tag.add("Saved"w);
-        else if (ui.compareValues)
+        if (ui.compareValues)
             tag.add(ui.grayscale ? "Grayscale   →   Color"w : "Color   →   Grayscale"w);
         else
         {
@@ -2489,13 +2532,6 @@ struct Renderer
         panel(box,6,hot ? 0x383c46 : chrome);
         if (hot) panel(box,6,tone,true);
         const end = box.right, mid = box.top+15;
-        if (ui.savedReference)
-        {
-            label(ui.referenceName.length ? ui.referenceName : tag.text(),keyFont,
-                  Box(box.left+4,box.top,end-61,box.bottom),tone);
-            label("Close"w,keyFont,Box(end-60,box.top,end-5,box.bottom),light);
-            return;
-        }
         label(tag.text(),keyFont,Box(box.left,box.top,end-66,box.bottom),tone);
         if (ui.compareValues)
         {
@@ -4509,7 +4545,8 @@ struct Renderer
                 (!ui.editor.canGradient() ? "Select one unlocked shape with a fill"w :
                 ui.pageIndex == personalIndex ? "Click to apply. Shift-click to store this gradient."w :
                 "Apply this gradient   /   Ctrl + Z to undo"w) :
-            hit == Action.reference ? (ui.savedReference ? "Close saved comparison   /   Ctrl + Shift + F11"w :
+            hit == Action.applyExpression ? "Apply the compared layer choices   /   Ctrl + Z to undo"w :
+            hit == Action.reference ? (ui.savedReference ? "Close comparison   /   Ctrl + Shift + F11"w :
                 ui.compareValues ? "Swap color and grayscale   /   Shift + F5"w :
                 "Choose reference column   /   Shift + F11"w) :
             hit == Action.preview ? "F4 for Clean view   /   F5 for transparency grid"w :

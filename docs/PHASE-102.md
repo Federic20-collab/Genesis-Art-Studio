@@ -32,6 +32,6 @@ A private bridge host checked the proposed IDs, a repeated proposal, an already 
 
 ## Next check
 
-Applying an expression currently requires opening a menu. Test direct Apply and Close controls in the right pane at narrow widths and multiple display scales, with no clicks reaching the artwork.
+Applying an expression currently requires opening a menu. Test direct Apply and Close controls in the right pane at narrow widths and multiple display scales, with no clicks reaching the artwork. [Phase 103](PHASE-103.md) puts Apply and Close in the comparison pane.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)
