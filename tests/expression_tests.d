@@ -245,10 +245,82 @@ private int sizeControls()
     return 0;
 }
 
+private int anchorControls()
+{
+    import studio.platform.dialogs : AnchorDialog;
+    import studio.document : Document, loadProject;
+    import studio.platform.files : Block, unchanged;
+    import studio.editor : Tool;
+    import studio.view : Point, View;
+    alias D = AnchorDialog;
+    enum source = "../../art/eye-001/Lagoon-A.genart"w;
+    enum goal = "../../art/eye-001/Lagoon-B.genart"w;
+    static __gshared Document a, b;
+    Block first, last;
+    scope(exit) { first.free(); last.free(); }
+    if (!loadProject(source.ptr,a,&first) || !loadProject(goal.ptr,b,&last) || a.count != 137) return 60;
+    model.load(a.content(),a.layers);
+    model.use(Tool.edit);
+    if (!model.selectId(100)) return 61;
+    View v;
+    v.resize(900,600,90,1.5);
+    v.center = Point(1468,324);
+    v.zoom = 2;
+    const target = model.targetAnchor(v,v.screen(v.center));
+    Point start;
+    if (!target.vertex || target.index != 3 || !model.beginAnchorPreview(target.index,start) || start != v.center)
+        return 62;
+    auto d = D(null,&model,start);
+    auto layout = D.build();
+    auto window = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+                                              null,&D.respond,cast(LPARAM)&d);
+    if (!window) return 63;
+    scope(exit) DestroyWindow(window);
+    auto apply = GetDlgItem(window,IDOK);
+    const rev = model.revision();
+    if (!apply || IsWindowVisible(window) || IsWindowEnabled(apply) ||
+        D.value(window,D.xEdit) != 1468 || D.value(window,D.yEdit) != 324) return 64;
+    SetDlgItemTextW(window,D.yEdit,"235.125"w.ptr);
+    SendMessageW(window,WM_COMMAND,D.up,0);
+    if (!IsWindowEnabled(apply) || D.value(window,D.yEdit) != 234.125 ||
+        model.scene()[model.selected].loop.nodes[3].anchor != Point(1468,234.125)) return 65;
+    foreach (bad; ["1.2345678"w,"1000.000001"w,"-1"w,"17mm"w,"."w,""w,"000000000000000000000000001"w])
+    {
+        SetDlgItemTextW(window,D.yEdit,bad.ptr);
+        if (IsWindowEnabled(apply) || model.scene() != a.content() || model.dirty()) return 66;
+    }
+    SetDlgItemInt(window,D.yEdit,0,false);
+    if (IsWindowEnabled(GetDlgItem(window,D.up)) || !IsWindowEnabled(apply)) return 67;
+    SetDlgItemInt(window,D.yEdit,234,false);
+    if (!IsWindowEnabled(apply) || !d.valid || model.scene() != b.content() ||
+        model.canUndo() || model.dirty() || model.revision() != rev) return 68;
+    if (!model.finishAnchorPreview(true) || !model.dirty() || model.scene() != b.content()) return 69;
+    model.undo();
+    if (model.scene() != a.content() || model.dirty() || model.canUndo()) return 70;
+    model.redo();
+    if (model.scene() != b.content() || !unchanged(source.ptr,first) || !unchanged(goal.ptr,last)) return 71;
+
+    // A coordinate can have more precision than the six displayed decimals.
+    model.undo();
+    model.strokes[model.selected].loop.nodes[3].anchor.x = 1468.123456789;
+    if (!model.beginAnchorPreview(3,start)) return 72;
+    auto second = D(null,&model,start);
+    auto fine = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+                                            null,&D.respond,cast(LPARAM)&second);
+    if (!fine) return 73;
+    scope(exit) DestroyWindow(fine);
+    SetDlgItemInt(fine,D.yEdit,250,false);
+    if (!second.valid || model.scene()[model.selected].loop.nodes[3].anchor.x != start.x) return 74;
+    if (D.value(fine,D.xEdit) != 1468.123457 || model.finishAnchorPreview(false) || model.dirty()) return 75;
+    return 0;
+}
+
 extern(C) void dialogCheckEntry()
 {
     const code = dialogControls();
     if (code) ExitProcess(code);
+    const positioned = anchorControls();
+    if (positioned) ExitProcess(positioned);
     const sized = sizeControls();
     if (sized) ExitProcess(sized);
     const hue = hueDialog();

@@ -897,15 +897,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         if (r.failed) return false;
         if (equal(op,"anchor"))
         {
-            if (!inPage(point,next.layers.page)) return false;
-            if (s.closed())
-            {
-                auto n = &s.loop.nodes[i];
-                n.shift(minus(point,n.anchor));
-                n.anchor = point;
-            }
-            else if (!i) { s.h1 = plus(s.h1,minus(point,s.a)); s.a = point; }
-            else { s.h2 = plus(s.h2,minus(point,s.b)); s.b = point; }
+            if (!positionAnchor(*s,i,point,next.layers.page)) return false;
         }
         else if (equal(op,"in"))
         {

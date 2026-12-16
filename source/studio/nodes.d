@@ -14,6 +14,39 @@ struct NodeHit
     bool vertex;
 }
 
+private bool fitsControl(Point p) nothrow
+{
+    return p.x >= -1e8 && p.x <= 1e8 && p.y >= -1e8 && p.y <= 1e8;
+}
+
+// Translate the adjacent controls with the anchor. Validate before mutating
+// so a legal endpoint cannot leave a handle outside the document format.
+bool positionAnchor(ref Stroke s, int index, Point target, Page page) nothrow
+{
+    if (index < 0 || index >= (s.closed() ? s.loop.count : 2) ||
+        !(target.x >= 0 && target.y >= 0 && target.x <= page.width && target.y <= page.height)) return false;
+    if (s.closed())
+    {
+        auto n = &s.loop.nodes[index];
+        const delta = minus(target,n.anchor);
+        const first = plus(n.incoming,delta), last = plus(n.outgoing,delta);
+        if (!fitsControl(first) || !fitsControl(last)) return false;
+        n.anchor = target;
+        n.incoming = first;
+        n.outgoing = last;
+    }
+    else
+    {
+        auto anchor = index ? &s.b : &s.a;
+        auto handle = index ? &s.h2 : &s.h1;
+        const next = plus(*handle,minus(target,*anchor));
+        if (!fitsControl(next)) return false;
+        *anchor = target;
+        *handle = next;
+    }
+    return true;
+}
+
 private Point mix(Point a, Point b, double t)
 {
     return plus(times(a,1-t),times(b,t));

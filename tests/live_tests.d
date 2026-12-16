@@ -132,6 +132,9 @@ private int runTests()
     if (!expect("43 move 10 -1000 0\n","invalid") || !expect("43 width 10 99\n","invalid") ||
         !expect("43 stroke 10 #ffffff off\n","invalid") || !expect("43 out 10 2 0 0\n","invalid") ||
         !expect("43 remove 20\n","invalid")) return 8;
+    if (!expect("43 anchor 10 0 -0.001 200","invalid 43") ||
+        !expect("43 anchor 10 1 500 1000.000001","invalid 43") ||
+        !expect("43 anchor 10 2 110 190","invalid 43") || !unchanged(project.ptr,baseline)) return 348;
     if (session.lastEdit != firstArea) return 271;
     if (!expect("43 anchor 10 0 110 190\n","ok 44 saved",true) ||
         e.strokes[0].h1 != Point(210,70) || !e.selectId(10)) return 9;

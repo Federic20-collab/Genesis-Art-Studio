@@ -148,10 +148,68 @@ private int editing()
     return 0;
 }
 
+private int endpointChecks()
+{
+    import studio.transform : AlignResult;
+    sample = Stroke.init;
+    sample.id = 1;
+    sample.defaultName();
+    sample.span(Point(180.125,220),Point(820,250));
+    e.load((&sample)[0..1]);
+    e.selectId(1);
+    e.use(Tool.edit);
+    View v;
+    v.resize(980,670,90,1.5);
+    v.center = Point(500,250);
+    v.zoom = 1;
+    foreach (i; 0 .. 2)
+    {
+        const original = i == 0 ? sample.a : sample.b;
+        const hit = e.targetAnchor(v,v.screen(original));
+        Point start;
+        if (!hit.vertex || hit.index != i || e.targetNode(v,v.screen(original)).index >= 0 ||
+            e.beginAnchorPreview(2,start) || !e.beginAnchorPreview(i,start) ||
+            start != original || !e.busy() || e.beginSizePreview()) return 40;
+        if (e.previewAnchor(start) != AlignResult.unchanged ||
+            e.previewAnchor(Point(270,150)) != AlignResult.moved ||
+            e.previewAnchor(Point(99,-1)) != AlignResult.outside ||
+            e.scene()[0] != sample || e.dirty() || e.canUndo()) return 41;
+        const target = Point(original.x,original.y-30);
+        auto expected = sample;
+        if (i == 0) { expected.a = target; expected.h1.y -= 30; }
+        else { expected.b = target; expected.h2.y -= 30; }
+        if (e.previewAnchor(target) != AlignResult.moved || e.scene()[0] != expected ||
+            e.strokes[0] != sample || e.finishAnchorPreview(false) ||
+            e.scene()[0] != sample || e.dirty() || e.busy()) return 42;
+        if (!e.beginAnchorPreview(i,start) || e.previewAnchor(target) != AlignResult.moved ||
+            !e.finishAnchorPreview(true) || e.scene()[0] != expected || !e.dirty()) return 43;
+        e.undo();
+        if (e.scene()[0] != sample || e.dirty() || e.canUndo()) return 44;
+        e.redo();
+        if (e.scene()[0] != expected || !e.dirty()) return 45;
+        e.undo();
+    }
+    Point start;
+    e.strokes[0].locked = true;
+    if (e.beginAnchorPreview(0,start) || e.targetAnchor(v,v.screen(sample.a)).index >= 0) return 46;
+    e.strokes[0] = sample;
+    e.use(Tool.transformBox);
+    if (e.beginAnchorPreview(1,start)) return 47;
+    sample.h1.x = 1e8;
+    auto bad = sample;
+    if (positionAnchor(bad,0,Point(181,220),Page.init) || bad != sample) return 48;
+    sample.loop.box(Point(100,100),Point(170,170),true);
+    sample.loop.nodes[2].incoming.y = -1e8;
+    bad = sample;
+    if (positionAnchor(bad,2,Point(170,169),Page.init) || bad != sample) return 49;
+    return 0;
+}
+
 extern(C) void nodeTestEntry()
 {
     auto code = split();
     if (!code) code = nearby();
     if (!code) code = editing();
+    if (!code) code = endpointChecks();
     ExitProcess(code);
 }

@@ -7,7 +7,7 @@ import core.sys.windows.commdlg;
 import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW, GetModuleHandleW, GetLocalTime, SYSTEMTIME, lstrcmpiW;
 import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
-import studio.view : FaceGuides, Landmarks, FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
+import studio.view : Point, FaceGuides, Landmarks, FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
 import studio.editor;
 import studio.layers : maxLayers, maxVariantFolders, Placement;
 import studio.selection : Tone, HueShift, Saturation, ColorReplacement;
@@ -268,16 +268,22 @@ int columnMenu(HWND owner, int x, int y, int count, int current, bool copying = 
     return cast(int)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null)-1;
 }
 
-NodeOp nodeMenu(HWND owner, int x, int y, bool vertex, int count)
+NodeOp nodeMenu(HWND owner, int x, int y, bool vertex, int count, out bool position)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return NodeOp.none;
     scope(exit) DestroyMenu(menu);
-    AppendMenuW(menu,count >= maxNodes ? MF_GRAYED : 0,NodeOp.split,vertex ?
-        "Split following edge at &midpoint\tIns"w.ptr : "&Insert anchor here\tIns"w.ptr);
-    AppendMenuW(menu,0,NodeOp.straighten,vertex ?
-        "Straighten following &edge"w.ptr : "Straighten &edge"w.ptr);
-    if (vertex)
+    enum coordinates = NodeOp.max+1;
+    if (vertex) AppendMenuW(menu,0,coordinates,"&Position anchor…"w.ptr);
+    if (count)
+    {
+        if (vertex) AppendMenuW(menu,MF_SEPARATOR,0,null);
+        AppendMenuW(menu,count >= maxNodes ? MF_GRAYED : 0,NodeOp.split,vertex ?
+            "Split following edge at &midpoint\tIns"w.ptr : "&Insert anchor here\tIns"w.ptr);
+        AppendMenuW(menu,0,NodeOp.straighten,vertex ?
+            "Straighten following &edge"w.ptr : "Straighten &edge"w.ptr);
+    }
+    if (vertex && count)
     {
         AppendMenuW(menu,MF_SEPARATOR,0,null);
         AppendMenuW(menu,0,NodeOp.smooth,"&Smooth anchor"w.ptr);
@@ -286,8 +292,10 @@ NodeOp nodeMenu(HWND owner, int x, int y, bool vertex, int count)
     }
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
-    return cast(NodeOp)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
-                                     p.x,p.y,0,owner,null);
+    const result = TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
+                                  p.x,p.y,0,owner,null);
+    position = result == coordinates;
+    return position ? NodeOp.none : cast(NodeOp)result;
 }
 
 private void error(HWND owner, wstring message)
@@ -1274,6 +1282,159 @@ bool chooseFigures(HWND owner, ref FigureGuides guides)
 
 // Keep the most recently edited side exact. Updating its partner also emits
 // EN_CHANGE, so guard the write to avoid rounding the chosen side a second time.
+package struct AnchorDialog
+{
+    enum xEdit = 620, yEdit = 621, hint = 622, left = 623, right = 624, up = 625, down = 626;
+    HWND owner;
+    Editor* editor;
+    Point original;
+    bool valid, updating;
+    Point current;
+
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("Position anchor"w,145);
+        d.control(d.label,0xffff,SS_LEFT,12,10,207,14,"Drawing pixels from the top left of the page."w);
+        d.control(d.label,0xffff,SS_LEFT,12,30,98,12,"&X (horizontal)"w);
+        d.control(d.edit,xEdit,WS_TABSTOP | ES_AUTOHSCROLL,12,44,98,17,""w);
+        d.control(d.label,0xffff,SS_LEFT,121,30,98,12,"&Y (vertical)"w);
+        d.control(d.edit,yEdit,WS_TABSTOP | ES_AUTOHSCROLL,121,44,98,17,""w);
+        d.control(d.button,left,WS_TABSTOP,12,66,47,18,"&Left 1"w);
+        d.control(d.button,right,WS_TABSTOP,63,66,47,18,"&Right 1"w);
+        d.control(d.button,up,WS_TABSTOP,121,66,47,18,"&Up 1"w);
+        d.control(d.button,down,WS_TABSTOP,172,66,47,18,"&Down 1"w);
+        d.control(d.label,hint,SS_LEFT,12,95,207,41,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,145,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,157,145,62,18,"Cancel"w);
+        return d;
+    }
+
+    // Display six decimal places at most. Keep full precision in the draft
+    // when the other axis is edited or the artist nudges by one pixel.
+    static void display(HWND window, int id, double value) nothrow
+    {
+        static assert(maxPageEdge*1_000_000L < uint.max);
+        auto n = cast(uint)(value*1_000_000+0.5);
+        wchar[16] buf = 0;
+        int pos = 15;
+        if (n%1_000_000)
+        {
+            foreach (i; 0 .. 6)
+            {
+                if (pos != 15 || n%10) buf[--pos] = cast(wchar)('0'+n%10);
+                n /= 10;
+            }
+            buf[--pos] = '.';
+        }
+        else n /= 1_000_000;
+        do
+        {
+            buf[--pos] = cast(wchar)('0'+n%10);
+            n /= 10;
+        } while (n);
+        SetDlgItemTextW(window,id,buf.ptr+pos);
+    }
+
+    static double value(HWND window, int id) nothrow
+    {
+        wchar[24] buf = void;
+        const n = GetDlgItemTextW(window,id,buf.ptr,buf.length);
+        if (!n || n >= buf.length-1) return double.nan;
+        bool dot, seen;
+        long digits;
+        int unit = 1;
+        foreach (c; buf[0..n])
+        {
+            if (c == '.' && !dot) { dot = true; continue; }
+            if (c < '0' || c > '9' || unit >= 1_000_000) return double.nan;
+            if (dot) unit *= 10;
+            digits = digits*10+(c-'0');
+            if (digits > maxPageEdge*cast(long)unit) return double.nan;
+            seen = true;
+        }
+        return seen ? cast(double)digits/unit : double.nan;
+    }
+
+    void update(HWND window, int id) nothrow
+    {
+        if (updating) return;
+        updating = true;
+        scope(exit) updating = false;
+        const page = editor.layers.page;
+        if (id == xEdit) current.x = value(window,xEdit);
+        if (id == yEdit) current.y = value(window,yEdit);
+        if (id >= left && id <= down)
+        {
+            const horizontal = id == left || id == right;
+            auto p = horizontal ? &current.x : &current.y;
+            const next = *p + (id == left || id == up ? -1 : 1);
+            if (!(next >= 0 && next <= (horizontal ? page.width : page.height))) return;
+            *p = next;
+            display(window,horizontal ? xEdit : yEdit,next);
+        }
+        const status = editor.previewAnchor(current);
+        valid = status == AlignResult.moved;
+        EnableWindow(GetDlgItem(window,IDOK),valid);
+        EnableWindow(GetDlgItem(window,left),current.x >= 1 && current.x <= page.width);
+        EnableWindow(GetDlgItem(window,right),current.x >= 0 && current.x <= page.width-1);
+        EnableWindow(GetDlgItem(window,up),current.y >= 1 && current.y <= page.height);
+        EnableWindow(GetDlgItem(window,down),current.y >= 0 && current.y <= page.height-1);
+        const info = valid ? "Previewing the anchor and its handles. Apply creates one Undo step."w :
+            status == AlignResult.unchanged ? "Type a coordinate or move one pixel at a time. Smaller Y moves the anchor up."w :
+            "Use page coordinates with up to six decimal places. Keep both handles within limits."w;
+        SetDlgItemTextW(window,hint,info.ptr);
+        if (owner)
+        {
+            InvalidateRect(owner,null,FALSE);
+            UpdateWindow(owner);
+        }
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        const id = cast(int)(wp & 0xffff);
+        if (msg == WM_INITDIALOG)
+        {
+            auto d = cast(AnchorDialog*)lp;
+            if (d.owner) ToneDialog.place(window,d.owner);
+            d.current = d.original;
+            display(window,xEdit,d.current.x);
+            display(window,yEdit,d.current.y);
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+            d.update(window,0);
+            SetFocus(GetDlgItem(window,xEdit));
+            SendDlgItemMessageW(window,xEdit,EM_SETSEL,0,-1);
+            return 0;
+        }
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        if (msg != WM_COMMAND) return 0;
+        auto d = cast(AnchorDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!d || d.updating) return 0;
+        if (((id == xEdit || id == yEdit) && (wp >> 16) == EN_CHANGE) ||
+            (id >= left && id <= down && (wp >> 16) == BN_CLICKED)) d.update(window,id);
+        else if (id == IDOK && d.valid) EndDialog(window,IDOK);
+        else return 0;
+        return 1;
+    }
+}
+
+wstring editAnchorPosition(HWND owner, ref Editor editor, int index)
+{
+    Point start;
+    if (!editor.beginAnchorPreview(index,start)) return "Choose one editable anchor"w;
+    static immutable layout = AnchorDialog.build();
+    auto draft = AnchorDialog(owner,&editor,start);
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
+        cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&AnchorDialog.respond,cast(LPARAM)&draft);
+    if (editor.finishAnchorPreview(result == IDOK && draft.valid)) return "Anchor moved   /   Ctrl + Z to undo"w;
+    return result == -1 ? "Windows could not open the anchor dialog"w : "Anchor unchanged"w;
+}
+
 package struct SizeDialog
 {
     enum widthEdit = 610, heightEdit = 611, keep = 612, hint = 613;
@@ -1980,7 +2141,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 114\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 115\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

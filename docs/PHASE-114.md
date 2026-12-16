@@ -34,6 +34,6 @@ Hidden native controls checked the displayed height of 33, the fractional positi
 
 ## Next check
 
-A whole-selection transform cannot raise one corner of an eyelid independently. Test entering a precise anchor position directly in the editor. Its handles should travel with it, every other anchor should remain fixed, and Cancel or Undo should recover the original curve.
+A whole-selection transform cannot raise one corner of an eyelid independently. Test entering a precise anchor position directly in the editor. Its handles should travel with it, every other anchor should remain fixed, and Cancel or Undo should recover the original curve. [Phase 115](PHASE-115.md) adds precise anchor positioning with a live preview.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

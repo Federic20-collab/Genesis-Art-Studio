@@ -31,6 +31,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | --- | --- |
 | [Switch expressions](docs/PHASE-096.md) | Select a layer in a variant folder and use **Ctrl+Page Up** or **Ctrl+Page Down**. [Combine up to eight folders](docs/PHASE-098.md) in one edit. |
 | [Check a saved version](docs/PHASE-083.md) | Save a copy with **Ctrl+Shift+V**. During a comparison, use **F12** to review a change and **Ctrl+F12** to select it. [Restore selected paths](docs/PHASE-085.md) from a related version. |
+| [Position an anchor](docs/PHASE-115.md) | Select one path with **V**, then right-click a square to enter coordinates or move by one pixel. |
 | [Size a selection](docs/PHASE-114.md) | Press **Ctrl+T** to preview an exact width or height for one object or a set. |
 | [Align objects](docs/PHASE-110.md) | Add the fixed object last. **Ctrl+Shift+A** aligns paths, [matches sizes](docs/PHASE-113.md), [spaces centers](docs/PHASE-111.md) or [equalizes gaps](docs/PHASE-112.md). |
 | [Line up a character sheet](#drawing-a-reference-sheet) | Set shared body and face guides, compare neighboring views and align either eye to a front-view mark. |

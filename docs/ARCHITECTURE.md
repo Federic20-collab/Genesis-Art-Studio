@@ -184,6 +184,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 114](PHASE-114.md) uses one transform about the combined path center for the linked and independent size controls. Each edit is staged from the committed drawing. Invalid input hides the staged scene. Live validates the same transform against its own revision before saving.
 
+[Phase 115](PHASE-115.md) shares the same anchor translation and handle validation between the native dialog and Live. The preview copies the original point on each edit. Apply records one path and Cancel releases the preview.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

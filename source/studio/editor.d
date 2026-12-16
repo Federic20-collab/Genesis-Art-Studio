@@ -283,6 +283,8 @@ struct Editor
     private Stroke[maxCurves] staged;
     private bool paintOpen, paintReady;
     private bool sizing, sizeReady;
+    private int anchorIndex = -1;
+    private bool anchorReady;
     private Bounds originalBounds;
     private Eraser cuts;
     private Point lastErase;
@@ -304,7 +306,7 @@ struct Editor
 
     const(Stroke)[] scene() const
     {
-        if (sizeReady && sizing) return staged[0..count];
+        if ((sizeReady && sizing) || anchorReady) return staged[0..count];
         if (paintOpen || part == Part.layerOpacity) return staged[0..count];
         if (part == Part.eraser && cuts.changed && cuts.error == EraseError.none)
             return staged[0..cuts.count()];
@@ -779,7 +781,7 @@ struct Editor
         return result;
     }
 
-    bool previewingSize() const { return sizing; }
+    bool previewingGeometry() const { return sizing || anchorIndex >= 0; }
 
     bool beginSizePreview()
     {
@@ -1219,9 +1221,58 @@ struct Editor
         return result;
     }
 
-    bool refining() const
+    bool canPositionAnchor() const
     {
-        return !editingGradient() && !multiple() && tool == Tool.edit && closedSelection() && !protectedSelection() && !busy() && !plotting();
+        return selected >= 0 && !editingGradient() && !multiple() && tool == Tool.edit &&
+            !protectedSelection() && !busy() && !plotting();
+    }
+
+    bool refining() const { return canPositionAnchor() && closedSelection(); }
+
+    NodeHit targetAnchor(ref const View view, Point p) const
+    {
+        if (!canPositionAnchor() || !view.contains(p)) return NodeHit.init;
+        if (closedSelection()) return targetNode(view,p);
+        const hit = grip(view,p);
+        if (hit == Part.start || hit == Part.end) return NodeHit(hit == Part.end ? 1 : 0,0,true);
+        return NodeHit.init;
+    }
+
+    bool beginAnchorPreview(int index, out Point originalPoint)
+    {
+        if (!canPositionAnchor()) return false;
+        const s = &strokes[selected];
+        if (index < 0 || index >= (s.closed() ? s.loop.count : 2)) return false;
+        originalPoint = s.closed() ? s.loop.nodes[index].anchor : index ? s.b : s.a;
+        snapshot();
+        anchorIndex = index;
+        anchorReady = false;
+        return true;
+    }
+
+    AlignResult previewAnchor(Point target) nothrow
+    {
+        if (anchorIndex < 0) return AlignResult.invalid;
+        anchorReady = false;
+        const i = chosen.primary;
+        staged[i] = strokes[i];
+        if (!positionAnchor(staged[i],anchorIndex,target,layers.page)) return AlignResult.outside;
+        if (staged[i] == strokes[i]) return AlignResult.unchanged;
+        anchorReady = true;
+        return AlignResult.moved;
+    }
+
+    bool finishAnchorPreview(bool accept)
+    {
+        if (anchorIndex < 0) return false;
+        const changed = accept && anchorReady;
+        anchorIndex = -1;
+        anchorReady = false;
+        if (!changed) return false;
+        const before = strokes[selected];
+        strokes[selected] = staged[selected];
+        record(selected,before,strokes[selected]);
+        return true;
     }
 
     NodeHit targetNode(ref const View view, Point p) const
@@ -1280,7 +1331,7 @@ struct Editor
 
     bool canUndo() const { return plotting() || history.canUndo(); }
     bool canRedo() const { return !plotting() && history.canRedo(); }
-    bool busy() const { return sizing || paintOpen || part != Part.none; }
+    bool busy() const { return previewingGeometry() || paintOpen || part != Part.none; }
     Style style() const { return selected >= 0 ? strokes[selected].style : pen; }
 
     private void record(int index, Stroke before, Stroke after, int destination = -1)
