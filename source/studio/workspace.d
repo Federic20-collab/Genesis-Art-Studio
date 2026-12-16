@@ -1247,7 +1247,9 @@ struct Workspace
         menu.overlap = canvas && editor.tool == Tool.edit && landmarkAt(pointer) < 0;
         menu.paste = copied.length && copied.length <= maxCurves-editor.count &&
                      editor.layers.writable(editor.activeLayer);
-        menu.place = menu.paste && canvas && inPage(view.document(pointer),editor.layers.page);
+        menu.documentPoint = view.document(pointer);
+        menu.onPage = canvas && inPage(menu.documentPoint,editor.layers.page);
+        menu.place = menu.paste && menu.onPage;
         menu.selection = canAlign();
         menu.appearance = menu.selection && copied.length && !copied[copiedPrimary].maskFor;
         if (menu.appearance)
@@ -1267,6 +1269,12 @@ struct Workspace
         if (!transferReady() || space) return false;
         final switch (action)
         {
+            case DrawingAction.center:
+                if (!menu.onPage || !inPage(menu.documentPoint,view.page)) return false;
+                view.center = menu.documentPoint;
+                view.fitted = false;
+                report = "View centered   /   F fits the page"w;
+                return true;
             case DrawingAction.copy:
             case DrawingAction.cut: return menu.selection && copyPaths(action == DrawingAction.cut);
             case DrawingAction.paste: return menu.paste && pastePaths();

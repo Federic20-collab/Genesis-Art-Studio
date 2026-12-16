@@ -414,8 +414,7 @@ private struct Studio
         scope(exit) choosingNode = false;
         const choices = ui.drawingChoices();
         const point = ui.inside ? ui.pointer : Point(12,48);
-        const item = drawingMenu(window,cast(int)(point.x*ui.view.pixelRatio),
-                                 cast(int)(point.y*ui.view.pixelRatio),choices);
+        const item = drawingMenu(window,ui.view.clientPixel(point.x),ui.view.clientPixel(point.y),choices);
         if (item == DrawingAction.shortcuts) drawingShortcuts(window);
         else if (item != DrawingAction.none)
         {
@@ -1036,7 +1035,7 @@ private struct Studio
             PointKind kind = target.kind;
             bool position = kind != PointKind.anchor;
             if (position) op = NodeOp.none;
-            else op = nodeMenu(window,cast(int)(p.x*ui.view.pixelRatio),cast(int)(p.y*ui.view.pixelRatio),
+            else op = nodeMenu(window,ui.view.clientPixel(p.x),ui.view.clientPixel(p.y),
                                target.vertex,count,target.index,position,kind);
             if (position) ui.report = editPointPosition(window,ui.editor,target.index,kind);
             choosingNode = false;

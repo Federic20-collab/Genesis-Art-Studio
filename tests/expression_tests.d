@@ -379,14 +379,14 @@ private int drawingMenuControls()
     DrawingChoices choices;
     foreach (enabled; [false,true])
     {
-        choices.selection = choices.paste = choices.place = choices.appearance = choices.overlap = enabled;
+        choices.selection = choices.paste = choices.place = choices.appearance = choices.overlap = choices.onPage = enabled;
         auto menu = createDrawingMenu(choices);
         if (!menu) return 170;
         scope(exit) DestroyMenu(menu);
-        if (GetMenuItemCount(menu) != 10) return 171;
-        static immutable DrawingAction[8] ids = [A.copy,A.cut,A.paste,A.place,A.appearance,A.next,A.previous,A.shortcuts];
-        static immutable wstring[8] suffixes = ["\tCtrl+C"w,"\tCtrl+X"w,"\tCtrl+V"w,"\tCtrl+Alt+V"w,
-            "\tCtrl+Shift+B"w,"\tQ"w,"\tShift+Q"w,"shortcuts…"w];
+        if (GetMenuItemCount(menu) != 11) return 171;
+        static immutable DrawingAction[9] ids = [A.copy,A.cut,A.paste,A.place,A.appearance,A.next,A.previous,A.center,A.shortcuts];
+        static immutable wstring[9] suffixes = ["\tCtrl+C"w,"\tCtrl+X"w,"\tCtrl+V"w,"\tCtrl+Alt+V"w,
+            "\tCtrl+Shift+B"w,"\tQ"w,"\tShift+Q"w,"here"w,"shortcuts…"w];
         foreach (i,id; ids)
         {
             const state = GetMenuState(menu,id,MF_BYCOMMAND);

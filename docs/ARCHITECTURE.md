@@ -218,6 +218,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 131](PHASE-131.md) shares the batched contact reader between pen updates and lifts. It samples the client origin once per batch, queues older contacts from oldest to newest and leaves the current packet for the normal move or release.
 
+[Phase 132](PHASE-132.md) records a document point at menu opening. F1 and node menus round logical coordinates to the nearest signed client pixel before converting to screen coordinates.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

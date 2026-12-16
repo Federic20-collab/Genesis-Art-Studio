@@ -1591,6 +1591,16 @@ private int transferChecks()
     if (desk.pastePaths() || desk.pastePaths(true) || e.dirty()) return 492;
     desk.inside = true;
     desk.pointer = desk.view.screen(Point(220,160));
+    const zoom = desk.view.zoom;
+    desk.pointer = desk.view.screen(Point(172.25,145.5));
+    const camera = desk.drawingChoices();
+    desk.pointer = Point(0,0);
+    if (!camera.onPage || desk.drawingChoices().onPage ||
+        !desk.runDrawingAction(DrawingAction.center,camera) || desk.view.fitted ||
+        desk.view.zoom != zoom || desk.view.center != camera.documentPoint ||
+        desk.view.screen(camera.documentPoint) != desk.view.midpoint() || e.dirty() || e.canUndo()) return 512;
+    desk.view.fit();
+    desk.pointer = desk.view.screen(Point(220,160));
     const placement = desk.drawingChoices();
     desk.pointer = Point(0,0);
     desk.inside = false;

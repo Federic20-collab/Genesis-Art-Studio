@@ -152,6 +152,7 @@ package HMENU createDrawingMenu(ref const DrawingChoices choices)
         AppendMenuW(menu,choices.overlap ? 0 : MF_GRAYED,DrawingAction.next,"Select &next under pointer\tQ"w.ptr) &&
         AppendMenuW(menu,choices.overlap ? 0 : MF_GRAYED,DrawingAction.previous,"Select pre&vious under pointer\tShift+Q"w.ptr) &&
         AppendMenuW(menu,MF_SEPARATOR,0,null) &&
+        AppendMenuW(menu,choices.onPage ? 0 : MF_GRAYED,DrawingAction.center,"Center vie&w here"w.ptr) &&
         AppendMenuW(menu,0,DrawingAction.shortcuts,"Drawing &shortcuts…"w.ptr)) return menu;
     DestroyMenu(menu);
     return null;
@@ -2228,7 +2229,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 131\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 132\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

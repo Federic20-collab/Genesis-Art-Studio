@@ -288,6 +288,14 @@ struct View
     Point center = Sheet.middle;
     bool fitted = true;
 
+    // Popup positions are signed client pixels. Undo the input scale
+    // using nearest rounding, including fractional and negative positions.
+    int clientPixel(double logical) const
+    {
+        const value = logical*pixelRatio;
+        return cast(int)(value < 0 ? value-0.5 : value+0.5);
+    }
+
     double scale() const { return zoom / pixelRatio; }
     Point midpoint() const { return Point(width / 2, top + height / 2); }
 

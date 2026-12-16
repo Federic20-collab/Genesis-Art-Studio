@@ -25,6 +25,9 @@ private int test()
         const ratio = 1.0 + i * 0.25;
         v.fit();
         v.resize(1088, 700, 60, ratio);
+        foreach (pixel; -2048 .. 2049)
+            if (v.clientPixel(pixel/ratio) != pixel) return 80;
+        if (v.clientPixel(10.75/ratio) != 11 || v.clientPixel(-10.75/ratio) != -11) return 81;
         if (!same(v.screen(Sheet.middle), Point(544, 410))) return 10;
         if (!near(v.screen(Point()).y, 96) || !near(v.scale(), 0.628)) return 11;
         if (!v.contains(cursor) || v.contains(Point(20, 59)) || v.contains(Point(20, 760))) return 12;

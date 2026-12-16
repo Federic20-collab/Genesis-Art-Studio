@@ -74,7 +74,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -275,7 +276,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -420,7 +422,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -571,7 +574,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -729,7 +733,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -758,7 +763,8 @@
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 094 read and align to current facial levels from the canvas and Live",
-        "Phase 095 support adjustable front eye spacing in layouts, export and alignment"
+        "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -883,7 +889,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -1007,7 +1014,8 @@
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -1027,7 +1035,8 @@
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
-        "Phase 095 support adjustable front eye spacing in layouts, export and alignment"
+        "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -1161,7 +1170,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 130 share drawing actions and their availability with native dialogs without importing rendering modules"
+        "2026-12-16 Phase 130 share drawing actions and their availability with native dialogs without importing rendering modules",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1355,7 +1365,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1545,7 +1556,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2037,7 +2049,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2594,7 +2607,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3503,7 +3517,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -6185,7 +6200,8 @@
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -6373,7 +6389,8 @@
         "2026-12-16 Phase 114 preview and apply exact selection dimensions in Studio and Live",
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
       ]
     },
     {
@@ -7235,6 +7252,33 @@
         "source/studio/pencil.d",
         "source/studio/view.d",
         "docs/PHASE-026.md",
+        "check.ps1",
+        "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu"
+      ]
+    },
+    {
+      "path": "docs/PHASE-132.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Move a detail to the center of the canvas at the current zoom without moving artwork.",
+      "inputs": [
+        "docs/PHASE-131.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/view.d",
+        "source/app.d",
+        "source/studio/editor.d",
+        "source/studio/workspace.d",
+        "tests/view_tests.d",
+        "tests/expression_tests.d",
+        "tests/workspace_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-130.md",
         "check.ps1"
       ]
     }
@@ -11008,6 +11052,34 @@
             "docs/PHASE-026.md",
             "check.ps1",
             "Local verified Phase 130 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase132-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-131.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/view.d",
+            "source/app.d",
+            "source/studio/editor.d",
+            "source/studio/workspace.d",
+            "tests/view_tests.d",
+            "tests/expression_tests.d",
+            "tests/workspace_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "docs/PHASE-130.md",
+            "check.ps1",
+            "Local verified Phase 131 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

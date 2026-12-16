@@ -11,6 +11,6 @@ Draw a pressure-sensitive line with **Pencil** (**N**). A driver can deliver sev
 
 ## Next check
 
-Check the precision of F1 and anchor menu placement at fractional display scales. Converting a point back to a device pixel by truncation can shift a popup by one pixel.
+Check the precision of F1 and anchor menu placement at fractional display scales. Converting a point back to a device pixel by truncation can shift a popup by one pixel. [Phase 132](PHASE-132.md) rounds popup coordinates and centers the view on the original drawing point.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

@@ -16,12 +16,12 @@ import studio.mirror;
 import studio.pencil;
 import studio.eraser;
 
-enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, shortcuts }
+enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, center, shortcuts }
 
 struct DrawingChoices
 {
-    Point target;
-    bool selection, paste, place, appearance, overlap;
+    Point target, documentPoint;
+    bool selection, paste, place, appearance, overlap, onPage;
 }
 
 enum Tool { curve, pencil, eraser, edit, pan, ellipse, box, path, transformBox }

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 131** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 132** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -22,6 +22,8 @@ Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing
 4. Choose **Edit** (`V`). Move square anchors or pull round handles to reshape the selection. Drag the fill or outline to move the whole shape. Escape clears the selection and Ctrl+Z undoes an edit.
 5. For a tapered line, choose **Curve** (`B`), drag, then bend the line with the round handles. Hold **Shift** during the drag to [snap the line to 15° steps](PHASE-123.md). With **Path**, hold **Shift** when placing the next anchor. Press **C** to close the selected line with an editable return edge.
 6. Scroll to zoom. Pan by dragging with the middle button, holding **Space** while dragging, or switching to **Pan**. Press **0** for Fit, **1** for actual size or **G** for the alignment grid.
+
+To [center a detail](PHASE-132.md), point at the page and choose **F1 → Center view here**. Zoom and selection stay unchanged. Press **F** to fit the page again.
 
 ### Space for a detailed drawing
 
