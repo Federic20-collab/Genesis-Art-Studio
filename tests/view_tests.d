@@ -103,6 +103,23 @@ private int test()
         foreach (i; 0 .. h)
             if (!near(g.level(page,i+1)-g.level(page,i),page.height*(100-2*m)/(100.0*h))) return 40;
     }
+    Landmarks marks;
+    if (!marks.valid()) return 41;
+    static immutable int[4][4] invalidMarks = [[0,20,30,40],[1,20,30,100],[7,8,8,9],[7,6,9,10]];
+    foreach (bad; invalidMarks)
+        if (Landmarks(bad).valid()) return 42;
+    const guide = FigureGuides(3,15,10);
+    if (!near(marks.level(Page.init,guide,0),244) || !near(marks.level(Page.init,guide,3),700))
+        return 43;
+    marks.place(1,43);
+    if (marks.percent != [18,43,51,75] || !near(marks.level(Page(800,2000),guide,1),888)) return 44;
+    marks.place(0,-500);
+    marks.place(1,98);
+    marks.place(2,-1000);
+    marks.place(3,700);
+    marks.place(-1,15);
+    marks.place(4,45);
+    if (marks.percent != [1,50,51,99] || !marks.valid()) return 45;
     foreach (page; pagePresets)
     {
         View canvas;

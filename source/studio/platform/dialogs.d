@@ -7,7 +7,7 @@ import core.sys.windows.commdlg;
 import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW, GetModuleHandleW;
 import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
-import studio.view : FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
+import studio.view : Landmarks, FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
 import studio.editor;
 import studio.nodes;
 import studio.contour : maxNodes;
@@ -19,7 +19,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels }
 
 bool newCanvas(Command cmd)
 {
@@ -28,7 +28,7 @@ bool newCanvas(Command cmd)
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi,
-                 bool transparency, bool navigator, bool figures)
+                 bool transparency, bool navigator, bool figures, bool landmarks)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
@@ -71,6 +71,9 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     {
         AppendMenuW(guides,figures ? MF_CHECKED : 0,Command.figures,"&Show figure guides\tF7"w.ptr);
         AppendMenuW(guides,0,Command.proportions,"Set &proportions…\tShift+F7"w.ptr);
+        AppendMenuW(guides,MF_SEPARATOR,0,null);
+        AppendMenuW(guides,landmarks ? MF_CHECKED : 0,Command.landmarks,"Show &landmarks\tF8"w.ptr);
+        AppendMenuW(guides,0,Command.levels,"Set landmark &heights…\tShift+F8"w.ptr);
         if (!AppendMenuW(menu,MF_POPUP,cast(UINT_PTR)guides,"Figure guides"w.ptr))
             DestroyMenu(guides);
     }
@@ -434,6 +437,84 @@ bool chooseRegionBounds(HWND owner, Page page, ref PageRegion frame)
     if (result == -1) error(owner,"Windows could not open the PNG region dialog."w);
     if (result != IDOK || !draft.frame.valid(page)) return false;
     frame = draft.frame;
+    return true;
+}
+
+private struct LandmarkDialog
+{
+    enum first = 411, hint = 415, reset = 416;
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("Landmark heights"w,163);
+        d.control(d.label,0xffff,SS_LEFT,12,10,208,24,
+            "Measure down from the top of the figure (0%) to the ground (100%). All views share these lines."w);
+        enum fields = ["&Shoulders (%)"w,"&Waist (%)"w,"&Hips (%)"w,"&Knees (%)"w];
+        foreach (i,name; fields)
+        {
+            const y = 39+cast(uint)i*22;
+            d.control(d.label,0xffff,SS_LEFT,12,y+2,112,13,name);
+            d.control(d.edit,first+cast(uint)i,WS_TABSTOP | ES_AUTOHSCROLL,127,y,92,16,""w);
+        }
+        d.control(d.label,hint,SS_LEFT,12,128,208,30,""w);
+        d.control(d.button,reset,WS_TABSTOP,12,163,62,18,"&Defaults"w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,163,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,157,163,62,18,"Cancel"w);
+        return d;
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        const id = wp & 0xffff;
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        const apply = msg == WM_COMMAND && id == IDOK;
+        if (msg == WM_INITDIALOG || (msg == WM_COMMAND && id == reset))
+        {
+            const initial = msg == WM_INITDIALOG ? *cast(const(Landmarks)*)lp : Landmarks.init;
+            foreach (i,p; initial.percent) SetDlgItemInt(window,first+cast(int)i,p,false);
+            if (msg == WM_INITDIALOG) SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+        }
+        else if (!apply && !(msg == WM_COMMAND && id >= first && id < hint && (wp >> 16) == EN_CHANGE))
+            return 0;
+        auto draft = cast(Landmarks*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!draft) return 0;
+        Landmarks request;
+        bool range;
+        foreach (i, ref p; request.percent)
+        {
+            p = BoundsDialog.value(window,first+cast(int)i);
+            if (p < 1 || p > 99) range = true;
+        }
+        if (apply && request.valid())
+        {
+            *draft = request;
+            EndDialog(window,IDOK);
+        }
+        else
+        {
+            EnableWindow(GetDlgItem(window,IDOK),request.valid());
+            const message = range ? "Enter a whole percentage from 1 to 99 for each line."w :
+                !request.valid() ? "Each percentage must be greater than the one above it."w :
+                "Apply to show the landmarks. You can also drag their labels beside the page."w;
+            SetDlgItemTextW(window,hint,message.ptr);
+        }
+        return 1;
+    }
+}
+
+bool chooseLandmarks(HWND owner, ref Landmarks marks)
+{
+    static immutable layout = LandmarkDialog.build();
+    auto draft = marks;
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
+        cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&LandmarkDialog.respond,cast(LPARAM)&draft);
+    if (result == -1) error(owner,"Windows could not open Landmark heights."w);
+    if (result != IDOK || !draft.valid()) return false;
+    marks = draft;
     return true;
 }
 
@@ -863,7 +944,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 055\r\nWindows x64   ·   Version 0.55.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 056\r\nWindows x64   ·   Version 0.56.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

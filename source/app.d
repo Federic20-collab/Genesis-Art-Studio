@@ -347,6 +347,11 @@ private struct Studio
         else if (op == Command.transparency) ui.toggleTransparency();
         else if (op == Command.navigator) ui.toggleNavigator();
         else if (op == Command.figures) ui.showFigures(!ui.figuresVisible);
+        else if (op == Command.landmarks) ui.displayLandmarks(!ui.showLandmarks());
+        else if (op == Command.levels)
+        {
+            if (chooseLandmarks(window,ui.landmarks)) ui.displayLandmarks(true);
+        }
         else if (op == Command.proportions)
         {
             if (chooseFigures(window,ui.figures)) ui.showFigures(true);
@@ -490,7 +495,7 @@ private struct Studio
             const b = ui.button(action);
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
                              ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,
-                             recovery.failed,ui.editor.multiple(),ui.transparency,ui.navigatorOpen,ui.figuresVisible));
+                             recovery.failed,ui.editor.multiple(),ui.transparency,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks()));
         }
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
@@ -546,7 +551,8 @@ private struct Studio
         const button = ui.hit(ui.pointer);
         const inView = ui.view.contains(ui.pointer);
         const nav = ui.navigator();
-        if (ui.navigating) SetCursor(move);
+        if (ui.movingLandmark >= 0 || (!held && ui.landmarkAt(ui.pointer) >= 0)) SetCursor(move);
+        else if (ui.navigating) SetCursor(move);
         else if (!held && nav.contains(ui.pointer))
             SetCursor(nav.closeAt(ui.pointer) || nav.surface(ui.pointer) ? hand : arrow);
         else if (ui.region.active && inView)
@@ -648,6 +654,7 @@ private struct Studio
             if (!moving && ui.layerDrag.moving) SetTimer(window,layerScrollTimer,150,null);
         }
         else if (ui.scrolling) ui.scroll(p.y);
+        else if (ui.movingLandmark >= 0) ui.moveLandmark(p);
         else if (ui.navigating) ui.navigate(p);
         else if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
         else if (ui.region.active) ui.region.update(ui.view,p);
@@ -698,7 +705,7 @@ private struct Studio
             refresh();
             return;
         }
-        if (occupied() || ui.isPan() || !ui.view.contains(p) || ui.navigator().contains(p)) return;
+        if (occupied() || ui.isPan() || !ui.view.contains(p) || ui.navigator().contains(p) || ui.landmarkAt(p) >= 0) return;
         finishSearch();
         const target = ui.editor.targetNode(ui.view,p);
         ui.report = null;
@@ -752,6 +759,7 @@ private struct Studio
                 ui.navigate(p);
                 refresh();
             }
+            else if (message == WM_LBUTTONDOWN && !ui.space && ui.beginLandmark(p)) refresh();
             else if (message == WM_MBUTTONDOWN || ui.isPan())
             {
                 beforeDrag = ui.view;
@@ -846,7 +854,8 @@ private struct Studio
         if (ui.dragging && revert) ui.view = beforeDrag;
         if (!ui.region.active && !revert && ui.editor.eraseFailure().length) ui.report = ui.editor.eraseFailure();
         if (!ui.region.active && !revert && ui.editor.pencilRejected()) ui.report = ui.editor.pencilFailure();
-        if (ui.navigating) ui.navigating = false;
+        if (ui.movingLandmark >= 0) ui.finishLandmark(revert);
+        else if (ui.navigating) ui.navigating = false;
         else if (ui.region.active) ui.region.finish(revert);
         else if (ui.layerDrag.index >= 0)
         {
@@ -1028,6 +1037,12 @@ private struct Studio
         }
         if (ui.region.active) return regionKey(code);
         if (ui.mirroring) return mirrorKey(code);
+        if (code == VK_F8 && GetKeyState(VK_CONTROL) >= 0)
+        {
+            if (!held && !ui.preview && !ui.picking())
+                command(GetKeyState(VK_SHIFT) < 0 ? Command.levels : Command.landmarks);
+            return true;
+        }
         if (code == VK_F7 && GetKeyState(VK_CONTROL) >= 0)
         {
             if (!held && !ui.preview && !ui.picking())
@@ -1493,7 +1508,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 ||
                 ((wp == 'B' || wp == 'R' || wp == 'D') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;

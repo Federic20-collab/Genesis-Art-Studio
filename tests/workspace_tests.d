@@ -523,6 +523,41 @@ private int figureChecks()
             if (!guide(x,375) || !guide(x+88,400) || !guide(x+88,450) ||
                 at(x+88,375) != 0xffffff || at(x,500) != 0x673393) return 217;
         }
+        ui.displayLandmarks(true);
+        const initial = ui.landmarks;
+        const layout = ui.landmarkLayout();
+        const b = layout.tags[1];
+        const press = Point(b.left+30,b.top+13);
+        const shifted = Point(press.x,press.y+800*ui.view.scale()*0.06);
+        bool orange(double x, double y)
+        {
+            const rgb = at(x,y);
+            return (rgb >> 16) > ((rgb >> 8) & 255) && ((rgb >> 8) & 255) > (rgb & 255);
+        }
+        if (!renderer.paint(null,size,ui) || !orange(300,404) || !orange(1300,404) ||
+            !ui.beginLandmark(press) || ui.movingLandmark != 1) return 225;
+        ui.moveLandmark(shifted);
+        if (ui.landmarks.percent != [18,44,51,75] || !renderer.paint(null,size,ui) ||
+            !orange(300,452) || !orange(1300,452) || orange(300,404)) return 226;
+        ui.moveLandmark(Point(press.x,5000));
+        if (ui.landmarks.percent[1] != 50) return 227;
+        const crowded = ui.landmarkLayout();
+        foreach (i,tag; crowded.tags)
+        {
+            if (!crowded.shown[i] || ui.landmarkAt(Point(tag.left+5,tag.top+5)) != i ||
+                (i && tag.top <= crowded.tags[i-1].bottom)) return 228;
+        }
+        ui.finishLandmark(true);
+        if (ui.movingLandmark >= 0 || ui.landmarks != initial || !ui.beginLandmark(press)) return 229;
+        ui.moveLandmark(shifted);
+        ui.finishLandmark(false);
+        if (ui.landmarks.percent[1] != 44 || ui.editor.revision() != rev || ui.editor.dirty()) return 230;
+        ui.showFigures(false);
+        if (ui.showLandmarks() || ui.landmarkAt(press) >= 0) return 231;
+        ui.showFigures(true);
+        if (!ui.showLandmarks()) return 232;
+        ui.landmarks = initial;
+        ui.displayLandmarks(false);
         ui.figures.subdivisions = false;
         if (!renderer.paint(null,size,ui) || !guide(688,400) || at(688,450) != 0xffffff) return 218;
         ui.figures.subdivisions = true;
@@ -532,16 +567,22 @@ private int figureChecks()
         if (!renderer.paint(null,size,ui) || !guide(600,375) || !guide(688,400) ||
             at(600,500) != 0x673393) return 219;
         ui.togglePreview();
-        if (ui.showFigureGuides() || !renderer.paint(null,size,ui) || at(600,375) != 0xffffff) return 220;
+        ui.displayLandmarks(true);
+        if (ui.showLandmarks() || ui.showFigureGuides() || !renderer.paint(null,size,ui) ||
+            at(600,375) != 0xffffff) return 220;
         ui.togglePreview();
         ui.beginRegion();
-        if (ui.showFigureGuides() || !renderer.paint(null,size,ui) || at(688,400) != 0xffffff) return 221;
+        if (ui.showLandmarks() || ui.showFigureGuides() || !renderer.paint(null,size,ui) ||
+            at(688,400) != 0xffffff) return 221;
         ui.endRegion();
         ui.showFigures(false);
         if (!renderer.paint(null,size,ui) || at(600,375) != 0xffffff || editing != ui.view) return 222;
         ui.showFigures(true);
+        ui.displayLandmarks(false);
     }
-    if (!ui.dropper.prepare(&renderPixels,ui.editor.scene(),false) || ui.showFigureGuides()) return 223;
+    ui.displayLandmarks(true);
+    if (!ui.dropper.prepare(&renderPixels,ui.editor.scene(),false) || ui.showFigureGuides() ||
+        ui.showLandmarks()) return 223;
     ui.dropper.clear();
     if (!ui.showFigureGuides() || ui.editor.dirty() || ui.editor.revision() != rev ||
         !matchesDocument(data[0..saved.used],ui.editor.scene(),ui.editor.layers) ||

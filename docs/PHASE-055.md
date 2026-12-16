@@ -28,6 +28,6 @@ On 16 December 2026 the standalone editor opened on a blank page with only Windo
 
 ## Next check
 
-Uniform head units do not mark individual landmarks such as a shoulder or knee height between divisions. Let the artist set shared landmark lines independently, then check whether changing one preserves every other level and the underlying drawing.
+Uniform head units do not mark individual landmarks such as a shoulder or knee height between divisions. Let the artist set shared landmark lines independently, then check whether changing one preserves every other level and the underlying drawing. [Phase 056](PHASE-056.md) adds adjustable landmarks.
 
 [Back to the guide](../README.md) · [Verification](TOOLCHAIN.md)

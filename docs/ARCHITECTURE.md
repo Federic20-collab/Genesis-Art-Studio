@@ -64,6 +64,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 055](PHASE-055.md) adds FigureGuides to the editing workspace. It stores a column count, an integer count of half heads, equal top and bottom margins as a percentage and a subdivision switch. Each vertical axis is the midpoint of its column. Horizontal levels divide the remaining height evenly. The renderer maps each line through the current View before drawing the artwork. The settings never enter the editor history or export scene.
 
+[Phase 056](PHASE-056.md) adds four landmark percentages to the workspace. Each is a distance down the same figure span used for head measurements. Tags can move apart for readability without shifting the lines. Captured drags measure displacement from the original percentage and stop one percentage point from the adjacent lines. Escape, capture loss and pen cancellation restore the original value. The dialog validates a temporary copy before applying it.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

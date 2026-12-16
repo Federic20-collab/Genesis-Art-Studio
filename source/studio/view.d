@@ -176,6 +176,39 @@ struct FigureGuides
     }
 }
 
+// Percentages run from the top of the figure to the ground. They can be
+// reused on a differently sized page without accumulating pixel rounding.
+struct Landmarks
+{
+    enum count = 4;
+    int[count] percent = [18,38,51,75];
+
+    bool valid() const nothrow
+    {
+        int prior;
+        foreach (p; percent)
+        {
+            if (p <= prior || p >= 100) return false;
+            prior = p;
+        }
+        return true;
+    }
+
+    double level(Page page, ref const FigureGuides g, int index) const
+    {
+        const top = g.level(page,0);
+        return top+(g.level(page,g.halves)-top)*percent[index]/100;
+    }
+
+    void place(int index, int requested)
+    {
+        if (index < 0 || index >= count) return;
+        const low = index ? percent[index-1]+1 : 1;
+        const high = index == count-1 ? 99 : percent[index+1]-1;
+        percent[index] = requested < low ? low : requested > high ? high : requested;
+    }
+}
+
 struct View
 {
     Page page;

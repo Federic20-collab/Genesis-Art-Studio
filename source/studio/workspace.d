@@ -220,6 +220,23 @@ struct Navigator
     }
 }
 
+// The labels may fan out when two lines are close. Only the labels move.
+// The colored rules still land at the exact requested percentages.
+struct LandmarkLayout
+{
+    Box[Landmarks.count] tags;
+    float[Landmarks.count] y;
+    bool[Landmarks.count] shown;
+
+    int hit(Point p) const
+    {
+        foreach (i,b; tags)
+            if (shown[i] && p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom)
+                return cast(int)i;
+        return -1;
+    }
+}
+
 struct Workspace
 {
     View view;
@@ -227,7 +244,85 @@ struct Workspace
     bool preview;
     bool navigatorOpen, navigating;
     FigureGuides figures;
-    bool figuresVisible;
+    bool figuresVisible, landmarksVisible;
+    Landmarks landmarks;
+    int movingLandmark = -1;
+    private double startY = 0;
+    private int startPercent;
+
+    bool showLandmarks() const
+    {
+        return landmarksVisible && showFigureGuides() && !mirroring;
+    }
+
+    void displayLandmarks(bool show)
+    {
+        landmarksVisible = show;
+        if (show) figuresVisible = true;
+        report = show ? "Drag a landmark label   /   Shift + F8 for heights"w :
+                        "Landmarks hidden   /   F8 to show"w;
+    }
+
+    LandmarkLayout landmarkLayout() const
+    {
+        LandmarkLayout layout;
+        if (!showLandmarks() || view.height < 120 || view.width < 230) return layout;
+        const right = view.screen(Point(view.page.width,0)).x;
+        if (right <= 0 || view.screen(Point()).x >= view.width) return layout;
+        const x = cast(float)clamp(right+8,6,view.width-126);
+        const first = cast(float)view.top+14;
+        const last = cast(float)(view.top+view.height)-14;
+        float at = first;
+        foreach (i; 0 .. Landmarks.count)
+        {
+            const y = cast(float)view.screen(Point(0,landmarks.level(view.page,figures,i))).y;
+            if (y < view.top || y >= view.top+view.height) continue;
+            layout.y[i] = y;
+            layout.shown[i] = true;
+            const center = y > at ? y : at;
+            layout.tags[i] = Box(x,center-11,x+120,center+11);
+            at = center+26;
+        }
+        at = last;
+        foreach_reverse (i; 0 .. Landmarks.count)
+        {
+            if (!layout.shown[i]) continue;
+            auto tag = &layout.tags[i];
+            if (tag.bottom > at+11) { tag.top = at-11; tag.bottom = at+11; }
+            at = tag.top-15;
+        }
+        return layout;
+    }
+
+    int landmarkAt(Point p) const
+    {
+        if (!showLandmarks() || navigator().contains(p)) return -1;
+        return landmarkLayout().hit(p);
+    }
+
+    bool beginLandmark(Point p)
+    {
+        const index = landmarkAt(p);
+        if (index < 0 || movingLandmark >= 0) return false;
+        startY = p.y;
+        movingLandmark = index;
+        startPercent = landmarks.percent[index];
+        return true;
+    }
+
+    void moveLandmark(Point p)
+    {
+        if (movingLandmark < 0) return;
+        const height = (figures.level(view.page,figures.halves)-figures.level(view.page,0))*view.scale();
+        const value = startPercent+(p.y-startY)*100/height;
+        landmarks.place(movingLandmark,cast(int)(clamp(value,0,100)+0.5));
+    }
+
+    void finishLandmark(bool cancel)
+    {
+        if (cancel && movingLandmark >= 0) landmarks.percent[movingLandmark] = startPercent;
+        movingLandmark = -1;
+    }
 
     bool showFigureGuides() const
     {
@@ -1700,6 +1795,15 @@ struct Renderer
         if (ui.grid && !ui.preview && !ui.region.active && !ui.picking()) drawGrid(ui.view, page, clip);
         target.pushClip(&page,1);
         if (ui.showFigureGuides()) figureGuides(ui.view,ui.figures,page,clip);
+        if (ui.showLandmarks())
+        {
+            foreach (i; 0 .. Landmarks.count)
+            {
+                const y = cast(float)view.screen(Point(0,ui.landmarks.level(view.page,ui.figures,i))).y;
+                if (y >= clip.top && y < clip.bottom)
+                    line(clip.left,y,clip.right,y,i == ui.movingLandmark ? 0xb73d18 : 0xe19978,1.4f);
+            }
+        }
         // Draw the working guide below ink. It never enters exports or Live previews.
         const paired = ui.showSymmetry() && ui.editor.symmetryOn() && !ui.picking();
         const layout = ui.editor.symmetryGuide();
@@ -1797,11 +1901,34 @@ struct Renderer
             else if (s.closed()) contourControls(ui,s.loop,false);
             else controls(ui,*s);
         }
+        if (ui.showLandmarks()) landmarkLabels(ui,page);
         const n = ui.navigator();
         if (n.visible()) drawNavigator(ui,n);
         else discardOverview();
         target.popClip();
         return ok;
+    }
+
+    private void landmarkLabels(ref const Workspace ui, Box page)
+    {
+        static immutable wstring[Landmarks.count] names = ["Shoulders"w,"Waist"w,"Hips"w,"Knees"w];
+        const layout = ui.landmarkLayout();
+        const hover = ui.inside ? ui.landmarkAt(ui.pointer) : -1;
+        foreach (i,b; layout.tags)
+        {
+            if (!layout.shown[i]) continue;
+            const hot = ui.movingLandmark == i || hover == i;
+            const mid = (b.top+b.bottom)/2;
+            const x = page.right < b.left ? page.right : b.left-8;
+            line(x,layout.y[i],b.left,mid,0xd9754b,1.5f);
+            panel(b,5,hot ? 0x80391e : 0x49332f);
+            panel(b,5,hot ? 0xff956b : 0x915942,true);
+            label(names[i],keyFont,Box(b.left,b.top,b.left+76,b.bottom),0xfff2ec);
+            Label value;
+            value.number(ui.landmarks.percent[i]);
+            value.add("%"w);
+            label(value.text(),keyFont,Box(b.left+76,b.top,b.right-1,b.bottom),0xffbb95);
+        }
     }
 
     private void discardOverview()
@@ -3678,6 +3805,8 @@ struct Renderer
         const hint =
             ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
             ui.layerDrag.moving ? ui.layerDrag.hint() :
+            ui.movingLandmark >= 0 ? "Adjusting landmark   /   Esc to restore"w :
+            ui.inside && ui.landmarkAt(ui.pointer) >= 0 ? "Drag to change height   /   Shift + F8 for percentages"w :
             ui.navigating || (ui.inside && ui.navigator().contains(ui.pointer)) ?
                 "Navigator   /   Drag to move   /   Scroll to zoom   /   F6 to hide"w :
             ui.placingRadial() ? "Arrows move center   /   C recenter   /   Esc cancel"w :
