@@ -342,15 +342,16 @@ struct BlendCanvas
     private IUnknown image;
     private View last;
     private bool lastGray;
-    private Stroke[maxCurves] saved;
+    private RenderRows!Stroke saved;
+    version (WorkspaceTests) size_t rowCount() const { return saved.data.length; }
     private size_t count;
 
-    void clear() { release(image); }
+    void clear() { release(image); saved.reset(); count = 0; }
 
     private bool matches(ref const View view, const(Stroke)[] items) const
     {
         if (image is null || last != view || count != items.length) return false;
-        foreach (i,ref s; items) if (s != saved[i]) return false;
+        foreach (i,ref s; items) if (s != saved.data[i]) return false;
         return true;
     }
 
@@ -363,7 +364,9 @@ struct BlendCanvas
         if (!width || !height || items.length > maxCurves) return false;
         if (lastGray != grayscale || !matches(view,items))
         {
-            clear();
+            if (!saved.reserve(items.length)) return false;
+            if (!items.length) saved.reset();
+            release(image);
             if (CoInitializeEx(null,2) < 0) return false;
             scope(exit) CoUninitialize();
             Imaging imaging;
@@ -384,7 +387,7 @@ struct BlendCanvas
             last = view;
             lastGray = grayscale;
             count = items.length;
-            foreach (i,ref s; items) saved[i] = s;
+            foreach (i,ref s; items) saved.data[i] = s;
         }
         auto dest = Box(0,cast(float)view.top,cast(float)(width/ratio),cast(float)(view.top+height/ratio));
         target.drawBitmap(image,&dest,1,0,null);

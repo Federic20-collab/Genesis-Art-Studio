@@ -6,6 +6,7 @@ import studio.brushes : brushCount;
 import studio.view;
 import studio.transform : Members, Bounds, boundsOf;
 import studio.platform.direct2d;
+import studio.platform.files : Block;
 import core.sys.windows.unknwn : IUnknown;
 
 private XY xy(Point p) { return XY(cast(float)p.x, cast(float)p.y); }
@@ -130,11 +131,44 @@ struct InkCrop
     }
 }
 
+// A pane owns its rows. Grow in powers of two so adding a curve rarely
+// moves the cache. Transfer any live COM pointers without releasing them.
+// On allocation failure the old rows stay intact and the caller can retry.
+struct RenderRows(T)
+{
+    private Block storage;
+    T[] data;
+
+    bool reserve(size_t need)
+    {
+        if (need > maxCurves) return false;
+        if (need <= data.length) return true;
+        size_t n = 16;
+        while (n < need) n *= 2;
+        Block next;
+        if (!next.allocate(n*T.sizeof)) return false;
+        auto rows = (cast(T*)next.bytes.ptr)[0..n];
+        foreach (i, ref old; data) rows[i] = old;
+        foreach (ref row; rows[data.length..$]) row = T.init;
+        storage.free();
+        storage = next;
+        data = rows;
+        return true;
+    }
+
+    void reset()
+    {
+        data = null;
+        storage.free();
+    }
+}
+
 // Store geometry in document units. Panning only changes the draw transform.
 struct InkCache
 {
     InkCrop crop;
-    private CachedPath[maxCurves] paths;
+    private RenderRows!CachedPath paths;
+    version (WorkspaceTests) size_t rowCount() const { return paths.data.length; }
     private CachedPath[brushCount] tips;
     private Samples samples;
     private int used;
@@ -169,15 +203,15 @@ struct InkCache
     // must be released when changing to a different render target.
     void detachTarget()
     {
-        foreach (i; 0 .. used) release(paths[i].gradientBrush);
+        foreach (i; 0 .. used) release(paths.data[i].gradientBrush);
         release(layer);
         release(composite);
     }
 
     void trim(int count)
     {
-        while (used > count) paths[--used].clear();
-        if (!count) { release(layer); release(composite); }
+        while (used > count) paths.data[--used].clear();
+        if (!count) { paths.reset(); release(layer); release(composite); }
     }
 
     // Draw selection edges from the just-rendered geometry. This method
@@ -190,8 +224,8 @@ struct InkCache
         target.transform(&transform);
         foreach (i; 0 .. used)
         {
-            if (mask.has(i) && paths[i].geometry !is null)
-                target.drawGeometry(paths[i].geometry,brush,1.35f/scale,null);
+            if (mask.has(i) && paths.data[i].geometry !is null)
+                target.drawGeometry(paths.data[i].geometry,brush,1.35f/scale,null);
         }
         const identity = Matrix.init;
         target.transform(&identity);
@@ -296,6 +330,7 @@ struct InkCache
     {
         if (to == size_t.max) to = strokes.length;
         if (from > to || to > strokes.length) return false;
+        if (!paths.reserve(strokes.length)) return false;
         trim(cast(int)strokes.length);
         used = cast(int)strokes.length;
         const origin = view.screen(Point());
@@ -345,7 +380,7 @@ struct InkCache
     private bool drawObject(Factory factory, WindowTarget target, SolidBrush brush,
                             double zoom, size_t i, ref const Stroke s, bool sharedInk)
     {
-        auto path = &paths[i];
+        auto path = &paths.data[i];
         if (s.invisible()) { path.clear(); return true; }
         const n = s.closed() ? 0 : s.divisions(zoom);
         // Layer opacity belongs to the enclosing surface. Keep existing

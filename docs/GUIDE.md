@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 118** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 119** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -23,7 +23,7 @@ These controls apply to **Phase 118** on Windows x64. Open **File → About Gene
 
 ### Space for a detailed drawing
 
-[Phase 118](PHASE-118.md) allows **1,024 objects across all layers**. Each shape takes one slot. A long Pencil stroke may split into several curves, and symmetry can multiply that count. Hidden objects still count. If a copy or symmetry stroke would exceed the limit, Studio leaves the original drawing intact.
+[Phase 118](PHASE-118.md) allows **1,024 objects across all layers**. Each shape takes one slot. A long Pencil stroke may split into several curves, and symmetry can multiply that count. Hidden objects still count. From [Phase 119](PHASE-119.md), rendering buffers grow as you draw. Closing a saved comparison or the Navigator frees its private rendering storage. If a copy or symmetry stroke would exceed the limit, Studio leaves the original drawing intact.
 
 Keep a separate copy before sharing with someone on an older build. Studio 0.117.0 accepts at most 512 objects, coat numbers through 512 and files up to 4 MiB. A smaller drawing can still contain a higher coat number after you erase other strokes. Use Studio 0.118.0 or later for those files.
 

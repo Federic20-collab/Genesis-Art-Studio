@@ -2215,6 +2215,14 @@ struct Renderer
         }
 
         bool hasGridBrush() const { return checks !is null; }
+
+        size_t pathRows() const { return paths.rowCount(); }
+        size_t blendRows() const { return blended.rowCount(); }
+        size_t otherRows() const
+        {
+            return referenceInk.rowCount() + overviewInk.rowCount() +
+                   referenceBlend.rowCount() + overview.rowCount();
+        }
     }
 
     private bool prepareBrush()

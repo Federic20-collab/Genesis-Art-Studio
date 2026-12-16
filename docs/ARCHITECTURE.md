@@ -192,6 +192,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 118](PHASE-118.md) raises the limit to 1,024 objects and uses a temporary index for stable IDs. The editor and bridge share a 32,768-byte Live line limit. An unfiltered object page reads only its requested rows.
 
+[Phase 119](PHASE-119.md) moves cached paths and blended image snapshots out of the fixed renderer structure. Each view manages its own rows with the existing Windows allocation helper. Growth transfers references to geometry and brushes. Discarding the cache releases the resources and their storage.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

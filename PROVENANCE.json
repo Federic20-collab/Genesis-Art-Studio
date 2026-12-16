@@ -61,7 +61,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ]
     },
     {
@@ -249,7 +250,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ]
     },
     {
@@ -381,7 +383,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ]
     },
     {
@@ -519,7 +522,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ]
     },
     {
@@ -664,7 +668,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ]
     },
     {
@@ -808,7 +813,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ]
     },
     {
@@ -1101,7 +1107,8 @@
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
         "Phase 035 editable layer masks, saved Live actions and rendering checks",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1243,7 +1250,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1314,7 +1322,8 @@
         "Phase 073 inspect light and shadow with grayscale display",
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
-        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1418,7 +1427,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1893,7 +1903,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2434,7 +2445,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3328,7 +3340,8 @@
         "2026-12-16 Phase 110 align selected objects to a fixed reference on the canvas and through Live",
         "2026-12-16 Phase 111 space selected object centers evenly along either axis in Studio and Live",
         "2026-12-16 Phase 112 distribute mixed-size paths with equal horizontal or vertical gaps",
-        "2026-12-16 Phase 113 match object width or height to a fixed reference in Studio and Live"
+        "2026-12-16 Phase 113 match object width or height to a fixed reference in Studio and Live",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ]
     },
     {
@@ -5997,7 +6010,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ]
     },
     {
@@ -6646,7 +6660,8 @@
         "tests/curve_tests.d",
         "docs/PHASE-013.md",
         "docs/PHASE-079.md",
-        "docs/PHASE-084.md"
+        "docs/PHASE-084.md",
+        "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage"
       ]
     },
     {
@@ -6665,6 +6680,33 @@
         "tests/object_tests.d",
         "tests/live_tests.d",
         "check.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-119.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Reduce the editor binary and allocate geometry and blend cache rows on demand. Check growth, teardown and rendering on a full drawing.",
+      "inputs": [
+        "docs/PHASE-118.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/ink.d",
+        "source/studio/platform/png.d",
+        "source/studio/workspace.d",
+        "tests/workspace_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/platform/files.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/curves.d",
+        "source/app.d",
+        "tests/document_tests.d",
+        "tests/capacity_tests.d"
       ]
     }
   ],
@@ -10034,6 +10076,36 @@
             "docs/PHASE-079.md",
             "docs/PHASE-084.md",
             "Local verified Phase 117 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase119-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-118.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/ink.d",
+            "source/studio/platform/png.d",
+            "source/studio/workspace.d",
+            "tests/workspace_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/platform/files.d",
+            "source/studio/platform/direct2d.d",
+            "source/studio/curves.d",
+            "source/app.d",
+            "tests/document_tests.d",
+            "tests/capacity_tests.d",
+            "check.ps1",
+            "Local verified Phase 118 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

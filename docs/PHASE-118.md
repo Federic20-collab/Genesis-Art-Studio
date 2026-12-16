@@ -37,6 +37,6 @@ These measurements exclude rendering, disk access, pipe latency and pen input. R
 
 ## Next check
 
-The larger fixed buffers increase the size of the Windows executable and reserve more memory for a drawing. Measure frame times and memory use with dense gradients, masks and a physical pen before raising capacity again. Revisit the buffers or rendering if startup, panning or drawing becomes slow.
+The larger fixed buffers increase the size of the Windows executable and reserve more memory for a drawing. Measure frame times and memory use with dense gradients, masks and a physical pen before raising capacity again. Revisit the buffers or rendering if startup, panning or drawing becomes slow. [Phase 119](PHASE-119.md) reduces storage for the editor and unused rendering panes. Physical pen measurements remain open.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

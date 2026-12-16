@@ -1370,10 +1370,78 @@ private int selectPaintChecks()
     return 0;
 }
 
+private int storageChecks()
+{
+    import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+    import studio.platform.direct2d : Pixels;
+    import studio.platform.png : CanvasProbe;
+    import studio.curves : Stroke, maxCurves;
+    import studio.ink : RenderRows;
+
+    RenderRows!uint tiny;
+    scope(exit) tiny.reset();
+    if (!tiny.reserve(1)) return 443;
+    tiny.data[0] = 45;
+    if (tiny.reserve(maxCurves+1) || !tiny.reserve(maxCurves) ||
+        tiny.data[0] != 45 || tiny.data.length != maxCurves) return 444;
+
+    if (CoInitializeEx(null,2) < 0) return 445;
+    scope(exit) CoUninitialize();
+    CanvasProbe probe;
+    scope(exit) { renderer.discard(); probe.close(); }
+    const size = Pixels(960,688);
+    static __gshared Workspace scene;
+    static __gshared Stroke[maxCurves] pieces;
+    foreach (i, ref s; pieces)
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        const x = 56+(i%32)*48, y = 52+(i/32)*28;
+        s.loop.box(Point(x,y),Point(x+36,y+20),false);
+        s.style.paint.outline = false;
+        s.style.paint.solid = true;
+        s.style.paint.fill = i ? 0x1166cc : 0xff0000;
+    }
+    scene.resize(size.w,size.h,96);
+    scene.showList(false);
+    scene.view.fit();
+    scene.editor.use(Tool.pan);
+    if (!renderer.attachProbe(probe,size) || renderer.pathRows() ||
+        renderer.blendRows() || renderer.otherRows()) return 446;
+    uint sample(size_t i)
+    {
+        const p = scene.view.screen(Point(74+(i%32)*48,62+(i/32)*28));
+        return probe.rgb(cast(uint)p.x,cast(uint)p.y);
+    }
+    foreach (n; [1,16,17,65,maxCurves])
+    {
+        scene.editor.load(pieces[0..n]);
+        if (!renderer.paint(null,size,scene) || renderer.pathRows() < n ||
+            renderer.pathRows() > (n <= 16 ? 16 : 2*n) || renderer.blendRows() ||
+            renderer.otherRows() || sample(0) != 0xff0000 ||
+            (n > 1 && sample(n-1) != 0x1166cc)) return 447;
+    }
+    scene.toggleGrayscale();
+    if (!renderer.paint(null,size,scene) || renderer.blendRows() != maxCurves ||
+        sample(0) == 0xff0000 || renderer.otherRows()) return 448;
+    scene.toggleGrayscale();
+    scene.editor.load(pieces[0..1]);
+    if (!renderer.paint(null,size,scene) || renderer.blendRows() ||
+        sample(0) != 0xff0000 || sample(maxCurves-1) != 0xffffff) return 449;
+    scene.editor.load(null);
+    if (!renderer.paint(null,size,scene) || renderer.pathRows() || renderer.otherRows()) return 450;
+    scene.editor.load(pieces[0..1]);
+    if (!renderer.paint(null,size,scene) || renderer.pathRows() != 16) return 451;
+    renderer.discard();
+    if (renderer.pathRows() || renderer.blendRows() || renderer.otherRows()) return 452;
+    return 0;
+}
+
 private int runTests()
 {
     scope(exit) renderer.close();
     if (!renderer.initialize()) return 20;
+    if (const result = storageChecks()) return result;
     ui.editor.load(null);
     ui.resize(1264,820,96);
     if (ui.enabled(Action.symmetry) || ui.enabled(Action.symmetryGuide)) return 1;
