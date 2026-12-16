@@ -8,6 +8,8 @@ import studio.view;
 import studio.contour;
 import studio.platform.files;
 
+// Shared producer version for the editor, assistant and exported records.
+enum studioVersion = "0.90.0";
 enum signature = "GenesisArtStudio 1";
 enum RecordForm { plain, states, groups, opacity, gradients, stops, coats, ranges, pressures, either }
 enum string[4] profiles = ["even","start","end","both"];

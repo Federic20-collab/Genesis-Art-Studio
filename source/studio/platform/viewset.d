@@ -2,7 +2,10 @@
 module studio.platform.viewset;
 
 import studio.curves : Stroke;
-import studio.document : Writer;
+import studio.document : Writer, studioVersion;
+import core.sys.windows.wincrypt : HCRYPTPROV, HCRYPTHASH, PROV_RSA_AES, CRYPT_VERIFYCONTEXT,
+    ALG_CLASS_HASH, ALG_TYPE_ANY, HP_HASHVAL, CryptAcquireContextW, CryptReleaseContext,
+    CryptCreateHash, CryptHashData, CryptGetHashParam, CryptDestroyHash;
 import studio.platform.files : Block, writeFile;
 import studio.platform.png : renderViewColumn;
 import studio.platform.swatchfile : GuideLayout, writeLayout;
@@ -100,6 +103,56 @@ private bool archive(const(wchar)* path, Member[] files)
     dword(w,length); dword(w,start);
     word(w,0);
     return !w.failed && w.used == size && writeFile(path,zip.bytes,false);
+}
+
+// Hash the same in-memory bytes that will be written into the archive.
+// A verification context needs no user key store. Only fixed basenames
+// and build information are included, even for an unsaved document.
+private bool digest(ref Writer w, HCRYPTPROV provider, const(char)[] data)
+{
+    enum sha256 = ALG_CLASS_HASH | ALG_TYPE_ANY | 12; // CALG_SHA_256
+    HCRYPTHASH hash;
+    if (data.length > uint.max || !CryptCreateHash(provider,sha256,0,0,&hash)) return false;
+    scope(exit) CryptDestroyHash(hash);
+    ubyte[32] result;
+    uint size = result.length;
+    if (!CryptHashData(hash,cast(ubyte*)data.ptr,cast(uint)data.length,0) ||
+        !CryptGetHashParam(hash,HP_HASHVAL,result.ptr,&size,0) || size != result.length)
+        return false;
+    enum digits = "0123456789abcdef";
+    foreach (b; result)
+    {
+        w.put(digits[b >> 4]);
+        w.put(digits[b & 15]);
+    }
+    return !w.failed;
+}
+
+private bool savePackage(const(wchar)* path, ref Member[10] files, size_t count, bool planes)
+{
+    if (count >= files.length) return false;
+    HCRYPTPROV provider;
+    if (!CryptAcquireContextW(&provider,null,null,PROV_RSA_AES,CRYPT_VERIFYCONTEXT)) return false;
+    scope(exit) CryptReleaseContext(provider,0);
+    char[2048] record;
+    auto w = Writer(record[]);
+    w.add("{\n  \"version\":1,\"generator\":\"Genesis Art Studio\",\"generatorVersion\":\"");
+    w.add(studioVersion);
+    w.add("\",\n  \"kind\":\""); w.add(planes ? "reference-planes" : "figure-views");
+    w.add("\",\"artworkLicense\":\"NOASSERTION\",\n  \"files\":[\n");
+    foreach (i, ref m; files[0..count])
+    {
+        if (i) w.add(",\n");
+        w.add("    {\"file\":\""); w.add(m.name);
+        w.add("\",\"bytes\":"); w.number(cast(uint)m.data.length);
+        w.add(",\"sha256\":\"");
+        if (!digest(w,provider,m.data)) return false;
+        w.add("\"}");
+    }
+    w.add("\n  ]\n}\n");
+    if (w.failed) return false;
+    files[count] = Member("Origin.json",record[0..w.used]);
+    return archive(path,files[0..count+1]);
 }
 
 struct PlaneScale
@@ -257,7 +310,7 @@ bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const
     auto guides = Writer(settings[]);
     positions(json,page,layout,planes,scale);
     if (json.failed || !writeLayout(guides,layout)) return false;
-    Member[9] files;
+    Member[10] files;
     Block[4] pixels;
     scope(exit) foreach (ref b; pixels) b.free();
     foreach (i; 0 .. count)
@@ -267,7 +320,7 @@ bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const
     }
     files[count] = Member("Views.json",metadata[0..json.used]);
     files[count+1] = Member("Layout.gasguides",settings[0..guides.used]);
-    if (!planes) return archive(path,files[0..count+2]);
+    if (!planes) return savePackage(path,files,count+2,false);
     char[4096] geometry;
     char[1024] materials;
     auto obj = Writer(geometry[]);
@@ -281,5 +334,5 @@ bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const
     referenceLevels(levels,page,layout,scale);
     if (levels.failed) return false;
     files[count+4] = Member("Landmarks.obj",coordinates[0..levels.used]);
-    return archive(path,files[0..count+5]);
+    return savePackage(path,files,count+5,true);
 }

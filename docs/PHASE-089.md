@@ -17,6 +17,6 @@ On 16 December 2026 the Windows tests checked the six names, five vertices and f
 
 ## Next check
 
-Extracted files from different exports can have the same names. A mismatched texture or layout can silently change the reference. Include an automatic list of file sizes and fingerprints in each export so a recipient can check which files belong together.
+Extracted files from different exports can have the same names. A mismatched texture or layout can silently change the reference. Include an automatic list of file sizes and fingerprints in each export so a recipient can check which files belong together. [Phase 090](PHASE-090.md) records the contents of both pack types automatically.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

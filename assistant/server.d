@@ -2,6 +2,7 @@
 module assistant.server;
 
 import assistant.catalog;
+import studio.document : studioVersion;
 import assistant.tools : callTool;
 import assistant.pipe : LivePipe;
 import core.sys.windows.windef;
@@ -18,7 +19,7 @@ private enum ns = "io.modelcontextprotocol/";
 private enum appName = "genesis-art-studio";
 private enum maxLine = 65536;
 
-private J info() { return obj("name", appName, "version", "0.89.0"); }
+private J info() { return obj("name", appName, "version", studioVersion); }
 private bool validID(J id)
 {
     return id.type == Kind.string ||

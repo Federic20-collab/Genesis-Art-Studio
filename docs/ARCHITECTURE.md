@@ -132,6 +132,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 089](PHASE-089.md) adds six separate, named line meshes to the 3D export. Each horizontal cross has one center vertex and four arms. It takes its elevation from the same measurements as `Views.json` and its span from the unrounded column width.
 
+[Phase 090](PHASE-090.md) uses the existing Windows `advapi32` import to hash the in-memory bytes of each completed file before creating a ZIP. `Origin.json` records fixed names, lengths and SHA-256 values in payload order. The editor, assistant and pack share one producer version.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

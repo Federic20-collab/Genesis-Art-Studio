@@ -171,7 +171,7 @@ function Invoke-ProjectBuild {
                         'source/studio/ink.d', $objects, $preview, 'source/studio/document.d', "$platform/files.d", "$platform/png.d") + $testInputs
     Invoke-Target 'workspace_tests' 'workspaceTestEntry' $workspaceTests @('kernel32','d2d1','dwrite','ole32')
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d', "$platform/viewset.d", "$platform/swatchfile.d") + $testInputs + $documents
-    Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32')
+    Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32','advapi32')
     $eyeTests = @('tests/eye_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Invoke-Target 'eye_tests' 'eyeTestEntry' $eyeTests @('kernel32','d2d1','ole32')
     $sampleTests = @('tests/sample_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
@@ -202,12 +202,39 @@ function Invoke-ProjectBuild {
     Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
 }
 
+function Test-ViewOrigin($zip,[string]$kind) {
+    $reader = [IO.StreamReader]::new($zip.GetEntry('Origin.json').Open())
+    try { $origin = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+    if (($origin.PSObject.Properties.Name -join ',') -cne 'version,generator,generatorVersion,kind,artworkLicense,files' -or
+        $origin.version -ne 1 -or $origin.generator -cne 'Genesis Art Studio' -or
+        $origin.generatorVersion -cnotmatch '^\d+\.\d+\.\d+$' -or $origin.kind -cne $kind -or
+        $origin.artworkLicense -cne 'NOASSERTION' -or $zip.Entries[-1].FullName -cne 'Origin.json' -or
+        $origin.files.Count -ne ($zip.Entries.Count-1)) { throw 'Incorrect export identity or file count.' }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        for ($i = 0; $i -lt $origin.files.Count; $i++) {
+            $row = $origin.files[$i]
+            $entry = $zip.Entries[$i]
+            if (($row.PSObject.Properties.Name -join ',') -cne 'file,bytes,sha256' -or
+                $row.file -cne $entry.FullName -or $row.file -cnotmatch '^[A-Za-z-]+\.[A-Za-z]+$' -or
+                $row.bytes -ne $entry.Length) { throw 'Incorrect export filename or size.' }
+            $stream = $entry.Open()
+            try { $sum = $sha.ComputeHash($stream) } finally { $stream.Dispose() }
+            if ($row.sha256 -cne [BitConverter]::ToString($sum).Replace('-','').ToLowerInvariant()) {
+                throw "Incorrect SHA-256 for $($row.file)."
+            }
+        }
+    } finally { $sha.Dispose() }
+    Write-Host "PASS  $kind origin, fixed metadata, file lengths and $($origin.files.Count) SHA-256 digests"
+}
+
 function Test-FigureViews([string]$path) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::OpenRead($path)
     try {
+        Test-ViewOrigin $zip 'figure-views'
         $names = 'Front.png','Side.png','Back.png'
-        if (($zip.Entries.FullName -join ',') -cne 'Front.png,Side.png,Back.png,Views.json,Layout.gasguides') {
+        if (($zip.Entries.FullName -join ',') -cne 'Front.png,Side.png,Back.png,Views.json,Layout.gasguides,Origin.json') {
             throw 'Unexpected figure archive contents.'
         }
         $reader = [IO.StreamReader]::new($zip.GetEntry('Views.json').Open())
@@ -254,7 +281,8 @@ function Test-ReferencePlanes([string]$path) {
     $zip = [IO.Compression.ZipFile]::OpenRead($path)
     try {
         $names = 'Front','Side','Back','Three-quarter'
-        if ($zip.Entries.Count -ne 9) { throw 'Reference package entry count.' }
+        Test-ViewOrigin $zip 'reference-planes'
+        if ($zip.Entries.Count -ne 10) { throw 'Reference package entry count.' }
         $reader = [IO.StreamReader]::new($zip.GetEntry('References.obj').Open())
         try { $obj = $reader.ReadToEnd() } finally { $reader.Dispose() }
         $reader = [IO.StreamReader]::new($zip.GetEntry('References.mtl').Open())

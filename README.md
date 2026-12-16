@@ -75,6 +75,8 @@ For an offline 3D handoff, press **Ctrl+P** or choose **File → Export 3D refer
 
 To see measured heights in the same scene, import [Landmarks.obj](docs/PHASE-089.md) with the same scale and axis settings. Hide individual guides as you work.
 
+Both ZIP exports include [Origin.json](docs/PHASE-090.md) with the Studio version, filenames, byte counts and SHA-256 checksums. Use it to check that extracted files still belong to the same pack.
+
 In Phase 060 or newer, press **F9** or **Shift+F9** to [compare corresponding details](docs/PHASE-060.md) in the next or previous column. **Ctrl+F9** shows matching pointers in the other views.
 
 In Phase 071 or newer, **F11** opens the [next column beside the canvas](docs/PHASE-071.md). Work on the left. The reference on the right follows the same height, zoom and horizontal offset. Press **F11** again to close it.
