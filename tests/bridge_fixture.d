@@ -51,6 +51,12 @@ private bool exchange(HANDLE sink, size_t length)
         if (!pose.configure(true,1)) return false;
         w.add("locked");
     }
+    else if (input[0..length] == "fixture-limit-pose\n")
+    {
+        import studio.pose : Bend;
+        if (!pose.setBend(2,Bend(-1,90))) return false;
+        w.add("limited");
+    }
     else saved = session.request(input[0..length],w,project.ptr,baseline,editor,false,&review.show);
     if (saved && length >= 12 && input[0..12] == "resolve-edit")
     {

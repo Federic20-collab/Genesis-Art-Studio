@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 161** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 162** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -101,7 +101,9 @@ Use **Ctrl+Shift+F7** to show [face guides](PHASE-092.md) for the eyes, nose and
 
 Choose **File → Figure guides → Edit pose guide…** or press **Ctrl+Shift+F9**. Drag an elbow to move the wrist with it. **Shift-drag** moves one joint. **Tab** cycles through joints and arrow keys move the selected branch. **Ctrl+Z** and **Ctrl+Y** affect only the pose while this editor is open. **Reset** starts again from the current landmark levels.
 
-**Pivot** (**P**) keeps limb lengths fixed. Drag an elbow or knee to swing the whole limb, then drag the wrist or ankle to change its bend. **Pins** (**A**) cycles through the left ankle, right ankle, both and off. Green bars mark the pinned ankles. Move the pelvis or a hip to bend a pinned leg. A move beyond reach rolls back on release. Turn off Pivot and unpin a limb before reshaping it with Shift-drag. [Try the Weight Shift exercise](PHASE-161.md).
+**Pivot** (**P**) keeps limb lengths fixed. Drag an elbow or knee to swing the whole limb, then drag the wrist or ankle to change its bend. **Pins** (**A**) cycles through the left ankle, right ankle, both and off. Green bars mark the pinned ankles. Move the pelvis or a hip to bend a pinned leg. A move beyond reach rolls back on release. [Try the Weight Shift exercise](PHASE-161.md).
+
+Select a limb to display its [bend controls](PHASE-162.md). **B** cycles Side auto, left and right. **L** cycles Limit off and 15° through 165°. Shift reverses each cycle. **X** applies the chosen side while keeping both endpoints fixed. With a rule active and Pivot off, dragging a wrist or an unpinned ankle bends the limb to reach the pointer. To reshape a limb with Shift-drag, choose Side auto and Limit off, turn off Pivot and release its pin. Save the points with Ctrl+F8. Settings reset when a layout loads.
 
 Use **Save** or **Ctrl+F8** while the pose is visible to keep it in a separate `.gasguides` file. **Enter** leaves a tracing guide behind the ink. **Esc** hides the pose and keeps it available in this window. A pose is absent from drawing files, recovery copies and artwork exports. Try [Weight Shift](../art/pose-001/Weight-Shift.gasguides) on a 1000 × 2000 canvas with **Ctrl+F7**. See [pose controls and limits](PHASE-160.md).
 

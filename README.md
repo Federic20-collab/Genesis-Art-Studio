@@ -17,7 +17,7 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phase 161](docs/PHASE-161.md)
+[Latest development notes · Phase 162](docs/PHASE-162.md)
 
 ## Draw with Mira
 
@@ -50,6 +50,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Trace a preview pixel](docs/PHASE-153.md) | Ask a local assistant to locate the paths, groups and masks behind a point in its latest preview. Works in read-only mode. |
 | [Keep fine outlines](docs/PHASE-159.md) | Use **Shift+wheel** over Width for 0.5 px adjustments. Fitting a drawing to half size turns a 3 px line into 1.5 px. Fractional widths need Studio 0.159.0 or newer. |
 | [Check drawing capacity](docs/PHASE-158.md) | Choose **File → Drawing capacity…** to see free objects and layers, paths at the anchor or gradient limit, Undo and Redo counts and the history memory budget. |
+| [Control a bend](docs/PHASE-162.md) | Select a limb in the pose editor. **B** changes bend direction, **L** changes the angle limit and **X** applies the side with both endpoints fixed. |
 | [Pivot and plant](docs/PHASE-161.md) | In the pose editor press **P** to rotate limbs at fixed length. Press **A** to pin the left, right or both ankles while moving the hips. |
 | [Plan a pose](docs/PHASE-160.md) | On a 1000 × 2000 page, load [Weight Shift](art/pose-001/Weight-Shift.gasguides) with **Ctrl+F7**. Press **Ctrl+Shift+F9** to move the joints, then **Enter** to trace. Save the guide separately with **Ctrl+F8**. |
 | [Make room for a full figure](docs/PHASE-151.md) | Work with **64 layers including masks** and canvases up to **8192 × 8192 px**. Choose **File → Resize canvas…** and anchor the drawing at the top to add room below. |

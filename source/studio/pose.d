@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: 0BSD
 module studio.pose;
 
-import core.math : sqrt;
+import core.math : sqrt, cos;
 import studio.curves : minus, plus, times, dot, length;
 import studio.view : Page, Point, View, FigureGuides, Landmarks;
 
@@ -123,6 +123,80 @@ uint legPin(int index) nothrow
     return index >= Joint.rightHip ? 2 : index >= Joint.leftHip ? 1 : 0;
 }
 
+// One slot per arm and leg in joint order. The middle point is the
+// elbow or knee. Left is screen-left for a downward root-to-tip axis.
+enum limbCount = 4;
+int limbOf(int joint) nothrow
+{
+    return joint < Joint.leftShoulder || joint >= jointCount ? -1 : (joint-Joint.leftShoulder)/3;
+}
+
+int hinge(int limb) nothrow { return Joint.leftElbow+limb*3; }
+
+struct Bend
+{
+    int side;       // +1 left, -1 right, 0 automatic
+    uint maximum;   // degrees away from straight, 0 disables the cap
+
+    bool active() const { return side || maximum; }
+    bool valid() const { return side >= -1 && side <= 1 && maximum <= 165 && maximum%15 == 0; }
+
+    bool allows(ref const Pose pose, int limb, Page page) const
+    {
+        if (!active()) return true;
+        const turn = bendSide(pose,limb);
+        if (side && turn && side != turn) return false;
+        const cosine = bendCosine(pose,limb,page);
+        // Allow a hundredth of a degree for rounding to layout coordinates.
+        return cosine >= -1 && (!maximum || cosine >= angleCos(maximum+0.01));
+    }
+}
+
+struct BendRequest
+{
+    bool reach;
+    int limb = -1;
+    Bend rule;
+}
+
+private double angleCos(double degrees)
+{
+    return cast(double)cos(degrees*(3.14159265358979323846L/180));
+}
+
+int bendSide(ref const Pose pose, int limb)
+{
+    const i = hinge(limb);
+    const h = pose.joints[i-1], k = pose.joints[i], f = pose.joints[i+1];
+    const cross = cast(long)(f.x-h.x)*(k.y-h.y)-cast(long)(f.y-h.y)*(k.x-h.x);
+    return cross < 0 ? -1 : cross > 0 ? 1 : 0;
+}
+
+private double bendCosine(ref const Pose pose, int limb, Page page)
+{
+    const i = hinge(limb);
+    const upper = pose.segment(i,page), lower = pose.segment(i+1,page);
+    const divisor = length(upper)*length(lower);
+    if (!divisor) return -2;
+    const c = dot(upper,lower)/divisor;
+    return c < -1 ? -1 : c > 1 ? 1 : c;
+}
+
+// Only the readout rounds to whole degrees. Guards use the actual vectors.
+int bendDegrees(ref const Pose pose, int limb, Page page)
+{
+    const c = bendCosine(pose,limb,page);
+    if (c < -1) return -1;
+    int low = 0, high = 180;
+    while (low < high)
+    {
+        const mid = (low+high)/2;
+        if (c > angleCos(mid+0.5)) high = mid;
+        else low = mid+1;
+    }
+    return low;
+}
+
 // Measure in page pixels. Keep a reference for each limb across successive
 // constrained edits so that rounding the guide coordinates cannot shorten it.
 private struct PoseStep
@@ -156,47 +230,59 @@ private struct PoseStep
         return pose.put(joint,page,tip);
     }
 
-    // The knee is the intersection of two circles centered on the moving
-    // hip and stationary ankle. Retain the current bend side across a drag.
-    private bool plant(int hip, Page page, JointPoint dest)
+    // Intersect circles about the root and tip. Work in document pixels
+    // and commit neither endpoint until a valid solution is available.
+    private bool solve(int limb, Page page, JointPoint root, JointPoint tip, Bend rule)
     {
-        const start = dest.pixels(page);
-        const end = pose.joints[hip+2].pixels(page);
-        const axis = minus(end,start);
+        const i = hinge(limb);
+        const start = root.pixels(page);
+        const axis = minus(tip.pixels(page),start);
         const d = length(axis);
-        const a = length(basis.segment(hip+1,page)), b = length(basis.segment(hip+2,page));
+        const a = length(basis.segment(i,page)), b = length(basis.segment(i+1,page));
         if (!a || !b || !d || d > a+b+1e-9 || d < a-b-1e-9 || d < b-a-1e-9) return false;
         const along = (a*a-b*b+d*d)/(2*d);
         const height2 = a*a-along*along;
-        // Use the stored integers for an exact tie on a straight leg.
-        const h = pose.joints[hip], k = pose.joints[hip+1], f = pose.joints[hip+2];
-        const cross = cast(long)(f.x-h.x)*(k.y-h.y)-cast(long)(f.y-h.y)*(k.x-h.x);
-        const sign = cross < 0 ? -1 : cross > 0 ? 1 : hip == Joint.leftHip ? 1 : -1;
+        const prior = bendSide(pose,limb);
+        const sign = rule.side ? rule.side : prior ? prior : limb%2 ? -1 : 1;
         const offset = sign*sqrt(height2 > 0 ? height2 : 0.0);
-        const knee = plus(start,Point((axis.x*along-axis.y*offset)/d,(axis.y*along+axis.x*offset)/d));
-        if (!pose.put(hip+1,page,knee)) return false;
-        pose.joints[hip] = dest;
-        return true;
+        const mid = plus(start,Point((axis.x*along-axis.y*offset)/d,(axis.y*along+axis.x*offset)/d));
+        if (!pose.put(i,page,mid)) return false;
+        pose.joints[i-1] = root;
+        pose.joints[i+1] = tip;
+        return rule.allows(pose,limb,page);
     }
 
     // Only operate on a temporary step. Commit after both legs, all
     // descendants and every page boundary have been checked.
-    bool change(int joint, Page page, Point target, bool single, bool pivots, uint pins)
+    bool change(int joint, Page page, Point target, bool single, bool pivots, uint pins,
+                ref const Bend[limbCount] rules, bool reach = false)
     {
         if (!pose.present || joint < 0 || joint >= jointCount || !page.valid() ||
             !(target.x >= 0 && target.x <= page.width && target.y >= 0 && target.y <= page.height)) return false;
         const dest = JointPoint.fromPage(page,target);
         const dx = dest.x-pose.joints[joint].x, dy = dest.y-pose.joints[joint].y;
-        if (!dx && !dy) return true;
-        if (pins & legPin(joint))
+        const limb = limbOf(joint);
+        const rule = limb < 0 ? Bend.init : rules[limb];
+        const pinned = pins & legPin(joint);
+        const endpoint = limb >= 0 && joint == hinge(limb)+1;
+        if (reach && (!endpoint || single || (pinned && (dx || dy)))) return false;
+        if (!dx && !dy)
+        {
+            if (!reach) return true;
+            if (!rule.side || rule.side == bendSide(pose,limb)) return rule.allows(pose,limb,page);
+        }
+        // A reach at a pinned ankle may change only the knee's side.
+        if (reach) return solve(limb,page,pose.joints[joint-2],dest,rule);
+        if (pinned)
         {
             if (single || (joint != Joint.leftHip && joint != Joint.rightHip)) return false;
-            return plant(joint,page,dest);
+            return solve(limb,page,dest,pose.joints[joint+2],rule);
         }
-        if (pivots && joint >= Joint.leftShoulder)
+        if ((pivots || rule.active) && limb >= 0)
         {
             if (single) return false;
-            if (pivotJoint(joint)) return pivot(joint,page,target);
+            if (endpoint && !pivots) return solve(limb,page,pose.joints[joint-2],dest,rule);
+            if (pivotJoint(joint)) return pivot(joint,page,target) && rule.allows(pose,limb,page);
         }
         if (pins && joint == Joint.pelvis && single) return false;
         foreach (i, ref p; pose.joints)
@@ -207,7 +293,8 @@ private struct PoseStep
                 if (i == Joint.leftHip || i == Joint.rightHip)
                 {
                     const hip = JointPoint(p.x+dx,p.y+dy);
-                    if (!hip.valid() || !plant(cast(int)i,page,hip)) return false;
+                    const leg = limbOf(cast(int)i);
+                    if (!hip.valid() || !solve(leg,page,hip,pose.joints[i+2],rules[leg])) return false;
                 }
                 continue;
             }
@@ -238,6 +325,39 @@ struct PoseEditor
     private Page measured;
     private bool rotate;
     private uint planted;
+    private Bend[limbCount] rules;
+
+    Bend bend(int limb) const
+    {
+        return limb >= 0 && limb < limbCount ? rules[limb] : Bend.init;
+    }
+
+    bool hasBends() const
+    {
+        foreach (rule; rules) if (rule.active) return true;
+        return false;
+    }
+
+    bool setBend(int limb, Bend rule)
+    {
+        if (!editing || dragging || limb < 0 || limb >= limbCount ||
+            !rule.valid || rules[limb] == rule) return false;
+        rules[limb] = rule;
+        advance();
+        return true;
+    }
+
+    bool applyBend()
+    {
+        const limb = limbOf(selected);
+        if (limb < 0 || !rules[limb].side) return false;
+        const tip = hinge(limb)+1;
+        const old = selected;
+        const accepted = move(tip,measured,pose.joints[tip].pixels(measured),false,false,0,BendRequest(true));
+        selected = old;
+        return accepted;
+    }
+
 
     bool pivots() const { return rotate; }
     uint pins() const { return planted; }
@@ -270,6 +390,7 @@ struct PoseEditor
         steps[0] = PoseStep(pose,pose);
         rotate = false;
         planted = 0;
+        rules[] = Bend.init;
         measured = Page.init;
         advance();
     }
@@ -334,13 +455,31 @@ struct PoseEditor
         return true;
     }
 
-    bool move(int index, Page page, Point target, bool only, bool pivotOnce = false, uint pinOnce = 0)
+    bool move(int index, Page page, Point target, bool only, bool pivotOnce = false,
+              uint pinOnce = 0, BendRequest request = BendRequest.init)
     {
         if (!editing || dragging || page != measured || pinOnce > 3 ||
             (pivotOnce && !pivotJoint(index)) || (pinOnce && index != Joint.pelvis) ||
-            (only && (pivotOnce || pinOnce))) return false;
+            (only && (pivotOnce || pinOnce || request.reach || request.rule.active)) ||
+            (request.reach && (pinOnce || pivotOnce)) || !request.rule.valid) return false;
+        auto active = rules;
+        if (request.limb != -1)
+        {
+            // A client may tighten a local rule for a single move, never
+            // relax it, change a different limb or override the artist.
+            const slot = request.limb;
+            if (slot < 0 || slot >= limbCount || !request.rule.active ||
+                (slot != limbOf(index) && !(index == Joint.pelvis && ((planted | pinOnce) & legPin(hinge(slot)))))) return false;
+            auto local = active[slot];
+            if (request.rule.side && local.side && request.rule.side != local.side) return false;
+            if (request.rule.side) local.side = request.rule.side;
+            if (request.rule.maximum && (!local.maximum || request.rule.maximum < local.maximum))
+                local.maximum = request.rule.maximum;
+            active[slot] = local;
+        }
+        else if (request.rule.active) return false;
         auto next = steps[cursor];
-        if (!next.change(index,page,target,only,rotate || pivotOnce,planted | pinOnce)) return false;
+        if (!next.change(index,page,target,only,rotate || pivotOnce,planted | pinOnce,active,request.reach)) return false;
         if (next.pose == pose) return true;
         selected = index;
         rejected = false;
@@ -385,7 +524,7 @@ struct PoseEditor
         trial = steps[cursor];
         const from = trial.pose.joints[selected].pixels(view.page);
         const to = Point(from.x+(p.x-grab.x)/view.scale(),from.y+(p.y-grab.y)/view.scale());
-        rejected = view.page != measured || !trial.change(selected,view.page,to,single,rotate,planted);
+        rejected = view.page != measured || !trial.change(selected,view.page,to,single,rotate,planted,rules);
         if (!rejected) pose = trial.pose;
     }
 

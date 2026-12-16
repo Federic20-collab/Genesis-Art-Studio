@@ -215,16 +215,26 @@ J[] catalog(bool readOnly)
     add("pose", "Inspect the pose guide",
         "Read the current 2D pose, page-relative left and right joint names, document-pixel coordinates, " ~
         "pose history, mode and active pivot and ankle pins. Read revision and poseRevision before a move. " ~
-        "Basic poses need Studio 0.160.0+, constraints need 0.161.0+.",
+        "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
+        "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
     add("pose_move", "Move a pose joint",
         "Move a guide joint in the open pose editor. Descendants follow by default. Studio 0.161.0+ supports " ~
         "motion for one move. Pivot aims an elbow, wrist, knee or ankle toward position at fixed length. " ~
         "Plant moves the pelvis while keeping the specified ankles fixed. Artist locks still apply. " ~
-        "Omit motion with single. Check returned points. Save the separate guide with Ctrl+F8 in Studio.",
+        "Studio 0.162.0+ supports reach to place a wrist or unpinned ankle at position with fixed lengths. " ~
+        "To switch bend side in place, reach at the current tip. An optional bend rule on a related elbow or " ~
+        "knee can tighten artist settings for this move. Omit motion and bend with single. Check returned " ~
+        "points. Save the separate guide with Ctrl+F8 in Studio.",
         obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
             "joint",obj("type","string","enum",jointKeys[].dup),"position",point,
-            "motion",obj("type","string","enum",["pivot","plant-left","plant-right","plant-both"]),
+            "motion",obj("type","string","enum",["pivot","plant-left","plant-right","plant-both","reach"]),
+            "bend",obj("type","object","properties",obj(
+                "joint",obj("type","string","enum",["left-elbow","right-elbow","left-knee","right-knee"]),
+                "side",obj("type","string","enum",["auto","left","right"]),
+                "maxDegrees",obj("type","integer","minimum",0,"maximum",165,"multipleOf",15,
+                    "description","Degrees from straight. Zero adds no cap. Specify a side or a nonzero cap.")),
+                "required",["joint"],"additionalProperties",false),
             "single",obj("type","boolean","default",false)),
         ["revision","poseRevision","joint","position"],true);
 

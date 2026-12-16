@@ -2,7 +2,7 @@
 module assistant.tools;
 
 import assistant.catalog;
-import studio.pose : jointKeys, jointCount, PoseEditor;
+import studio.pose : jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
@@ -34,7 +34,7 @@ private string reason(string code)
         case "wrong-view": return "Inspect the objects and studio_guides. The paths must fit in the stated source view.";
         case "pose-closed": return "Open the pose guide in Studio with Ctrl+Shift+F9 before moving a joint.";
         case "pose-changed": return "The pose changed. Read studio_pose again before moving a joint.";
-        case "pose-constraint": return "Check the joint, reach, pins and canvas. Use pivot on elbows, knees, wrists or ankles and plant on the pelvis. Read studio_pose for active locks.";
+        case "pose-constraint": return "Check the joint, reach, bend limits, pins and canvas. Use reach on a wrist or ankle and plant on the pelvis. Read studio_pose for active locks.";
         case "pose-range": return "The joint or a connected joint would leave the canvas. Choose a closer position.";
         case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
         case "no-component": return "Choose visible artwork, a grouped member or the appropriate layer or mask row.";
@@ -206,12 +206,15 @@ private J readPose(Reply r)
     check(n == jointCount || (!n && mode == "hidden" && !undo && !redo));
     auto reader = Reader(r.body);
     auto joints = obj();
+    Pose guide;
+    guide.present = n != 0;
     foreach (i; 0 .. n)
     {
         check(reader.take(jointKeys[i]));
         const p = reader.point();
         check(!reader.failed && p.x >= 0 && p.y >= 0 && p.x <= page.width && p.y <= page.height);
         joints[jointKeys[i]] = pair(p);
+        guide.joints[i] = JointPoint.fromPage(page,p);
     }
     reader.skip();
     uint pivot, pins;
@@ -222,8 +225,28 @@ private J readPose(Reply r)
         pins = reader.number(3);
         reader.skip();
     }
+    const configured = reader.pos < reader.text.length;
+    if (configured) check(n == jointCount && reader.take("bends"));
+    auto bends = obj();
+    if (n) foreach (limb; 0 .. limbCount)
+    {
+        string side = "auto";
+        uint cap;
+        if (configured)
+        {
+            side = reader.token().idup;
+            cap = reader.number(165);
+            check(!reader.failed && cap%15 == 0 && ["auto","left","right"].canFind(side));
+        }
+        const sign = bendSide(guide,limb);
+        const angle = bendDegrees(guide,limb,page);
+        bends[jointKeys[hinge(limb)]] = obj("side",side,"maxDegrees",cap,
+            "actualSide",sign > 0 ? "left" : sign < 0 ? "right" : "inline",
+            "degrees",angle < 0 ? J(null) : J(angle));
+    }
+    reader.skip();
     check(!reader.failed && reader.pos == reader.text.length);
-    return obj("revision",r.revision,"poseRevision",versionId,"mode",mode,
+    return obj("revision",r.revision,"poseRevision",versionId,"mode",mode,"bends",bends,
                "pivot",pivot != 0,"pins",["off","left","right","both"][pins],
                "canvas",obj("width",page.width,"height",page.height),"undo",undo,"redo",redo,"joints",joints);
 }
@@ -1286,10 +1309,19 @@ J callTool(Send send, J tool, J args)
         case "pose": return readPose(client.request("pose"));
         case "pose_move":
             const single = args.field("single",J(false)).boolean;
-            check(!single || !args.has("motion"),"Use single or motion for one pose move, never both.");
+            check(!single || (!args.has("motion") && !args.has("bend")),"Omit motion and bend with single.");
             auto command = token(args["revision"]) ~ " pose-move " ~ token(args["poseRevision"]) ~
                 " " ~ args["joint"].str ~ " " ~ coord(args["position"]) ~ " " ~
                 (single ? "single" : args.field("motion",J("branch")).str);
+            if (args.has("bend"))
+            {
+                auto rule = args["bend"];
+                auto side = rule.field("side",J("auto")).str;
+                auto cap = rule.field("maxDegrees",J(0));
+                check(asUint(cap)%15 == 0 && (side != "auto" || asUint(cap)),
+                      "Choose a bend side or a nonzero limit in 15 degree steps.");
+                command ~= " bend " ~ rule["joint"].str ~ " " ~ side ~ " " ~ token(cap);
+            }
             return readPose(client.request(command,asUint(args["revision"])));
         case "capacity": return client.capacity(args.field("historyMemory",J(false)).boolean,
                                                 args.field("gradients",J(false)).boolean);

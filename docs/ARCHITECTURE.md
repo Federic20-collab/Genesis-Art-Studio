@@ -278,6 +278,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 161](PHASE-161.md) keeps a second pose per history step as a reference for the segment lengths. A free edit that reshapes a limb replaces that limb's reference. An aspect ratio change rebases the retained steps. Pivots rotate in document pixels around the parent using the requested direction. A projected joint that already occupies its stored position leaves the child untouched. For a pinned leg, intersect circles centered at the new hip and the original ankle, using the reference thigh and shin as radii. The sign of the original bend selects the knee. A straight leg defaults outward. Reject collapsed segments, ambiguous centers, impossible reach and off-page results before committing either leg. Loading the saved layout establishes a fresh reference from the stored points. Control changes advance the pose revision without consuming pose history.
 
+[Phase 162](PHASE-162.md) shares the two-circle calculation across pinned hips, endpoint reaches and switching sides. Each elbow and knee has its own side and maximum flexion. An integer cross product picks the side. The normalized dot product in document pixels checks flexion against the cosine of the maximum plus 0.01° for coordinate rounding. Only the readout rounds to whole degrees. Reject an unsatisfied rule before committing any point. Each drag sample starts from the original pose. Rules live outside Undo and the layout file. A local change invalidates pending pose tokens. A one-move client rule may tighten the affected limb's constraints.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

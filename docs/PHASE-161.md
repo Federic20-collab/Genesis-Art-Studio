@@ -39,6 +39,6 @@ Read `studio_pose` for current revisions, joints, `pivot` and `pins`. With the p
 
 ## Remaining limits
 
-The ankle is the lowest landmark. Pins cannot place a heel or toe, establish floor contact or check balance. A nearly straight leg can bend sharply after a small hip change. An exactly straight leg initially bends toward its own side of the page. These are geometric choices. Joint angle limits, depth and anatomical review remain open. No drawing paths move with the guide.
+The ankle is the lowest landmark. Pins cannot place a heel or toe, establish floor contact or check balance. A nearly straight leg can bend sharply after a small hip change. An exactly straight leg initially bends toward its own side of the page. These are geometric choices. [Phase 162](PHASE-162.md) adds optional elbow and knee limits and a choice of bend side. Depth and anatomical review remain open. No drawing paths move with the guide.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

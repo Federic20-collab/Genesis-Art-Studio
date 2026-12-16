@@ -241,7 +241,7 @@ struct LandmarkLayout
     }
 }
 
-enum PoseAction { none, undo, redo, reset, fit, pivot, pins, save, trace, hide }
+enum PoseAction { none, undo, redo, reset, fit, pivot, pins, save, trace, hide, side, cap, applyBend }
 
 struct Workspace
 {
@@ -284,6 +284,11 @@ struct Workspace
     bool canPose(PoseAction a) const
     {
         if (!pose.editing || pose.dragging || dragging) return false;
+        if (a >= PoseAction.side)
+        {
+            const limb = limbOf(pose.selected);
+            return limb >= 0 && (a != PoseAction.applyBend || pose.bend(limb).side);
+        }
         if (a == PoseAction.undo) return pose.undoCount() > 0;
         if (a == PoseAction.redo) return pose.redoCount() > 0;
         return a != PoseAction.none;
@@ -291,7 +296,13 @@ struct Workspace
 
     Box poseButton(PoseAction a) const
     {
-        enum count = cast(int)PoseAction.max;
+        if (a >= PoseAction.side)
+        {
+            const y = cast(float)(view.top+view.height);
+            const x = cast(float)windowWidth-8-92*(cast(int)PoseAction.max+1-cast(int)a);
+            return Box(x+2,y+5,x+90,y+35);
+        }
+        enum count = cast(int)PoseAction.hide;
         const unit = cast(float)clamp((windowWidth-148)/count,52,84);
         const x = cast(float)windowWidth-8-unit*(count+1-cast(int)a);
         return Box(x+2,14,x+unit-2,50);
@@ -299,13 +310,35 @@ struct Workspace
 
     PoseAction poseHit(Point p) const
     {
-        if (pose.editing && p.y >= 14 && p.y < 50)
-            foreach (k; 1 .. cast(int)PoseAction.max+1)
-            {
-                const b = poseButton(cast(PoseAction)k);
-                if (p.x >= b.left && p.x < b.right) return cast(PoseAction)k;
-            }
+        if (!pose.editing) return PoseAction.none;
+        const end = limbOf(pose.selected) < 0 ? PoseAction.hide : PoseAction.max;
+        foreach (k; 1 .. cast(int)end+1)
+        {
+            const b = poseButton(cast(PoseAction)k);
+            if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return cast(PoseAction)k;
+        }
         return PoseAction.none;
+    }
+
+    void bendAction(PoseAction action, bool reverse)
+    {
+        if (!canPose(action)) return;
+        const limb = limbOf(pose.selected);
+        if (limb < 0) return;
+        auto rule = pose.bend(limb);
+        if (action == PoseAction.side)
+        {
+            const step = reverse ? -1 : 1;
+            rule.side = !rule.side ? step : rule.side == step ? -step : 0;
+        }
+        else if (action == PoseAction.cap) rule.maximum = (rule.maximum+(reverse ? 165 : 15))%180;
+        else if (action == PoseAction.applyBend)
+        {
+            if (!pose.applyBend()) report = "Check reach, page edges and the bend limit"w;
+            return;
+        }
+        else return;
+        pose.setBend(limb,rule);
     }
 
     View view;
@@ -3226,7 +3259,7 @@ struct Renderer
     private void poseTools(ref const Workspace ui)
     {
         static immutable wstring[4] pinNames = ["Pins"w,"Pin L"w,"Pin R"w,"Both"w];
-        static immutable wstring[PoseAction.max] tools = [
+        static immutable wstring[PoseAction.hide] tools = [
             "Undo"w,"Redo"w,"Reset"w,"Fit"w,"Pivot"w,"Pins"w,"Save"w,"Trace"w,"Hide"w
         ];
         static immutable wstring[PoseAction.max] tips = [
@@ -3236,7 +3269,10 @@ struct Renderer
             "Pivot elbows, wrists, knees and ankles at fixed length   /   P"w,
             "Keep ankles in place   /   A cycles left, right, both, off"w,
             "Save this pose in a guide layout   /   Ctrl + F8"w,
-            "Draw over a faint guide   /   Enter"w, "Hide the pose and return to drawing   /   Esc"w
+            "Draw over a faint guide   /   Enter"w, "Hide the pose and return to drawing   /   Esc"w,
+            "B   /   Auto, left or right of the limb axis"w,
+            "L   /   Maximum bend in 15° steps. Shift reverses."w,
+            "X   /   Apply side with both endpoints fixed"w
         ];
         const w = cast(float)ui.windowWidth;
         const h = cast(float)(ui.view.top+ui.view.height);
@@ -3270,13 +3306,51 @@ struct Renderer
             if (ui.posePressed == a) panel(b,6,0xffd0ac,true);
             label(captionText,b.right-b.left < 58 ? keyFont : buttonFont,b,main || active ? pad : enabled ? light : 0x868995);
         }
-        const hint = ui.pose.rejected ? "Check reach, pins or page edges. Release to cancel."w :
+        const limb = limbOf(ui.pose.selected);
+        if (limb >= 0)
+        {
+            const rule = ui.pose.bend(limb);
+            const angle = bendDegrees(ui.pose.pose,limb,ui.view.page);
+            const side = bendSide(ui.pose.pose,limb);
+            Label capText, actual;
+            capText.add("Limit "w);
+            if (rule.maximum) { capText.number(rule.maximum); capText.add("°"w); }
+            else capText.add("off"w);
+            actual.add(jointNames[hinge(limb)]);
+            static assert("Right elbow  /  180° in line  /  Outside rule"w.length <= actual.data.length);
+            if (angle < 0) actual.add("  /  Undefined"w);
+            else
+            {
+                actual.add("  /  "w); actual.number(cast(uint)angle); actual.add("°"w);
+                actual.add(side > 0 ? " left"w : side < 0 ? " right"w : " in line"w);
+            }
+            const fits = rule.allows(ui.pose.pose,limb,ui.view.page);
+            if (!fits) actual.add("  /  Outside rule"w);
+            foreach (n; cast(int)PoseAction.side .. cast(int)PoseAction.max+1)
+            {
+                const a = cast(PoseAction)n;
+                const b = ui.poseButton(a);
+                const name = a == PoseAction.cap ? capText.text() : a == PoseAction.applyBend ? "Apply"w :
+                    rule.side > 0 ? "Side left"w : rule.side < 0 ? "Side right"w : "Side auto"w;
+                const active = a == PoseAction.cap ? rule.maximum != 0 : a == PoseAction.side && rule.side != 0;
+                const hot = over == a && ui.canPose(a);
+                panel(b,5,active ? (hot ? 0x93ebce : 0x67d9b4) : hot ? 0x494c59 : 0x333640);
+                if (ui.posePressed == a) panel(b,5,0xffd0ac,true);
+                label(name,keyFont,b,active ? pad : ui.canPose(a) ? light : 0x868995);
+            }
+            const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
+                over ? tips[over-1] : ui.report.length && (w >= 900 || ui.report.length < 48) ? ui.report : actual.text();
+            label(hint,keyFont,Box(4,h,w-290,h+ExportRegion.bottom),ui.pose.rejected || !fits ? accent : light);
+            return;
+        }
+        const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
             ui.report.length ? ui.report :
             over ? tips[over-1] :
+            ui.pose.hasBends ? "Bend limits active   /   Select a limb to check its settings"w :
             ui.pose.pins ? "Drag the pelvis or a hip to bend the pinned leg   /   A changes pins"w :
             ui.pose.pivots ? "Aim a limb with a drag   /   P returns to free movement"w :
-            w >= 900 ? "Drag a joint with its branch    /    Shift-drag for one joint    /    Tab selects    /    Arrows move    /    Drag paper to pan"w :
-                       "Drag joints   /   Shift-drag one   /   Tab selects   /   Arrows move"w;
+            w >= 900 ? "Drag a joint   /   Shift-drag one   /   Select a limb for bend controls   /   Tab selects   /   Arrows move   /   Drag paper to pan"w :
+                       "Select a limb for bend controls   /   Tab selects   /   Arrows move"w;
         label(hint,keyFont,Box(8,h,w-8,h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
     }
 

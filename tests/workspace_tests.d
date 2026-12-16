@@ -1884,7 +1884,7 @@ private int storageChecks()
 
 private int poseWorkspace()
 {
-    import studio.pose : Joint;
+    import studio.pose : Joint, bendSide, Bend, Pose;
     import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
     if (CoInitializeEx(null,2) < 0) return 480;
     scope(exit) CoUninitialize();
@@ -1903,7 +1903,7 @@ private int poseWorkspace()
         if (!desk.startPose() || desk.startPose() || desk.tracePose()) return 481;
         const source = desk.pose.pose;
         float last = 0;
-        foreach (n; 1 .. cast(int)PoseAction.max+1)
+        foreach (n; 1 .. cast(int)PoseAction.hide+1)
         {
             const a = cast(PoseAction)n;
             const b = desk.poseButton(a);
@@ -1959,6 +1959,32 @@ private int poseWorkspace()
         if (desk.pose.pose != source || desk.pose.undoCount() || !desk.pose.redoCount() ||
             !desk.pose.configure(false,0) || !renderer.paint(null,size,desk) ||
             pixel(ankle) == 0x67d9b4) return 502;
+        if (desk.poseHit(Point(desk.windowWidth-35,desk.view.top+desk.view.height+15)) != PoseAction.none)
+            return 503;
+        desk.pose.selected = index;
+        last = 0;
+        foreach (n; cast(int)PoseAction.side .. cast(int)PoseAction.max+1)
+        {
+            const a = cast(PoseAction)n;
+            const b = desk.poseButton(a);
+            if (b.left < last || b.right > desk.windowWidth || b.right-b.left < 72 ||
+                desk.poseHit(Point((b.left+b.right)/2,(b.top+b.bottom)/2)) != a) return 504;
+            last = b.right;
+        }
+        desk.bendAction(PoseAction.cap,true);
+        if (desk.pose.bend(0).maximum != 165) return 505;
+        desk.bendAction(PoseAction.cap,false);
+        const dir = bendSide(source,0);
+        desk.bendAction(PoseAction.side,dir > 0);
+        const box = desk.poseButton(PoseAction.side);
+        const here = Point(box.left+7,box.top+12);
+        if (!desk.canPose(PoseAction.applyBend) || !renderer.paint(null,size,desk) ||
+            pixel(here) != 0x67d9b4 || desk.pose.pose != source) return 506;
+        desk.bendAction(PoseAction.applyBend,false);
+        if (desk.pose.pose == source || desk.pose.pose.joints[Joint.leftWrist] != source.joints[Joint.leftWrist] ||
+            bendSide(desk.pose.pose,0) != -dir || !desk.pose.history(false) || desk.pose.pose != source) return 507;
+        desk.bendAction(PoseAction.side,dir < 0);
+        if (desk.pose.hasBends || !renderer.paint(null,size,desk) || pixel(here) == 0x67d9b4) return 508;
         desk.view.pan(35,21);
         desk.endPose(true);
         if (desk.view != prior || !desk.tracePose() || !renderer.paint(null,size,desk)) return 487;
@@ -1968,6 +1994,20 @@ private int poseWorkspace()
         desk.endPose(false);
         if (desk.tracePose() || !renderer.paint(null,size,desk) || pixel(old) != 0xffffff ||
             desk.editor.revision() != original || desk.editor.dirty() || desk.editor.canUndo()) return 490;
+    }
+    // Longest warning on a fully folded right arm must fit the label.
+    {
+        CanvasProbe probe;
+        scope(exit) { renderer.discard(); probe.close(); }
+        const size = Pixels(618,640);
+        desk.resize(size.w,size.h,96);
+        Pose folded = desk.pose.pose;
+        folded.joints[Joint.rightWrist] = folded.joints[Joint.rightShoulder];
+        desk.pose.load(folded);
+        if (!desk.startPose() || !desk.pose.setBend(1,Bend(1,15))) return 509;
+        desk.pose.selected = Joint.rightElbow;
+        if (!renderer.attachProbe(probe,size) || !renderer.paint(null,size,desk)) return 510;
+        desk.endPose(false);
     }
     desk.resetDrawingView();
     if (desk.pose.pose.present) return 491;

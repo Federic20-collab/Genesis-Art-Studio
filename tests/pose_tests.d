@@ -250,6 +250,104 @@ private int constraints(ref const GuideLayout layout)
     return 0;
 }
 
+private int bends(ref const GuideLayout layout)
+{
+    const page = Page(1000,2000);
+    const original = layout.pose;
+    enum arm = 0, leg = 2;
+    const high = Point(548,1060);
+    guide.load(original);
+    if (!guide.begin(page,layout.figures,layout.landmarks) || guide.hasBends ||
+        guide.setBend(-1,Bend(1,45)) || guide.setBend(4,Bend(1,45)) ||
+        guide.setBend(leg,Bend(2,0)) || guide.setBend(leg,Bend(0,180)) ||
+        guide.setBend(arm,Bend(0,32)) || guide.undoCount()) return 81;
+    if (bendDegrees(original,arm,page) != 58 || bendDegrees(original,leg,page) != 0 ||
+        bendSide(original,arm) != 1 || bendSide(original,leg) != -1) return 82;
+    if (!guide.configure(false,3) || !guide.setBend(leg,Bend(1,30))) return 83;
+    const token = guide.revision;
+    if (guide.setBend(leg,Bend(1,30)) || guide.move(Joint.pelvis,page,high,false) ||
+        guide.pose != original || guide.revision != token || guide.undoCount()) return 84;
+    if (!guide.setBend(leg,Bend(1,45)) || !guide.move(Joint.pelvis,page,high,false)) return 85;
+    const left = guide.pose;
+    if (left.joints[Joint.leftKnee] != JointPoint(218822,718914) ||
+        left.joints[Joint.rightKnee] != JointPoint(734665,753679) ||
+        bendDegrees(left,leg,page) != 32 || bendSide(left,leg) != 1 ||
+        !lengths(original,left,page,Joint.leftHip) || !lengths(original,left,page,Joint.rightHip) ||
+        left.joints[Joint.leftAnkle] != original.joints[Joint.leftAnkle] ||
+        left.joints[Joint.rightAnkle] != original.joints[Joint.rightAnkle]) return 86;
+    guide.selected = Joint.leftKnee;
+    if (!guide.setBend(leg,Bend(-1,45)) || !guide.applyBend() || guide.undoCount() != 2 ||
+        guide.pose.joints[Joint.leftKnee] != JointPoint(447273,747687) ||
+        !lengths(original,guide.pose,page,Joint.leftHip)) return 87;
+    const right = guide.pose;
+    foreach (i,p; left.joints) if (i != Joint.leftKnee && right.joints[i] != p) return 88;
+    if (!guide.applyBend() || guide.undoCount() != 2 || !guide.history(false) || guide.pose != left ||
+        !guide.history(true) || guide.pose != right || !guide.history(false) || !guide.history(false) ||
+        guide.pose != original || !guide.setBend(3,Bend(0,30))) return 89;
+    // The second knee fails after the first was solved. No partial change.
+    if (guide.move(Joint.pelvis,page,high,false) || guide.pose != original ||
+        guide.redoCount() != 2 || !guide.setBend(3,Bend.init) || !guide.setBend(leg,Bend(1,15)) ||
+        !guide.move(Joint.pelvis,page,Point(548,1030),false) ||
+        guide.pose.joints[Joint.leftKnee] != JointPoint(292344,720358) ||
+        bendDegrees(guide.pose,leg,page) != 11 || !guide.history(false)) return 90;
+
+    // Flip the elbow about the shoulder-wrist chord, then reach a new tip.
+    guide.selected = Joint.leftWrist;
+    if (!guide.setBend(arm,Bend(-1,60)) || !guide.applyBend() || guide.selected != Joint.leftWrist ||
+        guide.pose.joints[Joint.leftElbow] != JointPoint(421010,330247) ||
+        !lengths(original,guide.pose,page,Joint.leftShoulder)) return 91;
+    foreach (i,p; original.joints) if (i != Joint.leftElbow && guide.pose.joints[i] != p) return 92;
+    const mirror = guide.pose;
+    if (guide.move(Joint.leftWrist,page,Point(340,816),false) ||
+        guide.move(Joint.leftWrist,page,Point(351,859),true) ||
+        guide.move(Joint.leftElbow,page,Point(351,859),true) ||
+        guide.move(Joint.leftWrist,page,Point(297,448),false) ||
+        guide.pose != mirror || !guide.move(Joint.leftWrist,page,Point(351,859),false) ||
+        guide.pose.joints[Joint.leftWrist].pixels(page) != Point(351,859) ||
+        guide.pose.joints[Joint.leftElbow] != JointPoint(377114,340312) ||
+        !lengths(original,guide.pose,page,Joint.leftShoulder) ||
+        !guide.history(false) || guide.pose != mirror || !guide.history(false) || guide.pose != original) return 93;
+    // A lower-segment pivot respects the angle cap even when the desired
+    // side is unrestricted. A free elbow may not bypass an active limit.
+    if (!guide.configure(true,0) || !guide.setBend(arm,Bend(0,60)) ||
+        guide.move(Joint.leftWrist,page,Point(221,500),false) ||
+        !guide.move(Joint.leftWrist,page,Point(221,800),false) ||
+        !lengths(original,guide.pose,page,Joint.leftShoulder) || !guide.history(false)) return 94;
+    guide.close(true);
+    if (!guide.begin(page,layout.figures,layout.landmarks) || !guide.hasBends || guide.bend(arm) != Bend(0,60))
+        return 95;
+    Pose straight = original;
+    straight.joints[Joint.leftKnee].x = straight.joints[Joint.leftHip].x;
+    straight.joints[Joint.leftAnkle].x = straight.joints[Joint.leftHip].x;
+    guide.load(straight);
+    if (guide.hasBends || guide.pins || guide.pivots || !guide.begin(page,layout.figures,layout.landmarks) ||
+        !guide.setBend(leg,Bend(-1,45)) || !guide.configure(false,1) ||
+        !guide.move(Joint.pelvis,page,Point(523,1060),false) || bendSide(guide.pose,leg) != -1 ||
+        !lengths(straight,guide.pose,page,Joint.leftHip) || !guide.history(false) || guide.pose != straight)
+        return 96;
+    if (!guide.setBend(leg,Bend(1,45)) || !guide.move(Joint.pelvis,page,Point(523,1060),false) ||
+        bendSide(guide.pose,leg) != 1 || guide.pose.joints[Joint.leftAnkle] != straight.joints[Joint.leftAnkle])
+        return 97;
+    // Repeated endpoint changes on a large page keep the original lengths.
+    guide.load(original);
+    const large = Page(4096,8192);
+    if (!guide.begin(large,layout.figures,layout.landmarks) || !guide.configure(false,3) ||
+        !guide.setBend(leg,Bend(1,45)) || !guide.setBend(arm,Bend(-1,60))) return 98;
+    foreach (i; 0 .. 256)
+    {
+        // The previous pelvic shift carries the shoulder. Keep each reach
+        // inside the same 60 degree arc relative to that moving shoulder.
+        const root = guide.pose.joints[Joint.leftShoulder].pixels(large);
+        if (!guide.move(Joint.leftWrist,large,Point(root.x+200+i%20,root.y+1580+i%53),false)) return 2000+i;
+        if (!guide.move(Joint.pelvis,large,Point(2160+i%21,4300+i%37),false)) return 3000+i;
+        if (bendSide(guide.pose,arm) != -1 || bendSide(guide.pose,leg) != 1) return 4000+i;
+        if (guide.pose.joints[Joint.leftAnkle] != original.joints[Joint.leftAnkle] ||
+            !lengths(original,guide.pose,large,Joint.leftHip) ||
+            !lengths(original,guide.pose,large,Joint.leftShoulder)) return 5000+i;
+    }
+    return 0;
+}
+
 private int liveChecks(ref const GuideLayout layout)
 {
     LayerStack layers;
@@ -296,9 +394,26 @@ private int liveChecks(ref const GuideLayout layout)
         guide.pose.joints[Joint.rightAnkle] != layout.pose.joints[Joint.rightAnkle] ||
         guide.pivots || guide.pins || !guide.history(false) || !guide.history(false) ||
         guide.pose != layout.pose) return 78;
+    foreach (line; ["42 pose-move 13 left-wrist 337 820 reach bend left-elbow left 33",
+                    "42 pose-move 13 left-wrist 337 820 reach bend left-elbow right",
+                    "42 pose-move 13 left-wrist 337 820 reach bend left-elbow down 30",
+                    "42 pose-move 13 left-wrist 337 820 reach bend left-hip right 45",
+                    "42 pose-move 13 left-wrist 337 820 reach bend left-elbow auto 0",
+                    "42 pose-move 13 left-wrist 337 820 reach bend left-elbow auto 60 extra"])
+        if (!expect(line,"invalid 42")) return 101;
+    if (!expect("42 pose-move 13 left-wrist 337 820 reach bend left-elbow right 60","ok 42 pose 14 editing",true) ||
+        guide.pose.joints[Joint.leftElbow] != JointPoint(421010,330247) || guide.hasBends ||
+        !guide.history(false) || guide.pose != layout.pose || !guide.setBend(2,Bend(1,30))) return 102;
+    if (!expect("42 pose-move 15 pelvis 548 1060 plant-both","pose-changed 42") ||
+        !expect("42 pose-move 16 pelvis 548 1060 plant-both bend left-knee auto 90","pose-constraint 42") ||
+        !expect("42 pose-move 16 pelvis 548 1030 plant-both bend left-knee right 15","pose-constraint 42") ||
+        !expect("42 pose-move 16 pelvis 548 1030 plant-both bend left-elbow right 60","pose-constraint 42") ||
+        !expect("42 pose-move 16 pelvis 548 1030 plant-both bend left-knee auto 15","ok 42 pose 17 editing",true) ||
+        guide.pose.joints[Joint.leftKnee] != JointPoint(292344,720358) ||
+        guide.bend(2) != Bend(1,30) || !guide.history(false) || guide.pose != layout.pose) return 103;
     guide.close(true);
-    if (!expect("42 pose-move 14 head 60 60 single","pose-closed 42") ||
-        !expect("pose","ok 42 pose 14 tracing") || !expect("status","ok 42 ready") ||
+    if (!expect("42 pose-move 19 head 60 60 single","pose-closed 42") ||
+        !expect("pose","ok 42 pose 19 tracing") || !expect("status","ok 42 ready") ||
         editor.revision() != before || editor.capacity() != counts || editor.dirty() ||
         session.updates || session.revision != 42 || !unchanged(drawing.ptr,baseline)) return 46;
     return 0;
@@ -312,8 +427,11 @@ private int run()
     if (const failed = layouts(layout)) return failed;
     if (const failed = motion(layout)) return failed;
     if (const failed = constraints(layout)) return failed;
+    if (const failed = bends(layout)) return failed;
     if (const failed = liveChecks(layout)) return failed;
-    enum report = "Pivot elbow=247.152,688.930 wrist=377.603,813.358 pins=L,R,both knees=447.273,1495.374/734.665,1507.358 " ~
+    enum report = "Bend kneeL=218.822,1437.828 kneeR=447.273,1495.374 cap30=refused cap45=ok " ~
+                  "elbowR=421.010,660.494 wrist=351,859 straight=both pairs=256 undo=exact\n" ~
+                  "Pivot elbow=247.152,688.930 wrist=377.603,813.358 pins=L,R,both knees=447.273,1495.374/734.665,1507.358 " ~
                   "ankles=fixed maxTolerance_px=0.02 pairs=256 undo=exact rollback=both\n" ~
                   "Pose joints=16 elbow=261,622 wrist=377,760 knee=570,1444 ankle=541,1802 " ~
                   "undo=32 guides=1-4 saved=exact drawing=unchanged\n";

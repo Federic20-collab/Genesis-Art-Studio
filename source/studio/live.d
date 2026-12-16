@@ -5,7 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.layers;
 import studio.view;
-import studio.pose : PoseEditor, jointKeys, jointCount;
+import studio.pose : PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
@@ -1687,10 +1687,20 @@ struct Session
                 w.point(mark.pixels(page));
             }
         // Keep the 0.160 reply unchanged in free mode.
-        if (pose.pivots || pose.pins)
+        if (pose.pivots || pose.pins || pose.hasBends)
         {
             w.add(" locks "); w.number(pose.pivots ? 1 : 0);
             w.put(' '); w.number(pose.pins);
+            if (pose.hasBends)
+            {
+                w.add(" bends");
+                foreach (limb; 0 .. limbCount)
+                {
+                    const rule = pose.bend(limb);
+                    w.add(rule.side > 0 ? " left " : rule.side < 0 ? " right " : " auto ");
+                    w.number(rule.maximum);
+                }
+            }
         }
     }
 
@@ -1709,15 +1719,31 @@ struct Session
         const pivot = equal(kind,"pivot");
         const pins = equal(kind,"plant-left") ? 1u : equal(kind,"plant-right") ? 2u :
                      equal(kind,"plant-both") ? 3u : 0u;
+        BendRequest request;
+        request.reach = equal(kind,"reach");
+        r.skip();
+        if (r.pos < r.text.length)
+        {
+            if (!r.take("bend")) { answer(w,"invalid"); return false; }
+            const middle = r.token();
+            foreach (limb; 0 .. limbCount)
+                if (equal(middle,jointKeys[hinge(limb)])) request.limb = limb;
+            const side = r.token();
+            request.rule.side = equal(side,"auto") ? 0 : equal(side,"left") ? 1 : equal(side,"right") ? -1 : 2;
+            request.rule.maximum = r.number(165);
+            if (only || request.limb < 0 || !request.rule.valid || !request.rule.active)
+            { answer(w,"invalid"); return false; }
+        }
         if (!complete(check) || !drawing || !token || slot < 0 || !complete(r) ||
-            (!only && !pivot && !pins && !equal(kind,"branch"))) { answer(w,"invalid"); return false; }
+            (!only && !pivot && !pins && !request.reach && !equal(kind,"branch"))) { answer(w,"invalid"); return false; }
         if (drawing != revision) { answer(w,"stale"); return false; }
         if (!pose || !pose.editing) { answer(w,"pose-closed"); return false; }
         if (token != pose.revision) { answer(w,"pose-changed"); return false; }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
-        if (!pose.move(slot,page,to,only,pivot,pins))
+        if (!pose.move(slot,page,to,only,pivot,pins,request))
         {
-            answer(w,pivot || pins || pose.pivots || pose.pins ? "pose-constraint" : "pose-range");
+            answer(w,pivot || pins || request.reach || request.rule.active || pose.pivots ||
+                     pose.pins || pose.hasBends ? "pose-constraint" : "pose-range");
             return false;
         }
         poseReply(w,page);

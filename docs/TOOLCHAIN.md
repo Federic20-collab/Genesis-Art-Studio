@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 161 checks 71 MCP tools, including 16 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 162 checks 71 MCP tools, including 16 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -347,6 +347,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 160](PHASE-160.md) tests a 16-joint standing pose, a bent elbow and knee, whole-body and individual movement, rejection at page edges, 32-step history, layouts 1–4, stale assistant moves and drawing isolation. The workspace probe exercises six window and DPI combinations, including actual handle and tracing pixels.
 
 [Phase 161](PHASE-161.md) checks fixed-length pivots, a repeated aim, left, right and paired ankle pins, straight and collapsed limbs, exact Undo and cancellation, and rejection of an unreachable second leg. A 4096 × 8192 check repeats 256 pivot and pelvis pairs within 0.02 px of the starting lengths. The workspace probe samples the ankle markers at three DPI settings. The Live and assistant tests cover one-move constraints, active artist pins, stale revisions and drawing isolation.
+
+[Phase 162](PHASE-162.md) checks both bend directions, an exactly straight leg, a nearly straight leg, 30° rejection and 45° acceptance, a wrist reach, fixed endpoints, 256 paired edits on a large page and exact Undo. The workspace probe exercises footer controls, state colors, keyboard-equivalent stepping and a folded right elbow at minimum test width. Live and bridge tests verify artist priority, revision changes, malformed rules and unchanged drawings.
 
 ## Windows downloads
 

@@ -104,7 +104,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ]
     },
     {
@@ -335,7 +336,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ]
     },
     {
@@ -510,7 +512,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ]
     },
     {
@@ -691,7 +694,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ]
     },
     {
@@ -887,7 +891,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ]
     },
     {
@@ -1065,7 +1070,8 @@
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ]
     },
     {
@@ -1202,7 +1208,8 @@
         "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ]
     },
     {
@@ -1616,7 +1623,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2121,7 +2129,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2397,7 +2406,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2711,7 +2721,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2802,7 +2813,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2910,7 +2922,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2931,7 +2944,8 @@
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 simulate the artist locking limb lengths and the left ankle in the isolated Live test"
+        "2026-12-16 Phase 161 simulate the artist locking limb lengths and the left ankle in the isolated Live test",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3032,7 +3046,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3977,7 +3992,8 @@
         "2026-12-16 Phase 151 verify the expanded crop output limit with the native canvas controls and shared page dimensions",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ]
     },
     {
@@ -6690,7 +6706,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ]
     },
     {
@@ -8930,7 +8947,8 @@
         "source/studio/view.d",
         "docs/GUIDE.md",
         "docs/PHASE-058.md",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ]
     },
     {
@@ -8985,7 +9003,8 @@
         "docs/PHASE-058.md",
         "docs/PHASE-093.md",
         "docs/PHASE-095.md",
-        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose"
+        "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
       ]
     },
     {
@@ -9044,6 +9063,39 @@
         "docs/LIVE.md",
         "docs/PHASE-009.md",
         "docs/PHASE-160.md",
+        "source/app.d",
+        "source/studio/document.d",
+        "source/studio/live.d",
+        "source/studio/workspace.d",
+        "source/studio/pose.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "tests/pose_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "source/studio/view.d",
+        "source/studio/curves.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/bridge_fixture.d",
+        "check.ps1",
+        "live.ps1",
+        "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests"
+      ]
+    },
+    {
+      "path": "docs/PHASE-162.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document bend direction, angle limits, Live controls, guard behavior and independent measurements on Weight Shift.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-161.md",
         "source/app.d",
         "source/studio/document.d",
         "source/studio/live.d",
@@ -13894,6 +13946,40 @@
             "live.ps1",
             "docs/PHASE-161.md",
             "Local verified Phase 160 editor, bridge and registered project source inputs"
+          ]
+        },
+        {
+          "path": "build/phase162-*",
+          "created": "2026-12-16",
+          "creator": "Codex under the direction of the project owner",
+          "spdx": "0BSD AND CC0-1.0",
+          "source": "Hidden verification hosts, compiler outputs, temporary files, local provenance and backup. Original code 0BSD. Original data and notes CC0-1.0. Third-party terms stay separate.",
+          "inputs": [
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "docs/PHASE-161.md",
+            "source/app.d",
+            "source/studio/document.d",
+            "source/studio/live.d",
+            "source/studio/workspace.d",
+            "source/studio/pose.d",
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "tests/pose_tests.d",
+            "tests/workspace_tests.d",
+            "tests/mcp_tests.d",
+            "art/pose-001/Weight-Shift.gasguides",
+            "source/studio/view.d",
+            "source/studio/curves.d",
+            "source/studio/platform/swatchfile.d",
+            "tests/bridge_fixture.d",
+            "check.ps1",
+            "live.ps1",
+            "docs/PHASE-162.md",
+            "Local verified Phase 161 editor, bridge and registered project source inputs"
           ]
         }
       ]

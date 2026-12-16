@@ -1289,8 +1289,8 @@ private struct Studio
         if (!ui.region.active && !revert && ui.editor.pencilRejected()) ui.report = ui.editor.pencilFailure();
         if (ui.pose.editing)
         {
-            if (!revert && ui.pose.rejected) ui.report = ui.pose.pins || ui.pose.pivots ?
-                "Pose restored. Check reach, pins and page edges."w : "Outside page. Restored the previous pose."w;
+            if (!revert && ui.pose.rejected) ui.report = ui.pose.pins || ui.pose.pivots || ui.pose.hasBends ?
+                "Restored. Check limits, pins and reach."w : "Outside page. Restored the previous pose."w;
             ui.pose.finish(revert);
             ui.posePressed = PoseAction.none;
         }
@@ -1417,6 +1417,8 @@ private struct Studio
             case PoseAction.fit: ui.view.fit(); break;
             case PoseAction.pivot: ui.pose.configure(!ui.pose.pivots,ui.pose.pins); break;
             case PoseAction.pins: ui.pose.configure(ui.pose.pivots,(ui.pose.pins+1)%4); break;
+            case PoseAction.side: case PoseAction.cap: case PoseAction.applyBend:
+                ui.bendAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.save: command(Command.saveGuides); return;
             case PoseAction.trace: ui.endPose(true); break;
             case PoseAction.hide: ui.endPose(false); break;
@@ -1449,6 +1451,9 @@ private struct Studio
             case 'R': poseAction(PoseAction.reset); break;
             case 'P': poseAction(PoseAction.pivot); break;
             case 'A': poseAction(PoseAction.pins); break;
+            case 'B': poseAction(PoseAction.side); break;
+            case 'L': poseAction(PoseAction.cap); break;
+            case 'X': poseAction(PoseAction.applyBend); break;
             case 'F': case '0': case VK_HOME: poseAction(PoseAction.fit); break;
             case VK_SPACE: ui.space = true; break;
             case '1': ui.view.actualSize(); break;
@@ -1464,8 +1469,8 @@ private struct Studio
                 p.x += code == VK_LEFT ? -step : code == VK_RIGHT ? step : 0;
                 p.y += code == VK_UP ? -step : code == VK_DOWN ? step : 0;
                 if (!ui.pose.move(index,ui.view.page,p,false))
-                    ui.report = ui.pose.pins || ui.pose.pivots ?
-                        "Move blocked. Check reach, pins and page edges."w : "Move would leave the page"w;
+                    ui.report = ui.pose.pins || ui.pose.pivots || ui.pose.hasBends ?
+                        "Blocked. Check limits, pins and reach."w : "Move would leave the page"w;
                 break;
             default: break;
         }

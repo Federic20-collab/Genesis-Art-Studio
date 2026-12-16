@@ -340,6 +340,32 @@ private void runTests()
     auto leftOnly = call("pose_move",plant);
     assert(leftOnly["joints"]["left-ankle"] == anchored["joints"]["left-ankle"] &&
            leftOnly["joints"]["right-ankle"] != anchored["joints"]["right-ankle"]);
+    assert(leftOnly["bends"].object.length == 4 && leftOnly["bends"]["left-knee"]["side"].str == "auto");
+    auto reachPose = obj("revision",revision,"poseRevision",leftOnly["poseRevision"],
+        "joint","left-ankle","position",leftOnly["joints"]["left-ankle"],"motion","reach",
+        "bend",obj("joint","left-knee","side","right","maxDegrees",120));
+    assert(send("fixture-limit-pose") == "limited");
+    assert(call("pose_move",reachPose,true).str.canFind("studio_pose"));
+    auto limited = call("pose");
+    assert(limited["bends"]["left-knee"]["maxDegrees"].integer == 90 &&
+           limited["bends"]["left-knee"]["side"].str == "right");
+    reachPose["poseRevision"] = limited["poseRevision"];
+    auto reapplied = call("pose_move",reachPose);
+    assert(reapplied["joints"]["left-ankle"] == limited["joints"]["left-ankle"] &&
+           reapplied["joints"]["left-hip"] == limited["joints"]["left-hip"] &&
+           reapplied["bends"]["left-knee"]["actualSide"].str == "right" &&
+           reapplied["bends"]["left-knee"]["degrees"].integer <= 90 &&
+           reapplied["bends"]["left-knee"]["maxDegrees"].integer == 90);
+    reachPose["poseRevision"] = reapplied["poseRevision"];
+    reachPose["bend"] = obj("joint","left-knee","side","left");
+    assert(call("pose_move",reachPose,true).str.canFind("bend"));
+    foreach (bad; [obj("joint","left-knee","maxDegrees",16),obj("joint","left-knee","side","wrong"),
+                   obj("joint","left-knee"),obj("joint","left-ankle","side","right")])
+    {
+        reachPose["bend"] = bad;
+        call("pose_move",reachPose,true);
+    }
+    assert(call("pose") == reapplied && drawing() == baseline);
     assert(send("fixture-toggle-pose") == "toggled");
     assert(call("pose")["mode"].str == "tracing" && call("status") == initial && drawing() == baseline);
     const beforeCapacity = sends;
