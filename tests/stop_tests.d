@@ -147,6 +147,23 @@ private int reverseSetChecks()
     set[0].gradient = Gradient(FillKind.linear,0x112233,Point(20,30),Point(90,90));
     e.load(set[]);
     if (!e.selectId(1) || !e.reverseSelection() || e.dirty() || e.canUndo()) return 46;
+    set[0].style.paint.fillOpacity = 39;
+    set[1].style.paint.fill = 0xffaa01;
+    e.load(set[]);
+    if (!e.selectId(1) || e.matchSelectionStops() || !e.selectAll() || e.matchSelectionStops() ||
+        e.canUndo() || !e.toggleMember(2) || e.selected != 1 || !e.matchSelectionStops()) return 47;
+    const dest = e.strokes[0];
+    if (dest.style.paint.fill != 0xffaa01 || dest.style.paint.fillOpacity != 39 ||
+        dest.gradient.kind != FillKind.linear || dest.gradient.start != Point(20,30) ||
+        dest.gradient.end != Point(90,90) || dest.gradient.middle != set[1].gradient.middle ||
+        dest.gradient.endOpacity != 95 || dest.gradient.startOpacity != 15 ||
+        e.strokes[1] != set[1] || e.strokes[2] != set[2] || e.selected != 1) return 48;
+    const rev = e.revision();
+    if (!e.matchSelectionStops() || e.revision() != rev) return 49;
+    e.undo();
+    if (e.strokes[0..3] != set[] || e.dirty() || e.canUndo() || e.selectionCount() != 2) return 50;
+    e.strokes[0].hidden = true;
+    if (e.matchSelectionStops() || e.dirty()) return 51;
     return 0;
 }
 

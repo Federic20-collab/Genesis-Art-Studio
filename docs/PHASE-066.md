@@ -27,6 +27,6 @@ On 16 December 2026 the Windows candidate opened a separate 137-object copy of L
 
 ## Next check
 
-Several parts of a shaded drawing may need the same sequence of colors while keeping different handles. Test copying the active shape’s gradient stops directly to other selected gradients. Preserve their axes, kind and overall strength, keep the source untouched and expose the same operation through Live.
+Several parts of a shaded drawing may need the same sequence of colors while keeping different handles. Test copying the active shape’s gradient stops directly to other selected gradients. Preserve their axes, kind and overall strength, keep the source untouched and expose the same operation through Live. [Phase 067](PHASE-067.md) adds matching stops with independently positioned gradients.
 
 [Assistant guide](PHASE-009.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

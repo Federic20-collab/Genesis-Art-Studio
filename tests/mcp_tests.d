@@ -175,7 +175,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 43);
+    assert(tools.length == 44);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -483,6 +483,26 @@ private void runTests()
            reversedFill["gradient"]["start"] == layered["gradient"]["start"] &&
            reversedFill["gradient"]["end"] == layered["gradient"]["end"]);
     edit("reverse_gradients",obj("ids",[2]));
+    assert(drawing() == rampBefore);
+    // Test a separate client using a source and a fresh destination.
+    server.finish();
+    server = new Server(false, execute, emit);
+    auto destShape = obj("name","Light","fill","#112233","fillOpacity",34,
+        "gradient",obj("mode","linear","start",[12,48],"end",[240,90],"endColor","#998877"),
+        "nodes",[obj("anchor",[50,50]),obj("anchor",[200,50]),obj("anchor",[200,100])]);
+    const destId = cast(int)edit("create_shape",destShape)["id"].integer;
+    reject("match_stops",obj("source",2,"ids",[2,destId]));
+    reject("match_stops",obj("source",2,"ids",[destId,1]));
+    reject("match_stops",obj("source",2,"ids",[destId,destId]));
+    const countBefore = sends;
+    auto matched = edit("match_stops",obj("source",2,"ids",[destId]));
+    assert(sends == countBefore+1 && matched["source"].integer == 2 && matched["ids"] == J([destId]));
+    auto destination = get(destId);
+    assert(destination["gradient"]["stops"] == J(stops) && destination["fill"]["opacity"].integer == 34 &&
+           destination["gradient"]["mode"].str == "linear" && get(2) == layered);
+    point(destination["gradient"]["start"],12,48);
+    point(destination["gradient"]["end"],240,90);
+    edit("remove",obj("id",destId));
     assert(drawing() == rampBefore);
     auto linear = radial(2);
     linear["mode"] = "linear";

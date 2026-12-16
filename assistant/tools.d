@@ -495,6 +495,7 @@ private string editCommand(string tool, J a)
         case "group":
         case "erase":
         case "coat":
+        case "match_stops":
         case "reverse_gradients":
         case "copy_view":
         case "mirror_copy":
@@ -522,6 +523,11 @@ private string editCommand(string tool, J a)
                 if (tool == "coat") return "coat " ~ ids ~ values("mode");
                 if (tool == "group")
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
+                if (tool == "match_stops")
+                {
+                    check((asUint(a["source"]) in used) is null,"Keep the source out of the destination list.");
+                    return "match-stops " ~ val("source") ~ " " ~ ids;
+                }
                 if (tool == "reverse_gradients") return "reverse-gradients " ~ ids;
                 if (tool == "copy_view")
                 {
@@ -836,6 +842,7 @@ J callTool(Send send, J tool, J args)
         return result;
     }
     if (args.has("layer")) result["layer"] = args["layer"];
+    if (name == "match_stops") result["source"] = args["source"];
     if (args.has("ids")) result["ids"] = args["ids"];
     else if (name != "layer") result["id"] = target;
     if (name == "group") result["group"] = args["group"].str.length ? args["group"] : J.init;

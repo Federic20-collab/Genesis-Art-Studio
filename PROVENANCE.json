@@ -176,7 +176,8 @@
         "Phase 063 handle a brief busy Live connection before sending a request",
         "Phase 064 copy an editable selection to another view on a reference sheet",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ]
     },
     {
@@ -255,7 +256,8 @@
         "Phase 063 handle a brief busy Live connection before sending a request",
         "Phase 064 copy an editable selection to another view on a reference sheet",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ]
     },
     {
@@ -340,7 +342,8 @@
         "Phase 063 handle a brief busy Live connection before sending a request",
         "Phase 064 copy an editable selection to another view on a reference sheet",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ]
     },
     {
@@ -562,7 +565,8 @@
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 061 align a selection to figure guides in one undoable move",
         "Phase 064 copy an editable selection to another view on a reference sheet",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ]
     },
     {
@@ -638,7 +642,8 @@
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 061 align a selection to figure guides in one undoable move",
         "Phase 064 copy an editable selection to another view on a reference sheet",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ]
     },
     {
@@ -762,7 +767,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 064 copy an editable selection to another view on a reference sheet",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1020,7 +1026,8 @@
         "Phase 063 handle a brief busy Live connection before sending a request",
         "Phase 064 copy an editable selection to another view on a reference sheet",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1248,7 +1255,8 @@
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1336,7 +1344,8 @@
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1401,7 +1410,8 @@
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 063 handle a brief busy Live connection before sending a request",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1600,7 +1610,8 @@
         "Phase 063 handle a brief busy Live connection before sending a request",
         "Phase 064 copy an editable selection to another view on a reference sheet",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1646,7 +1657,8 @@
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1703,7 +1715,8 @@
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1774,7 +1787,8 @@
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 063 handle a brief busy Live connection before sending a request",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1830,7 +1844,8 @@
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 063 handle a brief busy Live connection before sending a request",
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1996,7 +2011,8 @@
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2154,7 +2170,8 @@
         "source/studio/curves.d",
         "source/studio/editor.d",
         "source/studio/transform.d",
-        "Phase 066 reverse selected gradients in one manual or Live operation"
+        "Phase 066 reverse selected gradients in one manual or Live operation",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3752,6 +3769,45 @@
         "tests/bridge_fixture.d",
         "assistant/pipe.d",
         "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 067 match gradient stops while preserving shape-specific shading"
+      ]
+    },
+    {
+      "path": "docs/PHASE-067.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Copy the primary gradient palette and its per-stop opacity to all other selected gradients. Preserve their mode, geometry, axis, strength and source. Test one-step changes in the editor and through Live.",
+      "inputs": [
+        "assistant/catalog.d",
+        "assistant/server.d",
+        "assistant/tools.d",
+        "docs/ARCHITECTURE.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-066.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/editor.d",
+        "source/studio/live.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/selection.d",
+        "source/studio/workspace.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "tests/stop_tests.d",
+        "source/studio/view.d",
+        "source/studio/curves.d",
+        "source/studio/transform.d",
+        "source/studio/history.d",
+        "source/studio/presets.d",
+        "tests/gradient_tests.d",
+        "docs/PHASE-018.md",
+        "live.ps1",
+        "tests/bridge_fixture.d",
+        "assistant/pipe.d",
+        "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -5057,6 +5113,44 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 065 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase067-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/catalog.d",
+            "assistant/server.d",
+            "assistant/tools.d",
+            "docs/ARCHITECTURE.md",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "docs/PHASE-066.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/editor.d",
+            "source/studio/live.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/selection.d",
+            "source/studio/workspace.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "tests/stop_tests.d",
+            "source/studio/view.d",
+            "source/studio/curves.d",
+            "source/studio/transform.d",
+            "source/studio/history.d",
+            "source/studio/presets.d",
+            "tests/gradient_tests.d",
+            "docs/PHASE-018.md",
+            "live.ps1",
+            "tests/bridge_fixture.d",
+            "assistant/pipe.d",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 066 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

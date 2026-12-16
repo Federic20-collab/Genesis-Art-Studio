@@ -37,6 +37,7 @@ The available tools have typed fields. Coordinates are absolute document pixels 
 | `studio_guides` | Read [view centers, head divisions and landmark heights](PHASE-057.md) in page coordinates. Read again before aligning artwork because the artist can move a guide without changing the drawing revision. |
 | `studio_align_guide` | [Move explicit object IDs to one guide](PHASE-062.md). Pass `revision`, `ids`, `guide` and the measured `position` from `studio_guides`. Reassess the edit if the target has moved. |
 | `studio_copy_view` | [Copy a set to another view](PHASE-065.md) with `revision`, `ids`, `columns`, `from` and `to`. Use the returned pairs to identify the new objects before further editing. |
+| `studio_match_stops` | [Match gradient stops](PHASE-067.md) with a `source` ID, a list of destination `ids` and the current `revision`. Keep the source out of the list. |
 | `studio_reverse_gradients` | [Reverse shading](PHASE-066.md) on the gradient shapes named by `ids` in one save. Supply the current `revision`. |
 | `studio_status`, `studio_objects`, `studio_get` | Read the revision, find names or inspect geometry, colors, locks and visibility. |
 | `studio_create_curve`, `studio_create_shape` | Construct a fresh cubic stroke or closed shape. Studio returns a new ID. Missing shape handles sit on the anchor. |

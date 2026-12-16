@@ -9,7 +9,7 @@ import studio.transform;
 import studio.mirror;
 import studio.pencil;
 import studio.eraser;
-import studio.selection : Selection, assignCoat, reverseFills;
+import studio.selection : Selection, assignCoat, reverseFills, matchStops;
 import studio.palette : Channel;
 import studio.presets;
 import studio.brushes;
@@ -482,11 +482,20 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     }
     if (equal(op,"align-guide")) return alignGuide(r,next,e,session.guides,locked,error);
     if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
-    if (equal(op,"reverse-gradients"))
+    if (equal(op,"reverse-gradients") || equal(op,"match-stops"))
     {
+        const match = equal(op,"match-stops");
+        int source = -1;
+        if (match)
+        {
+            source = e.find(r.number(uint.max-1));
+            if (r.failed || source < 0) return false;
+            if (e.strokes[source].frozen()) { locked = true; return false; }
+        }
         Members parts;
-        if (!readSet(r,e,parts,locked) || !complete(r)) return false;
-        if (!reverseFills(next.items[0..next.count],parts))
+        if (!readSet(r,e,parts,locked) || !complete(r) || (match && !parts.add(source))) return false;
+        auto items = next.items[0..next.count];
+        if (match ? !matchStops(items,parts,source) : !reverseFills(items,parts))
         {
             error = "needs-gradients";
             return false;

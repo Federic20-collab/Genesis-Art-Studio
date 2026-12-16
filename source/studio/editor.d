@@ -1488,19 +1488,26 @@ struct Editor
 
     bool canReverseSelection() const
     {
-        return !busy() && !plotting() && canReverseFills(strokes[0..count],chosen.parts);
+        return !busy() && !plotting() && editableGradients(strokes[0..count],chosen.parts);
     }
+
+    private bool shadeSet(bool match)
+    {
+        if (busy() || plotting() || !multiple()) return false;
+        snapshot();
+        auto items = staged[0..count];
+        if (match ? !matchStops(items,chosen.parts,selected) :
+                    !reverseFills(items,chosen.parts)) return false;
+        if (items == strokes[0..count]) return true;
+        return commitAs(items,chosen);
+    }
+
+    bool matchSelectionStops() { return shadeSet(true); }
 
     bool reverseSelection()
     {
+        if (multiple()) return shadeSet(false);
         if (!canReverseSelection()) return false;
-        if (multiple())
-        {
-            snapshot();
-            if (!reverseFills(staged[0..count],chosen.parts)) return false;
-            if (staged[0..count] == strokes[0..count]) return true;
-            return commitAs(staged[0..count],chosen);
-        }
         auto s = &strokes[selected];
         const old = *s;
         s.gradient.reverse(s.style.paint.fill);

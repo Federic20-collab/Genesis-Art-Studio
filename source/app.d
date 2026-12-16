@@ -344,6 +344,7 @@ private struct Studio
             }
         }
         else if (op == Command.transformBox) ui.transformSelection(Action.transformBox);
+        else if (op == Command.matchShading) ui.matchShading();
         else if (op == Command.reverseShading) ui.reverseShading();
         else if (op == Command.preview) ui.togglePreview();
         else if (op == Command.transparency) ui.toggleTransparency();
@@ -1419,7 +1420,8 @@ private struct Studio
             case 'P': ui.activate(Action.path); ui.focus = Action.none; break;
             case 'C': if (!ui.editor.closedSelection()) ui.activate(Action.closePath); break;
             case 'J':
-                if (ui.editor.canGradient()) ui.activate(Action.closePath);
+                if (GetKeyState(VK_SHIFT) < 0 && GetKeyState(VK_CONTROL) >= 0) ui.matchShading();
+                else if (ui.editor.canGradient()) ui.activate(Action.closePath);
                 else ui.report = "Select one unlocked shape with a fill"w;
                 break;
             case 'X':
@@ -1608,7 +1610,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == 'A' ||
                 ((wp == 'B' || wp == 'R' || wp == 'D' || wp == 'C') && host.ui.region.active) ||
-                ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X') && GetKeyState(VK_SHIFT) < 0) ||
+                ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X' || wp == 'J') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
             break;

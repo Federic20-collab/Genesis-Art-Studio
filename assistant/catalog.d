@@ -313,6 +313,13 @@ J[] catalog(bool readOnly)
             "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);
 
+    add("match_stops", "Match gradient colors and opacity to a source",
+        "Copy all gradient stops from one source shape to the listed destination IDs in one edit. " ~
+        "Each shape must have a visible unlocked gradient fill. Keep the source out of ids. " ~
+        "Destinations retain their axes, kind and overall fill opacity. Requires Studio 0.67.0 or newer.",
+        obj("revision",revision, "source",id, "ids",arrayOf(id,1,511,"Unique destination IDs only.")),
+        ["revision","source","ids"],true);
+
     add("reverse_gradients", "Reverse one or more gradient fills",
         "Reverse colors, stop positions and individual stop opacities on all listed shapes in one edit. " ~
         "Each shape must have a visible, unlocked gradient fill. Keeps handles and overall fill opacity. " ~

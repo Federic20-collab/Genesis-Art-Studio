@@ -38,7 +38,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 43 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 44 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
@@ -153,6 +153,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 065](PHASE-065.md) checks a new guide layout at the same revision, wrong and unavailable views, malformed requests, a locked source, an old revision, a saved fractional translation, independent follow-up edits and Undo. The MCP fixture covers 42 tools in total with the same ten available in read-only mode.
 
 [Phase 066](PHASE-066.md) tests linear and radial reversal together, endpoint alpha, interior opacity and positions, the symmetric no-op, mixed and locked selections, one Undo, saved records, double reversal and all 43 MCP tools.
+
+[Phase 067](PHASE-067.md) checks radial-to-linear stop transfer, distinct axes, different fill strengths, an unchanged source, Undo, hidden and locked objects, mixed fills, replay and the one-request assistant edit. The suite exercises all 44 tools.
 
 ## Windows downloads
 

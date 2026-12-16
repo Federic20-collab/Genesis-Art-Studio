@@ -307,6 +307,14 @@ struct Workspace
         return true;
     }
 
+    void matchShading()
+    {
+        if (preview || region.active || mirroring || picking() || dragging || movingLandmark >= 0) return;
+        const before = editor.revision();
+        if (!editor.matchSelectionStops()) report = "Select gradients, adding the source last"w;
+        else report = before == editor.revision() ? "Gradient stops already match"w : "Stops matched   /   Ctrl + Z to undo"w;
+    }
+
     void reverseShading()
     {
         if (preview || region.active || mirroring || picking() || dragging || movingLandmark >= 0) return;
@@ -3486,7 +3494,12 @@ struct Renderer
                 if (ui.editor.multiple())
                 {
                     count.number(ui.editor.selectionCount());
-                    foreach (c; " selected"w) count.data[count.count++] = c;
+                    if (ui.editor.canReverseSelection())
+                    {
+                        count.add("  /  From #"w);
+                        count.number(ui.editor.strokes[ui.editor.selected].id);
+                    }
+                    else count.add(" selected"w);
                 }
                 const name = ui.editor.multiple() ? count.text() : ui.editor.strokes[ui.editor.selected].label();
                 target.pushClip(&b,1);
@@ -4096,7 +4109,8 @@ struct Renderer
                 "Shift locks proportions or snaps rotation. Esc exits."w :
             ui.editor.full ? "Not enough space. Maximum 512 objects."w :
             ui.editor.multiple() && hit == Action.none && !ui.isPan() ?
-                (coat == CoatState.combined ? "One coat   /   Ctrl + Shift + J to separate"w :
+                (ui.editor.canReverseSelection() ? "Shift + J match stops   /   Shift + X reverse"w :
+                 coat == CoatState.combined ? "One coat   /   Ctrl + Shift + J to separate"w :
                  coat == CoatState.separate ? "Ctrl + J for one coat   /   T to transform"w :
                  "Drag a selected part to move all. T transforms."w) :
             ui.editor.plotting() ? (ui.editor.draft.count == maxNodes ? "16 anchors reached. Enter closes the path."w :

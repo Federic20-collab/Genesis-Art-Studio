@@ -86,6 +86,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 066](PHASE-066.md) extends the existing gradient stop reversal to a complete selection. Only editable closed paths with enabled gradient fills qualify. The editor and Live both validate the set before swapping endpoint colors and opacity, reversing the interiors and reflecting their positions. The gradient axes and overall fill opacity stay fixed.
 
+[Phase 067](PHASE-067.md) uses the primary selected shape as the gradient source. The selection header shows its ID when all parts qualify. Both Live and the editor validate all gradients, keep source data intact and copy colors, stop positions and alpha into the existing destination axes. Each destination retains its own kind, handles and paint strength.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

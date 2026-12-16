@@ -170,8 +170,8 @@ void copyCoats(const(Stroke)[] originals, Stroke[] copies)
 }
 
 // Validate the full set before changing the first ramp. A disabled fill
-// can retain gradient data, but reversing it would have no visible target.
-bool canReverseFills(const(Stroke)[] items, ref const Members parts)
+// can retain gradient data without displaying the change.
+bool editableGradients(const(Stroke)[] items, ref const Members parts)
 {
     if (!parts.count || items.length > maxCurves) return false;
     int seen;
@@ -185,9 +185,28 @@ bool canReverseFills(const(Stroke)[] items, ref const Members parts)
 
 bool reverseFills(Stroke[] items, ref const Members parts)
 {
-    if (!canReverseFills(items,parts)) return false;
+    if (!editableGradients(items,parts)) return false;
     foreach (i, ref s; items) if (parts.has(cast(int)i))
         s.gradient.reverse(s.style.paint.fill);
+    return true;
+}
+
+// The source is part of the selection. Only copy color stops, including
+// the start color stored on Paint. The destination owns the axis and kind.
+bool matchStops(Stroke[] items, ref const Members parts, int source)
+{
+    if (parts.count < 2 || !parts.has(source) || !editableGradients(items,parts)) return false;
+    const g = items[source].gradient;
+    const first = items[source].style.paint.fill;
+    foreach (i, ref s; items) if (i != source && parts.has(cast(int)i))
+    {
+        Gradient result = g;
+        result.kind = s.gradient.kind;
+        result.start = s.gradient.start;
+        result.end = s.gradient.end;
+        s.gradient = result;
+        s.style.paint.fill = first;
+    }
     return true;
 }
 
