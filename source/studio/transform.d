@@ -305,6 +305,31 @@ struct Members
     }
 }
 
+enum FigureTarget { none, front, side, back, threeQuarter, top, shoulders, waist, hips, knees, ground }
+
+// Measure path extrema, independent of stroke thickness, zoom and PNG rounding.
+// Return a zero offset when the selection already meets the requested guide.
+bool guideOffset(Bounds box, Page page, ref const FigureGuides g, ref const Landmarks marks,
+                 FigureTarget target, out Point offset)
+{
+    if (!page.valid() || !g.valid() || !marks.valid() || !(box.left <= box.right && box.top <= box.bottom) ||
+        target < FigureTarget.front || target > FigureTarget.ground) return false;
+    const horizontal = target <= FigureTarget.threeQuarter;
+    double delta;
+    if (horizontal)
+    {
+        const col = target-FigureTarget.front;
+        if (col >= g.columns) return false;
+        delta = g.axis(page,col)-box.center().x;
+    }
+    else if (target == FigureTarget.top) delta = g.level(page,0)-box.top;
+    else if (target == FigureTarget.ground) delta = g.level(page,g.halves)-box.bottom;
+    else delta = marks.level(page,g,target-FigureTarget.shoulders)-box.center().y;
+    if (!(delta >= -double.max && delta <= double.max)) return false;
+    if (magnitude(delta) > 1e-9) offset = horizontal ? Point(delta,0) : Point(0,delta);
+    return true;
+}
+
 enum Grip { none, body, rotate, nw, n, ne, e, se, s, sw, w }
 
 private int horizontal(Grip g)

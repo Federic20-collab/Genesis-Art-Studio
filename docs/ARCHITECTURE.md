@@ -74,6 +74,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 060](PHASE-060.md) moves the view center by the exact fractional column spacing. Moving past an end wraps to the opposite view at the same offset and height. Direct centering changes only the horizontal position. The editor maps the pointer through the same coordinate transform to draw markers over the other columns. Neither navigation nor these screen indicators enter the document or scene cache.
 
+[Phase 061](PHASE-061.md) shares a path-bounds calculation between the guide targets and the editor. A column uses its exact axis, a landmark uses its configured height and the two edges use the top or bottom path extremum. A validated translation goes through the existing selection transform and history.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

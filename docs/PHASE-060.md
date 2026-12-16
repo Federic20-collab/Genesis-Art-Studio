@@ -33,6 +33,6 @@ On 16 December 2026 the standalone editor opened on a blank document with only W
 
 ## Next check
 
-Position indicators help compare views, but aligning an existing selection to a precise column axis or landmark still requires manual movement. Test exact one-axis alignment of a single object and of a selection as a unit. Check that locked or out-of-bounds moves are refused and that Undo restores the original geometry.
+Position indicators help compare views, but aligning an existing selection to a precise column axis or landmark still requires manual movement. Test exact one-axis alignment of a single object and of a selection as a unit. Check that locked or out-of-bounds moves are refused and that Undo restores the original geometry. [Phase 061](PHASE-061.md) adds one-axis alignment and checks atomic movement, rejected edits and Undo.
 
 [Back to the guide](../README.md) · [Verification](TOOLCHAIN.md)

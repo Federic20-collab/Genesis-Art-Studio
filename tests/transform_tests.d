@@ -320,9 +320,40 @@ private int fitArtwork()
     return 0;
 }
 
+private int guideChecks()
+{
+    FigureGuides g;
+    Landmarks marks;
+    auto page = Page(1601,997);
+    // The test curve reaches 150 at the crown while its upper handles are at 100.
+    const box = boundsOf(sample);
+    Point d;
+    if (!guideOffset(box,page,g,marks,FigureTarget.front,d) ||
+        !same(d,Point(1601.0/6-300,0))) return 60;
+    if (guideOffset(box,page,g,marks,FigureTarget.threeQuarter,d) ||
+        guideOffset(Bounds.init,page,g,marks,FigureTarget.hips,d) ||
+        guideOffset(box,page,g,marks,FigureTarget.none,d)) return 61;
+    g.columns = 4;
+    g.margin = 0;
+    marks.percent = [11,33,60,78];
+    if (!guideOffset(box,page,g,marks,FigureTarget.threeQuarter,d) ||
+        !same(d,Point(1601.0*7/8-300,0))) return 62;
+    if (!guideOffset(box,page,g,marks,FigureTarget.top,d) || !same(d,Point(0,-150)) ||
+        !guideOffset(box,page,g,marks,FigureTarget.ground,d) || !same(d,Point(0,697))) return 63;
+    foreach (i; 0 .. 4)
+    {
+        const target = cast(FigureTarget)(FigureTarget.shoulders+i);
+        if (!guideOffset(box,page,g,marks,target,d) || !same(d,Point(0,997*marks.percent[i]/100.0-225))) return 64;
+    }
+    marks.percent[2] = 20;
+    if (guideOffset(box,page,g,marks,FigureTarget.hips,d)) return 65;
+    return 0;
+}
+
 extern(C) void transformTestEntry()
 {
     auto code = geometry();
+    if (!code) code = guideChecks();
     if (!code) code = gestures();
     if (!code) code = contours();
     if (!code) code = canvasResize();

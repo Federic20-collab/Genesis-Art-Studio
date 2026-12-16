@@ -298,6 +298,35 @@ struct Workspace
         report = messages[index];
     }
 
+    bool canAlign() const
+    {
+        if (preview || region.active || mirroring || picking() || dragging || movingLandmark >= 0 ||
+            editor.busy() || editor.plotting() || editor.selected < 0 || view.page != editor.layers.page) return false;
+        foreach (i; 0 .. editor.count)
+            if (editor.selectedAt(i) && !editor.strokes[i].editable()) return false;
+        return true;
+    }
+
+    bool alignToGuide(FigureTarget target)
+    {
+        Point delta;
+        if (!canAlign() || !guideOffset(editor.selectionBounds(),view.page,figures,landmarks,target,delta))
+        {
+            report = "Choose editable objects and an available guide"w;
+            return false;
+        }
+        const move = delta != Point.init;
+        if (move && !editor.nudge(delta))
+        {
+            report = "Cannot move this selection within the canvas"w;
+            return false;
+        }
+        figuresVisible = true;
+        if (target >= FigureTarget.shoulders && target <= FigureTarget.knees) landmarksVisible = true;
+        report = move ? "Aligned to guide   /   Ctrl + Z to undo"w : "Already aligned to guide"w;
+        return true;
+    }
+
     bool showLandmarks() const
     {
         return landmarksVisible && showFigureGuides() && !mirroring;

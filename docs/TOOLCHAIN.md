@@ -142,6 +142,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 060](PHASE-060.md) checks forward and reverse jumps, wraparound, repeated full cycles, off-page recovery and single-column layouts. The workspace probe samples all three companion pointers on a four-view sheet at 96, 144 and 192 DPI. Tests also cover visibility, direct centering, temporary views and identical exports.
 
+[Phase 061](PHASE-061.md) exercises fractional column centers, cubic extrema, custom landmarks, a gradient and a curve moving together, untouched neighbors, Undo and Redo, a repeated alignment, a locked member and a rejected off-page translation.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

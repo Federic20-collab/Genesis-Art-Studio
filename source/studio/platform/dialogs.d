@@ -10,6 +10,7 @@ import studio.curves;
 import studio.view : Landmarks, FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
 import studio.editor;
 import studio.nodes;
+import studio.transform : FigureTarget;
 import studio.contour : maxNodes;
 import studio.document;
 import studio.svg;
@@ -20,7 +21,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide }
 
 bool newCanvas(Command cmd)
 {
@@ -80,6 +81,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
         AppendMenuW(guides,0,Command.previousView,"P&revious view\tShift+F9"w.ptr);
         AppendMenuW(guides,matching ? MF_CHECKED : 0,Command.matchPointers,"&Matching pointers\tCtrl+F9"w.ptr);
         AppendMenuW(guides,MF_SEPARATOR,0,null);
+        AppendMenuW(guides,selected ? 0 : MF_GRAYED,Command.alignGuide,"Align selection to &guide…\tA"w.ptr);
         AppendMenuW(guides,0,Command.loadGuides,"&Open layout…\tCtrl+F7"w.ptr);
         AppendMenuW(guides,0,Command.saveGuides,"S&ave layout as…\tCtrl+F8"w.ptr);
         if (!AppendMenuW(menu,MF_POPUP,cast(UINT_PTR)guides,"Figure guides"w.ptr))
@@ -92,6 +94,27 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
     return cast(Command)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
+}
+
+FigureTarget alignmentMenu(HWND owner, int x, int y, int count)
+{
+    auto menu = CreatePopupMenu();
+    if (!menu) return FigureTarget.none;
+    scope(exit) DestroyMenu(menu);
+    static immutable wstring[4] labels = ["Center on &Front"w,"Center on &Side"w,
+                                          "Center on &Back"w,"Center on &Three-quarter"w];
+    foreach (i, label; labels)
+        AppendMenuW(menu,i < count ? 0 : MF_GRAYED,FigureTarget.front+i,label.ptr);
+    AppendMenuW(menu,MF_SEPARATOR,0,null);
+    AppendMenuW(menu,0,FigureTarget.top,"Align top to &crown"w.ptr);
+    AppendMenuW(menu,0,FigureTarget.shoulders,"Center on sh&oulders"w.ptr);
+    AppendMenuW(menu,0,FigureTarget.waist,"Center on &waist"w.ptr);
+    AppendMenuW(menu,0,FigureTarget.hips,"Center on &hips"w.ptr);
+    AppendMenuW(menu,0,FigureTarget.knees,"Center on &knees"w.ptr);
+    AppendMenuW(menu,0,FigureTarget.ground,"Align bottom to &ground"w.ptr);
+    POINT p = POINT(x,y);
+    ClientToScreen(owner,&p);
+    return cast(FigureTarget)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
 }
 
 int columnMenu(HWND owner, int x, int y, int count, int current)
@@ -996,7 +1019,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 060\r\nWindows x64   ·   Version 0.60.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 061\r\nWindows x64   ·   Version 0.61.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

@@ -18,7 +18,7 @@ private enum ns = "io.modelcontextprotocol/";
 private enum appName = "genesis-art-studio";
 private enum maxLine = 65536;
 
-private J info() { return obj("name", appName, "version", "0.60.0"); }
+private J info() { return obj("name", appName, "version", "0.61.0"); }
 private bool validID(J id)
 {
     return id.type == Kind.string ||

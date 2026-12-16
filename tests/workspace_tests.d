@@ -638,6 +638,55 @@ private int columnChecks()
     return 0;
 }
 
+private int alignmentChecks()
+{
+    import studio.transform : FigureTarget;
+    import studio.curves : Stroke, Gradient, FillKind;
+    static __gshared Stroke[3] items;
+    foreach (i, ref s; items)
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+    }
+    items[0].loop.box(Point(100,100),Point(200,200),false);
+    items[0].gradient = Gradient(FillKind.linear,0x184b92,Point(140,120),Point(160,170));
+    items[1].span(Point(300,120),Point(500,300));
+    items[2].span(Point(1300,100),Point(1550,300));
+    auto e = &ui.editor;
+    e.load(items[]);
+    ui.view.page = Page.init;
+    ui.figures = FigureGuides(4);
+    ui.landmarks = Landmarks.init;
+    ui.landmarks.place(1,50);
+    ui.displayLandmarks(false);
+    ui.showFigures(false);
+    if (ui.canAlign() || !e.toggleMember(0) || !e.toggleMember(1) ||
+        !ui.alignToGuide(FigureTarget.side) || !ui.showFigureGuides() || ui.showLandmarks()) return 260;
+    if (e.selectionBounds().center() != Point(600,200) || e.strokes[0].gradient.start != Point(440,120) ||
+        e.strokes[1].a != Point(600,120) || e.strokes[2] != items[2] || e.selectionCount() != 2) return 261;
+    const rev = e.revision();
+    if (!ui.alignToGuide(FigureTarget.side) || e.revision() != rev) return 262;
+    e.undo();
+    if (e.dirty() || e.canUndo() || e.strokes[0..3] != items[] || !e.multiple()) return 263;
+    e.redo();
+    if (!ui.alignToGuide(FigureTarget.waist) || !ui.showLandmarks() ||
+        e.strokes[0].gradient.end != Point(460,470) || e.strokes[1].b != Point(800,600)) return 264;
+    e.undo();
+    e.undo();
+    if (!e.toggleMember(2) || ui.alignToGuide(FigureTarget.front) || e.strokes[0..3] != items[] ||
+        e.dirty() || e.canUndo()) return 265;
+    e.strokes[0].locked = true;
+    if (ui.alignToGuide(FigureTarget.top) || e.dirty()) return 266;
+    e.load(items[]);
+    if (!e.selectId(2) || !ui.alignToGuide(FigureTarget.ground) ||
+        e.strokes[1].b != Point(500,940) || e.strokes[0] != items[0]) return 267;
+    e.undo();
+    ui.beginRegion();
+    if (ui.alignToGuide(FigureTarget.top) || e.dirty()) return 268;
+    ui.endRegion();
+    return 0;
+}
+
 private int matchedViewChecks()
 {
     import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
@@ -1117,7 +1166,8 @@ private int runTests()
     if (const result = navigatorChecks()) return result;
     if (const result = figureChecks()) return result;
     if (const result = columnChecks()) return result;
-    return matchedViewChecks();
+    if (const result = matchedViewChecks()) return result;
+    return alignmentChecks();
 }
 
 extern(C) void workspaceTestEntry()
