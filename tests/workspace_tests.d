@@ -2228,6 +2228,49 @@ private int poseWorkspace()
             desk.pose.pose != angled) return 558;
         foreach (i; 0 .. 7) if (!desk.pose.history(false)) return 559;
         if (desk.pose.pose != volumes || desk.pose.undoCount() != 5) return 560;
+        const palmKey = desk.poseButton(PoseAction.palms);
+        if (formKey.right > palmKey.left || desk.poseHit(Point(palmKey.left+8,palmKey.top+15)) != PoseAction.palms)
+            return 581;
+        desk.palmAction(PoseAction.palms,false);
+        if (!desk.adjustingPalms || desk.pose.undoCount() != 6) return 582;
+        last = 0;
+        foreach (n; cast(int)PoseAction.palmDone .. cast(int)PoseAction.palmRemove+1)
+        {
+            const a = cast(PoseAction)n;
+            const b = desk.poseButton(a);
+            if (b.left < last || b.right > desk.windowWidth || b.right-b.left < 38 ||
+                !desk.canPose(a) || desk.poseHit(Point((b.left+b.right)/2,b.top+15)) != a) return 583;
+            last = b.right;
+        }
+        desk.palmAction(PoseAction.palmLeft,false);
+        desk.palmAction(PoseAction.palmMore,true);
+        desk.palmAction(PoseAction.palmValue,false);
+        desk.palmAction(PoseAction.palmLess,false);
+        desk.palmAction(PoseAction.palmRight,false);
+        desk.palmAction(PoseAction.palmLength,false);
+        desk.palmAction(PoseAction.palmMore,false);
+        desk.palmAction(PoseAction.palmWrist,false);
+        desk.palmAction(PoseAction.palmLess,true);
+        const hands = desk.pose.pose;
+        if (hands.palms.settings[0] != [10,33,42,64] || hands.palms.settings[1] != [0,34,43,54] ||
+            desk.pose.selected != Joint.rightWrist || hands.joints != volumes.joints ||
+            hands.forms != volumes.forms || hands.ground != volumes.ground ||
+            !renderer.paint(null,size,desk) || pixel(bar) != 0x16916d) return 584;
+        foreach (side; 0 .. 2)
+        {
+            const pHand = hands.projectPalm(side,desk.view.page);
+            if (!pHand.present || pixel(desk.view.screen(pHand.knuckles)) != (side ? 0x3256a3 : 0x9c4920))
+                return 585;
+        }
+        desk.palmAction(PoseAction.palmDone,false);
+        if (desk.adjustingPalms || desk.pose.pose != hands || desk.pose.undoCount() != 10) return 586;
+        desk.palmAction(PoseAction.palms,false);
+        desk.palmAction(PoseAction.palmRemove,false);
+        if (desk.adjustingPalms || desk.pose.pose != volumes ||
+            !desk.pose.history(false) || desk.pose.pose != hands) return 587;
+        while (desk.pose.undoCount() > 5) if (!desk.pose.history(false)) return 588;
+        if (desk.pose.pose != volumes) return 589;
+        desk.pose.selected = jointCount+1;
         desk.formAction(PoseAction.forms,false);
         desk.formAction(PoseAction.clearForms,false);
         if (desk.adjustingForms || desk.pose.pose != grounded || !renderer.paint(null,size,desk)) return 536;

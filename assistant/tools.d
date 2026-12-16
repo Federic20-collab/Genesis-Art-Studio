@@ -2,7 +2,7 @@
 module assistant.tools;
 
 import assistant.catalog;
-import studio.pose : HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
+import studio.pose : palmKeys, palmFields, HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
@@ -37,6 +37,7 @@ private string reason(string code)
         case "pose-constraint": return "Check the joint, reach, bend limits, pins and canvas. Use reach on a wrist or ankle and plant on the pelvis. Read studio_pose for active locks.";
         case "face-off": return "Use studio_pose_face with action add before editing landmarks.";
         case "face-order": return "Keep at least four percentage points between eyeLevel, noseLevel and mouthLevel in that order.";
+        case "palms-off": return "Use studio_pose_palms with action add before editing a palm.";
         case "head-off": return "Use studio_pose_head with action add before editing the tilted head guide.";
         case "forms-off": return "Use studio_pose_forms with action add before editing rib cage or pelvis settings.";
         case "feet-off": return "Use studio_pose_feet with action add before moving a heel, toe or floor.";
@@ -303,6 +304,23 @@ private J readPose(Reply r)
         }
         reader.skip();
     }
+    J palms = J(null);
+    probe = reader;
+    if (reader.pos < reader.text.length && probe.take("palms"))
+    {
+        check(n == jointCount && guide.palms.readFrom(reader));
+        palms = obj();
+        foreach (side, key; palmKeys)
+        {
+            auto record = obj();
+            foreach (i,field; palmFields) record[field] = guide.palms.settings[side][i];
+            const p = guide.projectPalm(cast(int)side,page);
+            record["projection"] = p.present ? obj("wrist",pair(p.wrist),"knuckles",pair(p.knuckles),
+                "wristA",pair(p.wristA),"wristB",pair(p.wristB),"edgeA",pair(p.edgeA),"edgeB",pair(p.edgeB)) : J(null);
+            palms[key] = record;
+        }
+        reader.skip();
+    }
     J head = J(null);
     if (reader.pos < reader.text.length)
     {
@@ -352,7 +370,7 @@ private J readPose(Reply r)
     auto sizes = obj();
     if (n) foreach (i, name; measureKeys) sizes[name] = guide.measure(cast(int)i,page);
     return obj("revision",r.revision,"poseRevision",versionId,"mode",mode,"bends",bends,"feet",feet,
-               "proportions",n ? sizes : J(null),"forms",forms,"headGuide",head,
+               "proportions",n ? sizes : J(null),"forms",forms,"headGuide",head,"palms",palms,
                "pivot",pivot != 0,"pins",["off","left","right","both"][pins],
                "canvas",obj("width",page.width,"height",page.height),"undo",undo,"redo",redo,"joints",joints);
 }
@@ -1437,17 +1455,21 @@ J callTool(Send send, J tool, J args)
             if (args.has("perspective")) line ~= " perspective " ~ token(args["perspective"]);
             return readPose(client.request(line,asUint(args["revision"])));
         }
+        case "pose_palms":
         case "pose_forms":
         {
             const action = args["action"].str;
-            auto line = token(args["revision"]) ~ " pose-forms " ~ token(args["poseRevision"]) ~ " " ~ action;
+            const hands = name == "pose_palms";
+            auto line = token(args["revision"]) ~ (hands ? " pose-palms " : " pose-forms ") ~
+                        token(args["poseRevision"]) ~ " " ~ action;
             bool any;
-            foreach (key; fieldKeys) if (args.has(key))
+            foreach (key; hands ? palmFields[] : fieldKeys[]) if (args.has(key))
             {
                 line ~= " " ~ key ~ " " ~ token(args[key]);
                 any = true;
             }
-            check(any == formKeys[].canFind(action),
+            check(any == (hands ? palmKeys[] : formKeys[]).canFind(action),
+                  hands ? "Set palm fields with left or right only. Omit settings for add or remove." :
                   "Send one or more dimensions or turn with ribs or pelvis. Omit settings for add or remove.");
             return readPose(client.request(line,asUint(args["revision"])));
         }

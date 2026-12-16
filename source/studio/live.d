@@ -5,7 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.layers;
 import studio.view;
-import studio.pose : featureKeys, featureMin, featureMax, headCount, headMin, headMax, headKeys, BodyForms, formKeys, fieldKeys, fieldCount, formMin, formMax, measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
+import studio.pose : palmKeys, palmFields, palmMin, palmMax, featureKeys, featureMin, featureMax, headCount, headMin, headMax, headKeys, BodyForms, formKeys, fieldKeys, fieldCount, formMin, formMax, measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
@@ -1688,7 +1688,7 @@ struct Session
             }
         // Keep the 0.160 reply unchanged in free mode.
         const extended = pose.hasBends || pose.pose.ground.present || pose.pose.forms.present ||
-                         pose.pose.headGuide.present;
+                         pose.pose.headGuide.present || pose.pose.palms.present;
         if (pose.pivots || pose.pins || extended)
         {
             w.add(" locks "); w.number(pose.pivots ? 1 : 0);
@@ -1719,6 +1719,7 @@ struct Session
             pose.pose.forms.writeTo(w,' ');
             if (pose.pose.forms.view.custom) pose.pose.forms.view.writeTo(w,' ');
         }
+        if (pose.pose.palms.present) pose.pose.palms.writeTo(w,' ');
         // Keep the head-pitch record next to its head, independent of the torso view.
         if (pose.pose.headGuide.present) pose.pose.headGuide.writeTo(w,' ');
     }
@@ -1787,18 +1788,32 @@ struct Session
         return token != pose.revision;
     }
 
-    private bool poseForms(const(char)[] expected, ref Reader r, ref Writer w, Page page,
+    private bool poseForms(bool palms = false)(const(char)[] expected, ref Reader r, ref Writer w, Page page,
                            const(wchar)* path, ref Block baseline, bool camera = false)
     {
         auto check = Reader(expected);
         const drawing = check.number(uint.max);
         const token = r.number(uint.max);
+        static if (palms)
+        {
+            alias parts = palmKeys;
+            alias fields = palmFields;
+            alias minima = palmMin;
+            alias maxima = palmMax;
+        }
+        else
+        {
+            alias parts = formKeys;
+            alias fields = fieldKeys;
+            alias minima = formMin;
+            alias maxima = formMax;
+        }
         const key = camera ? null : r.token();
         int part = -1;
-        foreach (i, label; formKeys) if (equal(key,label)) part = cast(int)i;
+        foreach (i, label; parts) if (equal(key,label)) part = cast(int)i;
         if (!camera && part < 0 && !equal(key,"add") && !equal(key,"remove")) { answer(w,"invalid"); return false; }
-        bool[fieldCount] seen;
-        int[fieldCount] values;
+        bool[fields.length] seen;
+        int[fields.length] values;
         if (camera || part >= 0)
         {
             do
@@ -1806,12 +1821,12 @@ struct Session
                 const field = r.token();
                 int j = -1;
                 if (camera) j = equal(field,"pitch") ? 0 : equal(field,"perspective") ? 1 : -1;
-                else foreach (i, label; fieldKeys) if (equal(field,label)) j = cast(int)i;
+                else foreach (i, label; fields) if (equal(field,label)) j = cast(int)i;
                 if (j < 0 || seen[j]) { answer(w,"invalid"); return false; }
                 seen[j] = true;
                 const n = r.decimal();
-                const low = camera ? (j ? 0 : -60) : formMin[j];
-                const high = camera ? (j ? 100 : 60) : formMax[j];
+                const low = camera ? (j ? 0 : -60) : minima[j];
+                const high = camera ? (j ? 100 : 60) : maxima[j];
                 if (r.failed || !(n >= low && n <= high) || cast(int)n != n)
                 { answer(w,"invalid"); return false; }
                 values[j] = cast(int)n;
@@ -1823,20 +1838,26 @@ struct Session
         if (!pose || !pose.editing) { answer(w,"pose-closed"); return false; }
         if (token != pose.revision) { answer(w,"pose-changed"); return false; }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
-        auto next = pose.pose.forms;
+        static if (palms) auto next = pose.pose.palms;
+        else auto next = pose.pose.forms;
         if (camera || part >= 0)
         {
-            if (!next.present) { answer(w,"forms-off"); return false; }
-            if (camera)
+            if (!next.present) { answer(w,palms ? "palms-off" : "forms-off"); return false; }
+            if (part >= 0)
+            {
+                foreach (i, set; seen) if (set) next.settings[part][i] = values[i];
+            }
+            else static if (!palms)
             {
                 if (seen[0]) next.view.pitch = values[0];
                 if (seen[1]) next.view.perspective = values[1];
             }
-            else foreach (i, set; seen) if (set) next.settings[part][i] = values[i];
         }
-        else if (equal(key,"remove")) next = BodyForms.init;
+        else if (equal(key,"remove")) next = typeof(next).init;
         else next.present = true;
-        if (!pose.setForms(next)) { answer(w,"invalid"); return false; }
+        static if (palms) const accepted = pose.setPalms(next);
+        else const accepted = pose.setForms(next);
+        if (!accepted) { answer(w,"invalid"); return false; }
         poseReply(w,page);
         return token != pose.revision;
     }
@@ -1999,6 +2020,9 @@ struct Session
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-forms"))
             return poseForms(word,probe,w,e.layers.page,path,baseline);
+        probe = r;
+        if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-palms"))
+            return poseForms!true(word,probe,w,e.layers.page,path,baseline);
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-view"))
             return poseForms(word,probe,w,e.layers.page,path,baseline,true);

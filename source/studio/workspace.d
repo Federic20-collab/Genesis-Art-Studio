@@ -242,10 +242,12 @@ struct LandmarkLayout
 }
 
 enum PoseAction { none, undo, redo, reset, fit, pivot, pins, head, save, trace, hide, side, cap, applyBend, feet, plant, lift, smaller, dimension, larger,
-                  forms, ribs, pelvis, camera, less, setting, more, clearForms,
+                  palms, forms, ribs, pelvis, camera, less, setting, more, clearForms,
                   highView, levelView, lowView, backForms,
                   front, headTilt, headTurn, headPitch, headLevel, headSpacing, headLess, headValue, headMore, headFace, headRemove,
-                  faceNose, faceMouth, faceWidth, faceEars, faceHeight }
+                  faceNose, faceMouth, faceWidth, faceEars, faceHeight,
+                  palmDone, palmLeft, palmRight, palmAngle, palmWidth, palmLength, palmWrist,
+                  palmLess, palmValue, palmMore, palmRemove }
 
 struct Workspace
 {
@@ -263,7 +265,7 @@ struct Workspace
         view.fit();
         focus = Action.none;
         posePressed = PoseAction.none;
-        formPanel = headPanel = false;
+        formPanel = headPanel = palmPanel = false;
         space = false;
         report = null;
         return true;
@@ -284,6 +286,58 @@ struct Workspace
     {
         return pose.visible && pose.pose.present && !pose.editing && !preview &&
                !region.active && !picking() && !mirroring && !comparing;
+    }
+
+    bool palmPanel;
+    int palmSide, palmField;
+    bool adjustingPalms() const { return palmPanel && pose.pose.palms.present; }
+
+    void palmAction(PoseAction a, bool big)
+    {
+        if (!canPose(a)) return;
+        auto next = pose.pose.palms;
+        if (a == PoseAction.palms || a == PoseAction.palmDone)
+        {
+            if (adjustingPalms) { palmPanel = false; return; }
+            if (!next.present)
+            {
+                next.present = true;
+                if (!pose.setPalms(next)) return;
+                palmField = 0;
+            }
+            if (pose.selected == Joint.leftWrist || pose.selected == Joint.rightWrist)
+                palmSide = pose.selected == Joint.rightWrist ? 1 : 0;
+            headPanel = formPanel = false;
+            palmPanel = true;
+            return;
+        }
+        if (a == PoseAction.palmRemove)
+        {
+            const off = PalmGuides.init;
+            if (pose.setPalms(off)) palmPanel = false;
+            return;
+        }
+        if (a == PoseAction.palmLeft || a == PoseAction.palmRight)
+        {
+            palmSide = a == PoseAction.palmRight ? 1 : 0;
+            pose.selected = palmSide ? Joint.rightWrist : Joint.leftWrist;
+            return;
+        }
+        if (a >= PoseAction.palmAngle && a <= PoseAction.palmWrist)
+        {
+            palmField = a-PoseAction.palmAngle;
+            return;
+        }
+        if (a == PoseAction.palmValue)
+        {
+            palmField = (palmField+(big ? palmCount-1 : 1))%palmCount;
+            return;
+        }
+        ref n = next.settings[palmSide][palmField];
+        n += (a == PoseAction.palmLess ? -1 : 1)*(big ? 10 : 1);
+        if (n < palmMin[palmField]) n = palmMin[palmField];
+        if (n > palmMax[palmField]) n = palmMax[palmField];
+        pose.setPalms(next);
     }
 
     bool headPanel;
@@ -344,7 +398,7 @@ struct Workspace
                 if (!pose.setHead(next)) return;
                 headField = 0;
             }
-            formPanel = false;
+            formPanel = palmPanel = false;
             headPanel = true;
             featurePanel = false;
             return;
@@ -439,7 +493,7 @@ struct Workspace
                 if (!pose.setForms(next)) return;
                 formPart = formField = 0;
             }
-            headPanel = false;
+            headPanel = palmPanel = false;
             formPanel = true;
             viewPanel = false;
             return;
@@ -503,6 +557,16 @@ struct Workspace
     bool canPose(PoseAction a) const
     {
         if (!pose.editing || pose.dragging || dragging) return false;
+        if (a >= PoseAction.palmDone)
+        {
+            if (!adjustingPalms) return false;
+            const n = pose.pose.palms.settings[palmSide][palmField];
+            if (a == PoseAction.palmLess) return n > palmMin[palmField];
+            if (a == PoseAction.palmMore) return n < palmMax[palmField];
+            return true;
+        }
+        if (a == PoseAction.palms) return true;
+        if (adjustingPalms && a >= PoseAction.side) return false;
         if (a >= PoseAction.front)
         {
             if (!adjustingHead) return false;
@@ -569,6 +633,14 @@ struct Workspace
         if (a >= PoseAction.side)
         {
             const y = cast(float)(view.top+view.height);
+            if (a >= PoseAction.palmDone)
+            {
+                static immutable float[12] edges = [0,54,104,158,214,270,334,390,432,496,538,608];
+                const index = a-PoseAction.palmDone;
+                const x = (cast(float)windowWidth-608)/2;
+                return Box(x+edges[index]+2,y+5,x+edges[index+1]-2,y+35);
+            }
+            if (a == PoseAction.palms) return Box(75,y+5,139,y+35);
             if (a >= PoseAction.front)
             {
                 static immutable float[12] headEdges = [0,54,100,148,201,255,321,363,429,471,527,598];
@@ -585,7 +657,7 @@ struct Workspace
                 // Leave the normal status line and pose controls intact
                 // until the artist opens the separate row of form controls.
                 const w = cast(float)windowWidth;
-                if (a == PoseAction.forms) return Box(8,y+5,84,y+35);
+                if (a == PoseAction.forms) return Box(8,y+5,adjustingForms ? 84 : 71,y+35);
                 if (a == PoseAction.clearForms || a == PoseAction.backForms) return Box(w-92,y+5,w-8,y+35);
                 static immutable float[7] edges = [0,78,143,201,245,387,431];
                 const index = a >= PoseAction.highView ? a-PoseAction.highView : a-PoseAction.ribs;
@@ -622,7 +694,14 @@ struct Workspace
                 const b = poseButton(a);
                 if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return a;
             }
-        const last = adjustingHead ? PoseAction.hide : PoseAction.clearForms;
+        if (adjustingPalms)
+            foreach (k; cast(int)PoseAction.palmDone .. cast(int)PoseAction.palmRemove+1)
+            {
+                const a = cast(PoseAction)k;
+                const b = poseButton(a);
+                if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return a;
+            }
+        const last = adjustingHead || adjustingPalms ? PoseAction.hide : PoseAction.clearForms;
         foreach (k; 1 .. cast(int)last+1)
         {
             const a = formSlot(cast(PoseAction)k);
@@ -3742,6 +3821,30 @@ struct Renderer
         foreach (right; [false,true]) dotMark(f.eyeMark(right),3.6f,0x00536b,0xe4fdff);
     }
 
+    private void drawPalms(ref const Workspace ui, bool trace)
+    {
+        XY pos(Point p)
+        {
+            const q = ui.view.screen(p);
+            return XY(cast(float)q.x,cast(float)q.y);
+        }
+        foreach (side; 0 .. 2)
+        {
+            const p = ui.pose.pose.projectPalm(side,ui.view.page);
+            if (!p.present) continue;
+            const active = ui.adjustingPalms && ui.palmSide == side;
+            const color = trace ? 0x227e90u : side ? 0x3256a3u : 0x9c4920u;
+            const XY[4] corners = [pos(p.wristA),pos(p.edgeA),pos(p.edgeB),pos(p.wristB)];
+            foreach (i; 0 .. 4)
+                target.line(corners[i],corners[(i+1)%4],ink(color,trace ? 0.42f : 1f),
+                            trace ? 1f : active ? 2.8f : 2f,null);
+            target.line(pos(p.wrist),pos(p.knuckles),ink(color,trace ? 0.35f : 0.85f),1.5f,null);
+            const center = Oval(pos(p.knuckles),3.5f,3.5f);
+            target.fillEllipse(&center,ink(color,trace ? 0.55f : 1f));
+            if (!trace) target.ellipse(&center,ink(0xffffff),1f,null);
+        }
+    }
+
     private void drawPose(ref const Workspace ui, bool trace)
     {
         const model = &ui.pose;
@@ -3752,10 +3855,11 @@ struct Renderer
             points[i] = XY(cast(float)p.x,cast(float)p.y);
         }
         if (model.pose.forms.present) drawForms(ui,trace);
+        if (model.pose.palms.present) drawPalms(ui,trace);
         // Shoulder and hip axes show the tilt independently of the spine.
         foreach (i; [Joint.leftShoulder,Joint.leftHip])
             target.line(points[i],points[i+3],ink(0x415766,trace ? 0.30f : 0.65f),1.5f,null);
-        if (!trace && !ui.adjustingForms && !ui.adjustingHead && ui.bodyMeasure >= 0)
+        if (!trace && !ui.adjustingForms && !ui.adjustingHead && !ui.adjustingPalms && ui.bodyMeasure >= 0)
         {
             const axis = ui.bodyMeasure;
             const a = axis == Measure.shoulders ? Joint.leftShoulder :
@@ -3829,6 +3933,7 @@ struct Renderer
             "J   /   Reduce 1 px, Shift for 10"w,
             "S   /   Cycle shoulders, torso and hips"w,
             "K   /   Increase 1 px, Shift for 10"w,
+            "O   /   Palm and wrist guides"w,
             "V   /   Rib cage and pelvis"w,
             "Rib cage"w, "Pelvis"w, "W   /   View"w, "Smaller"w, "Change field"w, "Larger"w, "Remove both"w,
             "High"w, "Level"w, "Low"w, "Back"w
@@ -3867,6 +3972,40 @@ struct Renderer
                   hot ? 0x494c59 : 0x333640);
             if (ui.posePressed == a) panel(b,6,0xffd0ac,true);
             label(captionText,b.right-b.left < 58 ? keyFont : buttonFont,b,main || active ? pad : enabled ? light : 0x868995);
+        }
+        if (ui.adjustingPalms)
+        {
+            const i = ui.palmField;
+            const n = ui.pose.pose.palms.settings[ui.palmSide][i];
+            const valid = ui.pose.pose.projectPalm(ui.palmSide,ui.view.page).present;
+            Label value;
+            if (n < 0) value.add("−"w);
+            value.number(cast(uint)(n < 0 ? -n : n));
+            value.add(i == PalmField.angle ? "°  ›"w : "%  ›"w);
+            foreach (k; cast(int)PoseAction.palmDone .. cast(int)PoseAction.palmRemove+1)
+            {
+                const a = cast(PoseAction)k;
+                const b = ui.poseButton(a);
+                const field = k-cast(int)PoseAction.palmAngle;
+                const name = a == PoseAction.palmDone ? "Done"w : a == PoseAction.palmRemove ? "Remove"w :
+                             a == PoseAction.palmLeft ? "Left"w : a == PoseAction.palmRight ? "Right"w :
+                             a == PoseAction.palmLess ? "−"w : a == PoseAction.palmMore ? "+"w :
+                             a == PoseAction.palmValue ? (valid ? value.text() : "No axis"w) : palmNames[field];
+                const enabled = ui.canPose(a);
+                const selected = field == i || a == PoseAction.palmValue ||
+                                 a == (ui.palmSide ? PoseAction.palmRight : PoseAction.palmLeft);
+                const tint = ui.palmSide ? 0xadc4ffu : 0xffc299u;
+                panel(b,5,selected ? tint : enabled && over == a ? 0x494c59 : 0x333640);
+                if (ui.posePressed == a) panel(b,5,0xffd0ac,true);
+                label(name,keyFont,b,selected ? pad : enabled ? light : 0x868995);
+            }
+            if (w >= 1000)
+            {
+                label("C   /   Switch hand"w,keyFont,Box(0,h,ui.poseButton(PoseAction.palmDone).left,h+ExportRegion.bottom),muted);
+                label(valid ? "J K   /   Adjust    Shift   /   10"w : "Separate elbow and wrist"w,keyFont,
+                      Box(ui.poseButton(PoseAction.palmRemove).right,h,w,h+ExportRegion.bottom),muted);
+            }
+            return;
         }
         if (ui.adjustingHead)
         {
@@ -3951,6 +4090,11 @@ struct Renderer
             }
             return;
         }
+        const palmButton = ui.poseButton(PoseAction.palms);
+        const showPalms = ui.pose.pose.palms.present;
+        panel(palmButton,5,showPalms ? 0x67d9b4 : over == PoseAction.palms ? 0x494c59 : 0x333640);
+        if (ui.posePressed == PoseAction.palms) panel(palmButton,5,0xffd0ac,true);
+        label("Palms"w,keyFont,palmButton,showPalms ? pad : light);
         foreach (n; cast(int)PoseAction.feet .. cast(int)PoseAction.lift+1)
         {
             const a = cast(PoseAction)n;
@@ -4017,7 +4161,7 @@ struct Renderer
             }
             const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
                 over ? tips[over-1] : ui.report.length && (w >= 900 || ui.report.length < 48) ? ui.report : actual.text();
-            label(hint,keyFont,Box(88,h,w-332,h+ExportRegion.bottom),ui.pose.rejected || !fits ? accent : light);
+            label(hint,keyFont,Box(143,h,w-332,h+ExportRegion.bottom),ui.pose.rejected || !fits ? accent : light);
             return;
         }
         if (ui.pose.pose.ground.present)
@@ -4031,7 +4175,7 @@ struct Renderer
             const message = ui.pose.rejected ? "Blocked. Check reach and page edges."w :
                 over ? tips[over-1] : ui.report.length && ui.report.length <= 48 ? ui.report : status.text();
             const warn = ui.pose.rejected || span.feet[0] == Contact.below || span.feet[1] == Contact.below;
-            label(message,keyFont,Box(88,h,w-(axis >= 0 ? 332 : ui.footSelected ? 252 : 92),h+ExportRegion.bottom),warn ? accent : light);
+            label(message,keyFont,Box(143,h,w-(axis >= 0 ? 332 : ui.footSelected ? 252 : 92),h+ExportRegion.bottom),warn ? accent : light);
             return;
         }
         const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
@@ -4044,7 +4188,7 @@ struct Renderer
             ui.pose.pivots ? "Aim a limb with a drag   /   P returns to free movement"w :
             w >= 900 ? "Drag a joint   /   Shift-drag one   /   Select a limb for bend controls   /   Tab selects   /   Arrows move   /   Drag paper to pan"w :
                        "Select a limb for bend controls   /   Tab selects   /   Arrows move"w;
-        label(hint,keyFont,Box(88,h,w-(axis >= 0 ? 332 : 92),h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
+        label(hint,keyFont,Box(143,h,w-(axis >= 0 ? 332 : 92),h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
     }
 
     private void regionTools(ref const Workspace ui)

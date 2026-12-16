@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 77);
+    assert(tools.length == 78);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -617,7 +617,51 @@ private void runTests()
     auto bareHead = call("pose_head",pitchRequest);
     assert(bareHead["headGuide"]["features"].type == Kind.null_ &&
            bareHead["headGuide"]["visible"].object.length == 5 && bareHead["headGuide"]["pitch"].integer == 20);
-    pitchRequest["poseRevision"] = bareHead["poseRevision"];
+    // Exercise both optional guide combinations against the same Studio session.
+    J checkPalms(J before)
+    {
+        assert(before["palms"].type == Kind.null_);
+        auto request = obj("action","add","revision",revision,"poseRevision",before["poseRevision"]);
+        auto hands = call("pose_palms",request);
+        assert(hands == call("pose") && hands["joints"] == before["joints"] &&
+               hands["headGuide"] == before["headGuide"] && hands["forms"] == before["forms"]);
+        foreach (side; ["left","right"])
+        {
+            auto palm = hands["palms"][side];
+            assert(palm["angle"].integer == 0 && palm["width"].integer == 34 && palm["length"].integer == 42 &&
+                   palm["wrist"].integer == 64 && palm["projection"]["wrist"] == before["joints"][side ~ "-wrist"] &&
+                   palm["projection"]["edgeA"] != palm["projection"]["edgeB"]);
+        }
+        assert(call("pose_palms",request,true).str.canFind("studio_pose"));
+        request["poseRevision"] = hands["poseRevision"];
+        request["angle"] = 20;
+        call("pose_palms",request,true);
+        request["action"] = "left";
+        request["length"] = 76;
+        call("pose_palms",request,true);
+        request["length"] = 46;
+        request["width"] = 37;
+        request["wrist"] = 58;
+        auto left = call("pose_palms",request);
+        const count = hands["undo"].integer;
+        assert(left["undo"].integer == (count == 32 ? count : count+1) && left["poseRevision"] != hands["poseRevision"]);
+        assert(left["palms"]["right"] == hands["palms"]["right"]);
+        assert(left["palms"]["left"]["projection"]["knuckles"] != hands["palms"]["left"]["projection"]["knuckles"]);
+        request["poseRevision"] = left["poseRevision"];
+        assert(call("pose_palms",request) == left);
+        auto right = call("pose_palms",obj("action","right","revision",revision,
+                          "poseRevision",left["poseRevision"],"angle",-25));
+        assert(right["palms"]["left"] == left["palms"]["left"] &&
+               right["palms"]["right"]["angle"].integer == -25 && right["joints"] == before["joints"]);
+        auto off = call("pose_palms",obj("action","remove","revision",revision,"poseRevision",right["poseRevision"]));
+        assert(off["palms"].type == Kind.null_ && off["headGuide"] == before["headGuide"] && drawing() == baseline);
+        request["poseRevision"] = off["poseRevision"];
+        assert(call("pose_palms",request,true).str.canFind("action add"));
+        return off;
+    }
+    server.finish();
+    server = new Server(false,execute,emit);
+    pitchRequest["poseRevision"] = checkPalms(bareHead)["poseRevision"];
     pitchRequest["pitch"] = 0;
     look["poseRevision"] = call("pose_head",pitchRequest)["poseRevision"];
     look["pitch"] = 15;
@@ -634,6 +678,9 @@ private void runTests()
     assert(clearedForms["headGuide"] == faceGuide && normalPose["headGuide"] == faceGuide);
     auto noHead = call("pose_head",obj("revision",revision,"poseRevision",clearedForms["poseRevision"],"action","remove"));
     assert(noHead["headGuide"].type == Kind.null_ && noHead["joints"] == tilted["joints"]);
+    noHead = checkPalms(noHead);
+    server.finish();
+    server = new Server(false,execute,emit);
     marksRequest["poseRevision"] = noHead["poseRevision"];
     assert(call("pose_face",marksRequest,true).str.canFind("studio_pose_head"));
     headRequest["poseRevision"] = noHead["poseRevision"];

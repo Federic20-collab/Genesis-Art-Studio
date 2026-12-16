@@ -298,7 +298,11 @@ Layout 9 appends a required `face-marks` record with five integers after the ver
 
 [Phase 169](PHASE-169.md) rotates the head up or down about its local horizontal axis before turning and applying the oval scale and page tilt. For a unit point (x, y, z) with positive y down and positive z toward the viewer, pitch p produces y′ = y cos p − z sin p and z′ = z cos p + y sin p. Turn t then produces x′ = x cos t + z′ sin t and depth = z′ cos t − x sin t. A depth of at least −10⁻¹⁰ includes the rim. Use the same samples for the assistant and the editor. Clip crossing segments by interpolating depth. At level pitch retain the straight eye chord. At other pitches sample the visible eye latitude and bend the mouth span along the surface. The oval stays centered on the joint.
 
-With nonzero pitch, layout 10 places `head-pitch DEGREES HAS_MARKS` immediately after `head-guide`. The 0 or 1 flag controls the subsequent face record. At zero pitch write the original layout 8 or 9. The layout reader accepts only canonical version tokens 1 through 10. The separate drawing format is unchanged.
+Without palms and with nonzero pitch, layout 10 places `head-pitch DEGREES HAS_MARKS` immediately after `head-guide`. The 0 or 1 flag controls the subsequent face record. At zero pitch write the original layout 8 or 9. The layout reader accepts only canonical version tokens 1 through 11. The separate drawing format is unchanged.
+
+[Phase 170](PHASE-170.md) adds two optional wrist trapezoids in pose history. Rotate each normalized forearm vector by that hand's signed angle. Advance by its length to the knuckle midpoint. Offset the two centers along the perpendicular by half the corresponding span. One size unit is 1% of the reference head height, the lesser of 12.2% of page height and 32% of width. Coincident joints suppress only that projection. The guide stores eight integers, so moving a wrist or resizing the page requires no cached corners.
+
+With palms present, version 11 writes `base N` before the old body, where N identifies its existing pose format (4–10). Append `palms`, `left ANGLE WIDTH LENGTH WRIST` and `right ANGLE WIDTH LENGTH WRIST` after that body. Removing palms restores the previous writer path. Live places the same two rows after optional forms and before an optional head, using spaces.
 
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 

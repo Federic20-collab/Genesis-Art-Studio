@@ -46,4 +46,4 @@ With tilt and turn at zero, Weight Shift has a head center of (471, 236). These 
 
 [Tests](TOOLCHAIN.md) compare projected coordinates and surface visibility in 96 configurations. Use the same page aspect ratio for proportional reuse. Nonzero pitch requires a version 10 guide layout and Studio 0.169.0 or later. At 0° the head saves as version 8 without additional face marks or version 9 with them. Guides remain separate from drawings, recovery copies and exports.
 
-[Previous · Facial landmarks](PHASE-168.md) · [User guide](GUIDE.md) · [Project page](../README.md)
+[Previous · Facial landmarks](PHASE-168.md) · [Next · Palm guides](PHASE-170.md) · [User guide](GUIDE.md) · [Project page](../README.md)

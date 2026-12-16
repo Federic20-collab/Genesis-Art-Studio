@@ -222,6 +222,7 @@ J[] catalog(bool readOnly)
         "Read headGuide for tilt, turn, eye level, spacing and projected landmarks in pixels (0.167.0+). " ~
         "Read headGuide.features for nose, mouth and ear landmarks and far-ear flags (0.168.0+). " ~
         "Read headGuide.pitch and headGuide.visible for per-point surface visibility (0.169.0+). " ~
+        "Read palms for wrist attachment, knuckle centers and palm outlines (0.170.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -269,6 +270,17 @@ J[] catalog(bool readOnly)
             "mouthWidth",integer(10,60,"Percent of the frontal width at mouth level."),
             "earLevel",integer(40,75,"Center of both ears in percent down from the crown."),
             "earHeight",integer(8,36,"Full ear height as percent of head height.")),
+        ["revision","poseRevision","action"],true);
+    add("pose_palms", "Adjust wrist-attached palm guides",
+        "In the open Studio 0.170.0+ pose editor add or remove both palms without settings. " ~
+        "Use left or right with one or more fields to change just that palm in one Undo step. " ~
+        "Inspect palms in the returned pose. If projection is null, separate the elbow and wrist.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "action",obj("type","string","enum",["add","remove","left","right"]),
+            "angle",integer(-90,90,"Clockwise degrees from elbow-to-wrist direction."),
+            "width",integer(15,65,"Knuckle span as percent of head guide height."),
+            "length",integer(20,75,"Wrist to knuckle center as percent of head guide height."),
+            "wrist",integer(30,100,"Wrist span as percent of palm width.")),
         ["revision","poseRevision","action"],true);
     add("pose_view", "Set the shared view of the torso forms",
         "In the open Studio 0.166.0+ pose editor enable forms first. Set pitch, perspective or both in one Undo step. " ~

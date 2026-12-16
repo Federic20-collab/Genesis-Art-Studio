@@ -137,10 +137,12 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
     const extended = layout.pose.present || layout.showFace || layout.face != FaceGuides.init;
     const customGap = layout.pose.present || layout.face.spacing != FaceGuides.init.spacing;
     w.add("GenesisArtStudioGuides ");
-    w.number(layout.pose.headGuide.pitch ? 10 : layout.pose.headGuide.features.present ? 9 :
+    const base = layout.pose.headGuide.pitch ? 10 : layout.pose.headGuide.features.present ? 9 :
         layout.pose.headGuide.present ? 8 :
         layout.pose.forms.view.custom ? 7 : layout.pose.forms.present ? 6 :
-        layout.pose.ground.present ? 5 : layout.pose.present ? 4 : customGap ? 3 : extended ? 2 : 1);
+        layout.pose.ground.present ? 5 : layout.pose.present ? 4 : customGap ? 3 : extended ? 2 : 1;
+    w.number(layout.pose.palms.present ? 11 : base);
+    if (layout.pose.palms.present) { w.add("\nbase "); w.number(base); }
     w.add("\ncolumns "); w.number(layout.figures.columns);
     w.add("\nhalfHeads "); w.number(layout.figures.halves);
     w.add("\nmargin "); w.number(layout.figures.margin);
@@ -184,6 +186,7 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
             if (layout.pose.forms.view.custom) layout.pose.forms.view.writeTo(w,'\n');
         }
         if (layout.pose.headGuide.present) layout.pose.headGuide.writeTo(w,'\n');
+        if (layout.pose.palms.present) layout.pose.palms.writeTo(w,'\n');
     }
     w.put('\n');
     return !w.failed;
@@ -194,10 +197,17 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
     if (bytes.length > 2048) return false;
     auto r = Reader(bytes);
     if (!r.take("GenesisArtStudioGuides")) return false;
-    const word = r.token();
-    // Exactly one canonical version token, including the first two-digit schema.
+    auto word = r.token();
+    // Version 11 wraps the original pose schema and appends the two palms.
+    const palms = word.length == 2 && word[0] == '1' && word[1] == '1';
+    if (palms)
+    {
+        if (!r.take("base")) return false;
+        word = r.token();
+    }
     const schema = word.length == 1 && word[0] >= '1' && word[0] <= '9' ? word[0]-'0' :
                    word.length == 2 && word[0] == '1' && word[1] == '0' ? 10 : 0;
+    if (palms && schema < 4) return false;
     if (!schema || (schema < 4 && bytes.length > 512)) return false;
     GuideLayout next;
     if (!r.take("columns")) return false;
@@ -262,6 +272,7 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
         if (head && !next.pose.headGuide.readFrom(r)) return false;
         if (schema == 9 && !next.pose.headGuide.readFeatures(r)) return false;
         if (schema == 10 && !next.pose.headGuide.readPitch(r)) return false;
+        if (palms && !next.pose.palms.readFrom(r)) return false;
     }
     r.skip();
     if (r.failed || r.pos != bytes.length || !next.valid()) return false;

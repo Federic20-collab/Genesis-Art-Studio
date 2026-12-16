@@ -1074,6 +1074,108 @@ private int pitchChecks(ref const GuideLayout layout)
     return 0;
 }
 
+private Point[6] palmPoints(PalmProjection p)
+{
+    return [p.wrist,p.knuckles,p.wristA,p.wristB,p.edgeA,p.edgeB];
+}
+
+private int palmChecks(ref const GuideLayout layout)
+{
+    const page = Page(1000,2000);
+    static immutable int[4][2][3] cases = [[[0,34,42,64],[0,34,42,64]],
+        [[25,38,46,60],[-30,32,40,70]],
+        [[-90,15,20,30],[90,65,75,100]]];
+    // Independently calculated from atan2 of the two Weight Shift forearms.
+    static immutable double[12][6] expected = [
+        [337,820,402.94098,898.44703,357.32152,802.91815,316.67848,837.08185,434.69335,871.75663,371.18861,925.13743],
+        [732,984,723.05789,1086.08912,758.44594,986.31643,705.55406,981.68357,764.37967,1089.70855,681.7361,1082.4697],
+        [337,820,366.14393,928.39026,363.86193,812.77737,310.13807,827.22263,410.91382,916.35255,321.37404,940.42797],
+        [732,984,773.23854,1072.45984,756.76875,972.45321,707.23125,995.54679,808.62247,1055.96442,737.8546,1088.95525],
+        [337,820,374.35573,788.59953,333.46745,815.79748,340.53255,824.20252,362.58055,774.59113,386.13091,802.60793],
+        [732,984,549.69799,968.03194,725.08051,1062.99754,738.91949,905.00246,542.7785,1047.02948,556.61749,889.03441]];
+    foreach (mode; 4 .. 11)
+    {
+        guide = PoseEditor.init;
+        guide.load(layout.pose);
+        if (!guide.begin(page,layout.figures,layout.landmarks)) return 284;
+        if (mode >= 5 && !guide.feet(FootAction.add,page)) return 285;
+        BodyForms forms;
+        forms.present = mode >= 6;
+        if (mode >= 7) forms.view = FormView(-30,60);
+        HeadGuide head;
+        head.present = mode >= 8;
+        head.features.present = mode >= 9;
+        if (mode == 10) head.settings[HeadField.pitch] = 30;
+        if (!guide.setForms(forms) || !guide.setHead(head)) return 286;
+        const base = guide.pose;
+        GuideLayout state = layout, again;
+        state.pose = base;
+        char[2048] legacy = void;
+        auto old = Writer(legacy[]);
+        if (!writeLayout(old,state) || base.projectPalm(0,page).present) return 287;
+        foreach (step, rows; cases)
+        {
+            PalmGuides palms;
+            palms.present = true;
+            palms.settings = rows;
+            const token = guide.revision;
+            if (!guide.setPalms(palms) || !guide.setPalms(palms) || guide.revision != token+1) return 288;
+            const changed = guide.pose;
+            state.pose = changed;
+            if (!saveLayout(copy.ptr,state) || !loadLayout(copy.ptr,again) || again != state) return 289;
+            foreach (side; 0 .. 2)
+            {
+                const j = side ? Joint.rightWrist : Joint.leftWrist;
+                const p = changed.projectPalm(side,page);
+                if (!p.present || p.wrist != changed.joints[j].pixels(page)) return 290;
+                const scaled = palmPoints(changed.projectPalm(side,Page(500,1000)));
+                const row = expected[2*step+side];
+                foreach (i,q; palmPoints(p))
+                    if (!(distance(q,Point(row[2*i],row[2*i+1])) < 0.001) ||
+                        !(distance(q,Point(2*scaled[i].x,2*scaled[i].y)) < 0.001)) return 291;
+                const target = Point(p.wrist.x+30,p.wrist.y+50);
+                if (!guide.move(j,page,target,true)) return 292;
+                const moved = guide.pose.projectPalm(side,page);
+                if (!moved.present || moved.wrist != guide.pose.joints[j].pixels(page) ||
+                    distance(moved.wrist,target) > 0.001 || guide.pose.palms != palms ||
+                    distance(moved.knuckles,p.knuckles) < 1 ||
+                    guide.pose.projectPalm(1-side,page) != changed.projectPalm(1-side,page) ||
+                    !guide.history(false) || guide.pose != changed) return 293;
+                const elbow = changed.joints[j-1].pixels(page);
+                if (!guide.move(j,page,elbow,true) || guide.pose.projectPalm(side,page).present ||
+                    guide.pose.palms != palms || !guide.pose.projectPalm(1-side,page).present ||
+                    !guide.history(false) || guide.pose != changed || guide.pose.projectPalm(side,page) != p)
+                    return 294;
+            }
+            char[2048] bytes = void;
+            auto w = Writer(bytes[]);
+            enum at = "GenesisArtStudioGuides ".length;
+            if (!writeLayout(w,state) || bytes[at..at+8] != "11\nbase " ||
+                bytes[at+8..at+8+(mode == 10 ? 2 : 1)] != legacy[at..at+(mode == 10 ? 2 : 1)] ||
+                parseLayout(bytes[0..w.used-6],again) || again != state) return 295;
+            bytes[at+8] = '3';
+            if (parseLayout(bytes[0..w.used],again) || again != state) return 296;
+            if (!guide.history(false) || guide.pose != base) return 297;
+            const saved = guide.revision;
+            foreach (i; 0 .. palmCount)
+            {
+                auto invalid = palms;
+                invalid.settings[0][i] = palmMin[i]-1;
+                if (guide.setPalms(invalid)) return 298;
+                invalid = palms;
+                invalid.settings[1][i] = palmMax[i]+1;
+                if (guide.setPalms(invalid) || guide.revision != saved) return 299;
+            }
+            if (!guide.history(true) || guide.pose != changed ||
+                !guide.setPalms(base.palms) || guide.pose != base) return 300;
+            auto back = Writer(bytes[]);
+            state.pose = guide.pose;
+            if (!writeLayout(back,state) || bytes[0..back.used] != legacy[0..old.used]) return 301;
+        }
+    }
+    return 0;
+}
+
 private int liveChecks(ref const GuideLayout layout)
 {
     LayerStack layers;
@@ -1256,15 +1358,31 @@ private int liveChecks(ref const GuideLayout layout)
         !expect("42 pose-head 50 set pitch 0","ok 42 pose 51 editing",true) ||
         guide.pose.headGuide.pitch || !guide.history(false) || guide.pose.headGuide.pitch != -40 ||
         !expect("42 pose-head 52 remove","ok 42 pose 53 editing",true) || guide.pose != noHead) return 283;
+    if (!expect("42 pose-palms 53 left angle 0","palms-off 42") ||
+        !expect("42 pose-palms 53 add","ok 42 pose 54 editing",true) ||
+        !expect("41 pose-palms 54 remove","stale 42") ||
+        !expect("42 pose-palms 53 remove","pose-changed 42") ||
+        !expect("42 pose-palms 54 remove","paused 42",false,true)) return 302;
+    foreach (line; ["42 pose-palms 54 left angle -91","42 pose-palms 54 left width 66",
+                    "42 pose-palms 54 right wrist 29","42 pose-palms 54 right length 19",
+                    "42 pose-palms 54 right length 25.5","42 pose-palms 54 right wrist 30 wrist 60",
+                    "42 pose-palms 54 add angle 10","42 pose-palms 54 left"])
+        if (!expect(line,"invalid 42")) return 303;
+    if (!expect("42 pose-palms 54 left angle 25 width 38 length 46 wrist 60","ok 42 pose 55 editing",true) ||
+        !expect("42 pose-palms 55 left angle 25","ok 42 pose 55 editing") ||
+        !expect("42 pose-palms 55 right angle -30","ok 42 pose 56 editing",true) ||
+        guide.pose.palms.settings[0] != [25,38,46,60] || guide.pose.palms.settings[1] != [-30,34,42,64] ||
+        !expect("42 pose-palms 56 remove","ok 42 pose 57 editing",true) || guide.pose != noHead) return 304;
     guide.close(true);
-    if (!expect("42 pose-face 54 add","pose-closed 42") ||
-        !expect("42 pose-head 54 set pitch 10","pose-closed 42") ||
-        !expect("42 pose-view 54 perspective 0","pose-closed 42") ||
-        !expect("42 pose-forms 54 add","pose-closed 42") ||
-        !expect("42 pose-proportions 54 hips 200","pose-closed 42") ||
-        !expect("42 pose-feet 54 lift-right","pose-closed 42") ||
-        !expect("42 pose-move 54 head 60 60 single","pose-closed 42") ||
-        !expect("pose","ok 42 pose 54 tracing") || !expect("status","ok 42 ready") ||
+    if (!expect("42 pose-palms 58 add","pose-closed 42") ||
+        !expect("42 pose-face 58 add","pose-closed 42") ||
+        !expect("42 pose-head 58 set pitch 10","pose-closed 42") ||
+        !expect("42 pose-view 58 perspective 0","pose-closed 42") ||
+        !expect("42 pose-forms 58 add","pose-closed 42") ||
+        !expect("42 pose-proportions 58 hips 200","pose-closed 42") ||
+        !expect("42 pose-feet 58 lift-right","pose-closed 42") ||
+        !expect("42 pose-move 58 head 60 60 single","pose-closed 42") ||
+        !expect("pose","ok 42 pose 58 tracing") || !expect("status","ok 42 ready") ||
         editor.revision() != before || editor.capacity() != counts || editor.dirty() ||
         session.updates || session.revision != 42 || !unchanged(drawing.ptr,baseline)) return 46;
     return 0;
@@ -1286,8 +1404,10 @@ private int run()
     if (const failed = headChecks(layout)) return failed;
     if (const failed = featureChecks(layout)) return failed;
     if (const failed = pitchChecks(layout)) return failed;
+    if (const failed = palmChecks(layout)) return failed;
     if (const failed = liveChecks(layout)) return failed;
-    enum report = "Pitch frames=8 combinations=12 points=960 visibility=exact tolerance_px=0.001 scale=1/2 undo=exact layouts=8,9,10\n" ~
+    enum report = "Palms hands=2 settings=3 bases=7 points=252 tolerance_px=0.001 scale=1/2 wrist=exact undo=exact layouts=4-11\n" ~
+                  "Pitch frames=8 combinations=12 points=960 visibility=exact tolerance_px=0.001 scale=1/2 undo=exact layouts=8,9,10\n" ~
                   "Face frames=5 combinations=6 landmarks=10 tolerance_px=0.001 scale=1/2 eyes=fixed undo=exact layouts=8,9\n" ~
                   "Head frames=5 combinations=6 tolerance_px=0.001 scale=1/2 joints=exact undo=exact layouts=4..8\n" ~
                   "View pitch=30/0/-30 perspective=60 projections=12 tolerance_px=0.001 joints=exact feet=fixed undo=exact layouts=6,7\n" ~

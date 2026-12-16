@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 169** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 170** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -116,6 +116,8 @@ With Forms open, press **W** or choose [View](PHASE-166.md). **High**, **Level**
 Choose [Head](PHASE-167.md) or press **N** in the pose editor. Select **Tilt**, **Turn**, **Pitch**, **Eyes** or **Spacing**. Use **−** and **+** or **J** and **K** to change the value by one, or hold **Shift** for ten. **D** cycles settings. **Front** resets tilt, turn and pitch while keeping the eye proportions. **Done**, **N** or **Esc** closes the controls. **Remove** restores the simple oval. **Ctrl+F8** saves a separate version 8 guide layout with a level head and no added face marks.
 
 With Head open, select [Pitch](PHASE-169.md) or press **U**. **K** looks up and **J** looks down, up to 40° either way. Hold **Shift** for 10° steps. The torso camera stays fixed. Turned-away facial marks appear hollow or dashed in the editor and drop out of the tracing guide. Any nonzero head pitch uses a version 10 layout for Studio 0.169.0 or later.
+
+Choose [Palms](PHASE-170.md) or press **O** in the pose editor. Pick **Left** or **Right** with **C**. Use **D** to cycle through **Angle**, **Width**, **Length** and **Wrist**. Press **J / K** or click **− / +** to change the value by one, or hold **Shift** for ten. Each guide follows its forearm. If **No axis** appears, move the wrist away from its elbow. **Done**, **O** or **Esc** closes the controls. **Remove** clears both guides. With palms enabled the entire pose saves in a version 11 layout, including any forms, head and face guides. Save under a fresh filename for Studio 0.170.0 or later.
 
 With Head open, choose [Face](PHASE-168.md) or press **M**. Adjust **Nose**, **Mouth**, **Width** (mouth span), **Ears** (center level) or **Ear size** with **J / K** or **− / +**. The eyes, nose and mouth stay at least four percentage points apart vertically in the head frame. **Back**, **M** or **Esc** returns to Head. **Remove** in Face removes only the new marks. **Remove** in Head removes the entire head guide. With Face enabled and head pitch at zero, **Ctrl+F8** saves a separate version 9 layout for Studio 0.168.0 or later.
 

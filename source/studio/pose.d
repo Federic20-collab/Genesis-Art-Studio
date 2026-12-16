@@ -159,6 +159,70 @@ immutable string[fieldCount] fieldKeys = ["width","height","depth","turn"];
 immutable wstring[fieldCount] fieldNames = ["Width","Height","Depth","Turn"];
 immutable int[fieldCount] formMin = [40,10,10,-60], formMax = [160,80,100,60];
 
+enum PalmField : int { angle, width, length, wrist }
+enum palmCount = PalmField.max+1;
+immutable string[2] palmKeys = ["left","right"];
+immutable string[palmCount] palmFields = ["angle","width","length","wrist"];
+immutable wstring[palmCount] palmNames = ["Angle","Width","Length","Wrist"];
+immutable int[palmCount] palmMin = [-90,15,20,30], palmMax = [90,65,75,100];
+
+struct PalmGuides
+{
+    bool present;
+    // Angle from the forearm, then width and length as percentages of
+    // head height. Wrist span is a percentage of the palm width.
+    int[palmCount][2] settings = [[0,34,42,64],[0,34,42,64]];
+
+    bool valid() const
+    {
+        if (!present) return this == PalmGuides.init;
+        foreach (row; settings)
+            foreach (i,n; row) if (n < palmMin[i] || n > palmMax[i]) return false;
+        return true;
+    }
+
+    void writeTo(W)(ref W w, char separator) const
+    {
+        w.put(separator); w.add("palms");
+        foreach (side, ref row; settings)
+        {
+            w.put(separator); w.add(palmKeys[side]);
+            foreach (n; row)
+            {
+                w.put(' ');
+                if (n < 0) w.put('-');
+                w.number(cast(uint)(n < 0 ? -n : n));
+            }
+        }
+    }
+
+    bool readFrom(R)(ref R r)
+    {
+        if (!r.take("palms")) return false;
+        PalmGuides next;
+        next.present = true;
+        foreach (side, ref row; next.settings)
+        {
+            if (!r.take(palmKeys[side])) return false;
+            foreach (i, ref n; row)
+            {
+                const v = r.decimal();
+                if (r.failed || !(v >= palmMin[i] && v <= palmMax[i]) || cast(int)v != v) return false;
+                n = cast(int)v;
+            }
+        }
+        this = next;
+        return true;
+    }
+}
+
+struct PalmProjection
+{
+    bool present;
+    Point wrist, knuckles;
+    Point wristA, wristB, edgeA, edgeB;
+}
+
 enum HeadField : int { tilt, turn, pitch, eyeLevel, spacing }
 enum headCount = HeadField.max+1;
 immutable string[headCount] headKeys = ["tilt","turn","pitch","eyeLevel","spacing"];
@@ -519,13 +583,45 @@ struct Pose
     FootGuide ground;
     BodyForms forms;
     HeadGuide headGuide;
+    PalmGuides palms;
+
+    private double headRadius(Page page) const
+    {
+        return page.height*0.061 < page.width*0.16 ? page.height*0.061 : page.width*0.16;
+    }
+
+    PalmProjection projectPalm(int side, Page page) const
+    {
+        PalmProjection p;
+        if (!palms.present || side < 0 || side > 1) return p;
+        const j = side ? Joint.rightWrist : Joint.leftWrist;
+        p.wrist = joints[j].pixels(page);
+        const delta = minus(p.wrist,joints[j-1].pixels(page));
+        const span = length(delta);
+        // Keep the settings when the forearm has no projected direction.
+        if (!(span > 0)) return p;
+        const row = palms.settings[side];
+        const angle = row[PalmField.angle];
+        const c = angleCos(angle), s = angle ? angleCos(90-angle) : 0.0;
+        const axis = Point((delta.x*c-delta.y*s)/span,(delta.x*s+delta.y*c)/span);
+        const unit = headRadius(page)/50.0;
+        const half = times(Point(-axis.y,axis.x),row[PalmField.width]*unit*0.5);
+        const base = times(half,row[PalmField.wrist]/100.0);
+        p.knuckles = plus(p.wrist,times(axis,row[PalmField.length]*unit));
+        p.wristA = minus(p.wrist,base);
+        p.wristB = plus(p.wrist,base);
+        p.edgeA = minus(p.knuckles,half);
+        p.edgeB = plus(p.knuckles,half);
+        p.present = true;
+        return p;
+    }
 
     HeadProjection projectHead(Page page) const
     {
         const row = headGuide.settings;
         const tilt = row[HeadField.tilt], turn = row[HeadField.turn], pitch = row[HeadField.pitch];
         const c = angleCos(tilt), s = tilt ? angleCos(90-tilt) : 0.0;
-        const ry = page.height*0.061 < page.width*0.16 ? page.height*0.061 : page.width*0.16;
+        const ry = headRadius(page);
         return HeadProjection(joints[Joint.head].pixels(page),Point(c*ry*0.78,s*ry*0.78),
                               Point(-s*ry,c*ry),angleCos(turn),turn ? angleCos(90-turn) : 0.0,
                               angleCos(pitch),pitch ? angleCos(90-pitch) : 0.0,
@@ -640,7 +736,7 @@ struct Pose
     {
         if (!present) return this == Pose.init;
         foreach (p; joints) if (!p.valid()) return false;
-        return ground.valid && forms.valid && headGuide.valid;
+        return ground.valid && forms.valid && headGuide.valid && palms.valid;
     }
 
     // Center one full-page skeleton. Bound horizontal reach on narrow
@@ -1110,6 +1206,15 @@ struct PoseEditor
         rejected = false;
         advance();
         return true;
+    }
+
+    bool setPalms(ref const PalmGuides desired)
+    {
+        if (!editing || dragging || !desired.valid()) return false;
+        auto next = steps[cursor];
+        next.pose.palms = desired;
+        rejected = false;
+        return next.pose == pose || commit(next);
     }
 
     bool setHead(ref const HeadGuide desired)
