@@ -24,6 +24,6 @@ On 16 December 2026 the standalone Windows candidate opened a separate Lagoon Pr
 
 ## Next check
 
-Choosing every object with a particular color by hand is slow in a detailed drawing. Test selecting other artwork by an enabled stroke or fill color, including gradient stops. Check that locked or hidden objects and disabled colors are excluded and that selection alone leaves the drawing and history unchanged.
+Choosing every object with a particular color by hand is slow in a detailed drawing. Test selecting other artwork by an enabled stroke or fill color, including gradient stops. Check that locked or hidden objects and disabled colors are excluded and that selection alone leaves the drawing and history unchanged. [Phase 078](PHASE-078.md) adds selection by paint color and tests exact matches and exclusions.
 
 [Live protocol](LIVE.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

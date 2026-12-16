@@ -1037,6 +1037,45 @@ private int grayscaleChecks()
     return 0;
 }
 
+private int selectPaintChecks()
+{
+    import studio.curves : Stroke, Gradient, FillKind, ColorStop;
+    import studio.palette : Channel;
+    static __gshared Stroke[4] set;
+    foreach (i, ref s; set)
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        s.style.paint.fill = 0x113355;
+        if (i < 3) s.loop.box(Point(20,40),Point(100,120),false);
+        else s.span(Point(30,60),Point(360,300));
+    }
+    set[0].style.paint.fill = 0x441100;
+    set[0].gradient = Gradient(FillKind.linear,0x112233,Point(25,60),Point(90,120));
+    set[0].gradient.interior = 1;
+    set[0].gradient.middle[0] = ColorStop(40,0x113355,25);
+    set[2].style.paint.solid = false;
+    ui.editor.load(set[]);
+    if (!ui.editor.selectId(1)) return 355;
+    ui.editor.toggleGradient();
+    ui.editor.selectStop(1);
+    ui.syncChannel();
+    const rev = ui.editor.revision();
+    ui.selectMatchingColor();
+    if (ui.editor.selectionCount() != 2 || !ui.editor.selectedAt(1) || ui.editor.selected != 0 ||
+        ui.editor.editingGradient() || ui.channel != Channel.fill || ui.report != "Fill #113355   × 2"w) return 356;
+    if (!ui.editor.selectId(3)) return 357;
+    ui.channel = Channel.fill;
+    ui.selectMatchingColor();
+    if (ui.editor.selected != 2 || ui.editor.multiple()) return 358;
+    ui.channel = Channel.stroke;
+    ui.selectMatchingColor();
+    if (ui.editor.selectionCount() != 4 || ui.editor.selected != 2 ||
+        ui.editor.revision() != rev || ui.editor.dirty() || ui.editor.canUndo() || ui.editor.scene() != set[])
+        return 359;
+    return 0;
+}
+
 private int runTests()
 {
     scope(exit) renderer.close();
@@ -1447,6 +1486,7 @@ private int runTests()
     if (const result = matchedViewChecks()) return result;
     if (const result = comparisonChecks()) return result;
     if (const result = grayscaleChecks()) return result;
+    if (const result = selectPaintChecks()) return result;
     return alignmentChecks();
 }
 

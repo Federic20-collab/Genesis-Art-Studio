@@ -2,6 +2,7 @@
 module studio.selection;
 
 import studio.curves;
+import studio.palette : Channel;
 import studio.transform;
 import studio.view;
 
@@ -181,6 +182,31 @@ bool editableGradients(const(Stroke)[] items, ref const Members parts)
         ++seen;
     }
     return seen == parts.count;
+}
+
+// Compare stored colors, independent of opacity, zoom and layer blending.
+// A gradient contributes all its active stops, but the object enters once.
+bool usesColor(ref const Stroke s, Channel channel, uint rgb)
+{
+    if (!s.editable() || s.maskFor) return false;
+    const paint = s.style.paint;
+    if (channel == Channel.stroke) return paint.outline && paint.stroke == rgb;
+    if (!s.closed() || !paint.solid) return false;
+    if (paint.fill == rgb) return true;
+    if (!s.gradient.active()) return false;
+    if (s.gradient.endColor == rgb) return true;
+    foreach (ref stop; s.gradient.middle[0..s.gradient.interior])
+        if (stop.rgb == rgb) return true;
+    return false;
+}
+
+Selection matchingPaint(const(Stroke)[] items, Channel channel, uint rgb, int primary = -1)
+{
+    Selection result;
+    foreach (i, ref s; items)
+        if (usesColor(s,channel,rgb)) result.add(cast(int)i);
+    if (result.parts.has(primary)) result.primary = primary;
+    return result;
 }
 
 // Mix each enabled paint color with white or black. Opacity, pressure,

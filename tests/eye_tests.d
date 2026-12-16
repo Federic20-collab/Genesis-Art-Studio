@@ -157,7 +157,16 @@ private int prism()
         }
         if (check != b.items[i]) return 34;
     }
-    return changed == 7 ? 0 : 35;
+    if (changed != 7) return 35;
+    import studio.palette : Channel;
+    immutable uint[9] white = [67,68,69,72,74,77,78,82,85];
+    const rev = edit.revision();
+    if (!edit.selectId(67) || !edit.selectColor(Channel.fill,0xffffff) ||
+        edit.selectionCount() != white.length || edit.selected != edit.find(67)) return 42;
+    foreach (id; white)
+        if (!edit.selectedAt(edit.find(id))) return 43;
+    if (edit.dirty() || edit.canUndo() || edit.revision() != rev || edit.scene() != shaded.content()) return 44;
+    return 0;
 }
 
 // The public workshop drawing should behave exactly as the release guide describes.

@@ -467,6 +467,17 @@ struct Editor
         return true;
     }
 
+    bool selectColor(Channel channel, uint rgb)
+    {
+        if (busy() || plotting()) return false;
+        const result = matchingPaint(strokes[0..count],channel,rgb,selected);
+        if (!result.parts.count) return false;
+        focusSelection(result);
+        tool = Tool.edit;
+        syncGradient();
+        return true;
+    }
+
     bool selectAll()
     {
         if (busy() || plotting()) return false;

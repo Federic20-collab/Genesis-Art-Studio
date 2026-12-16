@@ -239,10 +239,49 @@ private int toneChecks()
     return 0;
 }
 
+private int colorSelectionChecks()
+{
+    static __gshared Stroke[11] items;
+    foreach (i, ref s; items)
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        s.loop.box(Point(20,40),Point(260,300),false);
+        s.style.paint.fill = 0x112233;
+    }
+    items[1].style.paint.fillOpacity = 0;
+    items[2].locked = true;
+    items[3].hidden = true;
+    items[4].style.paint.solid = false;
+    items[5].maskFor = 1;
+    items[6].layerHidden = true;
+    items[7].layerLocked = true;
+    items[8].style.paint.fill = 0x112234;
+    items[8].style.paint.stroke = 0x112233;
+    items[9].style.paint.fill = 0xabcdef;
+    items[9].gradient = Gradient(FillKind.radial,0x112233,Point(90,110),Point(190,130));
+    items[9].gradient.interior = 1;
+    items[9].gradient.middle[0] = ColorStop(42,0x112233,0);
+    items[10].style.paint.stroke = 0x112233;
+    items[10].style.paint.outline = false;
+    items[10].style.paint.fill = 0x654321;
+    e.load(items[]);
+    const rev = e.revision();
+    if (!e.selectId(1) || !e.selectColor(Channel.fill,0x112233) || e.selectionCount() != 3 ||
+        e.selected != 0 || !e.selectedAt(1) || !e.selectedAt(9)) return 75;
+    if (e.selectColor(Channel.stroke,0x998877) || e.selectionCount() != 3 || e.selected != 0) return 76;
+    if (!e.selectColor(Channel.stroke,0x112233) || e.selectionCount() != 1 || e.selected != 8) return 77;
+    if (!e.selectColor(Channel.fill,0x112234) || e.selectionCount() != 1 || e.selected != 8 ||
+        e.dirty() || e.canUndo() || e.revision() != rev || e.scene() != items[]) return 78;
+    return 0;
+}
+
 extern(C) void stopTestEntry()
 {
     const result = runTests();
     if (result) ExitProcess(result);
     const reverse = reverseSetChecks();
-    ExitProcess(reverse ? reverse : toneChecks());
+    if (reverse) ExitProcess(reverse);
+    const tone = toneChecks();
+    ExitProcess(tone ? tone : colorSelectionChecks());
 }

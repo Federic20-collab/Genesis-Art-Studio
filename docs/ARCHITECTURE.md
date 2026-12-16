@@ -108,6 +108,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 077](PHASE-077.md) uses the same paint eligibility and RGB calculation for Live as the native adjustment. A single validated request operates on the candidate document before the normal save, revision advance and redraw. The read-only tool list stays at ten.
 
+[Phase 078](PHASE-078.md) collects matching editable objects in drawing order from the active stroke or fill RGB, taking the selected gradient stop when applicable. It keeps the original object primary when possible and reports a single count for all matching objects.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

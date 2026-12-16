@@ -395,6 +395,34 @@ struct Workspace
         return true;
     }
 
+    private Label colorMatches;
+
+    void selectMatchingColor()
+    {
+        if (preview || region.active || mirroring || picking() || dragging || movingLandmark >= 0 ||
+            editor.busy() || editor.plotting()) return;
+        const which = editor.editingGradient() ? Channel.fill : channel;
+        const rgb = currentColor();
+        if (editor.selected >= 0 && (!editor.style().paint.visible(which) ||
+            (which == Channel.fill && !editor.closedSelection())))
+        {
+            report = "Choose an enabled stroke or fill color"w;
+            return;
+        }
+        if (!editor.selectColor(which,rgb))
+        {
+            report = "No editable artwork uses that color"w;
+            return;
+        }
+        channel = which;
+        colorMatches.count = 0;
+        colorMatches.add(which == Channel.fill ? "Fill "w : "Stroke "w);
+        colorMatches.hexColor(rgb);
+        colorMatches.add("   × "w);
+        colorMatches.number(editor.selectionCount());
+        report = colorMatches.text();
+    }
+
     void matchShading()
     {
         if (preview || region.active || mirroring || picking() || dragging || movingLandmark >= 0) return;

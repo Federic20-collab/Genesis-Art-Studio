@@ -176,6 +176,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 077](PHASE-077.md) checks 46 MCP tools. Tone tests cover the original layer and gradient settings, exact colors, one request, atomic rejection of bad targets and percentages, a saved set, unchanged results, a stale revision and Undo.
 
+[Phase 078](PHASE-078.md) checks exact RGB matching, primary selection, interior and end stops on the same shape, zero opacity, similar colors, a missing color, disabled paint, hidden or locked rows and mask protection. Selection tests compare all original objects, revision and Undo.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

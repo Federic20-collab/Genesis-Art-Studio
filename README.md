@@ -157,6 +157,8 @@ Draw on the left half of the page and press **M** with one or more objects selec
 
 ## Reusing colors and gradients
 
+In Phase 078 or newer, press **Ctrl+K** to [select matching paint](docs/PHASE-078.md). Stroke finds the same outline color. Fill includes flat fills and all active gradient stops. While editing a gradient, the current stop supplies the color.
+
 Press **I** and move over the artwork to inspect a color. Click to use it or press **Esc** to cancel. **Shift+I** includes the white page. See the [eyedropper guide](docs/PHASE-020.md).
 
 Press **L** or click **Library**. Select a filled shape, choose **Lagoon → Prism** and press **J** to edit the stops. On **Personal**, Shift-click a color or gradient slot to store the current color or gradient for other drawings. See [Phase 019](docs/PHASE-019.md) for all 18 built-in gradients, personal storage and Live controls.
