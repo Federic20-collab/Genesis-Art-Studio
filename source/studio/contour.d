@@ -116,6 +116,29 @@ struct Contour
         finishCorners();
     }
 
+    // Even angles on the ellipse inscribed in the drag box. Keep the
+    // cardinal vertices exact for paths that touch a page edge.
+    void polygon(Point a, Point b, int sides)
+    {
+        import core.math : sin, cos;
+        count = 0;
+        if (sides < 3 || sides > maxNodes) return;
+        const x = (a.x+b.x)/2, y = (a.y+b.y)/2;
+        const rx = (a.x < b.x ? b.x-a.x : a.x-b.x)/2;
+        const ry = (a.y < b.y ? b.y-a.y : a.y-b.y)/2;
+        foreach (i; 0 .. sides)
+        {
+            const angle = 6.28318530717958647692L*i/sides;
+            const dx = (2*i)%sides == 0 ? 0.0 : cast(double)sin(angle);
+            const dy = (4*i)%sides == 0 && (2*i)%sides != 0 ? 0.0 : -cast(double)cos(angle);
+            double px = x+rx*dx, py = y+ry*dy;
+            if (dx == 1 || dx == -1) px = (dx > 0) == (a.x > b.x) ? a.x : b.x;
+            if (dy == 1 || dy == -1) py = (dy > 0) == (a.y > b.y) ? a.y : b.y;
+            add(Point(px,py));
+        }
+        finishCorners();
+    }
+
     void closeCurve(Point a, Point h1, Point h2, Point b)
     {
         count = 2;

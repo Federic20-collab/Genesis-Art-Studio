@@ -379,6 +379,29 @@ private int roundedChecks()
     return 0;
 }
 
+private int polygonChecks()
+{
+    foreach (n; polygonCounts)
+    {
+        e.load(null);
+        e.use(Tool.box);
+        e.polygonSides = n;
+        if (!drag(Point(400,200),Point(0,0),true)) return 115;
+        const c = e.strokes[0].loop;
+        if (c.count != n || c.nodes[0].anchor != Point(300,0)) return 116;
+        foreach (i; 0 .. n)
+        {
+            const start = c.nodes[i].anchor, end = c.nodes[c.next(i)].anchor;
+            const radius = length(minus(start,Point(300,100)));
+            if (radius < 99.999999 || radius > 100.000001 ||
+                !near(c.at(i,0.5),Point((start.x+end.x)/2,(start.y+end.y)/2))) return 117;
+        }
+        e.undo();
+        if (e.dirty() || e.count) return 118;
+    }
+    return 0;
+}
+
 extern(C) void shapeTestEntry()
 {
     v.resize(1140,700,114,1.25);
@@ -392,5 +415,6 @@ extern(C) void shapeTestEntry()
     if (!status) status = snappedDrawing();
     if (!status) status = snappedEdit();
     if (!status) status = roundedChecks();
+    if (!status) status = polygonChecks();
     ExitProcess(status);
 }

@@ -228,6 +228,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 136](PHASE-136.md) generates eight ordinary nodes for a rounded box. Four cubic quarters join straight segments. The chosen percentage uses the shorter dimension of the current drag.
 
+[Phase 137](PHASE-137.md) constructs evenly spaced angles on the ellipse inside the drag box. The first point faces up. The eight menu choices fit the existing 16-node limit.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

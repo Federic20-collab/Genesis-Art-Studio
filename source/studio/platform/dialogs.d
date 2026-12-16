@@ -152,6 +152,21 @@ private bool addShapeMenu(HMENU parent, ref const DrawingChoices choices)
         const id = DrawingAction.rectangle+i;
         if (!AppendMenuW(menu,choices.shape == id ? MF_CHECKED : 0,id,label.ptr)) return false;
     }
+    static immutable wstring[8] names = ["Triangle"w,"Diamond"w,"Pentagon"w,"Hexagon"w,
+                                          "7 sides"w,"Octagon"w,"12 sides"w,"16 sides"w];
+    static assert(names.length == polygonCounts.length && DrawingAction.poly16-DrawingAction.poly3+1 == names.length);
+    auto polygons = CreatePopupMenu();
+    if (!polygons) return false;
+    if (!AppendMenuW(menu,MF_POPUP,cast(UINT_PTR)polygons,"&Polygon"w.ptr))
+    {
+        DestroyMenu(polygons);
+        return false;
+    }
+    foreach (i,name; names)
+    {
+        const id = DrawingAction.poly3+i;
+        if (!AppendMenuW(polygons,choices.shape == id ? MF_CHECKED : 0,id,name.ptr)) return false;
+    }
     attached = AppendMenuW(parent,MF_POPUP | (choices.ready ? 0 : MF_GRAYED),
                            cast(UINT_PTR)menu,"S&hapes"w.ptr) != 0;
     return attached;
@@ -2268,7 +2283,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 136\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 137\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

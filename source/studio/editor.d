@@ -18,7 +18,9 @@ import studio.eraser;
 
 enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, center, shortcuts,
                      gridVisible, gridSnap, gridAuto, grid1, grid5, grid10, grid25, grid50, grid100,
-                     rectangle, oval, round10, round20, round40 }
+                     rectangle, oval, round10, round20, round40,
+                     poly3, poly4, poly5, poly6, poly7, poly8, poly12, poly16 }
+immutable int[8] polygonCounts = [3,4,5,6,7,8,12,16];
 immutable int[7] gridSteps = [0,1,5,10,25,50,100];
 
 struct DrawingChoices
@@ -1166,7 +1168,7 @@ struct Editor
     bool plotting() const { return draft.count > 0; }
     bool closedSelection() const { return selected >= 0 && strokes[selected].closed(); }
     bool fromCenter, snapGrid;
-    int cornerPercent;
+    int cornerPercent, polygonSides;
     bool regularShape() const { return tool == Tool.ellipse || tool == Tool.box; }
     bool shapeTool() const { return regularShape() || tool == Tool.path; }
 
@@ -1212,7 +1214,7 @@ struct Editor
         if (busy() || plotting()) return;
         gradientId = 0;
         tool = next;
-        cornerPercent = 0;
+        cornerPercent = polygonSides = 0;
         if (shapeTool() || tool == Tool.curve || tool == Tool.pencil || tool == Tool.eraser) selected = -1;
         if (tool == Tool.curve || tool == Tool.pencil) pen.paint.outline = true;
     }
@@ -1425,7 +1427,8 @@ struct Editor
             }
             s.a = fromCenter ? onPage(minus(origin,minus(corner,origin)),layers.page) : origin;
             s.b = onPage(corner,layers.page);
-            if (tool == Tool.box && cornerPercent) s.loop.roundedBox(s.a,s.b,cornerPercent);
+            if (tool == Tool.box && polygonSides) s.loop.polygon(s.a,s.b,polygonSides);
+            else if (tool == Tool.box && cornerPercent) s.loop.roundedBox(s.a,s.b,cornerPercent);
             else s.loop.box(s.a,s.b,tool == Tool.ellipse);
             return;
         }

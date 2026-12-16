@@ -1256,6 +1256,9 @@ struct Workspace
             menu.shape = editor.cornerPercent == 10 ? DrawingAction.round10 :
                          editor.cornerPercent == 20 ? DrawingAction.round20 :
                          editor.cornerPercent == 40 ? DrawingAction.round40 : DrawingAction.rectangle;
+        if (editor.tool == Tool.box && editor.polygonSides)
+            foreach (i,n; polygonCounts) if (editor.polygonSides == n)
+                menu.shape = cast(DrawingAction)(DrawingAction.poly3+i);
         menu.ready = transferReady() && !space;
         menu.grid = grid;
         menu.snapping = editor.snapGrid;
@@ -1287,6 +1290,13 @@ struct Workspace
         if (!transferReady() || space) return false;
         final switch (action)
         {
+            case DrawingAction.poly3: case DrawingAction.poly4: case DrawingAction.poly5:
+            case DrawingAction.poly6: case DrawingAction.poly7: case DrawingAction.poly8:
+            case DrawingAction.poly12: case DrawingAction.poly16:
+                activate(Action.box);
+                editor.polygonSides = polygonCounts[action-DrawingAction.poly3];
+                report = "Polygon   /   Shift regular   /   D changes origin"w;
+                return true;
             case DrawingAction.rectangle: case DrawingAction.oval:
             case DrawingAction.round10: case DrawingAction.round20: case DrawingAction.round40:
                 activate(action == DrawingAction.oval ? Action.ellipse : Action.box);
@@ -5050,6 +5060,9 @@ struct Renderer
             hit == Action.ellipse ? "Oval   /   O     Shift circle   /   D center"w :
             hit >= Action.outlineOnly ? "Choose an outline, a solid fill or both"w :
             hit >= Action.even ? "Choose which ends taper to a point"w :
+            ui.editor.tool == Tool.box && ui.editor.polygonSides && (ui.editor.selected < 0 || ui.editor.part == Part.draw) ?
+                (ui.editor.fromCenter ? "Polygon from center   /   Shift regular   /   R plain box"w :
+                 "Polygon from corner   /   Shift regular   /   R plain box"w) :
             ui.editor.tool == Tool.box && ui.editor.cornerPercent && (ui.editor.selected < 0 || ui.editor.part == Part.draw) ?
                 (ui.editor.fromCenter ? "Rounded box from center   /   D corner   /   R plain"w :
                  "Rounded box from corner   /   D center   /   R plain"w) :

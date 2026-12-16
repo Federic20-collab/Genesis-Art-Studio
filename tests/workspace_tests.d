@@ -1600,7 +1600,9 @@ private int transferChecks()
         !desk.grid || !desk.runDrawingAction(DrawingAction.gridSnap,gridMenu) || !e.snapGrid ||
         !desk.runDrawingAction(DrawingAction.gridAuto,gridMenu) || desk.view.fixedGrid ||
         !desk.runDrawingAction(DrawingAction.gridVisible,gridMenu) || desk.grid || e.snapGrid || e.dirty()) return 515;
-    if (!desk.runDrawingAction(DrawingAction.round20,gridMenu) || e.tool != Tool.box ||
+    if (!desk.runDrawingAction(DrawingAction.poly6,gridMenu) || e.polygonSides != 6 ||
+        desk.drawingChoices().shape != DrawingAction.poly6) return 518;
+    if (!desk.runDrawingAction(DrawingAction.round20,gridMenu) || e.polygonSides || e.tool != Tool.box ||
         desk.drawingChoices().shape != DrawingAction.round20 || e.cornerPercent != 20) return 516;
     desk.activate(Action.box);
     if (e.cornerPercent || desk.drawingChoices().shape != DrawingAction.rectangle) return 517;

@@ -13,6 +13,6 @@ Press **F1 → Shapes** and choose **Rounded box**. Drag in either direction. A 
 
 ## Next check
 
-An artist still needs individual clicks to draw a polygon with evenly spaced corners. Use one drag and expose the result as ordinary nodes.
+An artist still needs individual clicks to draw a polygon with evenly spaced corners. Use one drag and expose the result as ordinary nodes. [Phase 137](PHASE-137.md) adds one-drag polygons.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

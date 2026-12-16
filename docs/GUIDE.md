@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 136** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 137** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -19,6 +19,8 @@ Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing
 1. Choose **Oval** (`O`) or **Box** (`R`) and drag on the white page. Hold Shift for a circle or square. Press **D** to [draw from the center](PHASE-125.md) and **D** again to return to a corner.
 
    Choose **F1 → Shapes** for [rounded boxes](PHASE-136.md) with a 10%, 20% or 40% corner radius. **R** restores a plain box.
+
+   Choose **F1 → Shapes → Polygon** for [three to eight, twelve or sixteen sides](PHASE-137.md). Hold **Shift** for a regular polygon.
 2. Select **Fill** in the bottom bar and click a swatch. Select **Stroke** to change the outline. **Custom…** opens the Windows RGB picker. Use **Outline**, **Fill** or **Both** at the top to control visibility.
 3. Choose **Path** (`P`) to place your own points. Click for a corner or drag for a smooth point. After three or more points, click the first again or press Enter.
 4. Choose **Edit** (`V`). Move square anchors or pull round handles to reshape the selection. Drag the fill or outline to move the whole shape. Escape clears the selection and Ctrl+Z undoes an edit.
