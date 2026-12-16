@@ -118,6 +118,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 082](PHASE-082.md) adds a create-only version of the project writer. It serializes and checks the same scene as Save, flushes a new staging file and moves it into place without replacing an existing destination. The copy operation takes a const editor and leaves the working path, baseline, revision, selection, history and recovery state intact.
 
+[Phase 083](PHASE-083.md) holds a saved document separately from both the active editor and the scratch space for Open and Recover. The reference renderer uses its own geometry cache, the saved page bounds and the working camera. Manual edits, history, Live, recovery, sampling and exports read the working scene only.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

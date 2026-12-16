@@ -23,7 +23,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing }
 
 bool newCanvas(Command cmd)
 {
@@ -32,7 +32,7 @@ bool newCanvas(Command cmd)
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi,
-                 bool transparency, bool grayscale, bool navigator, bool figures, bool landmarks, bool matching, bool gradients, bool lastEdit, bool following, bool comparing, bool values)
+                 bool transparency, bool grayscale, bool navigator, bool figures, bool landmarks, bool matching, bool gradients, bool lastEdit, bool following, bool comparing, bool values, bool savedDrawing)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
@@ -78,6 +78,8 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,0,Command.preview,"&Clean view\tF4"w.ptr);
     AppendMenuW(menu,transparency ? MF_CHECKED : 0,Command.transparency,"Transparency &grid\tF5"w.ptr);
     AppendMenuW(menu,grayscale ? MF_CHECKED : 0,Command.grayscale,"Grayscale view\tShift+F5"w.ptr);
+    AppendMenuW(menu,savedDrawing ? MF_CHECKED : 0,Command.compareDrawing,savedDrawing ?
+        "Close saved comparison\tCtrl+Shift+F11"w.ptr : "Compare saved drawing…\tCtrl+Shift+F11"w.ptr);
     AppendMenuW(menu,values ? MF_CHECKED : 0,Command.compareValues,"Compare color and grayscale\tCtrl+F11"w.ptr);
     AppendMenuW(menu,navigator ? MF_CHECKED : 0,Command.navigator,"Navigator\tF6"w.ptr);
     auto guides = CreatePopupMenu();
@@ -1070,7 +1072,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
 {
     const recovery = cmd == Command.recover;
     const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
-    const open = cmd == Command.open || recovery || cmd == Command.loadGuides;
+    const open = cmd == Command.open || recovery || cmd == Command.loadGuides || cmd == Command.compareDrawing;
     const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion;
     const ext = layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
     const copy = cmd == Command.saveCopy;
@@ -1130,7 +1132,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     dialog.lpstrFile = path.ptr;
     dialog.nMaxFile = path.length;
     dialog.lpstrDefExt = ext.ptr;
-    dialog.lpstrTitle = copy ? "Save a copy under a new name"w.ptr :
+    dialog.lpstrTitle = cmd == Command.compareDrawing ? "Compare a saved drawing"w.ptr :
+                         copy ? "Save a copy under a new name"w.ptr :
                          layout ? (open ? "Open figure guide layout"w.ptr : "Save figure guide layout"w.ptr) :
                          recovery ? "Recover draft as an unsaved copy"w.ptr : open ? "Open drawing"w.ptr : svg ? "Export SVG"w.ptr :
                          cmd == Command.pngRegion ? "Export PNG region"w.ptr :
@@ -1182,6 +1185,26 @@ struct Projects
     FilePath path = 0;
     uint pathGeneration;
     private Document incoming;
+    // Keep the displayed copy separate from both the open editor and the
+    // scratch document used by Open and Recover. A failed Open must not
+    // overwrite a visible reference.
+    private Document comparison;
+    private FilePath referencePath = 0;
+
+    const(Document)* openReference(HWND owner)
+    {
+        referencePath = path;
+        if (!choose(owner,Command.compareDrawing,referencePath,path.ptr,afterRecovery)) return null;
+        if (loadProject(referencePath.ptr,comparison)) return &comparison;
+        error(owner,"Cannot read this saved drawing. The current canvas is unchanged."w);
+        return null;
+    }
+
+    const(wchar)[] referenceName() const
+    {
+        return referencePath[basename(referencePath.ptr)..length(referencePath.ptr)];
+    }
+
     private Pending pending;
     private bool afterRecovery;
     Block baseline;
@@ -1323,7 +1346,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 082\r\nWindows x64   ·   Version 0.82.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 083\r\nWindows x64   ·   Version 0.83.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

@@ -780,6 +780,7 @@ private int matchedViewChecks()
 
 private int comparisonChecks()
 {
+    import studio.document : Document;
     import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
     import studio.platform.direct2d : Pixels;
     import studio.platform.png : CanvasProbe, renderPng;
@@ -946,6 +947,50 @@ private int comparisonChecks()
         if (!ui.showReference() || ui.view != split) return 350;
         ui.toggleReference(true);
         if (ui.comparing || ui.compareValues || ui.view.width != 960) return 351;
+        // A saved comparison is independent of edits even when IDs match.
+        static __gshared Document saved;
+        saved.count = 1;
+        saved.layers = layers;
+        saved.items[0] = items[0];
+        saved.items[0].style.paint.stroke = 0xc36a27;
+        const snapshot = saved.items[0];
+        const drawingRev = ui.editor.revision();
+        Block initial, current;
+        scope(exit) { initial.free(); current.free(); }
+        if (!renderPng(initial,ui.editor.scene(),frame) ||
+            !ui.compareDrawing(&saved,"Earlier.genart"w) || !ui.showReference() ||
+            ui.compareValues || ui.chooseReference(-1) || ui.referenceView().center != ui.view.center ||
+            ui.referenceView().zoom != ui.view.zoom || ui.view.contains(Point(700,300)) ||
+            !renderer.paint(null,size,ui) || sample(false) != 0x1268a0 || sample(true) != 0xc36a27 ||
+            !renderPng(current,ui.editor.scene(),frame) || current.bytes != initial.bytes ||
+            ui.editor.revision() != drawingRev) return 363;
+        ui.view.pan(-16,14);
+        ui.view.zoomAt(ui.view.midpoint(),2*ui.view.pixelRatio);
+        if (ui.referenceView().center != ui.view.center || ui.referenceView().zoom != ui.view.zoom ||
+            !renderer.paint(null,size,ui) || sample(true) != 0xc36a27) return 364;
+        items[0].style.paint.stroke = 0x087d82;
+        ui.editor.accept(items[],false,&layers);
+        if (!renderer.paint(null,size,ui) || sample(false) != 0x087d82 || sample(true) != 0xc36a27 ||
+            saved.items[0] != snapshot || ui.editor.count != 2 || !ui.editor.canUndo()) return 365;
+        ui.toggleGrayscale();
+        if (!renderer.paint(null,size,ui) || sample(false) != 0x646464 || sample(true) != 0x787878) return 366;
+        ui.toggleGrayscale();
+        ui.togglePreview();
+        if (ui.showReference()) return 367;
+        ui.togglePreview();
+        if (!ui.showReference() || ui.savedReference !is &saved) return 368;
+        ui.closeDrawingReference();
+        if (ui.comparing || ui.savedReference || ui.view.width != 960 || saved.items[0] != snapshot) return 369;
+        ui.editor.undo();
+        if (ui.editor.strokes[0].style.paint.stroke != 0x1268a0 || !ui.editor.canRedo()) return 370;
+        saved.layers.page = Page(800,800);
+        if (!ui.compareDrawing(&saved,"Square.genart"w) || ui.referenceView().page != Page(800,800) ||
+            ui.view.page != Page.init || ui.referenceView().center != ui.view.center) return 371;
+        ui.toggleReference(true);
+        if (ui.savedReference || !ui.compareValues || !ui.showReference()) return 372;
+        if (!ui.compareDrawing(&saved,"Square.genart"w)) return 373;
+        ui.resetDrawingView();
+        if (ui.savedReference || ui.comparing || ui.view.width != 960) return 374;
         items[0].style.paint.stroke = 0xc36a27;
         ui.figures.columns = 4;
     }

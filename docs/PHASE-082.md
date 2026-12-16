@@ -21,6 +21,6 @@ On 16 December 2026 a temporary Windows test with only Windows on the launch pat
 
 ## Next check
 
-Opening an earlier version to compare a detail interrupts editing. Test displaying a saved drawing beside the working canvas at the same zoom and center. Verify that only the working side responds to drawing tools and that the reference never enters a save or export.
+Opening an earlier version to compare a detail interrupts editing. Test displaying a saved drawing beside the working canvas at the same zoom and center. Verify that only the working side responds to drawing tools and that the reference never enters a save or export. [Phase 083](PHASE-083.md) adds a separate saved comparison at the same zoom and center.
 
 [Recovery](PHASE-007.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

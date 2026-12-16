@@ -402,9 +402,18 @@ private struct Studio
         else if (op == Command.navigator) ui.toggleNavigator();
         else if (op == Command.compareViews) ui.toggleReference();
         else if (op == Command.compareValues) ui.toggleReference(true);
+        else if (op == Command.compareDrawing)
+        {
+            if (ui.savedReference) ui.closeDrawingReference();
+            else if (ui.canCompareDrawing())
+            {
+                auto drawing = projects.openReference(window);
+                if (drawing) ui.compareDrawing(drawing,projects.referenceName());
+            }
+        }
         else if (op == Command.chooseReference)
         {
-            if (ui.enabled(Action.reference) && !ui.compareValues)
+            if (ui.enabled(Action.reference) && !ui.wholeReference())
             {
                 const b = ui.button(Action.reference);
                 const index = referenceMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
@@ -630,9 +639,10 @@ private struct Studio
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
                              ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,
                              recovery.failed,ui.editor.multiple(),ui.transparency,ui.grayscale,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.matching(),
-                             ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following,ui.comparing && !ui.compareValues,ui.compareValues));
+                             ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following,ui.comparing && !ui.wholeReference(),ui.compareValues,ui.savedReference !is null));
         }
-        else if (action == Action.reference) command(ui.compareValues ? Command.grayscale : Command.chooseReference);
+        else if (action == Action.reference) command(ui.savedReference ? Command.compareDrawing :
+            ui.compareValues ? Command.grayscale : Command.chooseReference);
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
         else if (action == Action.groupName) beginRename(true);
@@ -1202,8 +1212,9 @@ private struct Studio
         if (code == VK_F11)
         {
             const ctrl = GetKeyState(VK_CONTROL) < 0, shift = GetKeyState(VK_SHIFT) < 0;
-            if (!held && !ui.preview && !ui.picking() && !(ctrl && shift))
-                command(ctrl ? Command.compareValues : shift ? Command.chooseReference : Command.compareViews);
+            if (!held && !ui.preview && !ui.picking())
+                command(ctrl && shift ? Command.compareDrawing :
+                    ctrl ? Command.compareValues : shift ? Command.chooseReference : Command.compareViews);
             return true;
         }
         if (code == VK_F9)

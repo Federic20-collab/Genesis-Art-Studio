@@ -13,6 +13,7 @@ import studio.preview : PixelMap, Pixel;
 import studio.presets;
 import studio.brushes;
 import studio.editor;
+import studio.document : Document;
 import studio.objects;
 import studio.layers;
 import studio.transform;
@@ -252,6 +253,40 @@ struct Workspace
     private int startPercent;
 
     bool comparing, compareValues;
+    const(Document)* savedReference;
+    private const(wchar)[] referenceName;
+
+    bool wholeReference() const { return compareValues || savedReference !is null; }
+
+    bool canCompareDrawing()
+    {
+        if (preview || region.active || mirroring || picking() || dragging || editor.busy()) return false;
+        if (panelLeft() >= 500) return true;
+        report = "Widen the window or hide Objects with F3"w;
+        return false;
+    }
+
+    bool compareDrawing(const(Document)* drawing, const(wchar)[] name)
+    {
+        if (!drawing || !canCompareDrawing()) return false;
+        savedReference = drawing;
+        referenceName = name;
+        compareValues = false;
+        comparing = true;
+        syncReference();
+        report = "Saved drawing on right   /   Ctrl + Shift + F11 to close"w;
+        return true;
+    }
+
+    void closeDrawingReference()
+    {
+        if (!savedReference) return;
+        savedReference = null;
+        referenceName = null;
+        comparing = false;
+        syncReference();
+        report = "Saved comparison closed"w;
+    }
     int pinnedReference = -1;
 
     // The Objects panel always stays at the right window edge. Preserve room
@@ -263,7 +298,7 @@ struct Workspace
 
     bool split() const
     {
-        return comparing && (compareValues || figures.columns > 1) && panelLeft() >= 500;
+        return comparing && (wholeReference() || figures.columns > 1) && panelLeft() >= 500;
     }
 
     bool showReference() const
@@ -273,15 +308,15 @@ struct Workspace
 
     void syncReference()
     {
-        if (!compareValues && figures.columns < 2) comparing = false;
-        if (!comparing || compareValues || pinnedReference >= figures.columns) pinnedReference = -1;
+        if (!wholeReference() && figures.columns < 2) comparing = false;
+        if (!comparing || wholeReference() || pinnedReference >= figures.columns) pinnedReference = -1;
         view.resize(canvasWidth(),view.height,header,view.pixelRatio);
     }
 
     void toggleReference(bool values = false)
     {
         if (preview || region.active || mirroring || picking() || dragging || editor.busy()) return;
-        const opening = !comparing || compareValues != values;
+        const opening = !comparing || savedReference !is null || compareValues != values;
         if (opening && !values && figures.columns < 2)
         {
             report = "Choose two or more columns with Shift + F7"w;
@@ -292,6 +327,8 @@ struct Workspace
             report = "Widen the window or hide Objects with F3"w;
             return;
         }
+        savedReference = null;
+        referenceName = null;
         comparing = opening;
         compareValues = opening && values;
         syncReference();
@@ -313,7 +350,7 @@ struct Workspace
     int referenceColumn() const
     {
         const working = workingColumn();
-        if (compareValues) return working;
+        if (wholeReference()) return working;
         if (pinnedReference >= 0 && pinnedReference < figures.columns && pinnedReference != working)
             return pinnedReference;
         return (working+1)%figures.columns;
@@ -321,7 +358,7 @@ struct Workspace
 
     bool chooseReference(int index)
     {
-        if (compareValues || !enabled(Action.reference) || index < -1 || index >= figures.columns ||
+        if (wholeReference() || !enabled(Action.reference) || index < -1 || index >= figures.columns ||
             index == workingColumn()) return false;
         pinnedReference = index;
         report = index < 0 ? "Reference follows the next column"w :
@@ -333,7 +370,8 @@ struct Workspace
     {
         View other = view;
         other.width = panelLeft()-view.width;
-        if (!compareValues)
+        if (savedReference) other.page = savedReference.layers.page;
+        else if (!compareValues)
             other.center.x += figures.axis(view.page,referenceColumn())-figures.axis(view.page,workingColumn());
         other.fitted = false;
         return other;
@@ -757,6 +795,7 @@ struct Workspace
     // New, Open and Recover replace the drawing even if its size is unchanged.
     void resetDrawingView()
     {
+        closeDrawingReference();
         pinnedReference = -1;
         lastRegion = PageRegion.init;
         list.reset();
@@ -1899,7 +1938,7 @@ struct Renderer
     private InkCache paths;
     private BlendCanvas blended;
     private BlendCanvas overview, referenceBlend;
-    private InkCache overviewInk;
+    private InkCache overviewInk, referenceInk;
 
     bool initialize()
     {
@@ -1916,6 +1955,8 @@ struct Renderer
     {
         paths.trim(0);
         paths.clearTips();
+        referenceInk.trim(0);
+        referenceInk.clearTips();
         blended.clear();
         referenceBlend.clear();
         discardOverview();
@@ -1990,6 +2031,11 @@ struct Renderer
             auto background = color(pad);
             target.clear(&background);
             const drawn = canvas(ui);
+            if (!ui.savedReference)
+            {
+                referenceInk.trim(0);
+                referenceInk.clearTips();
+            }
             if (ui.showReference()) referencePane(ui);
             else referenceBlend.clear();
             if (ui.region.active) regionTools(ui);
@@ -2210,8 +2256,8 @@ struct Renderer
         v.center.x -= x/v.scale();
         const col = ui.referenceColumn();
         const span = cast(double)v.page.width/ui.figures.columns;
-        const a = v.screen(Point(ui.compareValues ? 0 : span*col,0));
-        const b = v.screen(Point(ui.compareValues ? v.page.width : span*(col+1),v.page.height));
+        const a = v.screen(Point(ui.wholeReference() ? 0 : span*col,0));
+        const b = v.screen(Point(ui.wholeReference() ? v.page.width : span*(col+1),v.page.height));
         const page = Box(cast(float)a.x,cast(float)a.y,cast(float)b.x,cast(float)b.y);
         if (page.left < clip.right && page.right > clip.left && page.top < bottom && page.bottom > top)
         {
@@ -2230,26 +2276,27 @@ struct Renderer
                     const y = cast(float)v.screen(Point(0,ui.landmarks.level(v.page,ui.figures,i))).y;
                     line(x,y,clip.right,y,i == ui.movingLandmark ? 0xb73d18 : 0xe19978,1.4f);
                 }
-            const scene = ui.editor.scene();
+            const scene = ui.savedReference ? ui.savedReference.content() : ui.editor.scene();
+            auto cache = ui.savedReference ? &referenceInk : &paths;
             bool ok;
             const gray = ui.compareValues ? !ui.grayscale : ui.grayscale;
             if (gray || needsBlend(scene))
             {
                 const shift = Matrix(1,0,0,1,x,0);
                 target.transform(&shift);
-                ok = referenceBlend.draw(factory,target,paths,local,scene,gray);
+                ok = referenceBlend.draw(factory,target,*cache,local,scene,gray);
                 const identity = Matrix.init;
                 target.transform(&identity);
             }
             else
             {
                 referenceBlend.clear();
-                ok = paths.draw(factory,target,ink(0x1b1b25),v,scene);
+                ok = cache.draw(factory,target,ink(0x1b1b25),v,scene);
             }
             if (ok && ui.showMatches())
             {
                 const p = ui.view.document(ui.pointer);
-                if (ui.compareValues) crosshair(v.screen(p));
+                if (ui.wholeReference()) crosshair(v.screen(p));
                 else if (ui.figures.columnAt(v.page,p.x) == ui.workingColumn())
                     crosshair(v.screen(ui.figures.corresponding(v.page,p,col)));
             }
@@ -2263,7 +2310,8 @@ struct Renderer
         rect(Box(x,top,x+2,bottom),0x474e59);
         static immutable wstring[4] names = ["Front"w,"Side"w,"Back"w,"Three-quarter"w];
         Label tag;
-        if (ui.compareValues)
+        if (ui.savedReference) tag.add("Saved"w);
+        else if (ui.compareValues)
             tag.add(ui.grayscale ? "Grayscale   →   Color"w : "Color   →   Grayscale"w);
         else
         {
@@ -2279,6 +2327,13 @@ struct Renderer
         panel(box,6,hot ? 0x383c46 : chrome);
         if (hot) panel(box,6,tone,true);
         const end = box.right, mid = box.top+15;
+        if (ui.savedReference)
+        {
+            label(ui.referenceName.length ? ui.referenceName : tag.text(),keyFont,
+                  Box(box.left+4,box.top,end-61,box.bottom),tone);
+            label("Close"w,keyFont,Box(end-60,box.top,end-5,box.bottom),light);
+            return;
+        }
         label(tag.text(),keyFont,Box(box.left,box.top,end-66,box.bottom),tone);
         if (ui.compareValues)
         {
@@ -4254,7 +4309,8 @@ struct Renderer
                 (!ui.editor.canGradient() ? "Select one unlocked shape with a fill"w :
                 ui.pageIndex == personalIndex ? "Click to apply. Shift-click to store this gradient."w :
                 "Apply this gradient   /   Ctrl + Z to undo"w) :
-            hit == Action.reference ? (ui.compareValues ? "Swap color and grayscale   /   Shift + F5"w :
+            hit == Action.reference ? (ui.savedReference ? "Close saved comparison   /   Ctrl + Shift + F11"w :
+                ui.compareValues ? "Swap color and grayscale   /   Shift + F5"w :
                 "Choose reference column   /   Shift + F11"w) :
             hit == Action.preview ? "F4 for Clean view   /   F5 for transparency grid"w :
             hit == Action.recover ? "Recover a draft   /   Ctrl + Shift + R"w :
