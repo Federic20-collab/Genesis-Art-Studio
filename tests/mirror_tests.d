@@ -148,7 +148,38 @@ private int runTests()
     return 0;
 }
 
+private int repeats()
+{
+    foreach (i; 0 .. 2)
+    {
+        auto s = &items[i];
+        *s = Stroke.init;
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        s.span(Point(100,50+i*10),Point(200,50+i*10));
+        s.coat = 1;
+        s.group[0] = 'A';
+    }
+    e.load(items[0..2]);
+    if (!e.selectAll()) return 33;
+    const seed = e.copySeed();
+    if (e.repeatSelection(RepeatPlan(5,Point(400,0))) || e.count != 2 || e.dirty() ||
+        seed != e.copySeed() || e.canUndo()) return 34;
+    if (!e.repeatSelection(RepeatPlan(3,Point(120,0))) || e.count != 6 || e.selectionCount() != 4 ||
+        e.strokes[5].a != Point(340,60) || e.strokes[2].group == e.strokes[0].group ||
+        e.strokes[2].group != e.strokes[3].group || e.strokes[2].group == e.strokes[4].group ||
+        e.strokes[2].coat == 1 || e.strokes[2].coat != e.strokes[3].coat ||
+        e.strokes[2].coat == e.strokes[4].coat) return 35;
+    foreach (i; 0 .. e.count) if (e.find(e.strokes[i].id) != i) return 36;
+    e.undo();
+    if (e.count != 2 || e.dirty() || e.scene() != items[0..2]) return 37;
+    e.redo();
+    if (e.count != 6 || e.selectionCount() != 4) return 38;
+    return 0;
+}
+
 extern(C) void mirrorTestEntry()
 {
-    ExitProcess(runTests());
+    const code = runTests();
+    ExitProcess(code ? code : repeats());
 }

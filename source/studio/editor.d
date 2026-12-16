@@ -20,7 +20,8 @@ enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, 
                      gridVisible, gridSnap, gridAuto, grid1, grid5, grid10, grid25, grid50, grid100,
                      rectangle, oval, round10, round20, round40,
                      poly3, poly4, poly5, poly6, poly7, poly8, poly12, poly16,
-                     star4, star5, star6, star7, star8 }
+                     star4, star5, star6, star7, star8,
+                     row3, row5, column3, column5 }
 immutable int[8] polygonCounts = [3,4,5,6,7,8,12,16];
 immutable int[7] gridSteps = [0,1,5,10,25,50,100];
 
@@ -741,6 +742,15 @@ struct Editor
         uint seed;
         if (!reflectCopies(strokes[0..count],staged,chosen.parts,axis,nextId,copies,seed)) return false;
         return finishCopies(copies,seed,previewOnly);
+    }
+
+    bool repeatSelection(RepeatPlan plan)
+    {
+        if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
+        Selection copies;
+        uint seed;
+        if (!repeatCopies(strokes[0..count],staged,chosen.parts,layers.page,plan,nextId,copies,seed)) return false;
+        return finishCopies(copies,seed,false);
     }
 
     bool copyToColumn(ref const FigureGuides g, int to)

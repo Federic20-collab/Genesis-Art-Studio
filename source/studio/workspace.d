@@ -1316,6 +1316,22 @@ struct Workspace
                 report = editor.cornerPercent ? "Rounded box   /   D changes origin   /   R plain box"w :
                                                 "Drag to draw   /   D changes origin"w;
                 return true;
+            case DrawingAction.row3: case DrawingAction.row5:
+            case DrawingAction.column3: case DrawingAction.column5:
+                if (!menu.selection || !canAlign()) return false;
+                const horizontal = action == DrawingAction.row3 || action == DrawingAction.row5;
+                const total = action == DrawingAction.row3 || action == DrawingAction.column3 ? 3 : 5;
+                const bounds = editor.selectionBounds();
+                const gap = view.fixedGrid ? view.fixedGrid : 16;
+                const step = horizontal ? Point(bounds.width()+gap,0) : Point(0,bounds.height()+gap);
+                if (!editor.repeatSelection(RepeatPlan(total,step)))
+                {
+                    report = "Copies need space on the page and free object slots"w;
+                    return false;
+                }
+                if (list.opened) list.sync(editor,view.height,true);
+                report = "Copies selected   /   Ctrl + Z undoes the set"w;
+                return true;
             case DrawingAction.gridVisible: activate(Action.grid); return true;
             case DrawingAction.gridSnap: toggleSnapping(); return true;
             case DrawingAction.gridAuto: case DrawingAction.grid1: case DrawingAction.grid5:

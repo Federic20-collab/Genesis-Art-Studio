@@ -139,6 +139,20 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     return cast(Command)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
 }
 
+private bool addRepeatMenu(HMENU parent, ref const DrawingChoices choices)
+{
+    auto menu = CreatePopupMenu();
+    if (!menu) return false;
+    bool attached;
+    scope(exit) if (!attached) DestroyMenu(menu);
+    static immutable wstring[4] labels = ["Row of 3"w,"Row of 5"w,"Column of 3"w,"Column of 5"w];
+    foreach (i,label; labels)
+        if (!AppendMenuW(menu,0,DrawingAction.row3+i,label.ptr)) return false;
+    attached = AppendMenuW(parent,MF_POPUP | (choices.selection ? 0 : MF_GRAYED),
+                           cast(UINT_PTR)menu,"&Repeat selection"w.ptr) != 0;
+    return attached;
+}
+
 private bool addShapeMenu(HMENU parent, ref const DrawingChoices choices)
 {
     auto menu = CreatePopupMenu();
@@ -220,6 +234,7 @@ package HMENU createDrawingMenu(ref const DrawingChoices choices)
         AppendMenuW(menu,choices.onPage ? 0 : MF_GRAYED,DrawingAction.center,"Center vie&w here"w.ptr) &&
         addGridMenu(menu,choices) &&
         addShapeMenu(menu,choices) &&
+        addRepeatMenu(menu,choices) &&
         AppendMenuW(menu,0,DrawingAction.shortcuts,"Drawing &shortcuts…"w.ptr)) return menu;
     DestroyMenu(menu);
     return null;
@@ -2297,7 +2312,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 140\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 141\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

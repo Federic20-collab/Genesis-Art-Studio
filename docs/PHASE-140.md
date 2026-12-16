@@ -21,6 +21,6 @@ In a [Live put](LIVE.md) shape record, replace the node list with `preset 10 20 
 
 ## Next check
 
-A repeated detail still needs a separate paste and move for each copy. Prepare an undoable row or column of editable copies and check that all copies fit before changing the drawing.
+A repeated detail still needs a separate paste and move for each copy. Prepare an undoable row or column of editable copies and check that all copies fit before changing the drawing. [Phase 141](PHASE-141.md) adds rows and columns in one edit.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

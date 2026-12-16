@@ -87,12 +87,24 @@ private bool mappedCopies(const(Stroke)[] items, Stroke[] dest, ref const Member
     foreach (i; 0 .. pos) dest[i] = items[i];
     int n = pos;
     Selection result;
-    foreach (i; 0 .. pos)
+    if (!addMapped(items,dest,parts,m,seed,result,pos)) return false;
+    n += parts.count;
+    foreach (i; pos .. cast(int)items.length) dest[n++] = items[i];
+    copies = result;
+    nextId = seed;
+    return true;
+}
+
+private bool addMapped(const(Stroke)[] items, Stroke[] dest, ref const Members parts, Mapping m,
+                       ref uint seed, ref Selection result, int pos)
+{
+    int n = pos;
+    foreach (i; 0 .. cast(int)items.length)
     {
         if (!parts.has(i)) continue;
         auto src = &items[i];
         auto copy = &dest[n];
-        if (!src.editable() || !m.apply(*src,*copy)) return false;
+        if (n >= dest.length || src.coat > maxCurves || !src.editable() || !m.apply(*src,*copy)) return false;
         // A copied group stays together without linking visibility or locks
         // to the original. Reuse the name of its first copied member.
         bool newGroup = src.group[0] != 0;
@@ -119,10 +131,35 @@ private bool mappedCopies(const(Stroke)[] items, Stroke[] dest, ref const Member
         labelCopy(*src,*copy,seed++);
         result.add(n++);
     }
-    if (result.parts.count != parts.count) return false;
+    if (n-pos != parts.count) return false;
     copyCoats(items,dest[pos..n]);
-    foreach (i; pos .. cast(int)items.length) dest[n++] = items[i];
-    copies = result;
+    return true;
+}
+
+struct RepeatPlan
+{
+    int total = 2;  // Includes the original set.
+    Point step;
+}
+
+// Append each batch to the private candidate. Its ID, group and coat
+// pools include all earlier copies. Always map from the original set.
+bool repeatCopies(const(Stroke)[] items, Stroke[] dest, ref const Members parts,
+                  Page page, RepeatPlan plan, uint seed, out Selection copies, out uint nextId)
+{
+    if (!parts.count || items.length > maxCurves || plan.total < 2 ||
+        plan.total-1 > (maxCurves-items.length)/parts.count ||
+        dest.length < items.length+(plan.total-1)*parts.count || plan.step == Point.init) return false;
+    int n = cast(int)items.length;
+    foreach (i; 0 .. n) dest[i] = items[i];
+    Mapping m;
+    m.page = page;
+    foreach (batch; 1 .. plan.total)
+    {
+        m.offset = Point(batch*plan.step.x,batch*plan.step.y);
+        if (!addMapped(dest[0..n],dest,parts,m,seed,copies,n)) return false;
+        n += parts.count;
+    }
     nextId = seed;
     return true;
 }

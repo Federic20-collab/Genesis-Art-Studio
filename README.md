@@ -15,7 +15,7 @@ Press **N** to sketch, **Shift+B** to choose a brush or **V** to edit a path. Sc
 
 In **Phase 130** and later, press **F1** on the page for [Drawing actions and shortcuts](docs/PHASE-130.md). Copy a detail, paste it at the pointer or step through overlapping paths. The shortcut guide works offline.
 
-[Latest development notes · Phase 140](docs/PHASE-140.md)
+[Latest development notes · Phase 141](docs/PHASE-141.md)
 
 ## Try a saved expression
 

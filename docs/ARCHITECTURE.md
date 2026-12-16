@@ -236,6 +236,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 140](PHASE-140.md) allows an explicit preset geometry suffix only in the Live put path. The file reader continues to require nodes. The bridge validates the fields for each shape before allocating an ID.
 
+[Phase 141](PHASE-141.md) shares the checked copy builder with mirror and figure copies. Each new batch transforms the original paths and checks its names, IDs and coat numbers against all earlier batches before a single history commit.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
