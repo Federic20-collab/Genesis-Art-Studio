@@ -1688,6 +1688,17 @@ private int clipboardPaint()
     if (!desk.runDrawingAction(DrawingAction.tilesFit,repeat) || e.count != 48 ||
         e.strokes[46].loop.nodes[0].anchor != Point(1040,820)) return 523;
     e.undo();
+    desk.resize(1600,1208,96);
+    desk.view.actualSize();
+    desk.inside = true;
+    desk.pointer = desk.view.screen(Point(502,403));
+    desk.toggleSnapping();
+    const ring = desk.drawingChoices();
+    desk.pointer = Point(0,0);
+    if (!desk.runDrawingAction(DrawingAction.ring4,ring) || e.count != 8 ||
+        e.strokes[2].loop.nodes[0].anchor != Point(850,320)) return 524;
+    e.undo();
+    desk.toggleSnapping();
     const paint = desk.drawingChoices();
     if (!paint.appearance || !desk.runDrawingAction(DrawingAction.appearance,paint) || e.count != 2 ||
         e.strokes[0].gradient.start != Point(420,50) || e.strokes[1].gradient.start != Point(620,50) ||

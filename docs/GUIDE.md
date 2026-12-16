@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 142** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 143** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -306,6 +306,8 @@ Select an object, press **T** and drag a square to resize or the circle to turn 
 To [repeat a selection](PHASE-141.md), choose **F1 → Repeat selection**. A row or column of three includes the original. The gap uses the fixed grid interval or 16 px in automatic mode.
 
 Choose a [rectangular repeat](PHASE-142.md) in the same menu for a 2 × 2, 3 × 3 or 4 × 4 grid. **Fill right and down** calculates how many complete cells fit.
+
+To [repeat around a point](PHASE-143.md), select the artwork, point to the center of the circle and press **F1 → Repeat selection**. Choose 4, 6, 8 or 12 positions.
 
 ## Copying between drawings
 

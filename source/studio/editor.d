@@ -21,7 +21,8 @@ enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, 
                      rectangle, oval, round10, round20, round40,
                      poly3, poly4, poly5, poly6, poly7, poly8, poly12, poly16,
                      star4, star5, star6, star7, star8,
-                     row3, row5, column3, column5, tiles2, tiles3, tiles4, tilesFit }
+                     row3, row5, column3, column5, tiles2, tiles3, tiles4, tilesFit,
+                     ring4, ring6, ring8, ring12 }
 immutable int[8] polygonCounts = [3,4,5,6,7,8,12,16];
 immutable int[7] gridSteps = [0,1,5,10,25,50,100];
 

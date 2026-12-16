@@ -387,8 +387,9 @@ private int drawingMenuControls()
         scope(exit) DestroyMenu(menu);
         if (GetMenuItemCount(menu) != 14) return 171;
         auto repeat = GetSubMenu(menu,12);
-        if (!repeat || GetMenuItemCount(repeat) != 8 || GetMenuItemID(repeat,3) != A.column5 ||
-            GetMenuItemID(repeat,7) != A.tilesFit) return 178;
+        if (!repeat || GetMenuItemCount(repeat) != 13 || GetMenuItemID(repeat,3) != A.column5 ||
+            GetMenuItemID(repeat,7) != A.tilesFit || GetMenuItemID(repeat,12) != A.ring12 ||
+            !!(GetMenuState(repeat,A.ring4,MF_BYCOMMAND) & MF_GRAYED) != !enabled) return 178;
         auto shapes = GetSubMenu(menu,11);
         if (!shapes || GetMenuItemCount(shapes) != 7 || GetMenuItemID(shapes,3) != A.round20) return 175;
         auto stars = GetSubMenu(shapes,6);

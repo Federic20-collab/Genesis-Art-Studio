@@ -142,6 +142,9 @@ struct RepeatPlan
     Point step;
     int columns;  // Zero uses a single displacement vector.
 
+    bool radial;
+    Point pivot;
+
     bool validGrid() const
     {
         if (!columns) return step != Point.init;
@@ -157,15 +160,25 @@ bool repeatCopies(const(Stroke)[] items, Stroke[] dest, ref const Members parts,
 {
     if (!parts.count || items.length > maxCurves || plan.total < 2 ||
         plan.total-1 > (maxCurves-items.length)/parts.count ||
-        dest.length < items.length+(plan.total-1)*parts.count || !plan.validGrid()) return false;
+        dest.length < items.length+(plan.total-1)*parts.count) return false;
+    if (plan.radial)
+    {
+        if (plan.columns || !inPage(plan.pivot,page)) return false;
+    }
+    else if (!plan.validGrid()) return false;
     int n = cast(int)items.length;
     foreach (i; 0 .. n) dest[i] = items[i];
     Mapping m;
     m.page = page;
     foreach (batch; 1 .. plan.total)
     {
-        m.offset = plan.columns ? Point((batch%plan.columns)*plan.step.x,(batch/plan.columns)*plan.step.y) :
-                                  Point(batch*plan.step.x,batch*plan.step.y);
+        if (plan.radial)
+        {
+            m.pivot = plan.pivot;
+            m.angle(360.0*batch/plan.total);
+        }
+        else m.offset = plan.columns ? Point((batch%plan.columns)*plan.step.x,(batch/plan.columns)*plan.step.y) :
+                                       Point(batch*plan.step.x,batch*plan.step.y);
         if (!addMapped(dest[0..n],dest,parts,m,seed,copies,n)) return false;
         n += parts.count;
     }

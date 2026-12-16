@@ -240,6 +240,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 142](PHASE-142.md) computes integer row and column offsets from the original selection, keeping the first cell as the source. Automatic filling measures the remaining space to the right and below the path bounds.
 
+[Phase 143](PHASE-143.md) maps each repeated set from the original geometry by a multiple of the division angle. The F1 opening point determines the pivot, rounded to the chosen grid only when snapping is active.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -185,6 +185,20 @@ private int repeats()
             e.find(e.strokes[i].id) != i) return 41;
     e.undo();
     if (e.count != 1 || e.dirty() || e.canUndo()) return 42;
+    items[0] = Stroke.init;
+    items[0].id = 41;
+    items[0].defaultName();
+    items[0].loop.box(Point(190,90),Point(210,110),false);
+    items[0].gradient = Gradient(FillKind.linear,0xaabbcc,Point(190,100),Point(210,100));
+    e.load(items[0..1]);
+    if (!e.selectId(41) || e.repeatSelection(RepeatPlan(4,Point.init,0,true,Point(20,20))) ||
+        e.count != 1 || e.dirty()) return 43;
+    if (!e.repeatSelection(RepeatPlan(4,Point.init,0,true,Point(200,200))) || e.count != 4 ||
+        e.strokes[1].gradient.start != Point(300,190) || e.strokes[1].gradient.end != Point(300,210) ||
+        e.strokes[2].loop.nodes[0].anchor != Point(210,310) ||
+        e.strokes[3].gradient.start != Point(100,210)) return 44;
+    e.undo();
+    if (e.scene() != items[0..1] || e.dirty() || e.canUndo()) return 45;
     return 0;
 }
 

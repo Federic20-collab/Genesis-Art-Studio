@@ -85,7 +85,8 @@
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ]
     },
     {
@@ -297,7 +298,8 @@
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ]
     },
     {
@@ -453,7 +455,8 @@
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ]
     },
     {
@@ -615,7 +618,8 @@
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ]
     },
     {
@@ -784,7 +788,8 @@
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ]
     },
     {
@@ -950,7 +955,8 @@
         "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ]
     },
     {
@@ -1243,7 +1249,8 @@
         "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1457,7 +1464,8 @@
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1658,7 +1666,8 @@
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2163,7 +2172,8 @@
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2734,7 +2744,8 @@
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3338,7 +3349,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 064 copy an editable selection to another view on a reference sheet",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ]
     },
     {
@@ -3354,7 +3366,8 @@
         "Phase 064 copy an editable selection to another view on a reference sheet",
         "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ]
     },
     {
@@ -3655,7 +3668,8 @@
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
         "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ]
     },
     {
@@ -6348,7 +6362,8 @@
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 140 share editable shape construction with Live and MCP",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ]
     },
     {
@@ -6543,7 +6558,8 @@
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
         "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
         "2026-12-16 Phase 141 create editable rows and columns with independent copy identities",
-        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts"
+        "2026-12-16 Phase 142 generate rectangular patterns with fixed or automatic counts",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
       ]
     },
     {
@@ -7710,6 +7726,35 @@
         "source/studio/view.d",
         "source/studio/transform.d",
         "source/studio/layers.d",
+        "check.ps1",
+        "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target"
+      ]
+    },
+    {
+      "path": "docs/PHASE-143.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Arrange copies in a circle, with each detail and its shading turned about the same center.",
+      "inputs": [
+        "docs/PHASE-142.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/mirror.d",
+        "source/studio/editor.d",
+        "source/studio/workspace.d",
+        "tests/expression_tests.d",
+        "tests/mirror_tests.d",
+        "tests/workspace_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/transform.d",
+        "source/studio/view.d",
+        "source/studio/selection.d",
+        "docs/PHASE-135.md",
         "check.ps1"
       ]
     }
@@ -11799,6 +11844,36 @@
             "source/studio/layers.d",
             "check.ps1",
             "Local verified Phase 141 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase143-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-142.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/mirror.d",
+            "source/studio/editor.d",
+            "source/studio/workspace.d",
+            "tests/expression_tests.d",
+            "tests/mirror_tests.d",
+            "tests/workspace_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/transform.d",
+            "source/studio/view.d",
+            "source/studio/selection.d",
+            "docs/PHASE-135.md",
+            "check.ps1",
+            "Local verified Phase 142 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

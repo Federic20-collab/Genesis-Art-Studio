@@ -1320,6 +1320,8 @@ struct Workspace
             case DrawingAction.column3: case DrawingAction.column5:
             case DrawingAction.tiles2: case DrawingAction.tiles3:
             case DrawingAction.tiles4: case DrawingAction.tilesFit:
+            case DrawingAction.ring4: case DrawingAction.ring6:
+            case DrawingAction.ring8: case DrawingAction.ring12:
                 if (!menu.selection || !canAlign()) return false;
                 const horizontal = action == DrawingAction.row3 || action == DrawingAction.row5;
                 const total = action == DrawingAction.row3 || action == DrawingAction.column3 ? 3 : 5;
@@ -1339,6 +1341,13 @@ struct Workspace
                     }
                     plan.total = columns*rows;
                     plan.columns = columns;
+                }
+                if (action >= DrawingAction.ring4 && action <= DrawingAction.ring12)
+                {
+                    if (!menu.onPage) return false;
+                    static immutable int[4] counts = [4,6,8,12];
+                    plan = RepeatPlan(counts[action-DrawingAction.ring4],Point.init,0,true,
+                                      editor.snapGrid ? view.gridPoint(menu.documentPoint) : menu.documentPoint);
                 }
                 if (!editor.repeatSelection(plan))
                 {

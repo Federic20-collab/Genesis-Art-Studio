@@ -13,6 +13,6 @@ Place the original near the upper-left corner. Select its parts, press **F1 → 
 
 ## Next check
 
-Some details follow a circle. Add repeated rotations about a chosen point while keeping gradients attached to their shapes.
+Some details follow a circle. Add repeated rotations about a chosen point while keeping gradients attached to their shapes. [Phase 143](PHASE-143.md) adds circular repeats around the opening point.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)
