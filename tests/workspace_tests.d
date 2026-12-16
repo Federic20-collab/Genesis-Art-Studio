@@ -835,6 +835,16 @@ private int comparisonChecks()
         if (other.zoom != ui.view.zoom || other.center != Point(616,493) ||
             !renderer.paint(null,size,ui) || sample(true) != 0x1268a0) return 304;
         const fixed = ui.view;
+        ui.toggleReference(true);
+        if (!ui.compareValues || !ui.showReference() || ui.view != fixed ||
+            ui.referenceView().center != fixed.center || ui.referenceView().zoom != fixed.zoom ||
+            !reachable(Action.reference) || ui.chooseReference(1) ||
+            !renderer.paint(null,size,ui) || sample(false) != 0xc36a27 || sample(true) != 0x787878) return 344;
+        ui.toggleGrayscale();
+        if (!renderer.paint(null,size,ui) || sample(false) != 0x787878 || sample(true) != 0xc36a27) return 345;
+        ui.toggleGrayscale();
+        ui.toggleReference();
+        if (ui.compareValues || ui.view != fixed) return 346;
         if (!reachable(Action.reference) || !ui.chooseReference(2) || ui.referenceColumn() != 2 ||
             ui.referenceView().center != Point(1016,493) || ui.view != fixed ||
             !renderer.paint(null,size,ui) || sample(true) != 0xffffff) return 314;
@@ -901,6 +911,28 @@ private int comparisonChecks()
         ui.syncReference();
         ui.toggleReference();
         if (ui.comparing || ui.view.width != 960) return 313;
+        // A single column can still compare the entire scene, even after a Live update.
+        ui.view.fit();
+        ui.toggleReference(true);
+        ui.syncReference();
+        if (!ui.showReference() || ui.view.center != Sheet.middle ||
+            ui.referenceView().center != Sheet.middle || !ui.view.fitted) return 347;
+        ui.view.zoomAt(ui.view.midpoint(),ui.view.pixelRatio);
+        ui.view.pan(600,-20);
+        items[0].style.paint.stroke = 0x1268a0;
+        layers.rows[0].blend = Blend.normal;
+        ui.editor.accept(items[],false,&layers);
+        if (!renderer.paint(null,size,ui) || sample(false) != 0x1268a0 ||
+            sample(true) != 0x5a5a5a || ui.referenceView().center != ui.view.center ||
+            ui.referenceView().zoom != ui.view.zoom) return 348;
+        const split = ui.view;
+        ui.togglePreview();
+        if (ui.showReference()) return 349;
+        ui.togglePreview();
+        if (!ui.showReference() || ui.view != split) return 350;
+        ui.toggleReference(true);
+        if (ui.comparing || ui.compareValues || ui.view.width != 960) return 351;
+        items[0].style.paint.stroke = 0xc36a27;
         ui.figures.columns = 4;
     }
     return 0;
@@ -968,7 +1000,14 @@ private int grayscaleChecks()
             !renderPng(before,ui.editor.scene(),frame)) return 332;
         if (!renderer.paint(null,size,ui) || sample(800,500) != color ||
             sample(500,500) != 0xff0000) return 333;
+        ui.toggleReference(true);
+        const mid = ui.view.midpoint();
+        if (!renderer.paint(null,size,ui) || sample(800,500) != color ||
+            probe.rgb(cast(uint)(mid.x+ui.view.width),cast(uint)mid.y) != gray) return 352;
         ui.toggleGrayscale();
+        if (!renderer.paint(null,size,ui) || sample(800,500) != gray ||
+            probe.rgb(cast(uint)(mid.x+ui.view.width),cast(uint)mid.y) != color) return 353;
+        ui.toggleReference(true);
         if (!renderer.paint(null,size,ui) || sample(800,500) != gray ||
             sample(500,500) != 0x363636 || sample(800,200) != 0xffffff) return 334;
         const soft = sample(800,800);

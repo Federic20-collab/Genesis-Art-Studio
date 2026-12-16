@@ -21,7 +21,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues }
 
 bool newCanvas(Command cmd)
 {
@@ -30,7 +30,7 @@ bool newCanvas(Command cmd)
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi,
-                 bool transparency, bool grayscale, bool navigator, bool figures, bool landmarks, bool matching, bool gradients, bool lastEdit, bool following, bool comparing)
+                 bool transparency, bool grayscale, bool navigator, bool figures, bool landmarks, bool matching, bool gradients, bool lastEdit, bool following, bool comparing, bool values)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
@@ -72,6 +72,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,0,Command.preview,"&Clean view\tF4"w.ptr);
     AppendMenuW(menu,transparency ? MF_CHECKED : 0,Command.transparency,"Transparency &grid\tF5"w.ptr);
     AppendMenuW(menu,grayscale ? MF_CHECKED : 0,Command.grayscale,"Grayscale view\tShift+F5"w.ptr);
+    AppendMenuW(menu,values ? MF_CHECKED : 0,Command.compareValues,"Compare color and grayscale\tCtrl+F11"w.ptr);
     AppendMenuW(menu,navigator ? MF_CHECKED : 0,Command.navigator,"Navigator\tF6"w.ptr);
     auto guides = CreatePopupMenu();
     if (guides)
@@ -1049,7 +1050,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 074\r\nWindows x64   ·   Version 0.74.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 075\r\nWindows x64   ·   Version 0.75.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

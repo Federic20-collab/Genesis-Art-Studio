@@ -102,6 +102,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 074](PHASE-074.md) adds a final optional grayscale flag to the Live preview request and to the existing read-only MCP tool. Only in-memory previews can opt into this conversion. The renderer reuses the display conversion after composition and before trimming. Color requests keep their original wire format.
 
+[Phase 075](PHASE-075.md) can show the working area in the opposite color mode in the read-only pane. Both cameras share the same center, size and scale. The full page supplies the clipping rectangle even when the figure layout contains several columns.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

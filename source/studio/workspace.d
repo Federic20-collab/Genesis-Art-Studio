@@ -251,7 +251,7 @@ struct Workspace
     private double startY = 0;
     private int startPercent;
 
-    bool comparing;
+    bool comparing, compareValues;
     int pinnedReference = -1;
 
     // The Objects panel always stays at the right window edge. Preserve room
@@ -263,7 +263,7 @@ struct Workspace
 
     bool split() const
     {
-        return comparing && figures.columns > 1 && panelLeft() >= 500;
+        return comparing && (compareValues || figures.columns > 1) && panelLeft() >= 500;
     }
 
     bool showReference() const
@@ -273,32 +273,35 @@ struct Workspace
 
     void syncReference()
     {
-        if (figures.columns < 2) comparing = false;
-        if (!comparing || pinnedReference >= figures.columns) pinnedReference = -1;
+        if (!compareValues && figures.columns < 2) comparing = false;
+        if (!comparing || compareValues || pinnedReference >= figures.columns) pinnedReference = -1;
         view.resize(canvasWidth(),view.height,header,view.pixelRatio);
     }
 
-    void toggleReference()
+    void toggleReference(bool values = false)
     {
         if (preview || region.active || mirroring || picking() || dragging || editor.busy()) return;
-        if (!comparing && figures.columns < 2)
+        const opening = !comparing || compareValues != values;
+        if (opening && !values && figures.columns < 2)
         {
             report = "Choose two or more columns with Shift + F7"w;
             return;
         }
-        if (!comparing && panelLeft() < 500)
+        if (opening && panelLeft() < 500)
         {
             report = "Widen the window or hide Objects with F3"w;
             return;
         }
-        comparing = !comparing;
+        comparing = opening;
+        compareValues = opening && values;
         syncReference();
-        if (comparing && view.fitted)
+        if (comparing && !compareValues && view.fitted)
         {
             const edge = cast(double)view.page.width/figures.columns;
             Bounds(0,edge,0,view.page.height).frame(view,0);
         }
-        report = comparing ? "Compare columns   /   F9 next   /   F11 to close"w : "Reference closed"w;
+        report = compareValues ? "Shift + F5 swaps color   /   Ctrl + F11 to close"w :
+            comparing ? "Compare columns   /   F9 next   /   F11 to close"w : "Reference closed"w;
     }
 
     int workingColumn() const
@@ -310,6 +313,7 @@ struct Workspace
     int referenceColumn() const
     {
         const working = workingColumn();
+        if (compareValues) return working;
         if (pinnedReference >= 0 && pinnedReference < figures.columns && pinnedReference != working)
             return pinnedReference;
         return (working+1)%figures.columns;
@@ -317,7 +321,7 @@ struct Workspace
 
     bool chooseReference(int index)
     {
-        if (!enabled(Action.reference) || index < -1 || index >= figures.columns ||
+        if (compareValues || !enabled(Action.reference) || index < -1 || index >= figures.columns ||
             index == workingColumn()) return false;
         pinnedReference = index;
         report = index < 0 ? "Reference follows the next column"w :
@@ -329,7 +333,8 @@ struct Workspace
     {
         View other = view;
         other.width = panelLeft()-view.width;
-        other.center.x += figures.axis(view.page,referenceColumn())-figures.axis(view.page,workingColumn());
+        if (!compareValues)
+            other.center.x += figures.axis(view.page,referenceColumn())-figures.axis(view.page,workingColumn());
         other.fitted = false;
         return other;
     }
@@ -2156,8 +2161,8 @@ struct Renderer
         v.center.x -= x/v.scale();
         const col = ui.referenceColumn();
         const span = cast(double)v.page.width/ui.figures.columns;
-        const a = v.screen(Point(span*col,0));
-        const b = v.screen(Point(span*(col+1),v.page.height));
+        const a = v.screen(Point(ui.compareValues ? 0 : span*col,0));
+        const b = v.screen(Point(ui.compareValues ? v.page.width : span*(col+1),v.page.height));
         const page = Box(cast(float)a.x,cast(float)a.y,cast(float)b.x,cast(float)b.y);
         if (page.left < clip.right && page.right > clip.left && page.top < bottom && page.bottom > top)
         {
@@ -2178,11 +2183,12 @@ struct Renderer
                 }
             const scene = ui.editor.scene();
             bool ok;
-            if (ui.grayscale || needsBlend(scene))
+            const gray = ui.compareValues ? !ui.grayscale : ui.grayscale;
+            if (gray || needsBlend(scene))
             {
                 const shift = Matrix(1,0,0,1,x,0);
                 target.transform(&shift);
-                ok = referenceBlend.draw(factory,target,paths,local,scene,ui.grayscale);
+                ok = referenceBlend.draw(factory,target,paths,local,scene,gray);
                 const identity = Matrix.init;
                 target.transform(&identity);
             }
@@ -2194,7 +2200,8 @@ struct Renderer
             if (ok && ui.showMatches())
             {
                 const p = ui.view.document(ui.pointer);
-                if (ui.figures.columnAt(v.page,p.x) == ui.workingColumn())
+                if (ui.compareValues) crosshair(v.screen(p));
+                else if (ui.figures.columnAt(v.page,p.x) == ui.workingColumn())
                     crosshair(v.screen(ui.figures.corresponding(v.page,p,col)));
             }
             target.popClip();
@@ -2207,9 +2214,14 @@ struct Renderer
         rect(Box(x,top,x+2,bottom),0x474e59);
         static immutable wstring[4] names = ["Front"w,"Side"w,"Back"w,"Three-quarter"w];
         Label tag;
-        tag.add(names[ui.workingColumn()]);
-        tag.add("   →   "w);
-        tag.add(names[col]);
+        if (ui.compareValues)
+            tag.add(ui.grayscale ? "Grayscale   →   Color"w : "Color   →   Grayscale"w);
+        else
+        {
+            tag.add(names[ui.workingColumn()]);
+            tag.add("   →   "w);
+            tag.add(names[col]);
+        }
         const box = ui.button(Action.reference);
         const hot = ui.enabled(Action.reference) && ((ui.inside && ui.hit(ui.pointer) == Action.reference) ||
             ui.focus == Action.reference);
@@ -2219,6 +2231,11 @@ struct Renderer
         if (hot) panel(box,6,tone,true);
         const end = box.right, mid = box.top+15;
         label(tag.text(),keyFont,Box(box.left,box.top,end-66,box.bottom),tone);
+        if (ui.compareValues)
+        {
+            label("Swap"w,keyFont,Box(end-60,box.top,end-5,box.bottom),light);
+            return;
+        }
         label(pinned ? "Pinned"w : "Auto"w,keyFont,Box(end-71,box.top,end-22,box.bottom),light);
         line(end-18,mid-2,end-14,mid+2,tone,1.4f);
         line(end-14,mid+2,end-10,mid-2,tone,1.4f);
@@ -4188,7 +4205,8 @@ struct Renderer
                 (!ui.editor.canGradient() ? "Select one unlocked shape with a fill"w :
                 ui.pageIndex == personalIndex ? "Click to apply. Shift-click to store this gradient."w :
                 "Apply this gradient   /   Ctrl + Z to undo"w) :
-            hit == Action.reference ? "Choose reference column   /   Shift + F11"w :
+            hit == Action.reference ? (ui.compareValues ? "Swap color and grayscale   /   Shift + F5"w :
+                "Choose reference column   /   Shift + F11"w) :
             hit == Action.preview ? "F4 for Clean view   /   F5 for transparency grid"w :
             hit == Action.recover ? "Recover a draft   /   Ctrl + Shift + R"w :
             ui.hasDraft && !ui.named && !ui.editor.dirty() && !ui.editor.count && hit == Action.none ?

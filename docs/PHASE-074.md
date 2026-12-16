@@ -34,6 +34,6 @@ On 16 December 2026 the standalone Windows editor and the compiled bridge in rea
 
 ## Next check
 
-An artist currently switches back and forth to compare the same detail in color and grayscale. Test a synchronized grayscale copy alongside the editable color view, including on a single-column drawing. Check edits, pan and zoom in both views without affecting the document or ordinary color previews.
+An artist currently switches back and forth to compare the same detail in color and grayscale. Test a synchronized grayscale copy alongside the editable color view, including on a single-column drawing. Check edits, pan and zoom in both views without affecting the document or ordinary color previews. [Phase 075](PHASE-075.md) adds this comparison and checks synchronized navigation, scene changes and display swaps.
 
 [Live protocol](LIVE.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

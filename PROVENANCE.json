@@ -184,7 +184,8 @@
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
-        "Phase 074 request grayscale through the read-only preview tools"
+        "Phase 074 request grayscale through the read-only preview tools",
+        "Phase 075 compare the same detail in color and grayscale"
       ]
     },
     {
@@ -271,7 +272,8 @@
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
-        "Phase 074 request grayscale through the read-only preview tools"
+        "Phase 074 request grayscale through the read-only preview tools",
+        "Phase 075 compare the same detail in color and grayscale"
       ]
     },
     {
@@ -364,7 +366,8 @@
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
-        "Phase 074 request grayscale through the read-only preview tools"
+        "Phase 074 request grayscale through the read-only preview tools",
+        "Phase 075 compare the same detail in color and grayscale"
       ]
     },
     {
@@ -592,7 +595,8 @@
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
-        "Phase 073 inspect light and shadow with grayscale display"
+        "Phase 073 inspect light and shadow with grayscale display",
+        "Phase 075 compare the same detail in color and grayscale"
       ]
     },
     {
@@ -675,7 +679,8 @@
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
-        "Phase 073 inspect light and shadow with grayscale display"
+        "Phase 073 inspect light and shadow with grayscale display",
+        "Phase 075 compare the same detail in color and grayscale"
       ]
     },
     {
@@ -1069,7 +1074,8 @@
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
-        "Phase 074 request grayscale through the read-only preview tools"
+        "Phase 074 request grayscale through the read-only preview tools",
+        "Phase 075 compare the same detail in color and grayscale"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1674,7 +1680,8 @@
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
         "Phase 073 inspect light and shadow with grayscale display",
-        "Phase 074 request grayscale through the read-only preview tools"
+        "Phase 074 request grayscale through the read-only preview tools",
+        "Phase 075 compare the same detail in color and grayscale"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2739,7 +2746,8 @@
         "Phase 064 copy an editable selection to another view on a reference sheet",
         "Phase 071 compare two reference columns at the same scale",
         "Phase 072 choose a reference independently of the working column",
-        "Phase 073 inspect light and shadow with grayscale display"
+        "Phase 073 inspect light and shadow with grayscale display",
+        "Phase 075 compare the same detail in color and grayscale"
       ]
     },
     {
@@ -4111,6 +4119,39 @@
         "live.ps1",
         "check.ps1",
         "docs/PHASE-010.md",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 075 compare the same detail in color and grayscale"
+      ]
+    },
+    {
+      "path": "docs/PHASE-075.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Show the same part of a drawing in color and grayscale side by side. Keep the second pane read-only, synchronize both cameras, allow a single-column layout, and test swapping display modes and Live edits.",
+      "inputs": [
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-074.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "source/studio/editor.d",
+        "source/studio/curves.d",
+        "source/studio/view.d",
+        "source/studio/ink.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/objects.d",
+        "source/studio/preview.d",
+        "docs/PHASE-060.md",
+        "live.ps1",
+        "docs/PHASE-073.md",
+        "docs/PHASE-072.md",
+        "docs/PHASE-071.md",
+        "source/studio/live.d",
+        "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -5673,6 +5714,38 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 073 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase075-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-074.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/workspace.d",
+            "source/studio/platform/dialogs.d",
+            "tests/workspace_tests.d",
+            "source/studio/editor.d",
+            "source/studio/curves.d",
+            "source/studio/view.d",
+            "source/studio/ink.d",
+            "source/studio/platform/direct2d.d",
+            "source/studio/objects.d",
+            "source/studio/preview.d",
+            "docs/PHASE-060.md",
+            "live.ps1",
+            "docs/PHASE-073.md",
+            "docs/PHASE-072.md",
+            "docs/PHASE-071.md",
+            "source/studio/live.d",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 074 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }
