@@ -242,6 +242,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 143](PHASE-143.md) maps each repeated set from the original geometry by a multiple of the division angle. The F1 opening point determines the pivot, rounded to the chosen grid only when snapping is active.
 
+[Phase 144](PHASE-144.md) reuses the repeat builder for a modal preview. The editor exposes only the staged paths while the preview is valid. Invalid inputs restore the source view. Apply checks the plan again and commits once. Live waits during the dialog.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

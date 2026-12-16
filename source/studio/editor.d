@@ -22,7 +22,7 @@ enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, 
                      poly3, poly4, poly5, poly6, poly7, poly8, poly12, poly16,
                      star4, star5, star6, star7, star8,
                      row3, row5, column3, column5, tiles2, tiles3, tiles4, tilesFit,
-                     ring4, ring6, ring8, ring12 }
+                     ring4, ring6, ring8, ring12, customRepeat }
 immutable int[8] polygonCounts = [3,4,5,6,7,8,12,16];
 immutable int[7] gridSteps = [0,1,5,10,25,50,100];
 
@@ -363,6 +363,7 @@ struct Editor
 
     const(Stroke)[] scene() const
     {
+        if (repeatCount) return staged[0..repeatCount];
         if ((sizeReady && sizing) || pointReady) return staged[0..count];
         if (paintOpen || part == Part.layerOpacity) return staged[0..count];
         if (part == Part.eraser && cuts.changed && cuts.error == EraseError.none)
@@ -745,6 +746,27 @@ struct Editor
         return finishCopies(copies,seed,previewOnly);
     }
 
+    private int repeatCount;
+
+    bool previewRepeat(RepeatPlan plan)
+    {
+        repeatCount = 0;
+        if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
+        Selection copies;
+        uint seed;
+        if (!repeatCopies(strokes[0..count],staged,chosen.parts,layers.page,plan,nextId,copies,seed) ||
+            !finishCopies(copies,seed,true)) return false;
+        repeatCount = count+copies.parts.count;
+        return true;
+    }
+
+    bool finishRepeat(RepeatPlan plan, bool accept)
+    {
+        const ready = repeatCount != 0;
+        repeatCount = 0;
+        return ready && accept && repeatSelection(plan);
+    }
+
     bool repeatSelection(RepeatPlan plan)
     {
         if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
@@ -863,7 +885,7 @@ struct Editor
         return result;
     }
 
-    bool previewingGeometry() const { return sizing || pointIndex >= 0; }
+    bool previewingGeometry() const { return repeatCount || sizing || pointIndex >= 0; }
 
     bool beginSizePreview()
     {

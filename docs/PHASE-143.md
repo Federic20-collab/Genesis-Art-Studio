@@ -13,6 +13,6 @@ The [geometry tests](../tests/mirror_tests.d) cover gradient handles, page limit
 
 ## Next check
 
-Presets provide quick arrangements, but a precise offset and arbitrary row count are still missing. Let the artist preview a custom grid and cancel without changing history.
+Presets provide quick arrangements, but a precise offset and arbitrary row count are still missing. Let the artist preview a custom grid and cancel without changing history. [Phase 144](PHASE-144.md) adds a preview with exact row, column and step controls.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

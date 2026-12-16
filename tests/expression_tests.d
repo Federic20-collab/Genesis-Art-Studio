@@ -201,6 +201,47 @@ private int hueDialog()
     return 0;
 }
 
+private int repeatControls()
+{
+    import studio.platform.dialogs : RepeatDialog;
+    import studio.curves : Stroke;
+    import studio.view : Point;
+    alias D = RepeatDialog;
+    static __gshared Stroke[1] line;
+    line[0].id = 3;
+    line[0].defaultName();
+    line[0].span(Point(300,300),Point(400,400));
+    model.load(line[]);
+    if (!model.selectAll()) return 180;
+    const seed = model.copySeed();
+    auto d = D(null,&model,Point(120,130));
+    auto layout = D.build();
+    auto window = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+                                              null,cast(DLGPROC)&D.respond,cast(LPARAM)&d);
+    if (!window) return 181;
+    scope(exit) DestroyWindow(window);
+    auto apply = GetDlgItem(window,IDOK);
+    if (!apply || IsWindowVisible(window) || !IsWindowEnabled(apply) ||
+        IsWindowEnabled(GetDlgItem(window,D.dy)) || model.scene().length != 2) return 182;
+    SetDlgItemInt(window,D.rows,3,false);
+    SetDlgItemTextW(window,D.dx,"-110.5"w.ptr);
+    if (!IsWindowEnabled(apply) || model.scene().length != 6 ||
+        model.scene()[5].a != Point(189.5,560) || model.count != 1 ||
+        model.dirty() || model.copySeed() != seed || model.canUndo()) return 183;
+    SetDlgItemInt(window,D.rows,99,false);
+    if (IsWindowEnabled(apply) || model.scene() != line[]) return 184;
+    SetDlgItemInt(window,D.rows,3,false);
+    if (model.finishRepeat(d.plan,false) || model.scene() != line[] || model.copySeed() != seed) return 185;
+    SetDlgItemTextW(window,D.dx,"1x"w.ptr);
+    if (IsWindowEnabled(apply) || model.scene() != line[]) return 186;
+    SetDlgItemTextW(window,D.dx,"-110.5"w.ptr);
+    const last = model.scene()[5];
+    if (!d.valid || !model.finishRepeat(d.plan,true) || model.count != 6 || model.strokes[5] != last) return 187;
+    model.undo();
+    if (model.scene() != line[] || model.dirty() || model.canUndo()) return 188;
+    return 0;
+}
+
 private int sizeControls()
 {
     import studio.platform.dialogs : SizeDialog;
@@ -387,7 +428,7 @@ private int drawingMenuControls()
         scope(exit) DestroyMenu(menu);
         if (GetMenuItemCount(menu) != 14) return 171;
         auto repeat = GetSubMenu(menu,12);
-        if (!repeat || GetMenuItemCount(repeat) != 13 || GetMenuItemID(repeat,3) != A.column5 ||
+        if (!repeat || GetMenuItemCount(repeat) != 15 || GetMenuItemID(repeat,14) != A.customRepeat || GetMenuItemID(repeat,3) != A.column5 ||
             GetMenuItemID(repeat,7) != A.tilesFit || GetMenuItemID(repeat,12) != A.ring12 ||
             !!(GetMenuState(repeat,A.ring4,MF_BYCOMMAND) & MF_GRAYED) != !enabled) return 178;
         auto shapes = GetSubMenu(menu,11);
@@ -427,6 +468,8 @@ extern(C) void dialogCheckEntry()
     if (bend) ExitProcess(bend);
     const positioned = anchorControls();
     if (positioned) ExitProcess(positioned);
+    const repeated = repeatControls();
+    if (repeated) ExitProcess(repeated);
     const sized = sizeControls();
     if (sized) ExitProcess(sized);
     const hue = hueDialog();

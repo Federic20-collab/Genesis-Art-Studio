@@ -416,6 +416,12 @@ private struct Studio
         const point = ui.inside ? ui.pointer : Point(12,48);
         const item = drawingMenu(window,ui.view.clientPixel(point.x),ui.view.clientPixel(point.y),choices);
         if (item == DrawingAction.shortcuts) drawingShortcuts(window);
+        else if (item == DrawingAction.customRepeat && choices.selection && ui.canAlign())
+        {
+            ui.focus = Action.none;
+            ui.report = customRepeat(window,ui.editor,ui.view.fixedGrid);
+            if (ui.list.opened) ui.list.sync(ui.editor,ui.view.height,true);
+        }
         else if (item != DrawingAction.none)
         {
             ui.focus = Action.none;

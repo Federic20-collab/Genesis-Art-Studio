@@ -9,6 +9,7 @@ import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
 import studio.view : Point, FaceGuides, Landmarks, FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
 import studio.editor;
+import studio.mirror : RepeatPlan;
 import studio.layers : maxLayers, maxVariantFolders, Placement;
 import studio.selection : Tone, HueShift, Saturation, ColorReplacement;
 import studio.palette : Channel, colorCode, parseColorCode, swapRedBlue;
@@ -155,6 +156,8 @@ private bool addRepeatMenu(HMENU parent, ref const DrawingChoices choices)
                                          "8 around pointer"w,"12 around pointer"w];
     foreach (i,label; rings)
         if (!AppendMenuW(menu,choices.onPage ? 0 : MF_GRAYED,DrawingAction.ring4+i,label.ptr)) return false;
+    if (!AppendMenuW(menu,MF_SEPARATOR,0,null) ||
+        !AppendMenuW(menu,0,DrawingAction.customRepeat,"&Custom grid…"w.ptr)) return false;
     attached = AppendMenuW(parent,MF_POPUP | (choices.selection ? 0 : MF_GRAYED),
                            cast(UINT_PTR)menu,"&Repeat selection"w.ptr) != 0;
     return attached;
@@ -1611,6 +1614,101 @@ wstring editPointPosition(HWND owner, ref Editor editor, int index, PointKind ki
     return result == -1 ? "Windows could not open the position dialog"w : "Point unchanged"w;
 }
 
+package struct RepeatDialog
+{
+    enum columns = 640, rows = 641, dx = 642, dy = 643, hint = 644;
+    HWND owner;
+    Editor* editor;
+    Point step;
+    RepeatPlan plan;
+    bool valid;
+
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("Repeat selection"w,161);
+        d.control(d.label,0xffff,SS_LEFT,12,9,207,18,"Counts include the original selection."w);
+        d.control(d.label,0xffff,SS_LEFT,12,29,98,12,"&Columns"w);
+        d.control(d.edit,columns,WS_TABSTOP | ES_AUTOHSCROLL,12,42,98,17,""w);
+        d.control(d.label,0xffff,SS_LEFT,121,29,98,12,"&Rows"w);
+        d.control(d.edit,rows,WS_TABSTOP | ES_AUTOHSCROLL,121,42,98,17,""w);
+        d.control(d.label,0xffff,SS_LEFT,12,68,98,12,"&X step (px)"w);
+        d.control(d.edit,dx,WS_TABSTOP | ES_AUTOHSCROLL,12,81,98,17,""w);
+        d.control(d.label,0xffff,SS_LEFT,121,68,98,12,"&Y step (px)"w);
+        d.control(d.edit,dy,WS_TABSTOP | ES_AUTOHSCROLL,121,81,98,17,""w);
+        d.control(d.label,hint,SS_LEFT,12,110,207,43,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,161,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,157,161,62,18,"Cancel"w);
+        return d;
+    }
+
+    void update(HWND window)
+    {
+        const c = BoundsDialog.value(window,columns), r = BoundsDialog.value(window,rows);
+        const x = PointDialog.value(window,dx), y = PointDialog.value(window,dy);
+        const counts = c > 0 && r > 0 && c*r > 1 && c*r <= maxCurves;
+        const steps = (c == 1 || (x != 0 && x >= -maxPageEdge && x <= maxPageEdge)) &&
+                       (r == 1 || (y != 0 && y >= -maxPageEdge && y <= maxPageEdge));
+        plan = RepeatPlan(counts && steps ? c*r : 0,Point(c == 1 ? 0 : x,r == 1 ? 0 : y),c);
+        valid = editor.previewRepeat(plan);
+        EnableWindow(GetDlgItem(window,dx),c != 1);
+        EnableWindow(GetDlgItem(window,dy),r != 1);
+        EnableWindow(GetDlgItem(window,IDOK),valid);
+        const info = !counts ? "Use whole counts for 2 to 1,024 positions in total."w :
+            !steps ? "Enter a nonzero step for each repeated direction."w :
+            valid ? "Previewing the grid. Use a negative step to repeat left or up."w :
+                    "The grid exceeds the page or object limit. Reduce the step or count."w;
+        SetDlgItemTextW(window,hint,info.ptr);
+        if (owner) { InvalidateRect(owner,null,FALSE); UpdateWindow(owner); }
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp)
+    {
+        const id = cast(int)(wp & 0xffff);
+        if (msg == WM_INITDIALOG)
+        {
+            auto d = cast(RepeatDialog*)lp;
+            if (d.owner) ToneDialog.place(window,d.owner);
+            SetDlgItemInt(window,columns,2,false);
+            SetDlgItemInt(window,rows,1,false);
+            PointDialog.display(window,dx,d.step.x);
+            PointDialog.display(window,dy,d.step.y);
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+            d.update(window);
+            SetFocus(GetDlgItem(window,columns));
+            SendDlgItemMessageW(window,columns,EM_SETSEL,0,-1);
+            return 0;
+        }
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        if (msg != WM_COMMAND) return 0;
+        auto d = cast(RepeatDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!d) return 0;
+        if (id >= columns && id <= dy && (wp >> 16) == EN_CHANGE) d.update(window);
+        else if (id == IDOK && d.valid) EndDialog(window,IDOK);
+        else return 0;
+        return 1;
+    }
+}
+
+wstring customRepeat(HWND owner, ref Editor editor, int interval)
+{
+    if (editor.busy() || editor.plotting() || editor.selected < 0) return "Select editable paths"w;
+    const b = editor.selectionBounds();
+    const gap = interval ? interval : 16;
+    auto draft = RepeatDialog(owner,&editor,Point(b.width()+gap,b.height()+gap));
+    static immutable layout = RepeatDialog.build();
+    // Like the host procedure, the callback uses the BetterC editor without an exception runtime.
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+        owner,cast(DLGPROC)&RepeatDialog.respond,cast(LPARAM)&draft);
+    if (editor.finishRepeat(draft.plan,result == IDOK && draft.valid))
+        return "Copies selected   /   Ctrl + Z undoes the grid"w;
+    return result == -1 ? "Windows could not open the repeat dialog"w : "Selection unchanged"w;
+}
+
 package struct SizeDialog
 {
     enum widthEdit = 610, heightEdit = 611, keep = 612, hint = 613;
@@ -2319,7 +2417,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 143\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 144\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
