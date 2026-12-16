@@ -224,6 +224,7 @@ private void runTests()
     assert(drawing() == savedPortrait);
     auto resized = edit("resize_canvas",obj("width",1101,"height",1703,"anchor","center"));
     assert(resized["canvas"] == call("status")["canvas"] && resized["anchor"].str == "center");
+    assert(!resized["fit"].boolean);
     point(get(edge)["nodes"][1]["anchor"],1010.5,1551.5);
     render(obj(),551,852);
     auto expanded = drawing();
@@ -233,6 +234,17 @@ private void runTests()
     reject("resize_canvas",obj("width",0,"height",1800,"anchor","bottom"));
     assert(drawing() == expanded);
     edit("resize_canvas",obj("width",1000,"height",1600,"anchor","center"));
+    assert(drawing() == savedPortrait);
+    auto beforeFit = sends;
+    reject("resize_canvas",obj("width",800,"height",800,"anchor","right","fit","yes"));
+    assert(sends == beforeFit && drawing() == savedPortrait);
+    auto fitted = edit("resize_canvas",obj("width",800,"height",800,"anchor","right","fit",true));
+    assert(fitted["fit"].boolean && fitted["canvas"] == call("status")["canvas"]);
+    point(get(edge)["nodes"][1]["anchor"],780,750);
+    assert(get(edge)["width"].integer == 8 && call("sample",obj("x",765,"y",700))["alpha"].integer > 0);
+    render(obj(),400,400);
+    edit("resize_canvas",obj("width",1600,"height",1600,"anchor","center","fit",true));
+    edit("resize_canvas",obj("width",1000,"height",1600,"anchor","right","fit",false));
     assert(drawing() == savedPortrait);
     edit("remove",obj("id",edge));
     edit("canvas",obj("width",1600,"height",1000));

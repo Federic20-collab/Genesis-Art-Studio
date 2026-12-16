@@ -226,6 +226,19 @@ private int runTests()
         e.count != 1 || !resized.equivalent(e.strokes[0]) || !e.dirty()) return 68;
     b.close(true);
     if (b.find() || exists(path.ptr)) return 69;
+
+    e.load((&sample)[0..1]);
+    if (e.resizeCanvas(Page(800,800),ResizeAnchor.bottom,true) != ResizeResult.resized ||
+        e.strokes[0].style.width != 8 || e.strokes[0].a != Point(365.55,311.375)) return 70;
+    const fitted = e.strokes[0];
+    a.sync(e,title.ptr);
+    if (a.failed || !capture(a.current(),path)) return 71;
+    a.close(false);
+    e.load(null);
+    if (!b.read(path.ptr,draft) || !b.install(draft,e) || e.layers.page != Page(800,800) ||
+        e.count != 1 || !fitted.equivalent(e.strokes[0]) || !e.dirty()) return 72;
+    b.close(true);
+    if (b.find() || exists(path.ptr)) return 73;
     return 0;
 }
 

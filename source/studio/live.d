@@ -350,10 +350,11 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         target.width = r.number(maxPageEdge);
         target.height = r.number(maxPageEdge);
         const name = r.token();
-        if (!complete(r)) return false;
+        const fit = !complete(r);
+        if (fit && (!r.take("fit") || !complete(r))) return false;
         foreach (i,key; resizeNames) if (equal(name,key))
         {
-            const status = e.prepareResize(target,cast(ResizeAnchor)i,next.items[0..next.count]);
+            const status = e.prepareResize(target,cast(ResizeAnchor)i,next.items[0..next.count],fit);
             final switch (status)
             {
                 case ResizeResult.resized: next.layers.page = target; return true;
@@ -361,6 +362,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
                 case ResizeResult.locked: locked = true; return false;
                 case ResizeResult.wouldCrop: error = "would-crop"; return false;
                 case ResizeResult.range: error = "out-of-range"; return false;
+                case ResizeResult.tooWide: error = "stroke-too-wide"; return false;
                 case ResizeResult.invalid: return false;
             }
         }

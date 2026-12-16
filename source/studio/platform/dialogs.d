@@ -100,14 +100,15 @@ private void error(HWND owner, wstring message)
 // with the system font. This keeps the standalone D build free of resource files.
 private struct CanvasDialog
 {
-    enum widthEdit = 101, heightEdit = 102, swapButton = 103;
+    enum widthEdit = 101, heightEdit = 102, swapButton = 103, fitCheck = 104;
     enum button = 0x80, edit = 0x81, label = 0x82;
     enum firstAnchor = 110, lastAnchor = firstAnchor + ResizeAnchor.max;
     struct Request
     {
         Page page;
-        ResizeAnchor anchor;
         bool resizing;
+        ResizeAnchor anchor = ResizeAnchor.center;
+        bool fit;
     }
     align(4) ushort[640] words;
     size_t used;
@@ -134,7 +135,7 @@ private struct CanvasDialog
         d.dword(WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT);
         d.dword(0);
         d.word(0); // Control count, incremented in control().
-        const bottom = resizing ? 207 : 81;
+        const bottom = resizing ? 220 : 81;
         d.word(0); d.word(0); d.word(231); d.word(bottom+29);
         d.word(0); d.word(0);
         d.text(resizing ? "Resize canvas"w : "New custom canvas"w);
@@ -148,7 +149,7 @@ private struct CanvasDialog
         d.control(button,swapButton,WS_TABSTOP,157,39,62,17,"&Swap"w);
         if (resizing)
         {
-            d.control(label,0xffff,SS_LEFT,12,78,208,13,"Keep this point fixed"w);
+            d.control(label,0xffff,SS_LEFT,12,78,208,13,"Align the canvas at"w);
             enum names = ["Top left"w,"Top"w,"Top right"w,"Left"w,"Center"w,"Right"w,
                           "Bottom left"w,"Bottom"w,"Bottom right"w];
             static assert(names.length == lastAnchor-firstAnchor+1);
@@ -159,8 +160,10 @@ private struct CanvasDialog
                 d.control(button,firstAnchor+cast(uint)i,style,12+cast(uint)i%3*70,
                           94+cast(uint)i/3*22,67,20,name);
             }
-            d.control(label,0xffff,SS_LEFT,12,167,208,33,
-                "Artwork stays at its current scale. A smaller canvas must leave room for every path, including hidden artwork and masks."w);
+            d.control(button,fitCheck,WS_GROUP | WS_TABSTOP | BS_AUTOCHECKBOX,
+                      12,166,208,14,"Scale artwork to &fit"w);
+            d.control(label,0xffff,SS_LEFT,12,185,208,30,
+                "Fit scales the whole page and stroke widths together, keeping proportions. Leave unchecked to keep artwork at its current size."w);
         }
         d.control(button,IDOK,WS_GROUP | WS_TABSTOP | BS_DEFPUSHBUTTON,91,bottom,62,18,
                   resizing ? "&Resize"w : "&Create"w);
@@ -189,7 +192,11 @@ private struct CanvasDialog
         {
             const start = cast(const(Request)*)lp;
             SetWindowLongPtrW(window,GWLP_USERDATA,lp);
-            if (start.resizing) CheckRadioButton(window,firstAnchor,lastAnchor,firstAnchor+start.anchor);
+            if (start.resizing)
+            {
+                CheckRadioButton(window,firstAnchor,lastAnchor,firstAnchor+start.anchor);
+                CheckDlgButton(window,fitCheck,start.fit ? BST_CHECKED : BST_UNCHECKED);
+            }
             foreach (id; [widthEdit,heightEdit])
                 SendDlgItemMessageW(window,id,EM_SETLIMITTEXT,12,0);
             fill(window,start.page.width,start.page.height);
@@ -218,37 +225,36 @@ private struct CanvasDialog
                 auto request = cast(Request*)GetWindowLongPtrW(window,GWLP_USERDATA);
                 if (!request) return 0;
                 request.page = p;
-                if (request.resizing) foreach (i; firstAnchor .. lastAnchor+1)
-                    if (IsDlgButtonChecked(window,i) == BST_CHECKED)
-                        request.anchor = cast(ResizeAnchor)(i-firstAnchor);
+                if (request.resizing)
+                {
+                    request.fit = IsDlgButtonChecked(window,fitCheck) == BST_CHECKED;
+                    foreach (i; firstAnchor .. lastAnchor+1)
+                        if (IsDlgButtonChecked(window,i) == BST_CHECKED)
+                            request.anchor = cast(ResizeAnchor)(i-firstAnchor);
+                }
                 EndDialog(window,IDOK);
             }
         }
         return 1;
     }
 
-    static bool chooseSize(HWND owner, ref Page page, ResizeAnchor* anchor = null)
+    static bool chooseSize(HWND owner, ref Request request)
     {
         static immutable fresh = build(false);
         static immutable existing = build(true);
-        auto request = Request(page,anchor ? *anchor : ResizeAnchor.center,anchor !is null);
-        const layout = anchor ? existing.words.ptr : fresh.words.ptr;
+        const layout = request.resizing ? existing.words.ptr : fresh.words.ptr;
         const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
             cast(const(DLGTEMPLATE)*)layout,owner,&respond,cast(LPARAM)&request);
         if (result == -1) error(owner,"Windows could not open the canvas size dialog."w);
-        if (result != IDOK || !request.page.valid()) return false;
-        if (anchor) *anchor = request.anchor;
-        page = request.page;
-        return true;
+        return result == IDOK && request.page.valid();
     }
 
     static bool resize(HWND owner, ref Editor e)
     {
-        auto target = e.layers.page;
-        auto anchor = ResizeAnchor.center;
-        while (chooseSize(owner,target,&anchor))
+        auto request = Request(e.layers.page,true);
+        while (chooseSize(owner,request))
         {
-            final switch (e.resizeCanvas(target,anchor))
+            final switch (e.resizeCanvas(request.page,request.anchor,request.fit))
             {
                 case ResizeResult.resized: return true;
                 case ResizeResult.unchanged: return false;
@@ -256,7 +262,10 @@ private struct CanvasDialog
                     error(owner,"Unlock the locked layers and objects before resizing the canvas."w);
                     return false;
                 case ResizeResult.wouldCrop:
-                    error(owner,"This size could crop artwork. Choose a larger page or a different fixed point. Hidden paths and masks also need room."w);
+                    error(owner,"This size could crop artwork. Try Scale artwork to fit, a larger page or a different alignment. Hidden paths and masks also need room."w);
+                    break;
+                case ResizeResult.tooWide:
+                    error(owner,"An outline would exceed 96 pixels. Try a smaller enlargement or turn off Scale artwork to fit."w);
                     break;
                 case ResizeResult.range:
                     error(owner,"A handle or gradient would move beyond the drawing limits. Try Top left or a smaller change."w);
@@ -481,7 +490,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 043\r\nWindows x64   ·   Version 0.43.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 044\r\nWindows x64   ·   Version 0.44.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
@@ -497,8 +506,9 @@ struct Projects
             typeof(e.layers) stack;
             if (cmd == Command.custom)
             {
-                stack.page = e.layers.page;
-                if (!CanvasDialog.chooseSize(owner,stack.page)) return false;
+                auto request = CanvasDialog.Request(e.layers.page);
+                if (!CanvasDialog.chooseSize(owner,request)) return false;
+                stack.page = request.page;
             }
             else if (cmd != Command.blank) stack.page = pagePresets[1+cmd-Command.portrait];
             if (!canLeave(owner,e)) return false;

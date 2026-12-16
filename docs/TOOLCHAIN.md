@@ -108,6 +108,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 043](PHASE-043.md) checks all nine resize anchors and a one-step round trip through history. Tests move a masked gradient, sample corresponding pixels, reopen a resized drawing and compare file bytes after Undo. Live checks cover stale revisions, locks, invalid anchors and cropping. The bridge verifies exact file bytes after a centered expansion and reduction.
 
+[Phase 044](PHASE-044.md) exercises proportional fitting with extra space on either axis at all nine positions. Tests check pressure, taper, outline rounding and overflow, hidden objects, gradient endpoints, mask coverage, the page scale limits, exact Undo, Redo and interrupted-session recovery. The bridge fits a portrait drawing into a square, samples the shifted line, renders a PNG preview and compares file bytes after reversing the change.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

@@ -22,7 +22,7 @@ enum Part { none, draw, pencil, eraser, pressure, start, end, first, second, bod
 public import studio.history : moveTo;
 import studio.history : History;
 
-enum ResizeResult { invalid, unchanged, resized, locked, wouldCrop, range }
+enum ResizeResult { invalid, unchanged, resized, locked, wouldCrop, range, tooWide }
 
 struct Editor
 {
@@ -33,13 +33,21 @@ struct Editor
     uint activeLayer = 1;
 
     // The editor and Live both validate into a private candidate first.
-    ResizeResult prepareResize(Page target, ResizeAnchor anchor, Stroke[] dest) const
+    ResizeResult prepareResize(Page target, ResizeAnchor anchor, Stroke[] dest, bool fit = false) const
     {
         if (busy() || plotting() || !target.valid() || dest.length != count ||
             cast(uint)anchor >= resizeNames.length) return ResizeResult.invalid;
         if (target == layers.page) return ResizeResult.unchanged;
         foreach (ref row; layers.rows[0..layers.count]) if (row.locked) return ResizeResult.locked;
         foreach (ref s; strokes[0..count]) if (s.frozen()) return ResizeResult.locked;
+        if (fit)
+        {
+            const scale = CanvasFit(layers.page,target,anchor);
+            foreach (i,ref s; strokes[0..count])
+                if (!scale.apply(s,dest[i]))
+                    return scale.width(s) > maxWidth ? ResizeResult.tooWide : ResizeResult.range;
+            return ResizeResult.resized;
+        }
         Mapping m;
         m.page = target;
         m.offset = resizeOffset(layers.page,target,anchor);
@@ -52,9 +60,9 @@ struct Editor
         return ResizeResult.resized;
     }
 
-    ResizeResult resizeCanvas(Page target, ResizeAnchor anchor)
+    ResizeResult resizeCanvas(Page target, ResizeAnchor anchor, bool fit = false)
     {
-        const status = prepareResize(target,anchor,staged[0..count]);
+        const status = prepareResize(target,anchor,staged[0..count],fit);
         if (status != ResizeResult.resized) return status;
         auto next = layers;
         next.page = target;

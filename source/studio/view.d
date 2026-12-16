@@ -41,11 +41,11 @@ enum ResizeAnchor { topLeft, top, topRight, left, center, right, bottomLeft, bot
 enum string[9] resizeNames = ["top-left","top","top-right","left","center","right",
                               "bottom-left","bottom","bottom-right"];
 
-Point resizeOffset(Page before, Page after, ResizeAnchor anchor)
+Point resizeOffset(Page before, Page after, ResizeAnchor anchor, double scale = 1)
 {
     const index = cast(int)anchor;
-    return Point((after.width-before.width)*(index%3)*0.5,
-                 (after.height-before.height)*(index/3)*0.5);
+    return Point((after.width-before.width*scale)*(index%3)*0.5,
+                 (after.height-before.height*scale)*(index/3)*0.5);
 }
 
 // Zero signals an empty, malformed or out-of-range entry in the new canvas dialog.

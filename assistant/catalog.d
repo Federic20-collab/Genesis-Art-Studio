@@ -133,13 +133,14 @@ J[] catalog(bool readOnly)
             "height", integer(1, 3200, "Canvas height in pixels.")),
         ["revision", "width", "height"], true, true);
 
-    add("resize_canvas", "Resize the current page without scaling artwork",
-        "Keep the chosen anchor of the old canvas aligned with the same point on the new canvas. " ~
-        "Use top-left for unchanged coordinates or center to split the difference. " ~
-        "Applies to all paths, including masks and hidden artwork. Locks and possible cropping block the edit. " ~
-        "Saves immediately in Studio 0.43.0 or newer. Read object coordinates again after the change.",
+    add("resize_canvas", "Resize the page and optionally scale artwork to fit",
+        "Align the chosen point on both pages. By default artwork keeps its size (Studio 0.43.0+). " ~
+        "Set fit to true in Studio 0.44.0+ to scale the whole page proportionally, including margins, " ~
+        "hidden paths and masks. Outline widths round to whole pixels with a minimum of 1. " ~
+        "Locks, cropping or widths above 96 block the edit. Saves immediately. Inspect positions again.",
         obj("revision",revision, "width",integer(1,3200,"New width in pixels."),
-            "height",integer(1,3200,"New height in pixels."), "anchor",choices(resizeNames[])),
+            "height",integer(1,3200,"New height in pixels."), "anchor",choices(resizeNames[]),
+            "fit",obj("type","boolean","default",false)),
         ["revision","width","height","anchor"],true,true);
 
     auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked artwork layer. Specify mask IDs explicitly.");

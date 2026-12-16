@@ -1290,6 +1290,38 @@ private int resizeArt()
     e.redo();
     if (!e.dirty() || e.layers.page != target || e.activeLayer != 2 || e.selected != 0 ||
         !matchesDocument(scratch[w.used..w.used+saved.used],e.scene(),e.layers)) return 278;
+
+    e.undo();
+    const fitted = Page(800,800);
+    if (e.resizeCanvas(fitted,ResizeAnchor.center,true) != ResizeResult.resized ||
+        e.canRedo() || !e.dirty() || e.layers.page != fitted || e.activeLayer != 2 ||
+        !e.onMask() || e.selected != 0 || e.strokes[0].style.width != 4 ||
+        e.strokes[0].gradient.start != Point(50,250) || e.strokes[0].gradient.end != Point(250,250) ||
+        e.strokes[1].maskFor != 1 || e.strokes[1].style != doc.items[1].style ||
+        !e.strokes[2].layerHidden || e.strokes[2].style.width != 10) return 279;
+    foreach (i; 0 .. 3)
+        foreach (j; 0 .. doc.items[i].loop.count)
+        {
+            const node = doc.items[i].loop.nodes[j];
+            const scaled = e.strokes[i].loop.nodes[j];
+            const offset = Point(0,150);
+            if (scaled.anchor != plus(times(node.anchor,0.5),offset) ||
+                scaled.incoming != plus(times(node.incoming,0.5),offset) ||
+                scaled.outgoing != plus(times(node.outgoing,0.5),offset)) return 280;
+        }
+    if (!map.prepare(&renderPixels,e.scene(),false,fitted) || !map.read(Point(135,300),after) ||
+        after.alpha != 255 || !map.read(Point(90,300),clear) || clear.alpha ||
+        !map.read(Point(135,75),clear) || clear.alpha) return 281;
+    auto fittedFile = Writer(scratch[w.used..$]);
+    if (!serialize(fittedFile,e.scene(),e.layers) ||
+        !matchesDocument(scratch[w.used..w.used+fittedFile.used],e.scene(),e.layers)) return 282;
+    e.undo();
+    auto restored = Writer(scratch[w.used+fittedFile.used..$]);
+    if (e.dirty() || e.canUndo() || e.layers != stack || e.scene() != doc.content() ||
+        !serialize(restored,e.scene(),e.layers) || restored.used != w.used ||
+        scratch[0..w.used] != restored.buffer[0..restored.used]) return 283;
+    e.redo();
+    if (!matchesDocument(scratch[w.used..w.used+fittedFile.used],e.scene(),e.layers)) return 284;
     return 0;
 }
 

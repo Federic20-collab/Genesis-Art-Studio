@@ -233,11 +233,99 @@ private int canvasResize()
     return 0;
 }
 
+private int fitArtwork()
+{
+    Stroke line;
+    line.id = 73;
+    line.defaultName();
+    line.style.width = 21;
+    line.span(Point(120,100),Point(420,300));
+    line.h2 = Point(600,180);
+    line.taperFrom = 0.125;
+    line.taperTo = 0.75;
+    line.pressure.levels[3] = 37;
+    line.pressure.start = 0.25;
+    line.pressure.end = 0.625;
+    // At half scale the page occupies 800 x 500. Check each extra axis separately.
+    foreach (i; 0 .. 9)
+    {
+        const anchor = cast(ResizeAnchor)i;
+        foreach (target; [Page(1001,500), Page(800,603)])
+        {
+            e.load((&line)[0..1]);
+            e.selectId(line.id);
+            const pen = e.pen;
+            const shift = target.width == 800 ? Point(0,(i/3)*51.5) : Point((i%3)*100.5,0);
+            auto expected = line;
+            expected.a = plus(Point(60,50),shift);
+            expected.b = plus(Point(210,150),shift);
+            expected.h1 = plus(times(line.h1,0.5),shift);
+            expected.h2 = plus(Point(300,90),shift);
+            expected.style.width = 11;
+            if (e.resizeCanvas(target,anchor,true) != ResizeResult.resized || e.layers.page != target ||
+                e.selected != 0 || !e.dirty() || e.pen != pen || e.strokes[0] != expected) return 47;
+            if (e.resizeCanvas(target,anchor,true) != ResizeResult.unchanged) return 48;
+            e.undo();
+            if (e.canUndo() || !e.canRedo() || e.dirty() || e.selected != 0 ||
+                e.layers.page != Page.init || e.strokes[0] != line) return 49;
+            e.redo();
+            if (e.canRedo() || e.strokes[0] != expected || e.layers.page != target) return 50;
+        }
+    }
+
+    line.locked = true;
+    e.load((&line)[0..1]);
+    if (e.resizeCanvas(Page(800,500),ResizeAnchor.top,true) != ResizeResult.locked ||
+        e.canUndo() || e.dirty() || e.strokes[0] != line) return 51;
+    line.locked = false;
+    line.style.width = 48;
+    auto wide = line;
+    wide.id = 74;
+    wide.hidden = true;
+    wide.style.width = 49;
+    Stroke[2] pair = [line,wide];
+    e.load(pair[]);
+    const twice = Page(3200,2000);
+    if (e.resizeCanvas(twice,ResizeAnchor.topLeft,true) != ResizeResult.tooWide ||
+        e.layers.page != Page.init || e.dirty() || e.canUndo() || e.scene() != pair[]) return 52;
+    e.load((&line)[0..1]);
+    if (e.resizeCanvas(twice,ResizeAnchor.topLeft,true) != ResizeResult.resized ||
+        e.strokes[0].style.width != maxWidth || e.strokes[0].a != Point(240,200) ||
+        e.strokes[0].pressure != line.pressure || e.strokes[0].radius(0.5) != 2*line.radius(0.5)) return 53;
+
+    // Page fits support scales outside the interactive transform range.
+    if (e.resizeCanvas(Page(1,1),ResizeAnchor.topLeft,true) != ResizeResult.resized ||
+        e.strokes[0].style.width != minWidth || !same(e.strokes[0].a,Point(0.075,0.0625))) return 54;
+    Stroke fill;
+    fill.id = 75;
+    fill.defaultName();
+    fill.style.paint.outline = false;
+    fill.style.paint.solid = true;
+    fill.loop.box(Point(0,0),Point(1,1),false);
+    auto tiny = e.layers;
+    e.load((&fill)[0..1],tiny);
+    if (e.resizeCanvas(Page(3200,3200),ResizeAnchor.bottomRight,true) != ResizeResult.resized ||
+        e.strokes[0].style != fill.style || boundsOf(e.strokes[0]).width() != 3200) return 55;
+    Mapping transform;
+    transform.sx = transform.sy = 3200;
+    transform.page = Page(3200,3200);
+    Stroke scratch;
+    if (transform.apply(fill,scratch)) return 56;
+
+    fill.loop.box(Point(100,100),Point(400,400),false);
+    fill.gradient = Gradient(FillKind.radial,0x184b92,Point(150,150),Point(150.015,150));
+    e.load((&fill)[0..1]);
+    if (e.resizeCanvas(Page(800,500),ResizeAnchor.center,true) != ResizeResult.range ||
+        e.canUndo() || e.dirty() || e.strokes[0] != fill || e.layers.page != Page.init) return 57;
+    return 0;
+}
+
 extern(C) void transformTestEntry()
 {
     auto code = geometry();
     if (!code) code = gestures();
     if (!code) code = contours();
     if (!code) code = canvasResize();
+    if (!code) code = fitArtwork();
     ExitProcess(code);
 }

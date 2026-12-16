@@ -27,7 +27,8 @@ private string reason(string code)
         case "stale": return "The revision changed. Read the drawing and reassess the edit.";
         case "conflict": return "The file changed on disk. Ask the artist to resolve the conflict.";
         case "locked": return "An object or layer is locked. The artist controls locks in Studio.";
-        case "would-crop": return "The smaller canvas could crop artwork. Try another anchor or a larger size.";
+        case "would-crop": return "This size could crop artwork. Try fit, another anchor or a larger size.";
+        case "stroke-too-wide": return "An outline would exceed 96 pixels. Try a smaller enlargement or turn off fit.";
         case "out-of-range": return "A handle or gradient would exceed drawing limits. Try top-left or a smaller change.";
         case "invalid": return "Check the object ID, geometry, paint and object count. Studio rejected the operation.";
         case "empty": return "That pixel is empty. Choose painted artwork or use the white background.";
@@ -342,7 +343,8 @@ private string editCommand(string tool, J a)
     auto id = a.has("id") ? val("id") : null;
     switch (tool)
     {
-        case "resize_canvas": return "resize" ~ values("width height anchor");
+        case "resize_canvas":
+            return "resize" ~ values("width height anchor") ~ (a.field("fit",J(false)).boolean ? " fit" : "");
         case "canvas":
             check(Page(cast(int)asUint(a["width"]),cast(int)asUint(a["height"])).valid(),
                   "Choose a width and height of 1 to 3200 pixels each.");
@@ -693,7 +695,11 @@ J callTool(Send send, J tool, J args)
     auto result = obj("revision", saved.revision, "result", saved.body);
     if (name == "canvas" || name == "resize_canvas")
     {
-        if (name == "resize_canvas") result["anchor"] = args["anchor"];
+        if (name == "resize_canvas")
+        {
+            result["anchor"] = args["anchor"];
+            result["fit"] = args.field("fit",J(false));
+        }
         result["canvas"] = obj("width",args["width"],"height",args["height"]);
         return result;
     }

@@ -766,6 +766,7 @@ private int runTests()
     if (e.layers.page != doc.layers.page || e.dirty() || e.symmetryGuide().pivot != Point(1000,1600) ||
         !expect("168 layer 1 lock\n","ok 169 saved",true) ||
         !expect("169 resize 1537 911 center\n","locked 169") ||
+        !expect("169 resize 1537 911 center fit\n","locked 169") ||
         !expect("169 canvas 1537 911\n","locked 169") || !unchanged(project.ptr,baseline)) return 204;
     e.load(null);
     if (!saveProject(project.ptr,null,&baseline,true) ||
@@ -799,6 +800,27 @@ private int runTests()
     e.redo();
     if (e.dirty() || e.layers.page != Page.init || e.strokes[0].a != Point(131.5,244.5) ||
         !unchanged(project.ptr,baseline)) return 212;
+    const fullSize = e.strokes[0];
+    if (!expect("171 resize 800 800 center fit\n","stale 172") ||
+        !expect("172 resize 800 800 center fit\n","paused 172",false,true) ||
+        !expect("172 resize 800 800 center fit extra\n","invalid 172") ||
+        !expect("172 resize 800 800 center stretch\n","invalid 172") ||
+        !expect("172 resize 1600 1000 center fit\n","ok 172 unchanged") ||
+        e.strokes[0] != fullSize || !unchanged(project.ptr,baseline)) return 213;
+    if (!expect("172 resize 800 800 bottom-right fit\n","ok 173 saved",true) ||
+        !loadProject(project.ptr,doc) || doc.layers.page != Page(800,800) || doc.layers != e.layers ||
+        e.selected != 0 || !doc.items[0].equivalent(e.strokes[0]) || e.dirty() ||
+        e.strokes[0].style.width != 4 || e.strokes[0].a != Point(65.75,422.25)) return 214;
+    e.undo();
+    if (e.strokes[0] != fullSize || e.layers.page != Page.init || !e.dirty() ||
+        !expect("173 resize 400 400 center fit\n","paused 173")) return 215;
+    e.redo();
+    if (e.dirty() || !doc.items[0].equivalent(e.strokes[0]) ||
+        !expect("173 width 10 49\n","ok 174 saved",true) ||
+        !expect("174 resize 1600 1600 center fit\n","stroke-too-wide 174") ||
+        e.layers.page != Page(800,800) || !unchanged(project.ptr,baseline) ||
+        !loadProject(project.ptr,doc) || doc.items[0].style.width != 49 ||
+        !doc.items[0].equivalent(e.strokes[0]) || doc.layers != e.layers) return 216;
     return 0;
 }
 

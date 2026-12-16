@@ -29,7 +29,9 @@ Choose **File → New canvas size → Custom…** to start a new drawing with a 
 
 [Custom dimensions](docs/PHASE-042.md) use drawing format 18 and need Phase 042 or newer. The five additional [presets](docs/PHASE-041.md) use format 17 and need Phase 041 or newer. Check **File → About Genesis Art Studio** to see which version you have.
 
-To change the page around existing artwork, choose **File → Resize canvas…** in Phase 043 or newer. Keep **Center** to split the change across opposite edges or choose **Top left** to keep coordinates fixed. All nine positions preserve the scale of the drawing. A resize that could crop artwork is blocked. **Ctrl+Z** undoes a [canvas resize](docs/PHASE-043.md) in one step.
+To change the page around existing artwork, choose **File → Resize canvas…** in Phase 043 or newer. Keep **Center** to split the change across opposite edges or choose **Top left** to keep coordinates fixed. By default the drawing keeps its size and Studio blocks a [canvas resize](docs/PHASE-043.md) that could crop artwork.
+
+In Phase 044 or newer, check [**Scale artwork to fit**](docs/PHASE-044.md) to enlarge or reduce the whole page proportionally. Fitting a 1600 × 1000 drawing onto an 800 × 800 square with **Center** leaves 150 pixels above and below it. **Ctrl+Z** restores the original artwork and page in one step.
 
 ## Viewing the artwork
 
