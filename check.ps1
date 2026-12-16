@@ -170,7 +170,7 @@ function Invoke-ProjectBuild {
     $workspaceTests = @('tests/workspace_tests.d', 'source/studio/workspace.d', $d2d, "$platform/directwrite.d",
                         'source/studio/ink.d', $objects, $preview, 'source/studio/document.d', "$platform/files.d", "$platform/png.d") + $testInputs
     Invoke-Target 'workspace_tests' 'workspaceTestEntry' $workspaceTests @('kernel32','d2d1','dwrite','ole32')
-    $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
+    $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d', "$platform/viewset.d", "$platform/swatchfile.d") + $testInputs + $documents
     Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32')
     $eyeTests = @('tests/eye_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
     Invoke-Target 'eye_tests' 'eyeTestEntry' $eyeTests @('kernel32','d2d1','ole32')
@@ -197,9 +197,57 @@ function Invoke-ProjectBuild {
     Invoke-Target 'studio-mcp' '' $assistant $runtime -StandardD
     Invoke-Target 'mcp_tests' '' ($assistant + 'tests/mcp_tests.d') $runtime -StandardD
     Test-AssistantBridge
-    $sources = @('source/app.d', $pen, 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
+    $sources = @('source/app.d', "$platform/viewset.d", $pen, 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
                  $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, $swatchFile, "$platform/link.d", $objects, $recovery) + $geometry + $documents
     Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
+}
+
+function Test-FigureViews([string]$path) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::OpenRead($path)
+    try {
+        $names = 'Front.png','Side.png','Back.png'
+        if (($zip.Entries.FullName -join ',') -cne 'Front.png,Side.png,Back.png,Views.json,Layout.gasguides') {
+            throw 'Unexpected figure archive contents.'
+        }
+        $reader = [IO.StreamReader]::new($zip.GetEntry('Views.json').Open())
+        try { $meta = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+        $reader = [IO.StreamReader]::new($zip.GetEntry('Layout.gasguides').Open())
+        try { $layout = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        if ($meta.version -ne 1 -or $meta.width -ne 103 -or $meta.height -ne 67 -or
+            $meta.views.Count -ne 3 -or [Math]::Abs($meta.groundY - 62.98) -gt 0.00001 -or
+            $layout -cnotmatch '(?m)^columns 3$' -or $layout -cnotmatch '(?m)^landmarks 1$') {
+            throw 'Incorrect figure placement or layout.'
+        }
+        for ($i = 0; $i -lt 3; $i++) {
+            $view = $meta.views[$i]
+            $left = @(0,34,69)[$i]
+            $width = @(34,35,34)[$i]
+            if ($view.x -ne $left -or $view.width -ne $width -or $view.height -ne 67 -or
+                $view.file -cne $names[$i] -or [Math]::Abs($left + $view.axisX - (103*($i+0.5)/3)) -gt 0.00001) {
+                throw 'Figure view boundary or center mismatch.'
+            }
+            $stream = $zip.GetEntry($names[$i]).Open()
+            try {
+                $bmp = [Drawing.Bitmap]::new($stream)
+                try {
+                    if ($bmp.Width -ne $width -or $bmp.Height -ne 67 -or $bmp.GetPixel(2,2).A) {
+                        throw 'Incorrect PNG dimensions or transparent margins.'
+                    }
+                    for ($x = 0; $x -lt $width; $x++) {
+                        $red = $bmp.GetPixel($x,22)
+                        $blue = $bmp.GetPixel($x,32)
+                        $at = $left + $x
+                        if (($at -ge 32 -and $at -lt 36) -ne ($red.A -eq 255 -and $red.R -eq 236) -or
+                            ($at -ge 68 -and $at -lt 70) -ne ($blue.A -eq 255 -and $blue.B -eq 146)) {
+                            throw 'Figure view pixels crossed a shared edge incorrectly.'
+                        }
+                    }
+                } finally { $bmp.Dispose() }
+            } finally { $stream.Dispose() }
+        }
+        Write-Host 'PASS  Figure ZIP, layout, fractional centers, alpha and both shared edges'
+    } finally { $zip.Dispose() }
 }
 
 function Test-DocumentExports([string]$exe) {
@@ -663,6 +711,7 @@ function Test-DocumentExports([string]$exe) {
                 throw 'Fractional region output lost the mask edge or gradient.'
             }
         } finally { $byWidth.Dispose(); $byHeight.Dispose(); $mask.Dispose() }
+        Test-FigureViews (Join-Path $fixture 'phase086-views.zip')
         Test-TrimmedPng 'phase053-width.png' 'phase053-trim.png'
         Write-Host 'PASS  Exact region width and height, odd ratios, trim and 1.5x masked gradient'
         Write-Host 'PASS  Drawing formats 1 to 18, custom sizes, canvas presets, folder visibility and movement, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
@@ -686,7 +735,8 @@ function Test-DocumentExports([string]$exe) {
                           'phase049-edge.png','phase049-trim.png',
                           'phase052-crop.png','phase052-white.png','phase052-mask.png',
                           'phase052-edge.png','phase052-trim.png',
-                          'phase053-width.png','phase053-height.png','phase053-mask.png','phase053-trim.png') {
+                          'phase053-width.png','phase053-height.png','phase053-mask.png','phase053-trim.png',
+                          'phase086-views.zip') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

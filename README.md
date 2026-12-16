@@ -69,6 +69,8 @@ In Phase 058 or newer, press **Ctrl+F8** to [save a guide layout](docs/PHASE-058
 
 In Phase 059 or newer, press **Ctrl+R** and choose **Column** to [export an individual reference view](docs/PHASE-059.md) at the full height of the page.
 
+For all configured views at once, press **Ctrl+Shift+P** or choose **File → Export figure views as ZIP**. The [view set](docs/PHASE-086.md) includes one transparent PNG per column, a portable guide layout and exact placement data.
+
 In Phase 060 or newer, press **F9** or **Shift+F9** to [compare corresponding details](docs/PHASE-060.md) in the next or previous column. **Ctrl+F9** shows matching pointers in the other views.
 
 In Phase 071 or newer, **F11** opens the [next column beside the canvas](docs/PHASE-071.md). Work on the left. The reference on the right follows the same height, zoom and horizontal offset. Press **F11** again to close it.

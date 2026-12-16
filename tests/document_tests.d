@@ -1552,6 +1552,42 @@ private int trimCases()
     return 0;
 }
 
+private int viewSetChecks()
+{
+    import studio.platform.swatchfile : GuideLayout;
+    import studio.platform.viewset : saveViewSet;
+    enum path = "phase086-views.zip"w;
+    if (GetFileAttributesW(path.ptr) != uint.max) return 403;
+    LayerStack stack;
+    stack.page = Page(103,67);
+    auto shapes = doc.items[0..3];
+    foreach (i, ref s; shapes)
+    {
+        s = Stroke.init;
+        s.id = cast(uint)(i+1);
+        s.style.paint.outline = false;
+        s.style.paint.fill = i ? 0x184b92 : 0xec7744;
+        s.defaultName();
+    }
+    shapes[0].loop.box(Point(32,20),Point(36,24),false);
+    shapes[1].loop.box(Point(68,30),Point(70,34),false);
+    shapes[2].loop.box(Point(0,0),Point(103,67),false);
+    shapes[2].hidden = true;
+    e.load(shapes,stack);
+    if (!e.selectId(1)) return 404;
+    const rev = e.revision();
+    auto layout = GuideLayout(FigureGuides(3),Landmarks.init,true);
+    const before = layout;
+    if (saveViewSet(path.ptr,e.scene(),Page(2,67),layout) || GetFileAttributesW(path.ptr) != uint.max) return 405;
+    if (!saveViewSet(path.ptr,e.scene(),stack.page,layout) || layout != before) return 406;
+    Block bytes;
+    scope(exit) bytes.free();
+    if (!readProject(path.ptr,bytes) || saveViewSet(path.ptr,null,stack.page,layout) ||
+        !unchanged(path.ptr,bytes) || e.dirty() || e.canUndo() || e.revision() != rev ||
+        e.selected != 0 || e.layers != stack || e.scene() != shapes) return 407;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -1575,5 +1611,6 @@ extern(C) void documentTestEntry()
     if (!status) status = resizeArt();
     if (!status) status = sizedPng();
     if (!status) status = trimCases();
+    if (!status) status = viewSetChecks();
     ExitProcess(status);
 }

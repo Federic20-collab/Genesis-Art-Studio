@@ -437,7 +437,7 @@ private bool encode(Imaging factory, Converter pixels, IStream stream, uint widt
 }
 
 private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, ref const RasterFrame area,
-                     bool raw = false, PngResult* result = null)
+                     bool raw = false, PngResult* result = null, size_t byteLimit = 8*1024*1024)
 {
     if (result) *result = PngResult.init;
     if (area.trim && (raw || area.paper)) return false;
@@ -512,7 +512,7 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     }
     else
     {
-        if (end.QuadPart > 8*1024*1024 || !memory.allocate(end.QuadPart)) return false;
+        if (end.QuadPart > byteLimit || !memory.allocate(end.QuadPart)) return false;
         memory.bytes[] = (cast(const(char)*)first)[0..end.QuadPart];
     }
     if (result) *result = PngResult(width,height);
@@ -532,6 +532,15 @@ bool renderPixels(ref Block result, const(Stroke)[] items, bool paper, Page canv
 bool renderPng(ref Block result, const(Stroke)[] items, ref const RasterFrame area, PngResult* info = null)
 {
     return produce(null,&result,items,area,false,info);
+}
+
+// A native full-height column can exceed the Live packet budget. Keep
+// the higher cap local to this validated, unscaled export.
+bool renderViewColumn(ref Block result, const(Stroke)[] items, Page page, PageRegion column)
+{
+    RasterFrame area;
+    if (column.y || column.height != page.height || !area.crop(page,column)) return false;
+    return produce(null,&result,items,area,false,null,5*area.width*area.height+65536);
 }
 
 // Render from the original vectors. No editable widths or document state change.

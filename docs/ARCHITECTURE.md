@@ -124,6 +124,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 085](PHASE-085.md) maps each selected ID to the read-only saved version. The editor stages only the open cubic or the closed contour. Both sides must be visible, editable, outside mask paths and of the same kind. Page and clipping checks run before one history entry. Unchanged paths keep their transient fields and history.
 
+[Phase 086](PHASE-086.md) uses the same shared pixel boundaries as column export. A bounded D writer packs precompressed PNGs, a JSON placement record and the portable guide layout into a single stored ZIP. Member names are fixed. The writer computes CRC-32 values and assembles the directory before a create-only save. The larger local PNG budget is limited to validated full-height columns. Live preview limits remain unchanged.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

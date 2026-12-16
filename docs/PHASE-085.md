@@ -22,6 +22,6 @@ On 16 December 2026 a background Windows test compared Lagoon B against A and st
 
 ## Next check
 
-Artists preparing front, side and back views still have to export each column separately. Test one coordinated export of all active views with a consistent vertical scale and transparent margins, including odd page widths. Keep existing files safe and leave the drawing and guide settings unchanged.
+Artists preparing front, side and back views still have to export each column separately. Test one coordinated export of all active views with a consistent vertical scale and transparent margins, including odd page widths. Keep existing files safe and leave the drawing and guide settings unchanged. [Phase 086](PHASE-086.md) adds a coordinated export for all configured views.
 
 [Review changes](PHASE-084.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

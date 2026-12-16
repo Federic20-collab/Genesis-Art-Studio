@@ -19,11 +19,12 @@ import studio.svg;
 import studio.platform.files;
 import studio.platform.swatchfile : GuideLayout, loadLayout, saveLayout;
 import studio.platform.png;
+import studio.platform.viewset : saveViewSet;
 import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet }
 
 bool newCanvas(Command cmd)
 {
@@ -63,6 +64,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,0,Command.png,"Export &PNG…\tCtrl+E"w.ptr);
     AppendMenuW(menu,0,Command.pngSize,"Export PNG at s&ize…"w.ptr);
     AppendMenuW(menu,0,Command.pngRegion,"&Export PNG region…\tCtrl+R"w.ptr);
+    AppendMenuW(menu,0,Command.viewSet,"Export figure views as ZIP…\tCtrl+Shift+P"w.ptr);
     AppendMenuW(menu,0,Command.svg,"Export S&VG…\tCtrl+Shift+E"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
     AppendMenuW(menu,live ? MF_CHECKED : 0,Command.live,"&Live edits\tCtrl+L"w.ptr);
@@ -1081,7 +1083,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
     const open = cmd == Command.open || recovery || cmd == Command.loadGuides || cmd == Command.compareDrawing;
     const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion;
-    const ext = layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
+    const set = cmd == Command.viewSet;
+    const ext = set ? "zip"w : layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
     const copy = cmd == Command.saveCopy;
     if (copy)
     {
@@ -1093,7 +1096,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     {
         const n = length(current);
         size_t end = n;
-        if (svg || png || layout)
+        if (svg || png || layout || set)
         {
             while (end && current[end-1] != '.') --end;
             if (end) --end;
@@ -1109,7 +1112,9 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
             foreach (c; part) path[end++] = c;
             foreach (c; suffix) path[end++] = c;
         }
-        if ((svg || png || layout) && end+ext.length+2 < path.length)
+        if (set && end+8+ext.length+2 < path.length)
+            foreach (c; " - Views"w) path[end++] = c;
+        if ((svg || png || layout || set) && end+ext.length+2 < path.length)
         {
             path[end++] = '.';
             foreach (c; ext) path[end++] = c;
@@ -1129,7 +1134,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
         documentsFolder(initial);
         if (initial[0]) dialog.lpstrInitialDir = initial.ptr;
     }
-    dialog.lpstrFilter = layout ? "Figure guide layouts (*.gasguides)\0*.gasguides\0"w.ptr :
+    dialog.lpstrFilter = set ? "Figure views (*.zip)\0*.zip\0"w.ptr :
+                         layout ? "Figure guide layouts (*.gasguides)\0*.gasguides\0"w.ptr :
                          recovery ? "Studio recovery copies (*.gasdraft)\0Draft-*.gasdraft\0"w.ptr :
                          svg ? "Scalable Vector Graphics (*.svg)\0*.svg\0"w.ptr :
                          png ? "Transparent PNG (*.png)\0*.png\0PNG on white (*.png)\0*.png\0Trimmed transparent PNG (*.png)\0*.png\0"w.ptr :
@@ -1139,7 +1145,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     dialog.lpstrFile = path.ptr;
     dialog.nMaxFile = path.length;
     dialog.lpstrDefExt = ext.ptr;
-    dialog.lpstrTitle = cmd == Command.compareDrawing ? "Compare a saved drawing"w.ptr :
+    dialog.lpstrTitle = set ? "Export all figure views to a new ZIP"w.ptr :
+                         cmd == Command.compareDrawing ? "Compare a saved drawing"w.ptr :
                          copy ? "Save a copy under a new name"w.ptr :
                          layout ? (open ? "Open figure guide layout"w.ptr : "Save figure guide layout"w.ptr) :
                          recovery ? "Recover draft as an unsaved copy"w.ptr : open ? "Open drawing"w.ptr : svg ? "Export SVG"w.ptr :
@@ -1147,7 +1154,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
                          png ? "Export PNG"w.ptr : "Save drawing"w.ptr;
     enum OFN_DONTADDTORECENT = 0x02000000; // Windows SDK CommDlg.h
     dialog.Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY |
-                   OFN_DONTADDTORECENT | (open ? OFN_FILEMUSTEXIST : copy ? 0 : OFN_OVERWRITEPROMPT);
+                   OFN_DONTADDTORECENT | (open ? OFN_FILEMUSTEXIST : (copy || set) ? 0 : OFN_OVERWRITEPROMPT);
     if (!(open ? GetOpenFileNameW(&dialog) : GetSaveFileNameW(&dialog)))
     {
         if (CommDlgExtendedError()) error(owner,"Windows could not open the file dialog."w);
@@ -1157,7 +1164,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     bool ok = n > ext.length+1 && path[n-ext.length-1] == '.';
     if (ok) foreach (i,c; ext)
         if ((path[n-ext.length+i] | 32) != c) ok = false;
-    if (!ok) error(owner,layout ? "Choose a .gasguides file for a figure layout."w : recovery ? "Choose a Studio recovery copy."w : svg ? "Use a .svg filename."w : png ? "Use a .png filename."w :
+    if (!ok) error(owner,set ? "Choose a .zip filename for the figure views."w : layout ? "Choose a .gasguides file for a figure layout."w : recovery ? "Choose a Studio recovery copy."w : svg ? "Use a .svg filename."w : png ? "Use a .png filename."w :
                    "Use a .genart filename for an editable drawing."w);
     if (ok && png && mode)
     {
@@ -1284,6 +1291,21 @@ struct Projects
         return true;
     }
 
+    bool exportViews(HWND owner, ref Editor e, ref const GuideLayout layout)
+    {
+        if (e.busy() || !ready(owner,e)) return false;
+        if (!layout.valid() || e.layers.page.width < layout.figures.columns)
+        {
+            error(owner,"Choose fewer figure columns with Shift+F7, or use a wider page."w);
+            return false;
+        }
+        FilePath target = 0;
+        if (!choose(owner,Command.viewSet,target,path.ptr,afterRecovery)) return false;
+        if (saveViewSet(target.ptr,e.strokes[0..e.count],e.layers.page,layout)) return true;
+        error(owner,"Could not export the views. Choose an unused .zip name and check space in the folder."w);
+        return false;
+    }
+
     private bool copyTo(const(wchar)* target, ref const Editor e) const
     {
         if (e.busy() || e.plotting() || (named() && lstrcmpiW(path.ptr,target) == 0)) return false;
@@ -1353,7 +1375,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 085\r\nWindows x64   ·   Version 0.85.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 086\r\nWindows x64   ·   Version 0.86.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

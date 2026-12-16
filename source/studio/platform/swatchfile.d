@@ -25,9 +25,14 @@ struct GuideLayout
 
 bool saveLayout(const(wchar)* path, ref const GuideLayout layout)
 {
-    if (!layout.valid()) return false;
     char[512] text;
     auto w = Writer(text[]);
+    return writeLayout(w,layout) && writeFile(path,text[0..w.used]);
+}
+
+bool writeLayout(ref Writer w, ref const GuideLayout layout)
+{
+    if (!layout.valid()) return false;
     w.add("GenesisArtStudioGuides 1\ncolumns "); w.number(layout.figures.columns);
     w.add("\nhalfHeads "); w.number(layout.figures.halves);
     w.add("\nmargin "); w.number(layout.figures.margin);
@@ -38,7 +43,7 @@ bool saveLayout(const(wchar)* path, ref const GuideLayout layout)
     w.add("\nhips "); w.number(layout.landmarks.percent[2]);
     w.add("\nknees "); w.number(layout.landmarks.percent[3]);
     w.put('\n');
-    return !w.failed && writeFile(path,text[0..w.used]);
+    return !w.failed;
 }
 
 bool parseLayout(const(char)[] bytes, ref GuideLayout result)
