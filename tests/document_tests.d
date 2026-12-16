@@ -1552,6 +1552,87 @@ private int trimCases()
     return 0;
 }
 
+private int variantChecks()
+{
+    LayerStack stack;
+    stack.page = Page(128,96);
+    stack.count = 7;
+    auto paths = doc.items[0..stack.count];
+    foreach (i, label; ["Background"w,"Open"w,"Shape"w,"Light"w,"Closed"w,"Bypass"w,"Foreground"w])
+    {
+        const id = cast(uint)(i+1);
+        auto layer = Layer(id,layerName(label));
+        if (i == 1 || i == 3 || i == 4) layer.folder = layerName("Expression"w);
+        if (i == 0) layer.locked = true;
+        if (i == 2) layer.mask = Mask.reveal;
+        if (i == 3) layer.clipped = true;
+        if (i == 5) { layer.mask = Mask.hide; layer.hidden = true; }
+        stack.rows[i] = layer;
+        auto s = &paths[i];
+        *s = Stroke.init;
+        s.id = id;
+        s.defaultName();
+        s.style.paint.outline = false;
+        s.style.paint.fill = i == 1 ? 0x2266bb : i == 3 ? 0x44cc55 : 0xcc4422;
+        if (i == 0 || i == 6) s.loop.box(Point(4,4),Point(12,12),false);
+        else s.loop.box(Point(20,20),Point(i == 2 ? 60 : 110,i == 3 ? 40 : 80),false);
+    }
+    foreach (i,ref s; paths) stack.bind(cast(int)i,s);
+    if (!stack.valid() || !stack.ordered(paths) || stack.variantStatus(2,paths) != Placement.ready ||
+        stack.variantStatus(1,paths) != Placement.invalid || stack.variantStatus(4,paths) != Placement.invalid ||
+        stack.variantStatus(3,paths) != Placement.invalid) return 450;
+    e.load(paths,stack);
+    if (!e.chooseLayer(2) || !e.changeLayer(LayerOp.showOnly,2) ||
+        e.layers.variantStatus(2,e.scene()) != Placement.unchanged ||
+        e.layers.rows[0] != stack.rows[0] || e.layers.rows[6] != stack.rows[6] ||
+        e.layers.rows[3] != stack.rows[3] || e.layers.rows[5] != stack.rows[5] ||
+        !e.layers.rows[4].hidden || !e.layers.ordered(e.scene())) return 451;
+    PixelMap map;
+    scope(exit) map.clear();
+    Pixel p;
+    if (!map.prepare(&renderPixels,e.scene(),false,stack.page) ||
+        !map.read(Point(30,30),p) || p.rgb != 0x44cc55 ||
+        !map.read(Point(30,55),p) || p.rgb != 0x2266bb ||
+        !map.read(Point(95,55),p) || p.alpha) return 452;
+    const first = e.layers;
+    const rev = e.revision();
+    e.changeLayer(LayerOp.showOnly,2);
+    if (e.revision() != rev || !e.chooseLayer(5) || !e.changeLayer(LayerOp.showOnly,5) ||
+        !e.layers.rows[1].hidden || e.layers.rows[4].hidden || e.layers.rows[3].hidden ||
+        e.layers.effect(1) != Mask.reveal || e.layers.effect(4) != Mask.none) return 453;
+    map.clear();
+    if (!map.prepare(&renderPixels,e.scene(),false,stack.page) ||
+        !map.read(Point(30,30),p) || p.rgb != 0xcc4422 ||
+        !map.read(Point(95,55),p) || p.rgb != 0xcc4422) return 454;
+    auto saved = Writer(scratch[]);
+    if (!serialize(saved,e.scene(),e.layers) ||
+        !matchesDocument(scratch[0..saved.used],e.scene(),e.layers)) return 455;
+    e.undo();
+    if (e.layers != first || !e.layers.ordered(e.scene())) return 456;
+    e.redo();
+    if (!matchesDocument(scratch[0..saved.used],e.scene(),e.layers)) return 457;
+    e.undo(); e.undo();
+    if (e.dirty() || e.canUndo() || e.layers != stack || e.scene() != paths) return 458;
+    if (!e.changeLayer(LayerOp.hideFolder,2) || !e.changeLayer(LayerOp.showOnly,5) ||
+        e.layers.hiddenFolders() || !e.layers.rows[1].hidden || e.layers.rows[4].hidden) return 459;
+    foreach (i; 1 .. 6)
+    {
+        auto check = stack;
+        check.rows[i].locked = true;
+        if (check.variantStatus(2,paths) != Placement.locked || check.edit(paths,LayerOp.showOnly,2,ObjectName.init))
+            return 460;
+    }
+    paths[3].locked = true;
+    if (stack.variantStatus(5,paths) != Placement.locked) return 461;
+    paths[3].locked = false;
+    stack.rows[6].clipped = true;
+    if (stack.variantStatus(2,paths) != Placement.clipping) return 462;
+    stack.rows[6].clipped = false;
+    stack.rows[1].clipped = true;
+    if (stack.variantStatus(5,paths) != Placement.clipping) return 463;
+    return 0;
+}
+
 private int exportCropChecks()
 {
     import studio.ink : InkCrop;
@@ -1679,6 +1760,7 @@ extern(C) void documentTestEntry()
     if (!status) status = resizeArt();
     if (!status) status = sizedPng();
     if (!status) status = trimCases();
+    if (!status) status = variantChecks();
     if (!status) status = exportCropChecks();
     if (!status) status = viewSetChecks();
     ExitProcess(status);

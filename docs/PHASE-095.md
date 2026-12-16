@@ -25,6 +25,6 @@ On 16 December 2026 Windows tests checked 1% and 99% spacing, invalid input, hor
 
 ## Next check
 
-Artwork for different expressions can share these guides but switching variants by hand requires several visibility changes. Try selecting a single visible alternative within a layer folder. Keep unrelated layers intact, protect locked artwork and restore the whole prior state in one Undo.
+Artwork for different expressions can share these guides but switching variants by hand requires several visibility changes. Try selecting a single visible alternative within a layer folder. Keep unrelated layers intact, protect locked artwork and restore the whole prior state in one Undo. [Phase 096](PHASE-096.md) switches a folder to one expression or color variant in one step.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

@@ -78,6 +78,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV layer ID folder "NAME"` | Start a folder on an unlocked, unfiled artwork layer or join an adjacent folder with that name. Attached masks follow their artwork. |
 | `REV layer ID collapse` / `REV layer ID expand` | Fold or unfold the folder of this artwork layer. This works even on locked members and leaves visibility unchanged. |
 | `REV layer ID hide-folder` / `REV layer ID show-folder` | Toggle folder visibility using an artwork member ID. Preserve each layer eye and mask setting. All rows in the folder must be unlocked. |
+| `REV layer ID show-only` | [Show one variant](PHASE-096.md) in a folder with at least two independent bases. Target a base ID. Hide the other bases and turn on the folder. Preserve masks and clipped row visibility. The folder must be unlocked and contain its entire clipping stacks. |
 | `REV layer ID above TARGET` / `REV layer ID below TARGET` | [Move artwork](PHASE-038.md) directly above or below the target artwork ID. The source brings its mask and any attached clipped layers. A member must stay in its folder. |
 | `REV layer ID duplicate` | [Copy one artwork layer](PHASE-039.md) with its mask. An independent base brings its clipped followers and their masks. A copied clipped layer remains on its original base. |
 | `REV layer ID duplicate-folder` | Copy the complete folder containing the specified artwork ID. Include all clipping dependencies within that folder. |

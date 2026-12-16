@@ -51,7 +51,7 @@ struct Layer
 
 enum LayerOp { add, rename, remove, raise, lower, visibility, lock, assign, clip, unclip, mask, conceal, reveal, releaseMask,
                folder, unfile, renameFolder, dissolve, collapse, expand,
-               hideFolder, showFolder, raiseFolder, lowerFolder }
+               hideFolder, showFolder, raiseFolder, lowerFolder, showOnly }
 
 // A placement names artwork by stable ID. A folder move can name any
 // artwork member. The panel and Live share the same final-order checks.
@@ -550,6 +550,35 @@ struct LayerStack
         return valid();
     }
 
+    // Each independent base is one alternative. Its own clipped highlights
+    // and masks keep their individual settings. Reject a partial clipping
+    // stack so switching the folder cannot affect paint outside it.
+    Placement variantStatus(uint id, const(Stroke)[] items) const
+    {
+        const rank = find(id);
+        if (rank < 0 || !rows[rank].folder[0] || rows[rank].clipped || rows[rank].mask != Mask.none)
+            return Placement.invalid;
+        const first = folderBottom(rank), after = folderTop(rank)+1;
+        if (rows[first].clipped || (after < count && rows[after].clipped)) return Placement.clipping;
+        int bases;
+        bool change = rows[rank].folderHidden;
+        foreach (i; first .. after)
+        {
+            const row = &rows[i];
+            if (row.locked) return Placement.locked;
+            if (row.mask != Mask.none || row.clipped) continue;
+            ++bases;
+            if (row.hidden != (i != rank)) change = true;
+        }
+        if (bases < 2) return Placement.invalid;
+        foreach (ref s; items) if (s.locked)
+        {
+            const i = find(s.layer);
+            if (i >= first && i < after) return Placement.locked;
+        }
+        return change ? Placement.ready : Placement.unchanged;
+    }
+
     // Apply to a private candidate only. Assignment affects the explicit
     // object IDs, leaving the underlying object names, flags and groups intact.
     bool edit(Stroke[] items, LayerOp op, uint id, ObjectName name, const(uint)[] ids = null)
@@ -612,6 +641,17 @@ struct LayerStack
             case LayerOp.clip: case LayerOp.unclip:
                 if (row.mask != Mask.none) return false;
                 row.clipped = op == LayerOp.clip;
+                break;
+            case LayerOp.showOnly:
+                const status = variantStatus(id,items);
+                if (status == Placement.unchanged) return true;
+                if (status != Placement.ready) return false;
+                foreach (i; folderBottom(rank) .. folderTop(rank)+1)
+                {
+                    if (rows[i].mask != Mask.none) continue;
+                    rows[i].folderHidden = false;
+                    if (!rows[i].clipped) rows[i].hidden = i != rank;
+                }
                 break;
             case LayerOp.visibility: row.hidden = !row.hidden; break;
             case LayerOp.lock: row.locked = !row.locked; break;

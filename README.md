@@ -137,6 +137,8 @@ To try a variation, [duplicate a layer](docs/PHASE-039.md) with **Ctrl+Shift+D**
 
 Select a layer and choose **Folders → New folder from layer…**. Name it, then use **Include layer above** or **Include layer below**. Click the [folder header](docs/PHASE-036.md) to collapse or expand the list. Use the [folder eye](docs/PHASE-037.md) to hide or show all members while keeping individual eye settings. Choose **Folders → Raise folder** or **Lower folder** to move the whole stack. Folders require Phase 036 or later. Hidden folders require Phase 037 or later.
 
+For expressions or alternate colors, put the alternatives in one folder on separate base layers. Choose **Folders → [Show only this variant](docs/PHASE-096.md)** to switch the visible choice. Each variant keeps its masks and clipped shading.
+
 ### Fade a sketch for tracing
 
 Open **Layers** with **Shift+F3**, select the sketch and drag [Layer opacity](docs/PHASE-032.md) to 30%. Lock the sketch and choose **+ New** to draw over it. One **Ctrl+Z** reverses an entire slider drag. Files with faded layers require Phase 032 or later.

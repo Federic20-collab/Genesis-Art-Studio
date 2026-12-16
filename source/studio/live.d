@@ -339,6 +339,7 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
         if (next.layers.rows[rank].hidden == equal(action,"hide")) return true;
         op = LayerOp.visibility;
     }
+    else if (equal(action,"show-only")) op = LayerOp.showOnly;
     else if (equal(action,"hide-folder")) op = LayerOp.hideFolder;
     else if (equal(action,"show-folder")) op = LayerOp.showFolder;
     else if (equal(action,"raise-folder")) op = LayerOp.raiseFolder;
@@ -359,6 +360,11 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
     else if (equal(action,"lock")) op = LayerOp.lock;
     else return false;
     if (!complete(r)) return false;
+    if (op == LayerOp.showOnly && next.layers.variantStatus(id,next.content()) == Placement.locked)
+    {
+        locked = true;
+        return false;
+    }
     if (op == LayerOp.hideFolder || op == LayerOp.showFolder ||
         op == LayerOp.raiseFolder || op == LayerOp.lowerFolder)
     {

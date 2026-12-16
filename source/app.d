@@ -207,7 +207,7 @@ private struct Studio
         auto menu = CreatePopupMenu();
         if (!menu) return;
         scope(exit) DestroyMenu(menu);
-        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve, eye, raise, lower, duplicateFolder }
+        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve, eye, raise, lower, duplicateFolder, showOnly }
         const rank = ui.editor.folderOwner();
         const owner = &ui.editor.layers.rows[rank];
         const id = owner.id;
@@ -217,6 +217,9 @@ private struct Studio
         {
             AppendMenuW(menu,0,Choice.toggle,owner.collapsed ? "&Expand folder"w.ptr : "&Collapse folder"w.ptr);
             AppendMenuW(menu,0,Choice.eye,owner.folderHidden ? "&Show folder"w.ptr : "&Hide folder"w.ptr);
+            const variant = ui.editor.layers.variantStatus(id,ui.editor.scene());
+            AppendMenuW(menu,variant == Placement.ready ? 0 : variant == Placement.unchanged ?
+                        MF_GRAYED | MF_CHECKED : MF_GRAYED,Choice.showOnly,"Show only this &variant"w.ptr);
             AppendMenuW(menu,MF_SEPARATOR,0,null);
             AppendMenuW(menu,ui.editor.copyStatus(true) == CopyStatus.ready ? 0 : MF_GRAYED,
                         Choice.duplicateFolder,"Du&plicate folder"w.ptr);
@@ -246,6 +249,10 @@ private struct Studio
             case Choice.create: case Choice.rename: beginRename(false,false,true); return;
             case Choice.above: case Choice.below: ui.editor.includeNeighbor(choice == Choice.above); break;
             case Choice.eye: ui.editor.toggleFolderEye(rank); break;
+            case Choice.showOnly:
+                if (ui.editor.changeLayer(LayerOp.showOnly,id))
+                    ui.report = "Variant shown   /   Ctrl + Z to restore the previous layers"w;
+                break;
             case Choice.duplicateFolder: ui.editor.duplicateLayer(true); break;
             case Choice.raise: case Choice.lower: ui.editor.moveActiveFolder(choice == Choice.raise); break;
             case Choice.unfile: ui.editor.changeLayer(LayerOp.unfile,id); break;

@@ -212,6 +212,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 095](PHASE-095.md) checks front-only tick positions on three display scales, narrow pages, the two spacing limits, legacy layouts, failed reads, unchanged vertical coordinates and two current front eye positions on the D bridge.
 
+[Phase 096](PHASE-096.md) tests variant switching with a reveal mask, clipped highlight, bypassed hide mask and unrelated locked content. Pixel checks, serialization, Undo, Redo, malformed requests, stale revisions and the assistant bridge exercise the same stack operation.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

@@ -1179,6 +1179,36 @@ private void runTests()
     auto foam = call("layers")["layers"];
     assert(foam[9]["opacity"].integer == 18 && foam[9]["clipBase"].integer == 7 &&
            foam[8]["opacity"].integer == 100 && foam[5]["opacity"].integer == 100);
+    // Each independent artwork row is a variant. A mask or clip cannot
+    // be used as its own target. The original coast remains untouched.
+    server.finish();
+    server = new Server(false, execute, emit);
+    reject("layer",obj("action","show-only","layer",7));
+    edit("layer",obj("action","add","layer",11,"name","Evening"));
+    edit("layer",obj("action","folder","layer",11,"name","Coast copy"));
+    edit("layer",obj("action","hide-folder","layer",11));
+    const hiddenFile = drawing();
+    foreach (badId; [8,9,10])
+        reject("layer",obj("action","show-only","layer",badId));
+    reject("layer",obj("action","show-only","layer",7,"target",11));
+    assert(drawing() == hiddenFile);
+    edit("layer",obj("action","show-only","layer",11));
+    const solo = call("layers")["layers"];
+    assert(!solo[6]["visible"].boolean && !solo[6]["folderHidden"].boolean &&
+           solo[10]["effectiveVisible"].boolean && solo[7]["maskFor"].integer == 7 &&
+           solo[8]["clipBase"].integer == 7 && solo[9]["opacity"].integer == 18);
+    foreach (i; 0 .. 6) assert(solo[i] == foam[i]);
+    const once = drawing();
+    assert(call("layer",obj("revision",revision,"action","show-only","layer",11))["result"].str == "unchanged" &&
+           once == drawing());
+    edit("layer",obj("action","show-only","layer",7));
+    const switched = call("layers")["layers"];
+    assert(switched[6]["effectiveVisible"].boolean && !switched[10]["visible"].boolean &&
+           switched[8]["visible"].boolean == foam[8]["visible"].boolean);
+    edit("layer",obj("action","lock","layer",8));
+    const guarded = drawing();
+    reject("layer",obj("action","show-only","layer",11));
+    assert(drawing() == guarded);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";
