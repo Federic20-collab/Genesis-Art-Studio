@@ -194,6 +194,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 119](PHASE-119.md) moves cached paths and blended image snapshots out of the fixed renderer structure. Each view manages its own rows with the existing Windows allocation helper. Growth transfers references to geometry and brushes. Discarding the cache releases the resources and their storage.
 
+[Phase 120](PHASE-120.md) applies a conservative drawing-space crop to each interactive pane. Selected paths outside the crop retain cached geometry for a return pan but cannot contribute stale highlights. Comparison uses the local view before translation.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

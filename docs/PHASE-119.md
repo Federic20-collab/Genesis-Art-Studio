@@ -19,6 +19,6 @@ The [workspace test](../tests/workspace_tests.d) draws 1, 16, 17, 65 and 1,024 o
 
 ## Next check
 
-Measure redraws while zoomed into a dense page. A smaller executable helps storage and loading, but repeated work on paths outside the visible area can still slow panning. Check pixels at the clip boundary before skipping any path.
+Measure redraws while zoomed into a dense page. A smaller executable helps storage and loading, but repeated work on paths outside the visible area can still slow panning. Check pixels at the clip boundary before skipping any path. [Phase 120](PHASE-120.md) measures software redraws on a dense page and skips distant ink in each pane.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

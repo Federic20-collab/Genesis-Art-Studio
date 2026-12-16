@@ -18,7 +18,7 @@ import studio.objects;
 import studio.layers;
 import studio.transform;
 import studio.mirror;
-import studio.ink : InkCache;
+import studio.ink : InkCache, InkCrop;
 import studio.platform.png : BlendCanvas, needsBlend;
 import studio.selection : CoatState;
 import studio.pencil : Stabilizer, PencilGuide;
@@ -2216,6 +2216,9 @@ struct Renderer
 
         bool hasGridBrush() const { return checks !is null; }
 
+        bool fullPass;
+        void clearSnapshots() { blended.clear(); referenceBlend.clear(); overview.clear(); }
+        size_t skippedRows() const { return paths.skippedRows(); }
         size_t pathRows() const { return paths.rowCount(); }
         size_t blendRows() const { return blended.rowCount(); }
         size_t otherRows() const
@@ -2248,13 +2251,13 @@ struct Renderer
             auto background = color(pad);
             target.clear(&background);
             const drawn = canvas(ui);
-            if (!ui.savedReference)
+            if (ui.showReference()) referencePane(ui);
+            else
             {
                 referenceInk.trim(0);
                 referenceInk.clearTips();
+                referenceBlend.clear();
             }
-            if (ui.showReference()) referencePane(ui);
-            else referenceBlend.clear();
             if (ui.region.active) regionTools(ui);
             else if (!ui.preview)
             {
@@ -2310,6 +2313,12 @@ struct Renderer
         target.drawText(s.ptr, cast(uint)s.length, font, &b, ink(rgb), 2, 0);
     }
 
+    private InkCrop paneCrop(ref const View view) const
+    {
+        version (WorkspaceTests) if (fullPass) return InkCrop.init;
+        return InkCrop(view,16);
+    }
+
     private bool canvas(ref const Workspace ui)
     {
         const view = ui.view;
@@ -2363,6 +2372,7 @@ struct Renderer
         const scene = ui.mirroring && !ui.placingAxis && ui.fitsMirror ?
             ui.editor.mirrorPreview() : ui.editor.scene();
         const mix = ui.grayscale || needsBlend(scene);
+        paths.crop = paneCrop(ui.view);
         if (!mix) blended.clear();
         const ok = mix ? blended.draw(factory,target,paths,ui.view,scene,ui.grayscale) :
                          paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
@@ -2503,7 +2513,10 @@ struct Renderer
                     line(x,y,clip.right,y,i == ui.movingLandmark ? 0xb73d18 : 0xe19978,1.4f);
                 }
             const scene = ui.savedReference ? ui.savedReference.content() : ui.editor.scene();
-            auto cache = ui.savedReference ? &referenceInk : &paths;
+            // Use the local pane before the client-coordinate translation.
+            // Its visibility and cached highlights are independent of the main view.
+            auto cache = &referenceInk;
+            cache.crop = paneCrop(local);
             bool ok;
             const gray = ui.compareValues ? !ui.grayscale : ui.grayscale;
             if (gray || needsBlend(scene))

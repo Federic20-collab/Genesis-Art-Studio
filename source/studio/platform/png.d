@@ -144,6 +144,20 @@ version (WorkspaceTests)
                    factory.createBitmapTarget(bitmap,&options,&target) >= 0;
         }
 
+        bool capture(ref Block frame)
+        {
+            Access pixels;
+            scope(exit) release(pixels.handle);
+            const row = size.w*4;
+            if (!pixels.open(bitmap,1,size.w,size.h) || !frame.allocate(row*size.h)) return false;
+            foreach (y; 0 .. size.h)
+            {
+                const src = cast(const(char)*)(pixels.data+y*pixels.stride);
+                frame.bytes[y*row..(y+1)*row] = src[0..row];
+            }
+            return true;
+        }
+
         uint rgb(uint x, uint y)
         {
             Access pixels;

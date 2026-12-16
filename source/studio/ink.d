@@ -92,6 +92,7 @@ private struct CachedPath
     IUnknown gradientBrush;
     Stroke stroke;
     int divisions;
+    bool skipped;
 
     void clear()
     {
@@ -100,18 +101,17 @@ private struct CachedPath
     }
 }
 
-// An export can cover only a small part of a drawing. Keep two extra
-// output pixels for antialiasing and roundoff. Interactive caches have
-// no crop, so panning, reference panes and selection edges stay independent.
+// Export crops keep two pixels for antialiasing. Interactive views add
+// room for the selection edge and its joins. Bounds stay in drawing units.
 struct InkCrop
 {
     private Bounds visible;
     private bool active;
 
-    this(ref const View view)
+    this(ref const View view, double margin = 2)
     {
-        const a = view.document(Point(-2,view.top-2));
-        const b = view.document(Point(view.width+2,view.top+view.height+2));
+        const a = view.document(Point(-margin,view.top-margin));
+        const b = view.document(Point(view.width+margin,view.top+view.height+margin));
         if (a.x <= 0 && a.y <= 0 && b.x >= view.page.width && b.y >= view.page.height) return;
         visible.includePoint(a);
         visible.includePoint(b);
@@ -168,7 +168,16 @@ struct InkCache
 {
     InkCrop crop;
     private RenderRows!CachedPath paths;
-    version (WorkspaceTests) size_t rowCount() const { return paths.data.length; }
+    version (WorkspaceTests)
+    {
+        size_t rowCount() const { return paths.data.length; }
+        size_t skippedRows() const
+        {
+            size_t count;
+            foreach (ref row; paths.data[0..used]) if (row.skipped) ++count;
+            return count;
+        }
+    }
     private CachedPath[brushCount] tips;
     private Samples samples;
     private int used;
@@ -224,7 +233,7 @@ struct InkCache
         target.transform(&transform);
         foreach (i; 0 .. used)
         {
-            if (mask.has(i) && paths.data[i].geometry !is null)
+            if (mask.has(i) && !paths.data[i].skipped && paths.data[i].geometry !is null)
                 target.drawGeometry(paths.data[i].geometry,brush,1.35f/scale,null);
         }
         const identity = Matrix.init;
@@ -369,7 +378,10 @@ struct InkCache
                 // only one member of a run contributes to this output.
                 foreach (i; start .. end)
                 {
-                    if (crop.outside(strokes[i])) continue;
+                    // Keep the old geometry for a return pan, but never let
+                    // a skipped row show a stale highlight after an edit.
+                    paths.data[i].skipped = crop.outside(strokes[i]);
+                    if (paths.data[i].skipped) continue;
                     if (!drawObject(factory,target,brush,view.zoom,i,strokes[i],sharedInk)) return false;
                 }
             }

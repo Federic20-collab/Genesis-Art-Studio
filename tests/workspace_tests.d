@@ -3,6 +3,9 @@ module workspace_tests;
 
 import studio.workspace;
 import studio.editor;
+import studio.curves : Stroke;
+import studio.platform.png : CanvasProbe;
+import studio.platform.direct2d : Pixels;
 import studio.curves : Blend, Mask;
 import studio.layers : LayerOp, Placement, LayerStack;
 import studio.preview : PixelMap, Pixel;
@@ -1370,6 +1373,121 @@ private int selectPaintChecks()
     return 0;
 }
 
+private int viewportChecks(ref Workspace scene, Stroke[] pieces, ref CanvasProbe probe, Pixels size)
+{
+    import studio.curves : Stroke, Gradient, FillKind;
+    import studio.platform.files : Block, sameBytes;
+    import studio.document : Writer;
+    import core.sys.windows.winbase : QueryPerformanceCounter, QueryPerformanceFrequency,
+        GetStdHandle, STD_OUTPUT_HANDLE, WriteFile;
+    import core.sys.windows.winnt : LARGE_INTEGER;
+    import core.sys.windows.windef : DWORD;
+    const first = pieces[0];
+    scope(exit) pieces[0] = first;
+    foreach (i, ref s; pieces)
+    {
+        const a = s.loop.nodes[0].anchor;
+        s.gradient = Gradient(FillKind.linear,0x68dda2,a,Point(a.x+36,a.y+20));
+    }
+    scene.editor.load(pieces);
+    scene.view.fitted = false;
+    scene.view.zoom = 6;
+    scene.view.center = Point(800,500);
+    scope(exit) renderer.fullPass = false;
+
+    bool sameFrame()
+    {
+        Block full, visible;
+        scope(exit) { full.free(); visible.free(); }
+        renderer.clearSnapshots();
+        renderer.fullPass = true;
+        if (!renderer.paint(null,size,scene) || !probe.capture(full)) return false;
+        renderer.clearSnapshots();
+        renderer.fullPass = false;
+        return renderer.paint(null,size,scene) && probe.capture(visible) && sameBytes(full,visible);
+    }
+    if (!sameFrame() || renderer.skippedRows() < 900 || renderer.skippedRows() == pieces.length)
+        return 453;
+    const skipped = renderer.skippedRows();
+
+    // Compare whole software frames including workspace chrome. Use the
+    // same alternating centers for both modes and exclude pixel readback.
+    LARGE_INTEGER hz, start, end;
+    if (!QueryPerformanceFrequency(&hz) || hz.QuadPart <= 0) return 454;
+    char[160] line = void;
+    auto w = Writer(line[]);
+    w.add("Viewport  objects="); w.number(cast(uint)pieces.length);
+    w.add(" skipped="); w.number(cast(uint)skipped);
+    foreach (full; [true,false])
+    {
+        renderer.fullPass = full;
+        long[5] times;
+        foreach (batch; 0 .. 6)
+        {
+            if (!QueryPerformanceCounter(&start)) return 455;
+            foreach (frame; 0 .. 6)
+            {
+                scene.view.center.x = frame%2 ? 800 : 820;
+                if (!renderer.paint(null,size,scene)) return 456;
+            }
+            if (!QueryPerformanceCounter(&end)) return 457;
+            if (!batch) continue;
+            const elapsed = end.QuadPart-start.QuadPart;
+            int k = batch-1;
+            while (k && times[k-1] > elapsed) { times[k] = times[k-1]; --k; }
+            times[k] = elapsed;
+        }
+        w.add(full ? " full=" : " visible=");
+        w.number(cast(uint)(times[2]*1_000_000.0/hz.QuadPart/6+0.5));
+        w.add(" us");
+    }
+    w.add("\n");
+    DWORD wrote;
+    if (w.failed || !WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),line.ptr,cast(uint)w.used,&wrote,null) ||
+        wrote != w.used) return 458;
+
+    scene.editor.use(Tool.edit);
+    scene.editor.selectAll();
+    if (!scene.editor.multiple() || !sameFrame()) return 459;
+    scene.view.center = Point(91,70);
+    if (!sameFrame()) return 460;
+    scene.toggleReference(true);
+    if (!scene.showReference() || !sameFrame()) return 461;
+    scene.view.center = Point(1460,900);
+    if (!sameFrame()) return 462;
+    scene.toggleReference(true);
+
+    // Check an offscreen mask and a wide line crossing the view edge.
+    auto rows = pieces[0..3];
+    foreach (i,ref s; rows)
+    {
+        s = Stroke.init;
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+    }
+    scene.view.center = Point(800,500);
+    rows[0].loop.box(Point(620,380),Point(920,630),false);
+    rows[0].style.paint.fill = 0xff0000;
+    rows[1].span(Point(900,410),Point(900,590));
+    rows[1].style.width = 96;
+    rows[2].loop.box(Point(100,100),Point(160,160),false);
+    rows[2].style.paint.outline = false;
+    rows[2].layer = 2;
+    rows[2].maskFor = 1;
+    LayerStack stack;
+    stack.count = 2;
+    stack.rows[1].id = 2;
+    import studio.layers : layerName;
+    stack.rows[1].name = layerName("Matte"w);
+    foreach (mode; [Mask.hide,Mask.reveal])
+    {
+        stack.rows[1].mask = rows[0].layerMask = rows[1].layerMask = mode;
+        scene.editor.load(rows,stack);
+        if (!sameFrame()) return 463;
+    }
+    return 0;
+}
+
 private int storageChecks()
 {
     import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
@@ -1425,6 +1543,9 @@ private int storageChecks()
     if (!renderer.paint(null,size,scene) || renderer.blendRows() != maxCurves ||
         sample(0) == 0xff0000 || renderer.otherRows()) return 448;
     scene.toggleGrayscale();
+    if (const code = viewportChecks(scene,pieces[],probe,size)) return code;
+    scene.view.fit();
+    scene.editor.use(Tool.pan);
     scene.editor.load(pieces[0..1]);
     if (!renderer.paint(null,size,scene) || renderer.blendRows() ||
         sample(0) != 0xff0000 || sample(maxCurves-1) != 0xffffff) return 449;
