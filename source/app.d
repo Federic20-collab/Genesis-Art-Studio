@@ -119,6 +119,17 @@ private struct Studio
         watch();
     }
 
+    bool showLiveExpression(const(uint)[] ids)
+    {
+        if (occupied() || searchBox || !ui.canShowExpression()) return false;
+        auto drawing = projects.proposedExpression(ui.editor,ids);
+        if (!ui.compareDrawing(drawing,"Live proposal"w,true)) return false;
+        // Paint before the link acknowledges the proposal. This is not a saved edit.
+        refresh();
+        UpdateWindow(window);
+        return true;
+    }
+
     void liveEvent(bool file)
     {
         if (file)
@@ -130,7 +141,7 @@ private struct Studio
         {
             link.session.guides = GuideState(ui.figures,ui.landmarks,ui.showFigureGuides(),ui.showLandmarks(),
                                             ui.face,ui.showFace());
-            const accepted = link.step(projects.path.ptr,projects.baseline,ui.editor,occupied());
+            const accepted = link.step(projects.path.ptr,projects.baseline,ui.editor,occupied(),&showLiveExpression);
             if (accepted)
             {
                 ui.dropper.clear();

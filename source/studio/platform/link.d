@@ -139,7 +139,7 @@ struct Link
     }
 
     // Let the host paint accepted edits before acknowledging the client.
-    bool step(const(wchar)* path, ref Block baseline, ref Editor e, bool held)
+    bool step(const(wchar)* path, ref Block baseline, ref Editor e, bool held, scope ShowExpression show)
     {
         if (pending)
         {
@@ -164,7 +164,7 @@ struct Link
                 uint end;
                 while (end < used && input[end++] != '\n') {}
                 auto w = Writer(output[]);
-                const accepted = session.request(input[0..end],w,path,baseline,e,held);
+                const accepted = session.request(input[0..end],w,path,baseline,e,held,show);
                 foreach (i; end .. used) input[i-end] = input[i];
                 used -= end;
                 w.put('\n');

@@ -158,6 +158,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 101](PHASE-101.md) uses the same temporary layer choices as the saved expression comparison. A revision check inside Live protects the interval between inspection and rendering. The response uses the existing PNG stream.
 
+[Phase 102](PHASE-102.md) routes `show-variants` through a synchronous host callback. The host checks for an available pane before capturing a stable expression snapshot. Studio requests a repaint before replying. This does not enter the saved-edit path.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

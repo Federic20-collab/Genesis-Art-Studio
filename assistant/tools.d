@@ -30,6 +30,7 @@ private string reason(string code)
         case "wrong-view": return "Inspect the objects and studio_guides. The paths must fit in the stated source view.";
         case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
         case "stale": return "The revision changed. Read the drawing and reassess the edit.";
+        case "review-busy": return "Studio cannot open a comparison now. Let the artist finish the current review or gesture and leave room for both panes.";
         case "conflict": return "The file changed on disk. Ask the artist to resolve the conflict.";
         case "locked": return "An object or layer is locked. The artist controls locks in Studio.";
         case "would-crop": return "This size could crop artwork. Try fit, another anchor or a larger size.";
@@ -823,6 +824,13 @@ J callTool(Send send, J tool, J args)
                        "background", args.field("background", J("transparent")),
                        "color", alpha ? J(color) : J.init, "alpha", alpha);
         case "preview": return client.preview(args);
+        case "show_variants":
+            auto choices = args["layers"];
+            const inspected = asUint(args["revision"]);
+            auto proposal = client.request(format!"show-variants %s %s %s"(inspected,choices.array.length,
+                                                                          token(choices)),inspected);
+            check(proposal.body == "shown" || proposal.body == "unchanged");
+            return obj("result",proposal.body,"revision",proposal.revision,"layers",choices);
         default: break;
     }
 

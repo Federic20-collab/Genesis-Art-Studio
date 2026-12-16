@@ -366,6 +366,13 @@ struct Workspace
 
     bool wholeReference() const { return compareValues || savedReference !is null; }
 
+    // An unsolicited pane must never replace a comparison or interrupt a gesture.
+    bool canShowExpression()
+    {
+        return !comparing && !savedReference && !layerDrag.moving && movingLandmark < 0 &&
+               !editor.plotting() && panelLeft() >= 500 && canCompareDrawing();
+    }
+
     bool canCompareDrawing()
     {
         if (preview || region.active || mirroring || picking() || dragging || editor.busy()) return false;

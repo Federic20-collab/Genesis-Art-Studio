@@ -819,6 +819,11 @@ private int runTests()
         !expect("preview-variants 149 1 4\n","invalid 149") ||
         !expect("preview-variants 149 2 4 2 fit 400 250 center white\n","invalid 149") ||
         !expect("preview-variants 149 9 4\n","invalid 149") ||
+        !expect("show-variants 149 1 4 extra\n","invalid 149") ||
+        !expect("show-variants 149 2 4 2\n","invalid 149") ||
+        !expect("show-variants 148 1 4\n","stale 149") ||
+        !expect("show-variants 149 1 4\n","paused 149",false,true) ||
+        !expect("show-variants 149 1 2\n","review-busy 149") ||
         !unchanged(project.ptr,baseline) || session.updates != updatesBeforeTry || e.selected != selectionBeforeTry ||
         e.dirty() || doc.layers != e.layers) return 311;
     e.undo();
@@ -841,6 +846,7 @@ private int runTests()
         doc.layers.writable(2) || doc.layers.hiddenFolders() || doc.layers != e.layers || e.dirty()) return 191;
     if (!expect("154 layer 2 lock\n","ok 155 saved",true) ||
         !expect("preview-variants 155 1 4 fit 400 250 center white\n","locked 155") ||
+        !expect("show-variants 155 1 4\n","locked 155") ||
         !expect("155 variants 1 4\n","locked 155") ||
         !expect("155 layer 4 previous-variant\n","locked 155") ||
         !expect("155 layer 4 show-only\n","locked 155") ||

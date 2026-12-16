@@ -1090,6 +1090,20 @@ private int comparisonChecks()
         if (!ui.compareDrawing(&saved,"Violet.gaslook"w,true)) return 431;
         ui.resetDrawingView();
         if (ui.expressionReference || ui.savedReference || ui.comparing) return 432;
+        if (!ui.canShowExpression() || !ui.compareDrawing(&saved,"Live proposal"w,true) ||
+            ui.canShowExpression() || !ui.expressionReference || !ui.showReference()) return 433;
+        ui.view.center = Point(200,500);
+        if (!renderer.paint(null,size,ui) || sample(false) != 0x1268a0 || sample(true) != 0x8054bb ||
+            ui.editor.revision() != start || ui.editor.dirty() || ui.editor.canUndo()) return 434;
+        ui.closeDrawingReference();
+        ui.toggleReference(true);
+        if (ui.canShowExpression()) return 435;
+        ui.toggleReference(true);
+        const priorWidth = ui.windowWidth;
+        ui.windowWidth = 490;
+        if (ui.canShowExpression()) return 436;
+        ui.windowWidth = priorWidth;
+        if (!ui.canShowExpression()) return 437;
         items[0].style.paint.stroke = 0xc36a27;
         ui.figures.columns = 4;
     }

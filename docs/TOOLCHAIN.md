@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 099 checks 49 MCP tools, including 11 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 102 checks 50 MCP tools, including 11 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -227,6 +227,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 100](PHASE-100.md) checks a two-folder preview against Lagoon Variants, the two panes at three display scales, a protected target, a later paint edit, invalidated identities, repeated application and Undo. The reference buffer survives a rejected preview.
 
 [Phase 101](PHASE-101.md) checks that a read-only expression preview differs from the original, matches the applied PNG byte for byte and leaves the original selection, file and revision intact.
+
+[Phase 102](PHASE-102.md) exercises 50 tools. A private host accepts one expression review, rejects the next and verifies an untouched drawing. Workspace tests check both panes at three display scales and protect an existing comparison.
 
 ## Windows downloads
 

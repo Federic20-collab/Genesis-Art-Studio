@@ -44,7 +44,8 @@
         "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
         "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ]
     },
     {
@@ -215,7 +216,8 @@
         "Phase 099 save and restore named expression choices with guarded layer matching",
         "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ]
     },
     {
@@ -330,7 +332,8 @@
         "Phase 099 save and restore named expression choices with guarded layer matching",
         "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ]
     },
     {
@@ -451,7 +454,8 @@
         "Phase 099 save and restore named expression choices with guarded layer matching",
         "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ]
     },
     {
@@ -575,7 +579,8 @@
         "Registered files excluding this checksum list",
         "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ]
     },
     {
@@ -708,7 +713,8 @@
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
-        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ]
     },
     {
@@ -809,7 +815,8 @@
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "Phase 099 save and restore named expression choices with guarded layer matching",
-        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ]
     },
     {
@@ -1098,7 +1105,8 @@
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "Phase 099 save and restore named expression choices with guarded layer matching",
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1254,7 +1262,8 @@
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "Phase 099 save and restore named expression choices with guarded layer matching",
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1505,7 +1514,8 @@
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1520,7 +1530,8 @@
         "source/studio/platform/files.d",
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 020 canvas eyedropper and Live pixel sampling",
-        "Phase 069 frame the last saved Live edit without changing the selection"
+        "Phase 069 frame the last saved Live edit without changing the selection",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1609,7 +1620,8 @@
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1689,7 +1701,8 @@
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1974,7 +1987,8 @@
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2041,7 +2055,8 @@
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
         "Phase 098 apply an expression from multiple variant folders in one edit",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2124,7 +2139,8 @@
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2138,7 +2154,8 @@
         "Windows standard input and output",
         "Phase 010 clean viewing and in-memory assistant previews",
         "Phase 020 canvas eyedropper and Live pixel sampling",
-        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits"
+        "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2184,7 +2201,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "2026-12-16 Phase 099 public guide review against assistant/catalog.d and tests/mcp_tests.d",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3043,7 +3061,8 @@
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
-        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview"
+        "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ]
     },
     {
@@ -5695,7 +5714,8 @@
         "source/studio/workspace.d",
         "source/studio/document.d",
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
-        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews"
+        "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
       ]
     },
     {
@@ -5750,7 +5770,41 @@
         "source/studio/preview.d",
         "source/studio/platform/png.d",
         "tests/bridge_fixture.d",
-        "docs/PHASE-098.md"
+        "docs/PHASE-098.md",
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
+      ]
+    },
+    {
+      "path": "docs/PHASE-102.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Let a trusted writable Live client show layer choices beside the original. Protect the current comparison and keep the saved drawing untouched until the artist chooses to apply.",
+      "inputs": [
+        "docs/PHASE-101.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/link.d",
+        "source/studio/live.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "tests/bridge_fixture.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "tests/workspace_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/layers.d",
+        "source/studio/platform/swatchfile.d",
+        "source/studio/platform/files.d",
+        "assistant/server.d",
+        "art/eye-001/Lagoon-Variants.genart",
+        "docs/PHASE-100.md"
       ]
     }
   ],
@@ -8517,6 +8571,42 @@
             "docs/PHASE-098.md",
             "check.ps1",
             "Local verified Phase 100 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase102-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-101.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/app.d",
+            "source/studio/workspace.d",
+            "source/studio/platform/link.d",
+            "source/studio/live.d",
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "tests/bridge_fixture.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "tests/workspace_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/layers.d",
+            "source/studio/platform/swatchfile.d",
+            "source/studio/platform/files.d",
+            "assistant/server.d",
+            "art/eye-001/Lagoon-Variants.genart",
+            "docs/PHASE-100.md",
+            "check.ps1",
+            "Local verified Phase 101 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

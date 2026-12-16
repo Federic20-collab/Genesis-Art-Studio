@@ -18,10 +18,25 @@ private __gshared Block baseline;
 private __gshared char[8192] input, output;
 private enum project = "bridge-test.genart"w;
 
+// Simulate a host with one comparison pane, outside any artist's session.
+private struct Review
+{
+    bool occupied;
+
+    bool show(const(uint)[] ids)
+    {
+        if (occupied || ids.length != 2 || ids[0] != 7 || ids[1] != 13) return false;
+        occupied = true;
+        return true;
+    }
+}
+
+private __gshared Review review;
+
 private bool exchange(HANDLE sink, size_t length)
 {
     auto w = Writer(output[]);
-    session.request(input[0..length],w,project.ptr,baseline,editor,false);
+    session.request(input[0..length],w,project.ptr,baseline,editor,false,&review.show);
     w.put('\n');
     if (w.failed || !unchanged(project.ptr,baseline) || !loadProject(project.ptr,verify) ||
         verify.count != editor.count || verify.layers != editor.layers || editor.dirty()) return false;

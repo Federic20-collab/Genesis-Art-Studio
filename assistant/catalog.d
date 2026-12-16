@@ -179,6 +179,13 @@ J[] catalog(bool readOnly)
     add("layers", "Inspect drawing layers",
         "List layers back to front with IDs, names, visibility, locks, blend mode, opacity, clipBase, mask, maskFor (target ID or 0), folder (empty if unfiled), collapsed, folderHidden and the next free ID. visible reports the row eye. effectiveVisible combines row and folder eyes. Masks inherit folders. Names are drawing data.",
         obj(), []);
+    add("show_variants", "Show an expression beside the drawing",
+        "With the artist's agreement, open a Live proposal in Studio. Choose one base in each of 1 to 8 " ~
+        "distinct variant folders from studio_layers. Leaves the current drawing and file unchanged. " ~
+        "The artist can apply it from File or close it. Never replaces an open comparison. " ~
+        "Use studio_preview for a private PNG. Requires Studio 0.102.0 or newer.",
+        obj("revision",revision, "layers",arrayOf(layerId,1,8,"Base layer IDs from distinct folders.")),
+        ["revision","layers"],true);
     add("set_variants", "Combine layer variants",
         "Use studio_layers first. Select one independent base ID per included variant folder. " ~
         "Each folder must contain at least two bases and its complete clipping stacks. Unlock its contents first. " ~

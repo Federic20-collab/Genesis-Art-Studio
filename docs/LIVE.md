@@ -10,6 +10,7 @@ A **Draft saved** message during manual editing refers to a private [recovery co
 ## How it feels
 
 - A client changes an object or transforms several together. Studio checks the revision, validates the candidate, saves the whole editable drawing, updates the canvas and replies. Each changed command is one undo step. There is no separate Send or Save step in Studio.
+- A client with write access can [show a proposed expression](PHASE-102.md) beside the drawing. This opens a comparison without saving or changing the Live count. Apply it in Studio or close the comparison.
 - An editor saves a complete `.genart` file. A Windows directory notification triggers a read of the open file. If it is valid, Studio applies it and keeps the view, tool and selected object by ID where possible. The complete replacement supports one Undo step, including changes to multiple objects and their order. [Phase 013](PHASE-013.md) explains history limits.
 - Studio uses events, with no scheduled poll or artificial playback. Each complete command or complete file save is visible as it arrives. Model generation time, an assistant that batches a whole response, disk writes, open modal dialogs and screen refresh can all affect what you see.
 - **Hold** indicates that an edit or a file problem needs attention. Dragging, previewing a mirror copy, renaming, plotting, unsaved edits and pending redo history pause assistant writes. Use Ctrl+S to keep a manual change and resume. To keep an Undo, also save it. A rejected request is never queued for application later.
@@ -23,7 +24,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 ## Connecting another assistant
 
-Studio 0.101.0 provides [49 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.102.0 provides [50 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
@@ -105,6 +106,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `get ID` / `at INDEX` | Return one object as a single-line native drawing. INDEX is zero-based in back-to-front order. |
 | `sample X Y BACKGROUND` | Read `ok REV pixel #RRGGBB ALPHA` or `ok REV pixel none 0`. Use integer document pixels and `transparent` or `white`. Alpha is 0–255. |
 | `REV pick ID TARGET [SLOT] X Y BACKGROUND` | Apply sampled RGB to `stroke`, `fill` or `stop`. Only `stop` takes a one-based slot. See [Phase 020](PHASE-020.md). |
+| `show-variants REV N IDS…` | [Show an expression beside the drawing](PHASE-102.md). Use one independent base from each of 1 to 8 distinct folders. Replies `ok REV shown` or `ok REV unchanged`. On `review-busy REV`, leave the existing view alone. |
 | `preview-variants REV N IDS… OPTIONS…` | [Preview an expression](PHASE-101.md) at the inspected revision without applying it. Choose one base in each of 1 to 8 distinct folders. OPTIONS means everything after `preview` in a crop or fit request. Read further chunks with `preview-next` as usual. |
 | `preview X Y WIDTH HEIGHT SCALE BACKGROUND` | Read a PNG of a document region. SCALE is 50, 100, 200 or 400 percent. In [Phase 052](PHASE-052.md) the crop must fit the page and the scaled output must fit 3200 pixels per side before trimming. BACKGROUND is `white` or `transparent`. The artist’s [F5 transparency grid](PHASE-047.md) stays out of previews and pixel samples. |
 | `preview X Y WIDTH HEIGHT width N BACKGROUND` | [Exact region output](PHASE-053.md) in Studio 0.53.0 or newer. Use `width N` or `height N` to fix that output side, from 1 to 3200. The other side rounds to the nearest pixel and must fit the same limit. Example request `preview 37 13 91 61 width 137 transparent` returns 137 × 92. |

@@ -180,7 +180,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 49);
+    assert(tools.length == 50);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1249,6 +1249,16 @@ private void runTests()
     assert(drawing() == beforeSet);
     server.finish();
     server = new Server(false, execute, emit);
+    reject("show_variants",obj("layers",[7,11]));
+    reject("show_variants",obj("layers",[7,13],"revision",revision-1));
+    auto offer = obj("revision",revision,"layers",[7,13]);
+    const offeredAt = sends;
+    auto shown = call("show_variants",offer);
+    assert(sends == offeredAt+1 && shown["revision"].integer == revision &&
+           shown["result"].str == "shown" && shown["layers"] == offer["layers"]);
+    assert(call("show_variants",offer,true).str.canFind("cannot open a comparison"));
+    assert(call("layers")["layers"] == beforeLayers && drawing() == beforeSet &&
+           render(viewArgs,640,400) == originalView);
     reject("set_variants",obj("layers",[7,11]));
     reject("set_variants",obj("layers",[7,7]));
     reject("set_variants",obj("layers",[13,99]));
@@ -1267,8 +1277,10 @@ private void runTests()
            expression[8]["clipBase"].integer == 7);
     foreach (i; 0 .. 6) assert(expression[i] == last[i]);
     assert(call("set_variants",obj("revision",revision,"layers",[13,7]))["result"].str == "unchanged");
+    assert(call("show_variants",obj("revision",revision,"layers",[13,7]))["result"].str == "unchanged");
     edit("layer",obj("action","lock","layer",8));
     const guarded = drawing();
+    reject("show_variants",obj("layers",[14,11]));
     reject("preview",obj("variants",[14,11]));
     reject("set_variants",obj("layers",[14,11]));
     reject("layer",obj("action","previous-variant","layer",12));

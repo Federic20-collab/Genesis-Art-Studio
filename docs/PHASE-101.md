@@ -30,6 +30,6 @@ A private Live test checked paused, locked, malformed and stale requests, the or
 
 ## Next check
 
-Only the assistant sees this PNG. Let the artist review a proposed expression in the comparison pane without displacing an existing comparison or saving the drawing.
+Only the assistant sees this PNG. Let the artist review a proposed expression in the comparison pane without displacing an existing comparison or saving the drawing. [Phase 102](PHASE-102.md) adds a separate proposal command for review on the artist’s screen.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

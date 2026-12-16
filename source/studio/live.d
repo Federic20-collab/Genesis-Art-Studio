@@ -994,6 +994,9 @@ struct LiveArea
     }
 }
 
+// Synchronous host hook. It may show a comparison, never edit the drawing.
+alias ShowExpression = bool delegate(const(uint)[]);
+
 struct Session
 {
     LiveArea lastEdit;
@@ -1104,7 +1107,7 @@ struct Session
     }
 
     bool request(const(char)[] msg, ref Writer w, const(wchar)* path, ref Block baseline,
-                 ref Editor e, bool held)
+                 ref Editor e, bool held, scope ShowExpression show = null)
     {
         Reader r = Reader(msg);
         const word = r.token();
@@ -1198,7 +1201,8 @@ struct Session
                 if (e.selectedAt(i)) { w.put(' '); w.number(e.strokes[i].id); }
             return false;
         }
-        if (equal(word,"preview-variants"))
+        const propose = equal(word,"show-variants");
+        if (propose || equal(word,"preview-variants"))
         {
             const expected = r.number(uint.max);
             const count = r.number(maxVariantFolders);
@@ -1206,11 +1210,21 @@ struct Session
             if (expected != revision) { answer(w,"stale"); return false; }
             uint[maxVariantFolders] ids;
             foreach (ref id; ids[0..count]) id = r.number(uint.max-1);
-            if (r.failed) { answer(w,"invalid"); return false; }
-            const status = next.previewVariants(e.scene(),e.layers,ids[0..count]);
+            if (r.failed || (propose && !complete(r))) { answer(w,"invalid"); return false; }
+            auto choices = ids[0..count];
+            const status = propose ? e.layers.variantPlan(e.scene(),choices) :
+                                     next.previewVariants(e.scene(),e.layers,choices);
             if (status != Placement.ready && status != Placement.unchanged)
             {
                 answer(w,status == Placement.locked ? "locked" : "invalid");
+                return false;
+            }
+            if (propose)
+            {
+                if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
+                if (status == Placement.unchanged) { answer(w,"ok"); w.add(" unchanged"); }
+                else if (show is null || !show(choices)) answer(w,"review-busy");
+                else { answer(w,"ok"); w.add(" shown"); }
                 return false;
             }
             preview.request(r,w,next.content(),revision,false,next.layers.page);

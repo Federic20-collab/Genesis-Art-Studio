@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 101** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 102** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -262,6 +262,8 @@ The [first eye study](PHASE-005.md) has two editable versions. The wing on the r
 Click **Live** beside File or press **Ctrl+L** to let a trusted local assistant work on that copy. Studio saves and repaints each accepted Live edit. Direct file saves also refresh the canvas. A local edit pauses assistant writes until you save or return to the saved revision. Live can be turned off at any time.
 
 Ask a read-only assistant to [preview a different expression](PHASE-101.md). It receives the rendered PNG. Your canvas and file keep their current expression. To review a saved preset in Studio, choose **File → Compare saved expression**.
+
+With a trusted writable assistant, ask to [show an expression in Studio](PHASE-102.md). The right pane says **Live proposal**. Choose **File → Apply compared expression** to adopt the layer choices, then **Ctrl+S** to save. **Ctrl+Shift+F11** closes the comparison.
 
 See [Live editing](LIVE.md) for the PowerShell client, Qwen and other assistant workflows, access limits and the command reference.
 

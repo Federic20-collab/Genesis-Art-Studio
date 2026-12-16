@@ -1498,6 +1498,17 @@ struct Projects
         return &comparison;
     }
 
+    const(Document)* proposedExpression(ref Editor e, const(uint)[] ids)
+    {
+        VariantPreset next;
+        if (!ids.length || ids.length > next.ids.length) return null;
+        next.count = cast(int)ids.length;
+        next.ids[0..next.count] = ids[];
+        if (comparison.previewVariants(e.scene(),e.layers,ids) != Placement.ready) return null;
+        compared = next;
+        return &comparison;
+    }
+
     const(wchar)[] applyExpression(ref Editor e)
     {
         if (!compared.matches(comparison.layers,e.layers))
@@ -1688,7 +1699,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 101\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 102\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
