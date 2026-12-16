@@ -23,6 +23,6 @@ Studio leaves the whole set alone if any target has a different kind, is hidden 
 
 ## Next check
 
-An assistant should be able to apply this operation to named drawing objects without seeing the private clipboard. Validate a separate source ID and the complete destination set against the expected Live revision.
+An assistant should be able to apply this operation to named drawing objects without seeing the private clipboard. Validate a separate source ID and the complete destination set against the expected Live revision. [Phase 129](PHASE-129.md) adds that operation to Live and the writable assistant bridge.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

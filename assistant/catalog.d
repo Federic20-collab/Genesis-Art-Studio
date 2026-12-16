@@ -425,6 +425,14 @@ J[] catalog(bool readOnly)
             "start",gradientPoint, "end",gradientPoint),
         ["revision","ids","start","end"],true);
 
+    add("match_appearance", "Match appearance to another object",
+        "Copy stroke, pressure, taper and paint from one drawing object in a single edit. " ~
+        "Gradient handles scale to each destination. Geometry and IDs stay unchanged. " ~
+        "Use visible unlocked paths, either all open or all closed. Exclude masks and keep the source out of ids. " ~
+        "Requires Studio 0.129.0 or newer.",
+        obj("revision",revision, "source",id, "ids",arrayOf(id,1,maxCurves-1,"Unique destination IDs only.")),
+        ["revision","source","ids"],true);
+
     add("match_stops", "Match gradient colors and opacity to a source",
         "Copy all gradient stops from one source shape to the listed destination IDs in one edit. " ~
         "Each shape must have a visible unlocked gradient fill. Keep the source out of ids. " ~

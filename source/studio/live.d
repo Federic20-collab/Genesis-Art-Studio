@@ -9,7 +9,7 @@ import studio.transform;
 import studio.mirror;
 import studio.pencil;
 import studio.eraser;
-import studio.selection : Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis,
+import studio.selection : applyAppearance, AppearanceResult, Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis,
                           Tone, HueShift, Saturation, toneChannels, matchingPaint, usesColor, ColorReplacement;
 import studio.palette : Channel;
 import studio.presets;
@@ -636,6 +636,22 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         auto items = next.items[0..next.count];
         if (!editableGradients(items,parts)) { error = "needs-gradients"; return false; }
         return setGradientAxis(items,parts,start,end);
+    }
+    if (equal(op,"match-appearance"))
+    {
+        const source = e.find(r.number(uint.max-1));
+        if (r.failed || source < 0) return false;
+        if (e.strokes[source].frozen()) { locked = true; return false; }
+        Members parts;
+        if (!readSet(r,e,parts,locked) || !complete(r) || parts.has(source)) return false;
+        final switch (applyAppearance(next.items[0..next.count],parts,e.strokes[source]))
+        {
+            case AppearanceResult.invalid: return false;
+            case AppearanceResult.kind: error = "appearance-kind"; return false;
+            case AppearanceResult.range: error = "out-of-range"; return false;
+            case AppearanceResult.same:
+            case AppearanceResult.changed: return true;
+        }
     }
     if (equal(op,"reverse-gradients") || equal(op,"match-stops"))
     {

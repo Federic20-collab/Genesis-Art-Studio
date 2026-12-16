@@ -206,7 +206,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 gradient-axis 1 10 0 0 100 200\n","57 match-stops 10 1 75\n","57 reverse-gradients 1 10\n","57 copy-view 1 10 3 front side\n","57 align-guide 1 10 side 800\n","57 mirror-copy 1 10 vertical\n","57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 match-appearance 10 1 75\n","57 gradient-axis 1 10 0 0 100 200\n","57 match-stops 10 1 75\n","57 reverse-gradients 1 10\n","57 copy-view 1 10 3 front side\n","57 align-guide 1 10 side 800\n","57 mirror-copy 1 10 vertical\n","57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -1058,6 +1058,13 @@ private int runTests()
     if (!expect("183 match-stops 1001 1 1002","ok 183 unchanged") ||
         !expect("183 stops 1002 2 0 #556677 41 100 #998877 65","ok 184 saved",true)) return 255;
     const light = e.strokes[3], origin = e.strokes[2];
+    if (!expect("184 match-appearance 1001 2 1002 1001","invalid 184") ||
+        !expect("184 match-appearance 1001 2 1002 1002","invalid 184") ||
+        !expect("184 match-appearance 1001 2 1002 10","appearance-kind 184") ||
+        !expect("184 match-appearance 1001 1 1002 extra","invalid 184") ||
+        !expect("184 match-appearance 1001 1 1002","paused 184",false,true) ||
+        !expect("183 match-appearance 1001 1 1002","stale 184") ||
+        e.strokes[3] != light || e.strokes[2] != origin || !unchanged(project.ptr,baseline)) return 357;
     if (!expect("184 match-stops 1001 2 1002 1001","invalid 184") ||
         !expect("184 match-stops 1001 2 1002 10","needs-gradients 184") ||
         !expect("184 match-stops 1002 1 1001 extra","invalid 184") ||
@@ -1377,6 +1384,23 @@ private int colorQueries()
     foreach (i, ref s; all)
         if (doc.items[i].id != s.id || doc.items[i].loop == s.loop ||
             !doc.items[i].equivalent(e.strokes[i])) return 353;
+    const master = e.strokes[3], previous = e.strokes[0];
+    edit = Writer(command[]);
+    edit.add("43 match-appearance 4294967291 ");
+    edit.number(maxCurves-1);
+    foreach (i, ref s; all) if (i != 3)
+    {
+        edit.put(' ');
+        edit.number(s.id);
+    }
+    if (edit.failed || !expect(command[0..edit.used],"ok 44 saved",true) ||
+        !expect("44 match-appearance 4294967291 1 4294967294","ok 44 unchanged") ||
+        e.strokes[3] != master || !loadProject(project.ptr,doc) || doc.count != maxCurves) return 358;
+    foreach (i, ref s; all)
+        if (e.strokes[i].gradient != master.gradient || e.strokes[i].id != s.id ||
+            !doc.items[i].equivalent(e.strokes[i])) return 359;
+    e.undo();
+    if (e.strokes[0] != previous || e.strokes[3] != master) return 360;
     e.undo();
     if (e.scene() != all[] || !e.canRedo()) return 354;
     return 0;

@@ -183,7 +183,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 57);
+    assert(tools.length == 58);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1468,6 +1468,24 @@ private void runTests()
            beforeBend[2]["incoming"] == afterBend[2]["incoming"]);
     point(afterBend[0]["incoming"],140,280);
     point(afterBend[2]["outgoing"],620,280);
+    server.finish();
+    server = new Server(false, execute, emit);
+    edit("width",obj("id",fixedId,"width",23));
+    const priorAppearance = drawing(), oldDest = get(bentId);
+    const styleStart = sends;
+    reject("match_appearance",obj("source",fixedId,"ids",[fixedId,bentId]));
+    reject("match_appearance",obj("source",fixedId,"ids",[bentId,bentId]));
+    assert(sends == styleStart);
+    reject("match_appearance",obj("source",fixedId,"ids",[bentId,loopId]));
+    reject("match_appearance",obj("source",fixedId,"ids",[bentId],"revision",1));
+    assert(drawing() == priorAppearance);
+    const styleIds = [bentId,mobileId];
+    const beforeStyle = sends;
+    auto appearance = edit("match_appearance",obj("source",fixedId,"ids",styleIds));
+    assert(sends == beforeStyle+1 && appearance["ids"] == J(styleIds) && appearance["source"].integer == fixedId);
+    assert(get(bentId)["width"].integer == 23 && get(mobileId)["width"].integer == 23 &&
+           get(bentId)["nodes"] == oldDest["nodes"]);
+    assert(call("match_appearance",obj("source",fixedId,"ids",styleIds,"revision",revision))["result"].str == "unchanged");
     // A valid 1,024-ID request reaches Studio and fails there on missing IDs.
     // The bridge must reject an over-limit array before writing to the pipe.
     uint[] manyIds;

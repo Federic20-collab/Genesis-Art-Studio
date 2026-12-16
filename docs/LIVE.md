@@ -24,7 +24,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 ## Connecting another assistant
 
-Studio 0.128.0 provides [57 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.129.0 provides [58 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
@@ -151,6 +151,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV adjust-tone N IDS… MODE PERCENT CHANNEL` | [Lighten or darken](PHASE-077.md) enabled colors in one save. MODE is `lighten` or `darken`, PERCENT is 1–100 and CHANNEL is `stroke`, `fill` or `both`. Gradient fills include every stop. `needs-paint` indicates an ineligible target or no enabled paint for that channel. |
 | `REV replace-color N IDS… CHANNEL #SOURCE #TARGET` | [Replace one exact color](PHASE-081.md) in enabled `stroke` or `fill` paint, including all matching stops. Supply distinct six-digit RGB values. Each ID must match that channel and source. `color-mismatch` rejects the entire edit. |
 | `REV reverse-gradients N IDS…` | [Reverse colors, stop positions and individual stop opacities](PHASE-066.md) without moving handles. A solid shape, disabled fill or open stroke returns `needs-gradients` and leaves the set untouched. |
+| `REV match-appearance SOURCE N IDS…` | [Copy paint and stroke settings](PHASE-129.md) to a separate set of visible, unlocked destinations. Use only open paths or only closed shapes. A mixed set returns `appearance-kind`. Excludes masks. |
 | `REV match-stops SOURCE N IDS…` | [Match the source gradient stops](PHASE-067.md) on the listed destination gradients in one saved change. Keep the source ID separate from destination IDs. |
 | `REV gradient-axis N IDS… X0 Y0 X1 Y1` | [Set the same gradient axis](PHASE-068.md) across the listed gradient fills, retaining all stops, colors, opacity and fill kinds. |
 | `REV stops ID N POS RGB ALPHA …` | Replace all stops on an existing gradient. Supply 2–8 ordered triples including positions 0 and 100. Use whole percentages and `#RRGGBB`. A `gradient` command may also end with `stops N …` to set geometry and colors together. See [Phase 018](PHASE-018.md) and `studio_stops`. |

@@ -212,6 +212,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 128](PHASE-128.md) applies a copied primary path’s appearance to a private selection candidate. Gradient endpoints use the relative positions within the source bounds. One rejected target discards the candidate.
 
+[Phase 129](PHASE-129.md) routes a source ID and a set of destination IDs through the same appearance operation as the editor. Only the private drawing candidate is changed before a successful Live save. The assistant has no access to the editor clipboard.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

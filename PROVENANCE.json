@@ -71,7 +71,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ]
     },
     {
@@ -269,7 +270,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ]
     },
     {
@@ -411,7 +413,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ]
     },
     {
@@ -559,7 +562,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ]
     },
     {
@@ -714,7 +718,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ]
     },
     {
@@ -1333,7 +1338,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1520,7 +1526,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1786,7 +1793,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1905,7 +1913,8 @@
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2007,7 +2016,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2303,7 +2313,8 @@
         "2026-12-16 Phase 113 match object width or height to a fixed reference in Studio and Live",
         "2026-12-16 Phase 114 preview and apply exact selection dimensions in Studio and Live",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2380,7 +2391,8 @@
         "2026-12-16 Phase 113 match object width or height to a fixed reference in Studio and Live",
         "2026-12-16 Phase 114 preview and apply exact selection dimensions in Studio and Live",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2474,7 +2486,8 @@
         "2026-12-16 Phase 113 match object width or height to a fixed reference in Studio and Live",
         "2026-12-16 Phase 114 preview and apply exact selection dimensions in Studio and Live",
         "2026-12-16 Phase 117 bend an open curve or closed edge directly in Studio and Live",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2558,7 +2571,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -6143,7 +6157,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
       ]
     },
     {
@@ -7098,7 +7113,38 @@
         "source/studio/curves.d",
         "source/studio/layers.d",
         "source/studio/palette.d",
-        "tests/document_tests.d"
+        "tests/document_tests.d",
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
+      ]
+    },
+    {
+      "path": "docs/PHASE-129.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Match a named source object's paint and stroke settings to explicit destination IDs through the existing guarded Live commit. No access to clipboard data.",
+      "inputs": [
+        "docs/PHASE-128.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/live.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/editor.d",
+        "source/studio/curves.d",
+        "source/studio/selection.d",
+        "source/studio/transform.d",
+        "source/studio/workspace.d",
+        "assistant/server.d",
+        "tests/selection_tests.d",
+        "check.ps1"
       ]
     }
   ],
@@ -10774,6 +10820,38 @@
             "tests/document_tests.d",
             "check.ps1",
             "Local verified Phase 127 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase129-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-128.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/live.d",
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/editor.d",
+            "source/studio/curves.d",
+            "source/studio/selection.d",
+            "source/studio/transform.d",
+            "source/studio/workspace.d",
+            "assistant/server.d",
+            "tests/selection_tests.d",
+            "check.ps1",
+            "Local verified Phase 128 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

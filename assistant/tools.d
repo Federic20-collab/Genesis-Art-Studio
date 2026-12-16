@@ -24,6 +24,7 @@ private string reason(string code)
     switch (code)
     {
         case "paused": return "A manual edit or a gesture is in progress. Wait for the artist to finish.";
+        case "appearance-kind": return "Match open paths to open paths or closed shapes to closed shapes.";
         case "needs-gradients": return "Use visible, unlocked shapes with gradient fills. Check each ID with studio_get.";
         case "color-mismatch": return "Every target must match the source paint. Read studio_find_color again and check the IDs.";
         case "needs-paint": return "Choose visible artwork outside masks with the requested stroke or fill enabled. Check studio_get.";
@@ -546,6 +547,7 @@ private string editCommand(string tool, J a)
         case "shift_hue":
         case "adjust_saturation":
         case "gradient_axis":
+        case "match_appearance":
         case "match_stops":
         case "reverse_gradients":
         case "copy_view":
@@ -599,10 +601,11 @@ private string editCommand(string tool, J a)
                 if (tool == "adjust_saturation") return "adjust-saturation " ~ ids ~ values("mode percent channel");
                 if (tool == "shift_hue") return "shift-hue " ~ ids ~ values("direction degrees channel");
                 if (tool == "gradient_axis") return "gradient-axis " ~ ids ~ values("start end");
-                if (tool == "match_stops")
+                if (tool == "match_stops" || tool == "match_appearance")
                 {
                     check((asUint(a["source"]) in used) is null,"Keep the source out of the destination list.");
-                    return "match-stops " ~ val("source") ~ " " ~ ids;
+                    const action = tool == "match_stops" ? "match-stops " : "match-appearance ";
+                    return action ~ val("source") ~ " " ~ ids;
                 }
                 if (tool == "reverse_gradients") return "reverse-gradients " ~ ids;
                 if (tool == "copy_view")
@@ -967,7 +970,7 @@ J callTool(Send send, J tool, J args)
         return result;
     }
     if (args.has("layer")) result["layer"] = args["layer"];
-    if (name == "match_stops") result["source"] = args["source"];
+    if (name == "match_stops" || name == "match_appearance") result["source"] = args["source"];
     if (name == "align_objects" || name == "match_size") result["reference"] = args["reference"];
     if (args.has("ids")) result["ids"] = args["ids"];
     else if (name != "layer") result["id"] = target;
