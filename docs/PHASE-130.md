@@ -32,6 +32,6 @@ The maximum remains **1,024 objects**. [Rendering storage](PHASE-119.md) grows w
 
 ## Next check
 
-Physical pen latency and the placement of the popup on mixed-DPI displays remain unmeasured. If a pen stroke lags or the popup misses the intended point, record the display scale and repeat the same stroke and paste on each monitor before changing input or placement code.
+Physical pen latency and the placement of the popup on mixed-DPI displays remain unmeasured. If a pen stroke lags or the popup misses the intended point, record the display scale and repeat the same stroke and paste on each monitor before changing input or placement code. [Phase 131](PHASE-131.md) keeps historical contact points delivered at pen lift. Physical testing is still pending.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

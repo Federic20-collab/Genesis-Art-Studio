@@ -35,6 +35,47 @@ private int packets()
     return 0;
 }
 
+private int liftBatch()
+{
+    import core.sys.windows.windef : POINT;
+    static __gshared PenPacket[7] history;
+    foreach (ref p; history)
+    {
+        p.pointer.id = 42;
+        p.pointer.kind = 3;
+        p.pointer.flags = 4;
+        p.mask = 1;
+        p.pointer.pixel = POINT(999,999);
+    }
+    history[0].pointer.flags = 0;
+    history[1].pointer.pixel = POINT(650,500);
+    history[1].pressure = 256;
+    history[2].pointer.id = 43;
+    history[3].pointer.flags = 0x8004;
+    history[4].pointer.flags = 0;
+    history[5].pointer.kind = 2;
+    history[6].pointer.pixel = POINT(500,500);
+    history[6].pressure = 1024;
+    v.resize(1600,1000,0,1.5);
+    v.zoom = 1.5;
+    e.load(null);
+    e.use(Tool.pencil);
+    e.pen.profile = Profile.even;
+    if (!e.press(v,Point(100,300),false,false,10)) return 35;
+    ubyte level = 10;
+    queueContacts(e,v,42,history[0..1],POINT(-50,-50),level);
+    if (level != 10) return 36;
+    queueContacts(e,v,42,history[],POINT(-50,-50),level);
+    if (level != 25 || history[0].level(level) != 25) return 37;
+    e.move(v,Point(500,300),false,false,level);
+    e.finish();
+    if (e.count != 1 || e.strokes[0].a != Point(100,300) || e.strokes[0].b != Point(500,300) ||
+        e.strokes[0].pressure.levels[4] != 100 || e.strokes[0].pressure.levels[8] != 25) return 38;
+    e.undo();
+    if (e.count || e.dirty()) return 39;
+    return 0;
+}
+
 private int draw()
 {
     v.resize(1600,1000,0,1);
@@ -151,6 +192,7 @@ private int brush()
 extern(C) void pressureTestEntry()
 {
     auto code = packets();
+    if (!code) code = liftBatch();
     if (!code) code = draw();
     if (!code) code = graph();
     if (!code) code = brush();

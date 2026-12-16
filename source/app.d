@@ -936,9 +936,7 @@ private struct Studio
             down(WM_LBUTTONDOWN,p,penLevel);
             if (!held) activePen = 0;
         }
-        else if (msg == penUp && activePen == id)
-            up(WM_LBUTTONDOWN,p,penLevel);
-        else if (msg == penUpdate || msg == penEnter)
+        else if ((msg == penUp && activePen == id) || msg == penUpdate || msg == penEnter)
         {
             if (activePen == id)
             {
@@ -946,19 +944,14 @@ private struct Studio
                 {
                     PenPacket[128] history = void;
                     const n = readHistory(id,history[]);
-                    foreach_reverse (i; 1 .. cast(int)n)
-                    {
-                        const sample = &history[i];
-                        Point past;
-                        if (sample.pointer.id != id || !sample.contact() || sample.cancelled() ||
-                            !sample.local(window,ui.view.pixelRatio,past)) continue;
-                        penLevel = sample.level(penLevel);
-                        ui.editor.queuePen(ui.view,past,penLevel);
-                    }
+                    POINT offset = POINT(0,0);
+                    if (n > 1 && ScreenToClient(window,&offset))
+                        queueContacts(ui.editor,ui.view,id,history[0..n],offset,penLevel);
                 }
                 penLevel = info.level(penLevel);
             }
-            pointerMove(p,penLevel);
+            if (msg == penUp) up(WM_LBUTTONDOWN,p,penLevel);
+            else pointerMove(p,penLevel);
         }
         return true;
     }

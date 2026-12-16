@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 130** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 131** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -200,6 +200,8 @@ Open **Library → Brushes** (`Shift+B`). Click a sample to draw with it. Adjust
 ### Vary the width along a stroke
 
 Choose **Pencil** (`N`) and draw with a pressure-sensitive Windows pen. For a mouse, press **W** and drag the nine dots in **Pressure**. The graph runs from the beginning of the line to the end. Raise the dots for thicker ink. Select one open curve with **Edit** (`V`) and press **W** to adjust it afterward. The [pressure guide](PHASE-026.md) covers Reset, pen input, assistant controls and file compatibility.
+
+Studio also [reads batched contact points at lift](PHASE-131.md). The last contact sets the final pressure when the pen reports zero on release.
 
 ### Erase part of a line
 

@@ -73,7 +73,8 @@
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ]
     },
     {
@@ -273,7 +274,8 @@
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ]
     },
     {
@@ -417,7 +419,8 @@
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ]
     },
     {
@@ -567,7 +570,8 @@
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ]
     },
     {
@@ -724,7 +728,8 @@
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ]
     },
     {
@@ -1001,7 +1006,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ]
     },
     {
@@ -1348,7 +1354,8 @@
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1537,7 +1544,8 @@
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2028,7 +2036,8 @@
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2584,7 +2593,8 @@
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3357,7 +3367,8 @@
       "inputs": [
         "Windows pointer input API declarations",
         "https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-pointer_pen_info",
-        "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getpointerpeninfohistory"
+        "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getpointerpeninfohistory",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ]
     },
     {
@@ -3369,7 +3380,8 @@
       "inputs": [
         "source/studio/platform/pen.d",
         "source/studio/editor.d",
-        "source/studio/document.d"
+        "source/studio/document.d",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ]
     },
     {
@@ -6172,7 +6184,8 @@
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
         "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
-        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
       ]
     },
     {
@@ -7196,6 +7209,32 @@
         "docs/PHASE-126.md",
         "docs/PHASE-127.md",
         "docs/PHASE-128.md",
+        "check.ps1",
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+      ]
+    },
+    {
+      "path": "docs/PHASE-131.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Complete the last Pencil stroke from older contact packets at pen lift. Test order, pressure, cancellation, stroke fitting and Undo using local synthetic inputs.",
+      "inputs": [
+        "docs/PHASE-130.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/platform/pen.d",
+        "source/app.d",
+        "tests/pressure_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/editor.d",
+        "source/studio/pencil.d",
+        "source/studio/view.d",
+        "docs/PHASE-026.md",
         "check.ps1"
       ]
     }
@@ -10942,6 +10981,33 @@
             "docs/PHASE-128.md",
             "check.ps1",
             "Local verified Phase 129 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase131-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-130.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/platform/pen.d",
+            "source/app.d",
+            "tests/pressure_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/editor.d",
+            "source/studio/pencil.d",
+            "source/studio/view.d",
+            "docs/PHASE-026.md",
+            "check.ps1",
+            "Local verified Phase 130 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

@@ -3,7 +3,8 @@ module studio.platform.pen;
 
 import core.sys.windows.windef : HWND, POINT, BOOL;
 import core.sys.windows.winuser : ScreenToClient;
-import studio.view : Point;
+import studio.view : Point, View;
+import studio.editor : Editor;
 
 // The Windows DMD distribution links User32 but does not declare these
 // pointer structures in every version of its headers. The build is x64.
@@ -59,6 +60,23 @@ private extern(Windows) BOOL GetPointerPenInfoHistory(uint id, uint* count, PenP
 bool readPen(uint id, out PenPacket info)
 {
     return GetPointerPenInfo(id,&info) && info.pointer.kind == 3 && info.pointer.id == id;
+}
+
+// Slot zero is delivered by the host. Preserve the contacts leading up
+// to it, including a final history batch whose newest packet is a lift.
+void queueContacts(ref Editor editor, ref const View view, uint id, const(PenPacket)[] packets,
+                   POINT offset, ref ubyte level)
+{
+    if (packets.length <= 1) return;
+    foreach_reverse (ref sample; packets[1..$])
+    {
+        if (sample.pointer.id != id || sample.pointer.kind != 3 ||
+            !sample.contact() || sample.cancelled()) continue;
+        const pixel = sample.pointer.pixel;
+        const past = Point((pixel.x+offset.x)/view.pixelRatio,(pixel.y+offset.y)/view.pixelRatio);
+        level = sample.level(level);
+        editor.queuePen(view,past,level);
+    }
 }
 
 // History is newest first, including the current packet. Consume the
