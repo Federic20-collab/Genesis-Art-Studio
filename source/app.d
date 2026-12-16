@@ -1423,6 +1423,9 @@ private struct Studio
                 ui.footAction(a); break;
             case PoseAction.smaller: case PoseAction.dimension: case PoseAction.larger:
                 ui.sizeAction(a,GetKeyState(VK_SHIFT) < 0); break;
+            case PoseAction.forms: case PoseAction.ribs: case PoseAction.pelvis:
+            case PoseAction.less: case PoseAction.setting: case PoseAction.more: case PoseAction.clearForms:
+                ui.formAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.save: command(Command.saveGuides); return;
             case PoseAction.trace: ui.endPose(true); break;
             case PoseAction.hide: ui.endPose(false); break;
@@ -1450,7 +1453,10 @@ private struct Studio
         }
         else switch (code)
         {
-            case VK_ESCAPE: poseAction(PoseAction.hide); break;
+            case VK_ESCAPE: poseAction(ui.adjustingForms ? PoseAction.forms : PoseAction.hide); break;
+            case 'V': poseAction(PoseAction.forms); break;
+            case 'C': poseAction(ui.formPart ? PoseAction.ribs : PoseAction.pelvis); break;
+            case 'D': poseAction(PoseAction.setting); break;
             case VK_RETURN: poseAction(PoseAction.trace); break;
             case 'R': poseAction(PoseAction.reset); break;
             case 'P': poseAction(PoseAction.pivot); break;
@@ -1459,8 +1465,8 @@ private struct Studio
             case 'L': poseAction(PoseAction.cap); break;
             case 'X': poseAction(PoseAction.applyBend); break;
             case 'S': poseAction(PoseAction.dimension); break;
-            case 'J': poseAction(PoseAction.smaller); break;
-            case 'K': poseAction(PoseAction.larger); break;
+            case 'J': poseAction(ui.adjustingForms ? PoseAction.less : PoseAction.smaller); break;
+            case 'K': poseAction(ui.adjustingForms ? PoseAction.more : PoseAction.larger); break;
             case 'G': poseAction(PoseAction.feet); break;
             case 'T': poseAction(PoseAction.plant); break;
             case 'Y': poseAction(PoseAction.lift); break;

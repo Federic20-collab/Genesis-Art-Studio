@@ -2026,6 +2026,50 @@ private int poseWorkspace()
             if (small < 0.98 || small > 1.02 || !desk.pose.history(false) || desk.pose.pose != grounded) return 530;
         }
         desk.pose.selected = jointCount+1;
+        const formKey = desk.poseButton(PoseAction.forms);
+        if (desk.poseHit(Point(formKey.left+8,formKey.top+15)) != PoseAction.forms) return 531;
+        desk.formAction(PoseAction.forms,false);
+        if (!desk.adjustingForms || !desk.canPose(PoseAction.setting) || desk.canPose(PoseAction.lift) ||
+            desk.pose.pose.joints != grounded.joints || desk.pose.pose.ground != grounded.ground) return 532;
+        last = 0;
+        foreach (n; cast(int)PoseAction.forms .. cast(int)PoseAction.clearForms+1)
+        {
+            const a = cast(PoseAction)n;
+            const b = desk.poseButton(a);
+            if (b.left < last || b.right > desk.windowWidth || b.right-b.left < 38 ||
+                !desk.canPose(a) || desk.poseHit(Point((b.left+b.right)/2,b.top+15)) != a) return 533;
+            last = b.right;
+        }
+        desk.formAction(PoseAction.more,false);
+        desk.formAction(PoseAction.setting,true);
+        desk.formAction(PoseAction.more,true);
+        desk.formAction(PoseAction.pelvis,false);
+        desk.formAction(PoseAction.less,true);
+        const volumes = desk.pose.pose;
+        if (volumes.forms.settings[0] != [90,52,65,10] || volumes.forms.settings[1] != [125,32,70,-10] ||
+            desk.pose.undoCount() != 5 || !renderer.paint(null,size,desk) || pixel(bar) != 0x16916d) return 534;
+        Point[2] sample;
+        uint[2] marked;
+        foreach (part; 0 .. 2)
+        {
+            const f = volumes.projectForm(part,desk.view.page);
+            // Sample the lower-right rib rim and the upper-right pelvic
+            // rim. The lower pelvic arc passes under the hip handle.
+            const rise = part ? -0.5 : 0.5;
+            sample[part] = desk.view.screen(Point(f.center.x+f.rimX.x*0.8660254+f.rimY.x*rise,
+                                                 f.center.y+f.rimX.y*0.8660254+f.rimY.y*rise));
+            marked[part] = pixel(sample[part]);
+        }
+        desk.formAction(PoseAction.forms,false);
+        if (desk.adjustingForms || desk.pose.pose != volumes || !desk.canPose(PoseAction.lift)) return 535;
+        desk.formAction(PoseAction.forms,false);
+        desk.formAction(PoseAction.clearForms,false);
+        if (desk.adjustingForms || desk.pose.pose != grounded || !renderer.paint(null,size,desk)) return 536;
+        if (pixel(sample[0]) == marked[0]) return 539;
+        if (pixel(sample[1]) == marked[1]) return 540;
+        if (!desk.pose.history(false) || desk.pose.pose != volumes) return 541;
+        foreach (i; 0 .. 4) if (!desk.pose.history(false)) return 537;
+        if (desk.pose.pose != grounded || desk.pose.undoCount() != 1) return 538;
         desk.footAction(PoseAction.lift);
         if (!renderer.paint(null,size,desk) || pixel(bar) == 0x16916d ||
             desk.pose.pose.ground.support.feet[0] != Contact.air) return 514;

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 164** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 165** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -108,6 +108,8 @@ Select a limb to display its [bend controls](PHASE-162.md). **B** cycles Side au
 Choose **Feet** or press **G** for [heel and toe landmarks](PHASE-163.md). Drag the blue square to set the floor. Drag a heel or toe individually or Shift-drag the pair. **T** plants the selected foot and **Y** lifts its marks. The green support bar spans the outer contacts. The vertical line compares the pelvis position with that span. Press **G** again to remove the foot guide. A visible pose with feet saves in layout version 5 and requires Studio 0.163.0 or later.
 
 For [body proportions](PHASE-164.md), select the pelvis for **Hips**, the neck for **Shoulders**, or the waist or head for **Torso**. The blue highlight shows the measured axis. Click the measurement or press **S** to cycle. Click **−** or **+**, or press **J** or **K**, to adjust by 1 document pixel. Hold **Shift** for 10. The readout rounds to the nearest pixel. Measurements follow tilted axes. Torso is the straight distance from pelvis to neck. Ankle and foot positions stay fixed even with pins off. Hip edits reshape the legs and change their reference lengths. Undo with **Ctrl+Z**. Save the visible guide separately with **Ctrl+F8**.
+
+Press **V** or click **Forms** for [rib cage and pelvis guides](PHASE-165.md). Select a form with **C**. Press **D** to cycle through width, height, depth and turn. Use **J** and **K** to reduce or increase the displayed value by 5, or 10 with **Shift**. The joint positions stay fixed. **Done** closes the controls and leaves the guides visible. **Remove** clears both, with **Ctrl+Z** to restore them. A visible pose with forms saves as layout version 6. Use **Ctrl+F8** with a new filename to preserve the original.
 
 Use **Save** or **Ctrl+F8** while the pose is visible to keep it in a separate `.gasguides` file. **Enter** leaves a tracing guide behind the ink. **Esc** hides the pose and keeps it available in this window. A pose is absent from drawing files, recovery copies and artwork exports. Try [Weight Shift](../art/pose-001/Weight-Shift.gasguides) on a 1000 × 2000 canvas with **Ctrl+F7**. See [pose controls and limits](PHASE-160.md).
 

@@ -496,6 +496,111 @@ private int proportionChecks(ref const GuideLayout layout)
     return 0;
 }
 
+private int formChecks(ref const GuideLayout layout)
+{
+    const page = Page(1000,2000);
+    BodyForms settings;
+    settings.present = true;
+    settings.settings[0] = [90,55,60,30];
+    settings.settings[1] = [120,35,75,-25];
+    // Independent projections of both turned forms on both tilted builds.
+    static immutable Point[4] centers = [Point(500.09844,607.80364),
+        Point(521.01456,985.17952),
+        Point(497.59366,564.45606),
+        Point(520.81936,981.75456)];
+    static immutable Point[4] fronts = [Point(61.39245,21.64266),
+        Point(-40.98867,14.57089),
+        Point(47.43968,16.72375),
+        Point(-54.10508,19.23399)];
+    static immutable Point[4] lateral = [Point(168.77845,-39.6669),
+        Point(105.11887,30.8268),
+        Point(130.41966,-30.65205),
+        Point(138.75758,40.69057)];
+    static immutable Point[4] vertical = [Point(13.35304,161.48271),
+        Point(-16.95175,101.70947),
+        Point(14.66695,177.36641),
+        Point(-18.61842,111.71392)];
+    foreach (build; 0 .. 2)
+    {
+        guide.load(layout.pose);
+        if (!guide.begin(page,layout.figures,layout.landmarks) || !guide.feet(FootAction.add,page) ||
+            !guide.configure(true,3) || !guide.proportions(page,build ? [340.0,264,670] : [440.0,200,610]))
+            return 160;
+        const before = guide.pose;
+        const rev = guide.revision;
+        if (!guide.setForms(settings) || !guide.setForms(settings) || guide.revision != rev+1 ||
+            guide.pose.joints != before.joints || guide.pose.ground != before.ground ||
+            guide.pose.ground.support.feet != [Contact.sole,Contact.sole] ||
+            guide.undoCount() != 3 || guide.pins != 3 || !guide.pivots) return 161;
+        const after = guide.pose;
+        foreach (part; 0 .. 2)
+        {
+            const i = build*2+part;
+            const f = after.projectForm(part,page);
+            if (!f.present || distance(f.center,centers[i]) > 0.001 ||
+                distance(f.forward,fronts[i]) > 0.001 || distance(f.lateral,lateral[i]) > 0.001 ||
+                distance(f.vertical,vertical[i]) > 0.001) return 162;
+            // Each support radius of the silhouette must equal that of
+            // the projected ellipsoid, including along a diagonal.
+            import studio.curves : dot;
+            foreach (dir; [Point(1,0),Point(0,1),Point(0.6,0.8)])
+            {
+                const x = dot(dir,f.lateral), y = dot(dir,f.vertical), z = dot(dir,f.forward);
+                const u = dot(dir,f.rimX), v = dot(dir,f.rimY);
+                const diff = x*x+y*y+z*z-u*u-v*v;
+                if (!(diff > -0.0001 && diff < 0.0001)) return 163;
+            }
+        }
+        if (!guide.history(false) || guide.pose != before) return 164;
+        const undoRevision = guide.revision;
+        foreach (i; 0 .. fieldCount)
+        {
+            auto bad = settings;
+            bad.settings[0][i] = formMax[i]+1;
+            if (guide.setForms(bad)) return 165;
+            bad.settings[0][i] = formMin[i]-1;
+            if (guide.setForms(bad)) return 166;
+        }
+        if (guide.revision != undoRevision || !guide.history(true) || guide.pose != after) return 167;
+        GuideLayout state = layout, again;
+        state.pose = after;
+        if (!saveLayout(copy.ptr,state) || !loadLayout(copy.ptr,again) || again != state) return 168;
+        const half = again.pose.projectForm(0,Page(500,1000));
+        if (distance(Point(half.center.x*2,half.center.y*2),centers[build*2]) > 0.001 ||
+            distance(Point(half.forward.x*2,half.forward.y*2),fronts[build*2]) > 0.001) return 169;
+        char[2048] bytes = void;
+        auto w = Writer(bytes[]);
+        if (!writeLayout(w,state) || bytes["GenesisArtStudioGuides ".length] != '6' ||
+            parseLayout(bytes[0..w.used-6],again) || again != state) return 170;
+        bytes[w.used-3] = '9'; // -25 becomes -95
+        if (parseLayout(bytes[0..w.used],again) || again != state) return 171;
+        bytes[w.used-3] = '2';
+        bytes["GenesisArtStudioGuides ".length] = '7';
+        if (parseLayout(bytes[0..w.used],again) || again != state) return 172;
+        bytes["GenesisArtStudioGuides ".length] = '5';
+        if (parseLayout(bytes[0..w.used],again) || again != state) return 173;
+        if (!guide.feet(FootAction.remove,page)) return 174;
+        state.pose = guide.pose;
+        if (!saveLayout(copy.ptr,state) || !loadLayout(copy.ptr,again) || again != state ||
+            !again.pose.forms.present || again.pose.ground.present) return 175;
+        const off = BodyForms.init;
+        if (!guide.setForms(off) || guide.pose.forms.present || !guide.history(false) ||
+            guide.pose != state.pose || !guide.history(false) || guide.pose != after) return 176;
+        if (!guide.proportions(page,[400.0,0,0]) || guide.pose.forms != settings ||
+            guide.pose.ground != before.ground || guide.pose.projectForm(0,page).width < 359.99 ||
+            guide.pose.projectForm(0,page).width > 360.01) return 177;
+        guide.close(true);
+        if (guide.setForms(off)) return 178;
+    }
+    Pose collapsed = layout.pose;
+    collapsed.forms = settings;
+    collapsed.joints[Joint.rightShoulder] = collapsed.joints[Joint.leftShoulder];
+    if (collapsed.projectForm(0,page).present || !collapsed.projectForm(1,page).present) return 179;
+    collapsed.joints[Joint.neck] = collapsed.joints[Joint.pelvis];
+    if (collapsed.projectForm(1,page).present) return 180;
+    return 0;
+}
+
 private int liveChecks(ref const GuideLayout layout)
 {
     LayerStack layers;
@@ -593,11 +698,26 @@ private int liveChecks(ref const GuideLayout layout)
         !expect("42 pose-proportions 24 shoulders 440.5","ok 42 pose 25 editing",true) ||
         !expect("42 pose-proportions 25 shoulders 440.5","ok 42 pose 25 editing") ||
         guide.pose.ground != kept.ground || !guide.history(false) || guide.pose != kept) return 152;
+    foreach (line; ["42 pose-forms 26 ribs","42 pose-forms 26 add depth 25","42 pose-forms 26 remove ribs",
+                    "42 pose-forms 26 pelvis depth 1","42 pose-forms 26 ribs width 40 width 50",
+                    "42 pose-forms 26 ribs height 80.5","42 pose-forms 26 pelvis turn -61",
+                    "42 pose-forms 26 ribs angle 20","42 pose-forms 26 head width 75"])
+        if (!expect(line,"invalid 42")) return 181;
+    if (!expect("42 pose-forms 26 add","paused 42",false,true) ||
+        !expect("41 pose-forms 26 add","stale 42") || !expect("42 pose-forms 25 add","pose-changed 42") ||
+        !expect("42 pose-forms 26 pelvis depth 50","forms-off 42") ||
+        !expect("42 pose-forms 26 add","ok 42 pose 27 editing",true) ||
+        !expect("42 pose-forms 27 ribs turn 30 width 90 height 55 depth 60","ok 42 pose 28 editing",true) ||
+        !expect("42 pose-forms 28 add","ok 42 pose 28 editing") ||
+        guide.pose.forms.settings[0] != [90,55,60,30] || guide.pose.forms.settings[1] != [125,32,70,0] ||
+        guide.pose.joints != kept.joints || guide.pose.ground != kept.ground ||
+        !expect("42 pose-forms 28 remove","ok 42 pose 29 editing",true) || guide.pose != kept) return 182;
     guide.close(true);
-    if (!expect("42 pose-proportions 27 hips 200","pose-closed 42") ||
-        !expect("42 pose-feet 27 lift-right","pose-closed 42") ||
-        !expect("42 pose-move 27 head 60 60 single","pose-closed 42") ||
-        !expect("pose","ok 42 pose 27 tracing") || !expect("status","ok 42 ready") ||
+    if (!expect("42 pose-forms 30 add","pose-closed 42") ||
+        !expect("42 pose-proportions 30 hips 200","pose-closed 42") ||
+        !expect("42 pose-feet 30 lift-right","pose-closed 42") ||
+        !expect("42 pose-move 30 head 60 60 single","pose-closed 42") ||
+        !expect("pose","ok 42 pose 30 tracing") || !expect("status","ok 42 ready") ||
         editor.revision() != before || editor.capacity() != counts || editor.dirty() ||
         session.updates || session.revision != 42 || !unchanged(drawing.ptr,baseline)) return 46;
     return 0;
@@ -614,8 +734,10 @@ private int run()
     if (const failed = bends(layout)) return failed;
     if (const failed = footChecks(layout)) return failed;
     if (const failed = proportionChecks(layout)) return failed;
+    if (const failed = formChecks(layout)) return failed;
     if (const failed = liveChecks(layout)) return failed;
-    enum report = "Proportions shoulders/hips/torso A=440/200/610 B=340/264/670 contacts=fixed pins=both undo=exact layout=half rollback=exact\n" ~
+    enum report = "Forms ribs=90/55/60/30 pelvis=120/35/75/-25 builds=A,B silhouette=exact joints=exact feet=fixed undo=exact layout=6\n" ~
+                  "Proportions shoulders/hips/torso A=440/200/610 B=340/264/670 contacts=fixed pins=both undo=exact layout=half rollback=exact\n" ~
                   "Feet floor=1896 both=124..697 right=549..697 pelvis=523 heel=272 toe=124 " ~
                   "air=none below=excluded pins=exact layout=5 undo=exact\n" ~
                   "Bend kneeL=218.822,1437.828 kneeR=447.273,1495.374 cap30=refused cap45=ok " ~

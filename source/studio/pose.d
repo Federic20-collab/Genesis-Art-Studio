@@ -152,6 +152,75 @@ immutable wstring[measureCount] measureNames = ["Shoulders"w,"Hips"w,"Torso"w];
 private immutable int[measureCount] starts = [Joint.leftShoulder,Joint.leftHip,Joint.pelvis];
 private immutable int[measureCount] ends = [Joint.rightShoulder,Joint.rightHip,Joint.neck];
 
+enum FormField : int { width, height, depth, turn }
+enum fieldCount = FormField.max+1;
+immutable string[2] formKeys = ["ribs","pelvis"];
+immutable string[fieldCount] fieldKeys = ["width","height","depth","turn"];
+immutable wstring[fieldCount] fieldNames = ["Width","Height","Depth","Turn"];
+immutable int[fieldCount] formMin = [40,10,10,-60], formMax = [160,80,100,60];
+
+struct BodyForms
+{
+    bool present;
+    // Width as a percentage of the local axis, height of the torso,
+    // depth of this form's width, then signed turn in degrees.
+    int[fieldCount][2] settings = [[85,52,65,0],[125,32,70,0]];
+
+    bool valid() const
+    {
+        if (!present) return this == BodyForms.init;
+        foreach (row; settings)
+            foreach (i, n; row)
+                if (n < formMin[i] || n > formMax[i]) return false;
+        return true;
+    }
+
+    // Guide files and Live replies use the same two ordered records.
+    void writeTo(W)(ref W w, char separator) const
+    {
+        foreach (i, ref row; settings)
+        {
+            w.put(separator); w.add(formKeys[i]);
+            foreach (n; row)
+            {
+                w.put(' ');
+                if (n < 0) w.put('-');
+                w.number(cast(uint)(n < 0 ? -n : n));
+            }
+        }
+    }
+
+    bool readFrom(R)(ref R r)
+    {
+        BodyForms next;
+        next.present = true;
+        foreach (i, ref row; next.settings)
+        {
+            if (!r.take(formKeys[i])) return false;
+            foreach (j, ref n; row)
+            {
+                const value = r.decimal();
+                if (r.failed || !(value >= formMin[j] && value <= formMax[j]) ||
+                    cast(int)value != value) return false;
+                n = cast(int)value;
+            }
+        }
+        this = next;
+        return true;
+    }
+}
+
+// Orthographic projection of a turned ellipsoid, tilted to the joint axis.
+// Radius vectors map the unit sphere to document pixels. The two outline
+// vectors factor the projected ellipse without flattening its cross sections.
+struct FormProjection
+{
+    bool present;
+    Point center, lateral, vertical, forward, rimX, rimY;
+    double width, height, depth;
+    double nx, ny, nz;
+}
+
 struct Pose
 {
     // True distances in the drawing plane, including the tilt of each axis.
@@ -163,6 +232,42 @@ struct Pose
     bool present;
     JointPoint[jointCount] joints;
     FootGuide ground;
+    BodyForms forms;
+
+    FormProjection projectForm(int part, Page page) const
+    {
+        FormProjection f;
+        if (!present || !forms.present || part < 0 || part > 1 || !page.valid) return f;
+        const left = joints[starts[part]].pixels(page), right = joints[ends[part]].pixels(page);
+        const delta = minus(right,left);
+        const span = length(delta), torso = measure(Measure.torso,page);
+        if (!span || !torso) return f;
+        const x = times(delta,1/span), y = Point(-x.y,x.x);
+        const mid = times(plus(left,right),0.5);
+        f.center = plus(mid,times(minus(joints[Joint.waist].pixels(page),mid),part ? 0.16 : 0.43));
+        const values = forms.settings[part];
+        f.width = span*values[FormField.width]/100;
+        f.height = torso*values[FormField.height]/100;
+        f.depth = f.width*values[FormField.depth]/100;
+        const a = f.width/2, b = f.height/2, c = f.depth/2;
+        const ct = angleCos(values[FormField.turn]), st = angleCos(90-values[FormField.turn]);
+        // A fixed 15 degree view from above makes the equator readable.
+        const cp = angleCos(15), sp = angleCos(75);
+        const ux = a*ct, uy = -a*st*sp, vy = b*cp, zx = c*st, zy = c*ct*sp;
+        f.lateral = plus(times(x,ux),times(y,uy));
+        f.vertical = times(y,vy);
+        f.forward = plus(times(x,zx),times(y,zy));
+        f.nx = -st*cp/a;
+        f.ny = -sp/b;
+        f.nz = ct*cp/c;
+        const radius = sqrt(ux*ux+zx*zx);
+        const skew = (ux*uy+zx*zy)/radius;
+        const rise = (ux*zy-zx*uy)/radius;
+        f.rimX = plus(times(x,radius),times(y,skew));
+        f.rimY = times(y,sqrt(vy*vy+rise*rise));
+        f.present = true;
+        return f;
+    }
 
     int handleCount() const { return ground.present ? floorHandle+1 : jointCount; }
     JointPoint handle(int index) const
@@ -213,7 +318,7 @@ struct Pose
     {
         if (!present) return this == Pose.init;
         foreach (p; joints) if (!p.valid()) return false;
-        return ground.valid;
+        return ground.valid && forms.valid;
     }
 
     // Center one full-page skeleton. Bound horizontal reach on narrow
@@ -683,6 +788,15 @@ struct PoseEditor
         rejected = false;
         advance();
         return true;
+    }
+
+    bool setForms(ref const BodyForms desired)
+    {
+        if (!editing || dragging || !desired.valid()) return false;
+        auto next = steps[cursor];
+        next.pose.forms = desired;
+        rejected = false;
+        return next.pose == pose || commit(next);
     }
 
     bool proportions(Page page, double[measureCount] targets)

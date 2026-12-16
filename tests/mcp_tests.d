@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 73);
+    assert(tools.length == 74);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -433,6 +433,44 @@ private void runTests()
     resizeGuide["torso"] = 3000;
     assert(call("pose_proportions",resizeGuide,true).str.canFind("canvas"));
     assert(call("pose") == made && drawing() == baseline);
+    assert(made["forms"].type == Kind.null_);
+    auto formRequest = obj("revision",revision,"poseRevision",made["poseRevision"],"action","add");
+    auto shells = call("pose_forms",formRequest);
+    assert(shells == call("pose") && shells["joints"] == made["joints"] && shells["feet"] == made["feet"] &&
+           shells["forms"]["ribs"]["width"].integer == 85 &&
+           shells["forms"]["pelvis"]["projection"]["center"].array.length == 2);
+    assert(call("pose_forms",formRequest,true).str.canFind("studio_pose"));
+    formRequest["poseRevision"] = shells["poseRevision"];
+    const formSends = sends;
+    formRequest["turn"] = -25;
+    call("pose_forms",formRequest,true);
+    formRequest["action"] = "pelvis";
+    formRequest["width"] = 161;
+    call("pose_forms",formRequest,true);
+    assert(sends == formSends);
+    formRequest["width"] = 120;
+    formRequest["height"] = 35;
+    formRequest["depth"] = 75;
+    auto turnedGuide = call("pose_forms",formRequest);
+    auto pelvicForm = turnedGuide["forms"]["pelvis"];
+    auto dimensions = pelvicForm["projection"]["size"].array;
+    assert(turnedGuide == call("pose") && turnedGuide["joints"] == made["joints"] &&
+           turnedGuide["feet"] == made["feet"] && turnedGuide["forms"]["ribs"] == shells["forms"]["ribs"] &&
+           turnedGuide["undo"].integer == shells["undo"].integer+1 && pelvicForm["turn"].integer == -25 &&
+           dimensions[0].get!double > 196.79 && dimensions[0].get!double < 196.81 &&
+           dimensions[2].get!double > 147.59 && dimensions[2].get!double < 147.61);
+    feetRequest["action"] = "remove";
+    feetRequest["poseRevision"] = turnedGuide["poseRevision"];
+    auto bare = call("pose_feet",feetRequest);
+    assert(bare["forms"] == turnedGuide["forms"] && bare["feet"].type == Kind.null_);
+    formRequest = obj("revision",revision,"poseRevision",bare["poseRevision"],"action","ribs","turn",30);
+    auto turnedRibs = call("pose_forms",formRequest);
+    assert(turnedRibs["forms"]["ribs"]["turn"].integer == 30 && turnedRibs["forms"]["pelvis"] == pelvicForm);
+    auto clearedForms = call("pose_forms",obj("revision",revision,"poseRevision",turnedRibs["poseRevision"],
+                                             "action","remove"));
+    assert(clearedForms["forms"].type == Kind.null_ && clearedForms["joints"] == made["joints"]);
+    formRequest["poseRevision"] = clearedForms["poseRevision"];
+    assert(call("pose_forms",formRequest,true).str.canFind("action add") && drawing() == baseline);
     assert(send("fixture-toggle-pose") == "toggled");
     assert(call("pose")["mode"].str == "tracing" && call("status") == initial && drawing() == baseline);
     const beforeCapacity = sends;

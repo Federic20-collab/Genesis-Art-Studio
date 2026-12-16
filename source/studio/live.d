@@ -5,7 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.layers;
 import studio.view;
-import studio.pose : measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
+import studio.pose : BodyForms, formKeys, fieldKeys, fieldCount, formMin, formMax, measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
@@ -1687,11 +1687,11 @@ struct Session
                 w.point(mark.pixels(page));
             }
         // Keep the 0.160 reply unchanged in free mode.
-        if (pose.pivots || pose.pins || pose.hasBends || pose.pose.ground.present)
+        if (pose.pivots || pose.pins || pose.hasBends || pose.pose.ground.present || pose.pose.forms.present)
         {
             w.add(" locks "); w.number(pose.pivots ? 1 : 0);
             w.put(' '); w.number(pose.pins);
-            if (pose.hasBends || pose.pose.ground.present)
+            if (pose.hasBends || pose.pose.ground.present || pose.pose.forms.present)
             {
                 w.add(" bends");
                 foreach (limb; 0 .. limbCount)
@@ -1711,6 +1711,57 @@ struct Session
                 w.point(mark.pixels(page));
             }
         }
+        if (pose.pose.forms.present)
+        {
+            w.add(" forms");
+            pose.pose.forms.writeTo(w,' ');
+        }
+    }
+
+    private bool poseForms(const(char)[] expected, ref Reader r, ref Writer w, Page page,
+                           const(wchar)* path, ref Block baseline)
+    {
+        auto check = Reader(expected);
+        const drawing = check.number(uint.max);
+        const token = r.number(uint.max);
+        const key = r.token();
+        int part = -1;
+        foreach (i, label; formKeys) if (equal(key,label)) part = cast(int)i;
+        if (part < 0 && !equal(key,"add") && !equal(key,"remove")) { answer(w,"invalid"); return false; }
+        bool[fieldCount] seen;
+        int[fieldCount] values;
+        if (part >= 0)
+        {
+            do
+            {
+                const field = r.token();
+                int j = -1;
+                foreach (i, label; fieldKeys) if (equal(field,label)) j = cast(int)i;
+                if (j < 0 || seen[j]) { answer(w,"invalid"); return false; }
+                seen[j] = true;
+                const n = r.decimal();
+                if (r.failed || !(n >= formMin[j] && n <= formMax[j]) || cast(int)n != n)
+                { answer(w,"invalid"); return false; }
+                values[j] = cast(int)n;
+                r.skip();
+            } while (r.pos < r.text.length);
+        }
+        if (!complete(check) || !drawing || !token || !complete(r)) { answer(w,"invalid"); return false; }
+        if (drawing != revision) { answer(w,"stale"); return false; }
+        if (!pose || !pose.editing) { answer(w,"pose-closed"); return false; }
+        if (token != pose.revision) { answer(w,"pose-changed"); return false; }
+        if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
+        auto next = pose.pose.forms;
+        if (part >= 0)
+        {
+            if (!next.present) { answer(w,"forms-off"); return false; }
+            foreach (i, set; seen) if (set) next.settings[part][i] = values[i];
+        }
+        else if (equal(key,"remove")) next = BodyForms.init;
+        else next.present = true;
+        if (!pose.setForms(next)) { answer(w,"invalid"); return false; }
+        poseReply(w,page);
+        return token != pose.revision;
     }
 
     private bool poseProportions(const(char)[] expected, ref Reader r, ref Writer w, Page page,
@@ -1868,6 +1919,9 @@ struct Session
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-proportions"))
             return poseProportions(word,probe,w,e.layers.page,path,baseline);
+        probe = r;
+        if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-forms"))
+            return poseForms(word,probe,w,e.layers.page,path,baseline);
         if (pose && pose.editing) { answer(w,"paused"); return false; }
         if (equal(word,"propose-edit") || equal(word,"review-edit") ||
             equal(word,"edit-image") || equal(word,"resolve-edit"))

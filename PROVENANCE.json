@@ -107,7 +107,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -341,7 +342,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -519,7 +521,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -703,7 +706,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -902,7 +906,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -1083,7 +1088,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -1223,7 +1229,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -1640,7 +1647,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2148,7 +2156,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2427,7 +2436,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2744,7 +2754,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2838,7 +2849,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2949,7 +2961,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3075,7 +3088,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3567,7 +3581,8 @@
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-16 Phase 160 add a separate editable pose guide, joint history and Live pose controls",
-        "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files"
+        "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -4024,7 +4039,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -6740,7 +6756,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -8983,7 +9000,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -9041,7 +9059,8 @@
         "2026-12-16 Phase 161 preserve limb lengths during pivots and anchor ankles on an independent pose",
         "2026-12-16 Phase 162 add per-limb bend direction and angle controls on a separate guide with assistant access and tests",
         "2026-12-16 Phase 163 add reversible foot landmarks, ground contact and support span to the pose editor, Live and guide files",
-        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks"
+        "2026-12-16 Phase 164 add reversible body proportions to the pose editor and Live with fixed foot contacts and layout checks",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
       ]
     },
     {
@@ -9199,6 +9218,39 @@
         "docs/LIVE.md",
         "docs/PHASE-009.md",
         "docs/PHASE-163.md",
+        "source/app.d",
+        "source/studio/document.d",
+        "source/studio/live.d",
+        "source/studio/workspace.d",
+        "source/studio/pose.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "tests/pose_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "source/studio/view.d",
+        "source/studio/curves.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/bridge_fixture.d",
+        "check.ps1",
+        "live.ps1",
+        "2026-12-16 Phase 165 add adjustable rib cage and pelvis guides to the pose editor, saved layouts and Live, preserving joints and support"
+      ]
+    },
+    {
+      "path": "docs/PHASE-165.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document rib cage and pelvis guides, form controls, projection limits, layout storage and assistant commands on two independent builds.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-164.md",
         "source/app.d",
         "source/studio/document.d",
         "source/studio/live.d",
@@ -14151,6 +14203,40 @@
             "live.ps1",
             "docs/PHASE-164.md",
             "Local verified Phase 163 editor, bridge and registered project source inputs"
+          ]
+        },
+        {
+          "path": "build/phase165-*",
+          "created": "2026-12-16",
+          "creator": "Codex under the direction of the project owner",
+          "spdx": "0BSD AND CC0-1.0",
+          "source": "Hidden verification hosts, compiler outputs, temporary files, local provenance and backup. Original code 0BSD. Original data and notes CC0-1.0. Third-party terms stay separate.",
+          "inputs": [
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "docs/PHASE-164.md",
+            "source/app.d",
+            "source/studio/document.d",
+            "source/studio/live.d",
+            "source/studio/workspace.d",
+            "source/studio/pose.d",
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "tests/pose_tests.d",
+            "tests/workspace_tests.d",
+            "tests/mcp_tests.d",
+            "art/pose-001/Weight-Shift.gasguides",
+            "source/studio/view.d",
+            "source/studio/curves.d",
+            "source/studio/platform/swatchfile.d",
+            "tests/bridge_fixture.d",
+            "check.ps1",
+            "live.ps1",
+            "docs/PHASE-165.md",
+            "Local verified Phase 164 editor, bridge and registered project source inputs"
           ]
         }
       ]

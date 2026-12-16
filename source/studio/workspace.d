@@ -241,7 +241,8 @@ struct LandmarkLayout
     }
 }
 
-enum PoseAction { none, undo, redo, reset, fit, pivot, pins, save, trace, hide, side, cap, applyBend, feet, plant, lift, smaller, dimension, larger }
+enum PoseAction { none, undo, redo, reset, fit, pivot, pins, save, trace, hide, side, cap, applyBend, feet, plant, lift, smaller, dimension, larger,
+                  forms, ribs, pelvis, less, setting, more, clearForms }
 
 struct Workspace
 {
@@ -259,6 +260,7 @@ struct Workspace
         view.fit();
         focus = Action.none;
         posePressed = PoseAction.none;
+        formPanel = false;
         space = false;
         report = null;
         return true;
@@ -279,6 +281,49 @@ struct Workspace
     {
         return pose.visible && pose.pose.present && !pose.editing && !preview &&
                !region.active && !picking() && !mirroring && !comparing;
+    }
+
+    bool formPanel;
+    int formPart, formField;
+    bool adjustingForms() const { return formPanel && pose.pose.forms.present; }
+
+    void formAction(PoseAction a, bool big)
+    {
+        if (!canPose(a)) return;
+        auto next = pose.pose.forms;
+        if (a == PoseAction.forms)
+        {
+            if (adjustingForms) { formPanel = false; return; }
+            if (!next.present)
+            {
+                next.present = true;
+                if (!pose.setForms(next)) return;
+                formPart = formField = 0;
+            }
+            formPanel = true;
+            return;
+        }
+        if (a == PoseAction.clearForms)
+        {
+            const off = BodyForms.init;
+            if (pose.setForms(off)) formPanel = false;
+            return;
+        }
+        if (a == PoseAction.ribs || a == PoseAction.pelvis)
+        {
+            formPart = a == PoseAction.ribs ? 0 : 1;
+            return;
+        }
+        if (a == PoseAction.setting)
+        {
+            formField = (formField+(big ? fieldCount-1 : 1))%fieldCount;
+            return;
+        }
+        ref n = next.settings[formPart][formField];
+        n += (a == PoseAction.less ? -1 : 1)*(big ? 10 : 5);
+        if (n < formMin[formField]) n = formMin[formField];
+        if (n > formMax[formField]) n = formMax[formField];
+        pose.setForms(next);
     }
 
     bool footSelected() const
@@ -315,6 +360,16 @@ struct Workspace
     bool canPose(PoseAction a) const
     {
         if (!pose.editing || pose.dragging || dragging) return false;
+        if (a == PoseAction.forms) return true;
+        if (a > PoseAction.forms)
+        {
+            if (!adjustingForms) return false;
+            const n = pose.pose.forms.settings[formPart][formField];
+            if (a == PoseAction.less) return n > formMin[formField];
+            if (a == PoseAction.more) return n < formMax[formField];
+            return true;
+        }
+        if (a >= PoseAction.side && adjustingForms) return false;
         if (a >= PoseAction.smaller) return a == PoseAction.dimension || bodyMeasure >= 0;
         if (a == PoseAction.feet) return true;
         if (a == PoseAction.plant || a == PoseAction.lift) return footSelected;
@@ -343,6 +398,18 @@ struct Workspace
         if (a >= PoseAction.side)
         {
             const y = cast(float)(view.top+view.height);
+            if (a >= PoseAction.forms)
+            {
+                // Leave the normal status line and pose controls intact
+                // until the artist opens the separate row of form controls.
+                const w = cast(float)windowWidth;
+                if (a == PoseAction.forms) return Box(8,y+5,84,y+35);
+                if (a == PoseAction.clearForms) return Box(w-92,y+5,w-8,y+35);
+                static immutable float[6] edges = [0,90,170,216,368,414];
+                const index = a-PoseAction.ribs;
+                const origin = (w-414)/2-4;
+                return Box(origin+edges[index]+2,y+5,origin+edges[index+1]-2,y+35);
+            }
             if (a >= PoseAction.smaller)
             {
                 const x = cast(float)windowWidth-328;
@@ -368,7 +435,9 @@ struct Workspace
         foreach (k; 1 .. cast(int)PoseAction.max+1)
         {
             const a = cast(PoseAction)k;
-            if (a >= PoseAction.smaller && bodyMeasure < 0) continue;
+            if (a > PoseAction.forms && !adjustingForms) continue;
+            if (a >= PoseAction.side && a < PoseAction.forms && adjustingForms) continue;
+            if (a >= PoseAction.smaller && a <= PoseAction.larger && bodyMeasure < 0) continue;
             if ((a == PoseAction.plant || a == PoseAction.lift) && !footSelected) continue;
             if (a >= PoseAction.side && a <= PoseAction.applyBend && limb < 0) continue;
             const b = poseButton(a);
@@ -3264,6 +3333,46 @@ struct Renderer
         dims.number(r.width); dims.add(" × "w); dims.number(r.height); dims.add(" px"w);
     }
 
+    private void drawForms(ref const Workspace ui, bool trace)
+    {
+        // Segment both great circles and the true outline in screen space.
+        // Far arcs are dashed in the editor and omitted while tracing.
+        enum segments = 96;
+        enum ca = 0.9978589232386035, sa = 0.06540312923014306;
+        foreach (part; 0 .. 2)
+        {
+            const f = ui.pose.pose.projectForm(part,ui.view.page);
+            if (!f.present) continue;
+            const on = !trace && ui.adjustingForms && ui.formPart == part;
+            const tint = trace ? 0x227e90u : part ? 0x3757a6u : 0x9f4b24u;
+            foreach (ring; 0 .. 3)
+            {
+                const a = ring == 0 ? f.rimX : ring == 1 ? f.lateral : f.vertical;
+                const b = ring == 0 ? f.rimY : f.forward;
+                const n = ring == 1 ? f.nx : f.ny;
+                auto prev = ui.view.screen(plus(f.center,a));
+                double c = 1, s = 0;
+                foreach (k; 1 .. segments+1)
+                {
+                    const u = c*ca-s*sa, v = s*ca+c*sa;
+                    const far = ring && n*(c+u)+f.nz*(s+v) < 0;
+                    const q = ui.view.screen(plus(f.center,plus(times(a,u),times(b,v))));
+                    if (!far || (!trace && k%4 < 2))
+                    {
+                        const opacity = trace ? (ring ? 0.22f : 0.36f) :
+                            far ? 0.35f : ring ? 0.78f : on ? 1f : 0.90f;
+                        const weight = trace || far ? 1f : ring ? 1.5f : on ? 3f : 2f;
+                        target.line(XY(cast(float)prev.x,cast(float)prev.y),
+                                    XY(cast(float)q.x,cast(float)q.y),ink(tint,opacity),weight,null);
+                    }
+                    c = u;
+                    s = v;
+                    prev = q;
+                }
+            }
+        }
+    }
+
     private void drawFeet(ref const Workspace ui, bool trace, int over)
     {
         const model = &ui.pose;
@@ -3334,10 +3443,11 @@ struct Renderer
             const p = ui.view.screen(mark.pixels(ui.view.page));
             points[i] = XY(cast(float)p.x,cast(float)p.y);
         }
+        if (model.pose.forms.present) drawForms(ui,trace);
         // Shoulder and hip axes show the tilt independently of the spine.
         foreach (i; [Joint.leftShoulder,Joint.leftHip])
             target.line(points[i],points[i+3],ink(0x415766,trace ? 0.30f : 0.65f),1.5f,null);
-        if (!trace && ui.bodyMeasure >= 0)
+        if (!trace && !ui.adjustingForms && ui.bodyMeasure >= 0)
         {
             const axis = ui.bodyMeasure;
             const a = axis == Measure.shoulders ? Joint.leftShoulder :
@@ -3406,7 +3516,9 @@ struct Renderer
             "Y   /   Raise heel and toe above the floor"w,
             "J   /   Reduce 1 px, Shift for 10"w,
             "S   /   Cycle shoulders, torso and hips"w,
-            "K   /   Increase 1 px, Shift for 10"w
+            "K   /   Increase 1 px, Shift for 10"w,
+            "V   /   Rib cage and pelvis"w,
+            "Rib cage"w, "Pelvis"w, "Smaller"w, "Change field"w, "Larger"w, "Remove both"w
         ];
         const w = cast(float)ui.windowWidth;
         const h = cast(float)(ui.view.top+ui.view.height);
@@ -3441,6 +3553,44 @@ struct Renderer
                   hot ? 0x494c59 : 0x333640);
             if (ui.posePressed == a) panel(b,6,0xffd0ac,true);
             label(captionText,b.right-b.left < 58 ? keyFont : buttonFont,b,main || active ? pad : enabled ? light : 0x868995);
+        }
+        const formButton = ui.poseButton(PoseAction.forms);
+        const showForms = ui.pose.pose.forms.present;
+        panel(formButton,5,showForms ? 0x67d9b4 : over == PoseAction.forms ? 0x494c59 : 0x333640);
+        if (ui.posePressed == PoseAction.forms) panel(formButton,5,0xffd0ac,true);
+        label(ui.adjustingForms ? "Done"w : "Forms"w,keyFont,formButton,showForms ? pad : light);
+        if (ui.adjustingForms)
+        {
+            const i = ui.formField;
+            const n = ui.pose.pose.forms.settings[ui.formPart][i];
+            Label number;
+            number.add(fieldNames[i]); number.add("  "w);
+            if (n < 0) number.add("−"w);
+            number.number(cast(uint)(n < 0 ? -n : n));
+            number.add(i == FormField.turn ? "°  ›"w : "%  ›"w);
+            const defined = ui.pose.pose.projectForm(ui.formPart,ui.view.page).present;
+            foreach (k; cast(int)PoseAction.ribs .. cast(int)PoseAction.clearForms+1)
+            {
+                const a = cast(PoseAction)k;
+                const b = ui.poseButton(a);
+                const active = a == (ui.formPart ? PoseAction.pelvis : PoseAction.ribs);
+                const enabled = ui.canPose(a), hot = enabled && over == a;
+                const middle = a == PoseAction.setting;
+                const bg = active ? (ui.formPart ? 0xadc4ffu : 0xffc299u) :
+                           middle ? (hot ? 0x91ead2u : 0x67d9b4u) : hot ? 0x494c59u : 0x333640u;
+                const name = middle ? (!defined ? "Separate joints"w : number.text()) :
+                             a == PoseAction.ribs ? "Rib cage"w : a == PoseAction.pelvis ? "Pelvis"w :
+                             a == PoseAction.less ? "−"w : a == PoseAction.more ? "+"w : "Remove"w;
+                panel(b,5,bg);
+                if (ui.posePressed == a) panel(b,5,0xffd0ac,true);
+                label(name,keyFont,b,active || middle ? pad : enabled ? light : 0x868995);
+            }
+            if (w >= 1000)
+            {
+                label("C   /   Switch form"w,keyFont,Box(88,h,ui.poseButton(PoseAction.ribs).left,h+ExportRegion.bottom),muted);
+                label("D   /   Field     J K   /   Adjust"w,keyFont,Box(ui.poseButton(PoseAction.more).right,h,w-96,h+ExportRegion.bottom),muted);
+            }
+            return;
         }
         foreach (n; cast(int)PoseAction.feet .. cast(int)PoseAction.lift+1)
         {
@@ -3508,7 +3658,7 @@ struct Renderer
             }
             const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
                 over ? tips[over-1] : ui.report.length && (w >= 900 || ui.report.length < 48) ? ui.report : actual.text();
-            label(hint,keyFont,Box(4,h,w-332,h+ExportRegion.bottom),ui.pose.rejected || !fits ? accent : light);
+            label(hint,keyFont,Box(88,h,w-332,h+ExportRegion.bottom),ui.pose.rejected || !fits ? accent : light);
             return;
         }
         if (ui.pose.pose.ground.present)
@@ -3522,7 +3672,7 @@ struct Renderer
             const message = ui.pose.rejected ? "Blocked. Check reach and page edges."w :
                 over ? tips[over-1] : ui.report.length && ui.report.length <= 48 ? ui.report : status.text();
             const warn = ui.pose.rejected || span.feet[0] == Contact.below || span.feet[1] == Contact.below;
-            label(message,keyFont,Box(4,h,w-(axis >= 0 ? 332 : ui.footSelected ? 252 : 92),h+ExportRegion.bottom),warn ? accent : light);
+            label(message,keyFont,Box(88,h,w-(axis >= 0 ? 332 : ui.footSelected ? 252 : 92),h+ExportRegion.bottom),warn ? accent : light);
             return;
         }
         const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
@@ -3535,7 +3685,7 @@ struct Renderer
             ui.pose.pivots ? "Aim a limb with a drag   /   P returns to free movement"w :
             w >= 900 ? "Drag a joint   /   Shift-drag one   /   Select a limb for bend controls   /   Tab selects   /   Arrows move   /   Drag paper to pan"w :
                        "Select a limb for bend controls   /   Tab selects   /   Arrows move"w;
-        label(hint,keyFont,Box(8,h,w-(axis >= 0 ? 332 : 92),h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
+        label(hint,keyFont,Box(88,h,w-(axis >= 0 ? 332 : 92),h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
     }
 
     private void regionTools(ref const Workspace ui)

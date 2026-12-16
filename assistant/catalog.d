@@ -211,12 +211,13 @@ J[] catalog(bool readOnly)
         obj(),
         []);
 
-    import studio.pose : jointKeys, footKeys;
+    import studio.pose : jointKeys, footKeys, formMin, formMax;
     add("pose", "Inspect the pose guide",
         "Read the current 2D pose, page-relative left and right joint names, document-pixel coordinates, " ~
         "pose history, mode and active pivot and ankle pins. Read revision and poseRevision before a move. " ~
         "Inspect feet for floor, heel and toe positions, contacts and support span (0.163.0+). " ~
         "Read proportions for shoulder, hip and pelvis-to-neck distances in pixels. " ~
+        "Inspect forms for ribs and pelvis settings, centers and projected radius vectors (0.165.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -240,6 +241,18 @@ J[] catalog(bool readOnly)
             "single",obj("type","boolean","default",false)),
         ["revision","poseRevision","joint","position"],true);
 
+    add("pose_forms", "Adjust rib cage and pelvis guides",
+        "In the open Studio 0.165.0+ pose editor add both forms, remove both or edit ribs or pelvis. " ~
+        "For an edit include at least one absolute integer value. Settings affect the construction " ~
+        "guides only. Joints and ink stay fixed. Inspect forms in the returned pose and save the " ~
+        "visible guide separately with Ctrl+F8.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "action",obj("type","string","enum",["add","remove","ribs","pelvis"]),
+            "width",integer(formMin[0],formMax[0],"Percent of shoulder or hip span."),
+            "height",integer(formMin[1],formMax[1],"Percent of the pelvis-to-neck distance."),
+            "depth",integer(formMin[2],formMax[2],"Percent of this form's width."),
+            "turn",integer(formMin[3],formMax[3],"Degrees. Positive turns toward the right end of the joint axis.")),
+        ["revision","poseRevision","action"],true);
     auto distancePx = obj("type","number","minimum",1,"maximum",11586);
     add("pose_proportions", "Set pose proportions",
         "In the open Studio 0.164.0+ pose editor set at least one absolute distance in page pixels. " ~
