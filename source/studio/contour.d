@@ -3,7 +3,13 @@ module studio.contour;
 
 import studio.view : Point, Page;
 
-enum maxNodes = 16;
+// Only the isolated detail test host receives the wider layout.
+version (DetailProfileWide)
+{
+    version (DetailProfileTests) enum maxNodes = 32;
+    else static assert(0, "Wide contours require the isolated detail profile.");
+}
+else enum maxNodes = 16;
 
 struct Node
 {

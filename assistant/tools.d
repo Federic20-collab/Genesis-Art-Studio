@@ -793,11 +793,12 @@ private struct Client
                    "updates", updates, "canvas", obj("width", page.width, "height", page.height));
     }
 
-    J capacity(bool memory)
+    J capacity(bool memory, bool gradients)
     {
         import studio.contour : maxNodes;
         import studio.layers : maxLayers;
-        auto r = request(memory ? "capacity history" : "capacity");
+        import studio.curves : maxStops;
+        auto r = request("capacity" ~ (memory ? " history" : "") ~ (gradients ? " gradients" : ""));
         check(take(r.body) == "capacity" && take(r.body) == "objects");
         const objects = number(r.body), objectLimit = number(r.body);
         check(objects <= objectLimit && objectLimit == maxCurves && take(r.body) == "layers");
@@ -832,6 +833,17 @@ private struct Client
             const used = number(r.body), budget = number(r.body);
             check(used && used <= budget);
             result["historyMemory"] = obj("usedBytes",used,"budgetBytes",budget);
+        }
+        if (gradients)
+        {
+            check(take(r.body) == "gradients");
+            const most = number(r.body), ceiling = number(r.body);
+            const atLimit = number(r.body), firstId = number(r.body);
+            check(ceiling == maxStops && most <= ceiling && most != 1 && (!most || peak >= 2) &&
+                  atLimit <= objects && (most == ceiling) == (atLimit != 0) &&
+                  (atLimit != 0) == (firstId != 0) && firstId != uint.max);
+            result["gradients"] = obj("mostStops",most,"stopLimit",ceiling,
+                "atLimit",atLimit,"firstAtLimit",nullableID(firstId));
         }
         check(!r.body.length);
         return result;
@@ -1208,7 +1220,8 @@ J callTool(Send send, J tool, J args)
     switch (name)
     {
         case "status": return client.status();
-        case "capacity": return client.capacity(args.field("historyMemory",J(false)).boolean);
+        case "capacity": return client.capacity(args.field("historyMemory",J(false)).boolean,
+                                                args.field("gradients",J(false)).boolean);
         case "guides":
             const eyeCenters = args.field("eyeCenters",J(false)).boolean;
             const includeFace = eyeCenters || args.field("face",J(false)).boolean;

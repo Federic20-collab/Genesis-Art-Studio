@@ -100,7 +100,8 @@
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ]
     },
     {
@@ -327,7 +328,8 @@
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ]
     },
     {
@@ -498,7 +500,8 @@
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ]
     },
     {
@@ -675,7 +678,8 @@
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ]
     },
     {
@@ -794,7 +798,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ]
     },
     {
@@ -864,7 +869,8 @@
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ]
     },
     {
@@ -1252,7 +1258,8 @@
         "2026-12-16 Phase 114 preview and apply exact selection dimensions in Studio and Live",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
         "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
-        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1349,7 +1356,8 @@
         "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1426,7 +1434,8 @@
         "2026-12-16 Phase 121 skip distant cubic edges while testing outline and fill hits",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1578,7 +1587,8 @@
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1797,7 +1807,8 @@
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2075,7 +2086,8 @@
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2118,7 +2130,8 @@
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2212,7 +2225,8 @@
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2343,7 +2357,8 @@
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2650,7 +2665,8 @@
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2737,7 +2753,8 @@
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2841,7 +2858,8 @@
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2957,7 +2975,8 @@
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -6602,7 +6621,8 @@
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
         "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ]
     },
     {
@@ -6806,7 +6826,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback"
+        "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
       ]
     },
     {
@@ -8627,7 +8648,107 @@
         "tests/capacity_tests.d",
         "tests/workspace_tests.d",
         "tests/bridge_fixture.d",
-        "art/eye-001/Lagoon-Prism.genart"
+        "art/eye-001/Lagoon-Prism.genart",
+        "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity"
+      ]
+    },
+    {
+      "path": "tests/detail_profile.d",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Exercise curve division on a disposable copy of the registered coat sleeve. Measure gradients, history, file compatibility and rendering in isolated layouts using original test geometry.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-157.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "check.ps1",
+        "source/studio/contour.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/live.d",
+        "tests/expression_tests.d",
+        "tests/live_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "tests/mcp_tests.d",
+        "live.ps1",
+        "source/studio/workspace.d",
+        "source/studio/nodes.d",
+        "source/studio/history.d",
+        "source/studio/layers.d",
+        "source/studio/preview.d",
+        "source/studio/selection.d",
+        "source/studio/ink.d",
+        "source/studio/transform.d",
+        "source/studio/view.d",
+        "source/studio/platform/png.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/platform/files.d",
+        "source/studio/svg.d",
+        "tests/capacity_tests.d",
+        "tests/workspace_tests.d",
+        "tests/scale_profile.d",
+        "tests/node_tests.d",
+        "tests/stop_tests.d",
+        "tests/document_tests.d",
+        "tests/bridge_fixture.d",
+        "art/mira-001/Mira.genart"
+      ]
+    },
+    {
+      "path": "docs/PHASE-158.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document the contour and stop comparison, saved file boundaries, editing results and gradient capacity reporting.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-157.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "check.ps1",
+        "source/studio/contour.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/live.d",
+        "tests/expression_tests.d",
+        "tests/live_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "tests/mcp_tests.d",
+        "live.ps1",
+        "source/studio/workspace.d",
+        "source/studio/nodes.d",
+        "source/studio/history.d",
+        "source/studio/layers.d",
+        "source/studio/preview.d",
+        "source/studio/selection.d",
+        "source/studio/ink.d",
+        "source/studio/transform.d",
+        "source/studio/view.d",
+        "source/studio/platform/png.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/platform/files.d",
+        "source/studio/svg.d",
+        "tests/capacity_tests.d",
+        "tests/workspace_tests.d",
+        "tests/scale_profile.d",
+        "tests/node_tests.d",
+        "tests/stop_tests.d",
+        "tests/document_tests.d",
+        "tests/bridge_fixture.d",
+        "art/mira-001/Mira.genart",
+        "tests/detail_profile.d"
       ]
     }
   ],
@@ -13277,6 +13398,58 @@
             "art/eye-001/Lagoon-Prism.genart",
             "docs/PHASE-157.md",
             "Local verified Phase 156 editor, bridge and registered project source inputs"
+          ]
+        },
+        {
+          "path": "build/phase158-*",
+          "created": "2026-12-16",
+          "creator": "Codex under the direction of the project owner",
+          "spdx": "0BSD AND CC0-1.0",
+          "source": "Isolated profile programs, copied original art, temporary test data, compiler outputs, verification and evidence, previous editor backup. Original code 0BSD. Original data and notes CC0-1.0. Third-party terms stay separate.",
+          "inputs": [
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "docs/PHASE-157.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "check.ps1",
+            "source/studio/contour.d",
+            "source/studio/curves.d",
+            "source/studio/editor.d",
+            "source/studio/live.d",
+            "tests/expression_tests.d",
+            "tests/live_tests.d",
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "tests/mcp_tests.d",
+            "live.ps1",
+            "source/studio/workspace.d",
+            "source/studio/nodes.d",
+            "source/studio/history.d",
+            "source/studio/layers.d",
+            "source/studio/preview.d",
+            "source/studio/selection.d",
+            "source/studio/ink.d",
+            "source/studio/transform.d",
+            "source/studio/view.d",
+            "source/studio/platform/png.d",
+            "source/studio/platform/direct2d.d",
+            "source/studio/platform/files.d",
+            "source/studio/svg.d",
+            "tests/capacity_tests.d",
+            "tests/workspace_tests.d",
+            "tests/scale_profile.d",
+            "tests/node_tests.d",
+            "tests/stop_tests.d",
+            "tests/document_tests.d",
+            "tests/bridge_fixture.d",
+            "art/mira-001/Mira.genart",
+            "tests/detail_profile.d",
+            "docs/PHASE-158.md",
+            "Local verified Phase 157 editor, bridge and registered project source inputs"
           ]
         }
       ]

@@ -50,6 +50,8 @@ struct DrawingCapacity
     Page page;
     int objects, layers, peakNodes, fullPaths, undo, redo;
     uint firstFullId, historyBytes;
+    int peakStops, fullGradients;
+    uint firstGradientId;
     int freeObjects() const { return maxCurves-objects; }
     int freeLayers() const { return maxLayers-layers; }
 }
@@ -1030,6 +1032,16 @@ struct Editor
         foreach (ref path; strokes[0..count])
         {
             if (!path.closed()) continue;
+            if (path.gradient.active())
+            {
+                const stops = path.gradient.count();
+                if (stops > result.peakStops) result.peakStops = stops;
+                if (stops == maxStops)
+                {
+                    if (!result.fullGradients) result.firstGradientId = path.id;
+                    ++result.fullGradients;
+                }
+            }
             const n = path.loop.count;
             if (n > result.peakNodes) result.peakNodes = n;
             if (n == maxNodes)

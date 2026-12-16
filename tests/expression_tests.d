@@ -641,6 +641,7 @@ private int capacityReport()
     if (!n || text[n] || !contains("559 / 1024    (465 free)"w) || !contains("16 / 64"w) ||
         !contains("2400 x 3200 px"w) || !contains("16 / 16"w) || !contains("#178"w) ||
         !contains("Undo    0    /    Redo    0    (up to 128 total steps)"w) ||
+        !contains("Most stops in a gradient    4 / 8"w) || !contains("Gradients at the limit    0"w) ||
         !contains("History storage    "w) || !contains(" / 6144 KiB"w)) return 202;
     if (model.revision() != revision || model.dirty() || model.scene() != saved.content()) return 203;
     if (!model.changeLayer(LayerOp.mask,15)) return 204;
@@ -648,6 +649,21 @@ private int capacityReport()
     if (!contains("17 / 64    (47 free, masks included)"w) || !contains("Undo    1"w)) return 205;
     model.undo();
     if (model.dirty() || model.capacity().redo != 1 || model.scene() != saved.content()) return 206;
+    // Keep both first-ID hints visible, even with a hidden, locked gradient.
+    foreach (ref path; saved.items[0..saved.count])
+    {
+        if (!path.gradient.active()) continue;
+        path.id = uint.max-1;
+        path.hidden = path.locked = true;
+        foreach (p; 1 .. 100)
+            if (path.gradient.count() < 8) path.gradient.insert(p,path.style.paint.fill);
+        break;
+    }
+    model.load(saved.content(),saved.layers);
+    n = describeCapacity(model,text);
+    if (!n || text[n] || !contains("#178"w) || !contains("Most stops in a gradient    8 / 8"w) ||
+        !contains("Gradients at the limit    1"w) || !contains("Ctrl+F    #4294967294"w) ||
+        !contains("Counts include hidden and locked artwork."w) || model.dirty()) return 207;
     return 0;
 }
 

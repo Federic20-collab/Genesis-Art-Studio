@@ -212,6 +212,8 @@ function Invoke-ProjectBuild {
     Invoke-Target 'capacity_tests' 'capacityTestEntry' $capacityTests @('kernel32')
     $profileSources = @('tests/scale_profile.d', $live, $swatchFile) + $workspaceTests[1..($workspaceTests.Length-1)]
     Test-CapacityProfile $profileSources
+    $detailSources = @('tests/detail_profile.d', $live, $swatchFile, $d2d, 'source/studio/ink.d') + $testInputs + $documents
+    Test-DetailProfile $detailSources
     $recovery = "$platform/recovery.d"
     $recoveryTests = @('tests/recovery_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'recovery_tests' 'recoveryTestEntry' $recoveryTests @('kernel32')
@@ -1033,6 +1035,39 @@ function Test-CapacityProfile {
     }
 }
 
+# The editor and bridge use the ordinary limits. Only these programs
+# exchange experimental files, in an isolated folder with a copy of Mira.
+function Test-DetailProfile {
+    param([string[]]$Sources)
+    $hosts = @('phase158-standard','phase158-wide','phase158-combined')
+    foreach ($target in $hosts) {
+        Invoke-Target $target 'detailEntry' $Sources @('kernel32','d2d1','ole32')
+    }
+    $fixture = Join-Path $out ('phase158-detail-' + [guid]::NewGuid().ToString('N'))
+    [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
+    Copy-Item -LiteralPath 'art/mira-001/Mira.genart' -Destination (Join-Path $fixture 'sleeve.genart')
+    Push-Location -LiteralPath $fixture
+    try {
+        foreach ($target in @($hosts[0], $hosts[1], $hosts[2], $hosts[0])) {
+            & (Join-Path $out "$target.exe")
+            if ($LASTEXITCODE) { throw "Detail profile $target failed at check $LASTEXITCODE." }
+            foreach ($leaf in 'detail.svg','dense.genart') {
+                $file = Join-Path $fixture $leaf
+                if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
+            }
+        }
+        Write-Host 'PASS  Detailed contours, gradient stops, history and file compatibility'
+    } finally {
+        Pop-Location
+        foreach ($leaf in 'sleeve.genart','split.genart','gradient.genart','restored.genart',
+                            'detail.svg','dense.genart') {
+            $file = Join-Path $fixture $leaf
+            if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
+        }
+        [IO.Directory]::Delete($fixture, $false)
+    }
+}
+
 function Invoke-Target {
     param([string]$name, [string]$entry, [string[]]$sources, [string[]]$libraries,
           [switch]$Windowed, [switch]$StandardD, [string[]]$LinkOnly = @())
@@ -1040,6 +1075,9 @@ function Invoke-Target {
     $flags = @('-m64', '-O', '-w', '-c', '-Isource', "-deps=build/$name.imports.txt", "-of=build/$name.obj")
     if ($name -in 'workspace_tests','phase156-1024','phase156-2048') { $flags += '-version=WorkspaceTests' }
     if ($name -eq 'phase156-2048') { $flags += '-version=CapacityProfile2048' }
+    if ($name -in 'phase158-standard','phase158-wide','phase158-combined') { $flags += '-version=DetailProfileTests' }
+    if ($name -in 'phase158-wide','phase158-combined') { $flags += '-version=DetailProfileWide' }
+    if ($name -eq 'phase158-combined') { $flags += @('-version=WorkspaceTests','-version=CapacityProfile2048') }
     if ($name -in 'history_tests','live_tests') { $flags += '-version=HistoryFaultTests' }
     if ($StandardD) {
         $flags += @('-I.', '-mscrtlib=msvcrt')
@@ -1124,6 +1162,8 @@ function Invoke-Target {
         }
         $record | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$out\$log" -Encoding UTF8
         Write-Host "Built $app"
+    } elseif ($name -in 'phase158-standard','phase158-wide','phase158-combined') {
+        # Test-DetailProfile runs these together in a fresh directory.
     } elseif ($name -in 'phase156-1024','phase156-2048') {
         # Test-CapacityProfile runs these together in a fresh directory.
     } elseif ($name -in 'bridge_fixture','studio-mcp','mcp_tests') {

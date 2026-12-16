@@ -137,7 +137,8 @@ bool validName(const(wchar)[] s)
 
 enum FillKind { solid, linear, radial }
 
-enum maxStops = 8;
+version (DetailProfileWide) enum maxStops = 16;
+else enum maxStops = 8;
 struct ColorStop
 {
     int position;
@@ -155,8 +156,13 @@ struct Gradient
     int startOpacity = 100, endOpacity = 100;
     int interior;
     // Explicit slots keep aggregate initialization independent of runtime array helpers.
-    ColorStop[maxStops-2] middle = [ColorStop.init,ColorStop.init,ColorStop.init,
-                                   ColorStop.init,ColorStop.init,ColorStop.init];
+    ColorStop[maxStops-2] middle = initialStops();
+    private static ColorStop[maxStops-2] initialStops()
+    {
+        ColorStop[maxStops-2] stops = void;
+        foreach (ref stop; stops) stop = ColorStop.init;
+        return stops;
+    }
 
     this(FillKind kind, uint endColor, Point start, Point end)
     {

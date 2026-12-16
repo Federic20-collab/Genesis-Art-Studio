@@ -45,6 +45,6 @@ A writable Live client can receive `scratch-memory` or `history-memory` before a
 
 ## Next check
 
-Test more detailed contours and larger gradients on independent examples. Recheck older drawings, the file-size boundary and Undo depth before changing an editing limit.
+Test more detailed contours and larger gradients on independent examples. Recheck older drawings, the file-size boundary and Undo depth before changing an editing limit. [Phase 158](PHASE-158.md) records what happened at the 17th anchor and ninth stop.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

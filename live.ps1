@@ -25,7 +25,7 @@ begin {
         try {
             $line = $Command.Trim()
             if (!$line -or $line -match '[\r\n]') { throw 'Supply one nonempty command per line.' }
-            if ($line -cnotmatch '^(status$|capacity$|capacity history$|inspect-pixel |propose-edit |review-edit |edit-image |resolve-edit |check-seam |preview-isolate |preview-map |preview-map-variants |preview-next |guides$|selection$|layers$|brushes$|get |at |palette |sample |find-color )') {
+            if ($line -cnotmatch '^(status$|capacity( history)?( gradients)?$|inspect-pixel |propose-edit |review-edit |edit-image |resolve-edit |check-seam |preview-isolate |preview-map |preview-map-variants |preview-next |guides$|selection$|layers$|brushes$|get |at |palette |sample |find-color )') {
                 if (!$Revision) { throw 'Read status first and supply its revision with -Revision.' }
                 $line = "$Revision $line"
             }

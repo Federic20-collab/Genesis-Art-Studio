@@ -198,8 +198,10 @@ J[] catalog(bool readOnly)
     add("capacity", "Check drawing capacity",
         "Read free object and layer slots, page limits, closed path anchors and Undo and Redo counts. " ~
         "Includes hidden and locked artwork. Requires Studio 0.152.0 or later. " ~
-        "Set historyMemory to true with Studio 0.157.0+ to read retained and budgeted bytes.",
-        obj("historyMemory",obj("type","boolean","description","Include retained Undo and Redo storage.")),
+        "Set historyMemory to true with Studio 0.157.0+ to read retained and budgeted bytes. " ~
+        "Set gradients to true with Studio 0.158.0+ to find the first path at the gradient stop limit.",
+        obj("historyMemory",obj("type","boolean","description","Include retained Undo and Redo storage."),
+            "gradients",obj("type","boolean","description","Include gradient stop counts and first full ID.")),
         []);
 
     add("status", "Inspect the Live session",

@@ -276,7 +276,10 @@ private void runTests()
     assert(room["canvas"] == obj("width",1600,"height",1000,"maxEdge",8192));
     assert(room["closedPaths"] == obj("mostAnchors",0,"anchorLimit",16,"atLimit",0,"firstAtLimit",J.init));
     assert(!room["undo"].integer && !room["redo"].integer && room["historyLimit"].integer == 128);
-    assert(!room.has("historyMemory"));
+    assert(!room.has("historyMemory") && !room.has("gradients"));
+    auto emptyStops = call("capacity",obj("gradients",true))["gradients"];
+    assert(emptyStops == obj("mostStops",0,"stopLimit",8,"atLimit",0,"firstAtLimit",J.init));
+    call("capacity",obj("gradients",1),true);
     auto memory = call("capacity",obj("historyMemory",true))["historyMemory"];
     assert(memory["usedBytes"].integer > 0 && memory["usedBytes"].integer < 256*1024 &&
            memory["budgetBytes"].integer == 6*1024*1024 && drawing() == baseline);
@@ -872,7 +875,18 @@ private void runTests()
     auto mismatch = radial(2);
     mismatch["stops"] = stops;
     reject("gradient", mismatch);
+    J[] fullRamp = [a];
+    foreach (p; 1 .. 7) fullRamp ~= obj("position",p*13,"color","#ABCDEF","opacity",50);
+    fullRamp ~= c;
+    edit("stops",obj("id",2,"stops",fullRamp));
+    const atCapacity = drawing();
+    auto withStops = call("capacity",obj("historyMemory",true,"gradients",true));
+    assert(withStops.has("historyMemory") && withStops["gradients"] ==
+           obj("mostStops",8,"stopLimit",8,"atLimit",1,"firstAtLimit",2) &&
+           withStops["revision"].integer == revision && drawing() == atCapacity);
     edit("stops", obj("id", 2, "stops", stops));
+    assert(call("capacity",obj("gradients",true))["gradients"] ==
+           obj("mostStops",3,"stopLimit",8,"atLimit",0,"firstAtLimit",J.init));
     auto layered = get(2);
     assert(layered["fill"]["color"].str == "#00CCAA" && layered["fill"]["opacity"].integer == 65);
     assert(layered["gradient"]["stops"] == J(stops) && layered["gradient"]["endColor"].str == "#FFAAAA");

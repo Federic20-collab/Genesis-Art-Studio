@@ -2314,6 +2314,13 @@ package size_t describeCapacity(ref const Editor e, ref wchar[512] text)
     {
         w.add("\r\nFind the first with Ctrl+F    #"); w.number(c.firstFullId);
     }
+    w.add("\r\n\r\nMost stops in a gradient    "); w.number(c.peakStops);
+    w.add(" / "); w.number(maxStops);
+    w.add("\r\nGradients at the limit    "); w.number(c.fullGradients);
+    if (c.fullGradients)
+    {
+        w.add("\r\nFind the first with Ctrl+F    #"); w.number(c.firstGradientId);
+    }
     w.add("\r\n\r\nUndo    "); w.number(c.undo);
     w.add("    /    Redo    "); w.number(c.redo);
     w.add("    (up to "); w.number(Editor.historyLimit); w.add(" total steps)");
@@ -2685,7 +2692,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 157\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 158\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

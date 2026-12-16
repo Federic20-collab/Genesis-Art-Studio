@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 157 checks 69 MCP tools, including 15 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 158 checks 69 MCP tools, including 15 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -339,6 +339,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 156](PHASE-156.md) adds two offscreen BetterC programs to the standard checks. Compare the same 1,024-object control in both programs before filling the larger one. Verify compact snapshots, selection, Undo and Redo at three batch sizes, software frame equality, guarded review, save, reopen, the 8 MiB boundary, a version 6 example and rollback. Timings are informational.
 
 [Phase 157](PHASE-157.md) verifies the byte budget at both profile sizes, active and spare nodes, layer growth and shrinkage, retained revisions and memory released by branching or resetting. Only history and Live test hosts can inject allocation failure. They test a drag, a preserved Redo branch, rejected writes and external reload with retry. Both the native dialog and the optional assistant response report retained history storage.
+
+[Phase 158](PHASE-158.md) runs the normal, wider and combined contour profiles in a temporary directory. They compare two halves of a cubic, raster tiles, gradient edits, PNG and SVG output, older readers, oversize saves and eviction of whole-drawing history. The dialog and Live tests cover empty and full gradients and optional response fields.
 
 ## Windows downloads
 

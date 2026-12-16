@@ -1698,8 +1698,15 @@ struct Session
         }
         if (equal(word,"capacity"))
         {
-            const memory = !complete(r);
-            if (memory && (!r.take("history") || !complete(r))) { answer(w,"invalid"); return false; }
+            bool memory, gradients;
+            while (!complete(r))
+            {
+                const option = r.token();
+                if (equal(option,"history") && !memory && !gradients) memory = true;
+                else if (equal(option,"gradients") && !gradients) gradients = true;
+                else { answer(w,"invalid"); return false; }
+            }
+            if (r.failed) { answer(w,"invalid"); return false; }
             import studio.contour : maxNodes;
             const c = e.capacity();
             answer(w,"ok");
@@ -1715,6 +1722,11 @@ struct Session
             {
                 w.add(" history-bytes "); w.number(c.historyBytes);
                 w.put(' '); w.number(Editor.historyBudget);
+            }
+            if (gradients)
+            {
+                w.add(" gradients "); w.number(c.peakStops); w.put(' '); w.number(maxStops);
+                w.put(' '); w.number(c.fullGradients); w.put(' '); w.number(c.firstGradientId);
             }
             return false;
         }

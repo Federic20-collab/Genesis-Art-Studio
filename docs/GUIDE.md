@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 157** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 158** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -156,6 +156,8 @@ Choose **Pencil** (`N`), press **Shift+Y**, then **R** for [Radial](PHASE-029.md
 ### Organize a drawing with layers
 
 Use **File → [Drawing capacity…](PHASE-152.md)** to count free object and layer slots, check canvas dimensions and find the first closed path at the anchor limit. Hidden and locked artwork counts. The report also shows available Undo and Redo actions.
+
+[Gradient capacity](PHASE-158.md) counts both endpoints of a linear or radial gradient. **Most stops in a gradient** shows zero when there are none. **Gradients at the limit** counts paths with eight stops. Use **Ctrl+F** with the ID under that count to find the first one. To change the ramp without adding a ninth stop, adjust an existing stop or remove an interior one first.
 
 The editor holds 1,024 objects. The [2,048-object test](PHASE-156.md) runs only in an isolated program. Check **History storage** for the [shared Undo and Redo budget](PHASE-157.md). Up to 128 edits fit within 6 MiB. A large change can retire older steps sooner. Save a separate version before replacing most of a drawing.
 
