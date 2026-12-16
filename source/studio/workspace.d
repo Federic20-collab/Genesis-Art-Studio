@@ -242,7 +242,8 @@ struct LandmarkLayout
 }
 
 enum PoseAction { none, undo, redo, reset, fit, pivot, pins, save, trace, hide, side, cap, applyBend, feet, plant, lift, smaller, dimension, larger,
-                  forms, ribs, pelvis, less, setting, more, clearForms }
+                  forms, ribs, pelvis, camera, less, setting, more, clearForms,
+                  highView, levelView, lowView, backForms }
 
 struct Workspace
 {
@@ -287,6 +288,37 @@ struct Workspace
     int formPart, formField;
     bool adjustingForms() const { return formPanel && pose.pose.forms.present; }
 
+    bool viewPanel, strengthField;
+    bool adjustingView() const { return adjustingForms && viewPanel; }
+
+    PoseAction formSlot(PoseAction a) const
+    {
+        if (!adjustingView) return a;
+        if (a == PoseAction.clearForms) return PoseAction.backForms;
+        if (a >= PoseAction.ribs && a <= PoseAction.camera)
+            return cast(PoseAction)(a-PoseAction.ribs+PoseAction.highView);
+        return a;
+    }
+
+    private void viewAction(PoseAction a, bool big)
+    {
+        if (a == PoseAction.backForms) { viewPanel = false; return; }
+        if (a == PoseAction.setting) { strengthField = !strengthField; return; }
+        auto next = pose.pose.forms;
+        if (a >= PoseAction.highView && a <= PoseAction.lowView)
+        {
+            next.view = FormView(a == PoseAction.highView ? 30 : a == PoseAction.lowView ? -30 : 0,60);
+            strengthField = false;
+        }
+        else
+        {
+            const step = (a == PoseAction.less ? -1 : 1)*(big ? 10 : 5);
+            if (strengthField) next.view.perspective = cast(int)clamp(next.view.perspective+step,0,100);
+            else next.view.pitch = cast(int)clamp(next.view.pitch+step,-60,60);
+        }
+        pose.setForms(next);
+    }
+
     void formAction(PoseAction a, bool big)
     {
         if (!canPose(a)) return;
@@ -301,8 +333,11 @@ struct Workspace
                 formPart = formField = 0;
             }
             formPanel = true;
+            viewPanel = false;
             return;
         }
+        if (adjustingView) { viewAction(a,big); return; }
+        if (a == PoseAction.camera) { viewPanel = true; strengthField = false; return; }
         if (a == PoseAction.clearForms)
         {
             const off = BodyForms.init;
@@ -364,6 +399,15 @@ struct Workspace
         if (a > PoseAction.forms)
         {
             if (!adjustingForms) return false;
+            if (adjustingView)
+            {
+                if (a >= PoseAction.highView || a == PoseAction.setting) return true;
+                const f = pose.pose.forms.view;
+                if (a == PoseAction.less) return strengthField ? f.perspective > 0 : f.pitch > -60;
+                if (a == PoseAction.more) return strengthField ? f.perspective < 100 : f.pitch < 60;
+                return false;
+            }
+            if (a >= PoseAction.highView) return false;
             const n = pose.pose.forms.settings[formPart][formField];
             if (a == PoseAction.less) return n > formMin[formField];
             if (a == PoseAction.more) return n < formMax[formField];
@@ -404,10 +448,10 @@ struct Workspace
                 // until the artist opens the separate row of form controls.
                 const w = cast(float)windowWidth;
                 if (a == PoseAction.forms) return Box(8,y+5,84,y+35);
-                if (a == PoseAction.clearForms) return Box(w-92,y+5,w-8,y+35);
-                static immutable float[6] edges = [0,90,170,216,368,414];
-                const index = a-PoseAction.ribs;
-                const origin = (w-414)/2-4;
+                if (a == PoseAction.clearForms || a == PoseAction.backForms) return Box(w-92,y+5,w-8,y+35);
+                static immutable float[7] edges = [0,78,143,201,245,387,431];
+                const index = a >= PoseAction.highView ? a-PoseAction.highView : a-PoseAction.ribs;
+                const origin = (w-431)/2-4;
                 return Box(origin+edges[index]+2,y+5,origin+edges[index+1]-2,y+35);
             }
             if (a >= PoseAction.smaller)
@@ -432,9 +476,9 @@ struct Workspace
     {
         if (!pose.editing) return PoseAction.none;
         const limb = limbOf(pose.selected);
-        foreach (k; 1 .. cast(int)PoseAction.max+1)
+        foreach (k; 1 .. cast(int)PoseAction.clearForms+1)
         {
-            const a = cast(PoseAction)k;
+            const a = formSlot(cast(PoseAction)k);
             if (a > PoseAction.forms && !adjustingForms) continue;
             if (a >= PoseAction.side && a < PoseAction.forms && adjustingForms) continue;
             if (a >= PoseAction.smaller && a <= PoseAction.larger && bodyMeasure < 0) continue;
@@ -3335,6 +3379,25 @@ struct Renderer
 
     private void drawForms(ref const Workspace ui, bool trace)
     {
+        if (!trace && ui.adjustingView)
+        {
+            const camera = ui.pose.pose.formCamera(ui.view.page);
+            const center = ui.view.screen(camera.focus);
+            const x = cast(float)center.x, y = cast(float)center.y;
+            // Reference horizon for the camera before each local axis tilt.
+            if (camera.inverse)
+            {
+                const horizon = camera.horizon(ui.pose.pose.forms.view.pitch);
+                if (horizon >= 0 && horizon <= ui.view.page.height)
+                {
+                    const a = ui.view.screen(Point(0,horizon));
+                    const b = ui.view.screen(Point(ui.view.page.width,horizon));
+                    line(cast(float)a.x,cast(float)a.y,cast(float)b.x,cast(float)b.y,0x378292,1.5f);
+                }
+            }
+            line(x-8,y,x+8,y,0x155f6c,2);
+            line(x,y-8,x,y+8,0x155f6c,2);
+        }
         // Segment both great circles and the true outline in screen space.
         // Far arcs are dashed in the editor and omitted while tracing.
         enum segments = 96;
@@ -3343,20 +3406,17 @@ struct Renderer
         {
             const f = ui.pose.pose.projectForm(part,ui.view.page);
             if (!f.present) continue;
-            const on = !trace && ui.adjustingForms && ui.formPart == part;
+            const on = !trace && ui.adjustingForms && (ui.adjustingView || ui.formPart == part);
             const tint = trace ? 0x227e90u : part ? 0x3757a6u : 0x9f4b24u;
             foreach (ring; 0 .. 3)
             {
-                const a = ring == 0 ? f.rimX : ring == 1 ? f.lateral : f.vertical;
-                const b = ring == 0 ? f.rimY : f.forward;
-                const n = ring == 1 ? f.nx : f.ny;
-                auto prev = ui.view.screen(plus(f.center,a));
+                auto prev = ui.view.screen(f.sample(ring,1,0));
                 double c = 1, s = 0;
                 foreach (k; 1 .. segments+1)
                 {
                     const u = c*ca-s*sa, v = s*ca+c*sa;
-                    const far = ring && n*(c+u)+f.nz*(s+v) < 0;
-                    const q = ui.view.screen(plus(f.center,plus(times(a,u),times(b,v))));
+                    const far = f.behind(ring,(c+u)*0.5,(s+v)*0.5);
+                    const q = ui.view.screen(f.sample(ring,u,v));
                     if (!far || (!trace && k%4 < 2))
                     {
                         const opacity = trace ? (ring ? 0.22f : 0.36f) :
@@ -3518,7 +3578,8 @@ struct Renderer
             "S   /   Cycle shoulders, torso and hips"w,
             "K   /   Increase 1 px, Shift for 10"w,
             "V   /   Rib cage and pelvis"w,
-            "Rib cage"w, "Pelvis"w, "Smaller"w, "Change field"w, "Larger"w, "Remove both"w
+            "Rib cage"w, "Pelvis"w, "W   /   View"w, "Smaller"w, "Change field"w, "Larger"w, "Remove both"w,
+            "High"w, "Level"w, "Low"w, "Back"w
         ];
         const w = cast(float)ui.windowWidth;
         const h = cast(float)(ui.view.top+ui.view.height);
@@ -3562,24 +3623,34 @@ struct Renderer
         if (ui.adjustingForms)
         {
             const i = ui.formField;
-            const n = ui.pose.pose.forms.settings[ui.formPart][i];
+            const camera = ui.adjustingView;
+            const v = ui.pose.pose.forms.view;
+            const n = camera ? (ui.strengthField ? v.perspective : v.pitch) :
+                               ui.pose.pose.forms.settings[ui.formPart][i];
             Label number;
-            number.add(fieldNames[i]); number.add("  "w);
+            number.add(camera ? (ui.strengthField ? "Perspective"w : "Pitch"w) : fieldNames[i]);
+            number.add("  "w);
             if (n < 0) number.add("−"w);
             number.number(cast(uint)(n < 0 ? -n : n));
-            number.add(i == FormField.turn ? "°  ›"w : "%  ›"w);
-            const defined = ui.pose.pose.projectForm(ui.formPart,ui.view.page).present;
+            number.add((camera ? !ui.strengthField : i == FormField.turn) ? "°  ›"w : "%  ›"w);
+            const defined = camera || ui.pose.pose.projectForm(ui.formPart,ui.view.page).present;
             foreach (k; cast(int)PoseAction.ribs .. cast(int)PoseAction.clearForms+1)
             {
-                const a = cast(PoseAction)k;
+                const a = ui.formSlot(cast(PoseAction)k);
                 const b = ui.poseButton(a);
-                const active = a == (ui.formPart ? PoseAction.pelvis : PoseAction.ribs);
+                const active = camera ? v.perspective == 60 &&
+                    ((a == PoseAction.highView && v.pitch == 30) || (a == PoseAction.levelView && !v.pitch) ||
+                     (a == PoseAction.lowView && v.pitch == -30)) :
+                    a == (ui.formPart ? PoseAction.pelvis : PoseAction.ribs);
                 const enabled = ui.canPose(a), hot = enabled && over == a;
                 const middle = a == PoseAction.setting;
-                const bg = active ? (ui.formPart ? 0xadc4ffu : 0xffc299u) :
+                const bg = active ? (camera || ui.formPart ? 0xadc4ffu : 0xffc299u) :
                            middle ? (hot ? 0x91ead2u : 0x67d9b4u) : hot ? 0x494c59u : 0x333640u;
                 const name = middle ? (!defined ? "Separate joints"w : number.text()) :
                              a == PoseAction.ribs ? "Rib cage"w : a == PoseAction.pelvis ? "Pelvis"w :
+                             a == PoseAction.camera ? "View"w : a == PoseAction.backForms ? "Back"w :
+                             a == PoseAction.highView ? "High"w : a == PoseAction.levelView ? "Level"w :
+                             a == PoseAction.lowView ? "Low"w :
                              a == PoseAction.less ? "−"w : a == PoseAction.more ? "+"w : "Remove"w;
                 panel(b,5,bg);
                 if (ui.posePressed == a) panel(b,5,0xffd0ac,true);
@@ -3587,7 +3658,7 @@ struct Renderer
             }
             if (w >= 1000)
             {
-                label("C   /   Switch form"w,keyFont,Box(88,h,ui.poseButton(PoseAction.ribs).left,h+ExportRegion.bottom),muted);
+                label(camera ? "H   E   L   /   View"w : "C   /   Switch form"w,keyFont,Box(88,h,ui.poseButton(PoseAction.ribs).left,h+ExportRegion.bottom),muted);
                 label("D   /   Field     J K   /   Adjust"w,keyFont,Box(ui.poseButton(PoseAction.more).right,h,w-96,h+ExportRegion.bottom),muted);
             }
             return;

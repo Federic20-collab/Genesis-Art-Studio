@@ -1715,32 +1715,36 @@ struct Session
         {
             w.add(" forms");
             pose.pose.forms.writeTo(w,' ');
+            if (pose.pose.forms.view.custom) pose.pose.forms.view.writeTo(w,' ');
         }
     }
 
     private bool poseForms(const(char)[] expected, ref Reader r, ref Writer w, Page page,
-                           const(wchar)* path, ref Block baseline)
+                           const(wchar)* path, ref Block baseline, bool camera = false)
     {
         auto check = Reader(expected);
         const drawing = check.number(uint.max);
         const token = r.number(uint.max);
-        const key = r.token();
+        const key = camera ? null : r.token();
         int part = -1;
         foreach (i, label; formKeys) if (equal(key,label)) part = cast(int)i;
-        if (part < 0 && !equal(key,"add") && !equal(key,"remove")) { answer(w,"invalid"); return false; }
+        if (!camera && part < 0 && !equal(key,"add") && !equal(key,"remove")) { answer(w,"invalid"); return false; }
         bool[fieldCount] seen;
         int[fieldCount] values;
-        if (part >= 0)
+        if (camera || part >= 0)
         {
             do
             {
                 const field = r.token();
                 int j = -1;
-                foreach (i, label; fieldKeys) if (equal(field,label)) j = cast(int)i;
+                if (camera) j = equal(field,"pitch") ? 0 : equal(field,"perspective") ? 1 : -1;
+                else foreach (i, label; fieldKeys) if (equal(field,label)) j = cast(int)i;
                 if (j < 0 || seen[j]) { answer(w,"invalid"); return false; }
                 seen[j] = true;
                 const n = r.decimal();
-                if (r.failed || !(n >= formMin[j] && n <= formMax[j]) || cast(int)n != n)
+                const low = camera ? (j ? 0 : -60) : formMin[j];
+                const high = camera ? (j ? 100 : 60) : formMax[j];
+                if (r.failed || !(n >= low && n <= high) || cast(int)n != n)
                 { answer(w,"invalid"); return false; }
                 values[j] = cast(int)n;
                 r.skip();
@@ -1752,10 +1756,15 @@ struct Session
         if (token != pose.revision) { answer(w,"pose-changed"); return false; }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
         auto next = pose.pose.forms;
-        if (part >= 0)
+        if (camera || part >= 0)
         {
             if (!next.present) { answer(w,"forms-off"); return false; }
-            foreach (i, set; seen) if (set) next.settings[part][i] = values[i];
+            if (camera)
+            {
+                if (seen[0]) next.view.pitch = values[0];
+                if (seen[1]) next.view.perspective = values[1];
+            }
+            else foreach (i, set; seen) if (set) next.settings[part][i] = values[i];
         }
         else if (equal(key,"remove")) next = BodyForms.init;
         else next.present = true;
@@ -1922,6 +1931,9 @@ struct Session
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-forms"))
             return poseForms(word,probe,w,e.layers.page,path,baseline);
+        probe = r;
+        if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-view"))
+            return poseForms(word,probe,w,e.layers.page,path,baseline,true);
         if (pose && pose.editing) { answer(w,"paused"); return false; }
         if (equal(word,"propose-edit") || equal(word,"review-edit") ||
             equal(word,"edit-image") || equal(word,"resolve-edit"))

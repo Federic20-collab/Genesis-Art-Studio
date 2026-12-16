@@ -48,7 +48,7 @@ Enable Live on a saved document. Read `studio_pose`. With write access and the p
 
 Set at least one field with `ribs` or `pelvis`. Omitted fields keep their values. Each edit is one guide Undo step. Use `remove` without settings to clear both forms.
 
-Read-only clients can inspect `forms.ribs` and `forms.pelvis`. Each includes the four settings and a `projection` in document pixels. The projection gives the center, unprojected `size` in width, height and depth order, and three projected radius vectors named `lateral`, `vertical` and `forward`. The two vectors `rimX` and `rimY` trace the outline as `center + rimX × cos(t) + rimY × sin(t)`. A missing axis gives a null projection. Disabled forms give a null `forms` field. [Live commands](LIVE.md) · [Bridge tools](PHASE-009.md)
+Read-only clients can inspect `forms.ribs` and `forms.pelvis`. Each includes the four settings and a `projection` in document pixels. The projection gives the center, unprojected `size` in width, height and depth order, and three projected radius vectors named `lateral`, `vertical` and `forward`. In the original parallel view, `rimX` and `rimY` trace the outline as `center + rimX × cos(t) + rimY × sin(t)`. A missing axis gives a null projection. Disabled forms give a null `forms` field. [Live commands](LIVE.md) · [Bridge tools](PHASE-009.md)
 
 ## Two builds on the same stance
 
@@ -61,6 +61,6 @@ Both [Phase 164 builds](PHASE-164.md#two-builds-on-the-same-stance) used the rib
 
 All 16 joints and both foot contacts were unchanged. Layout version 6 stores the two forms with or without foot landmarks. Removing the forms before saving returns a visible pose to version 4 or 5. Use the same page aspect ratio for proportional reuse.
 
-These ellipsoids use a fixed orthographic view from 15° above. The artist chooses depth and turn. The guides cannot infer anatomy, a perspective camera or the outline of clothing. They stay separate from the drawing, recovery files and exports.
+The original view looks down from 15° above with parallel projection. [Phase 166](PHASE-166.md) adds a shared adjustable viewpoint. The artist chooses depth and turn. The guides cannot infer anatomy, a perspective camera or the outline of clothing. They stay separate from the drawing, recovery files and exports.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

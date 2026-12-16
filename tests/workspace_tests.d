@@ -2060,6 +2060,47 @@ private int poseWorkspace()
                                                  f.center.y+f.rimX.y*0.8660254+f.rimY.y*rise));
             marked[part] = pixel(sample[part]);
         }
+        // Check the separate viewpoint row without moving any guide joints.
+        desk.formAction(PoseAction.camera,false);
+        if (!desk.adjustingView || desk.canPose(PoseAction.clearForms)) return 542;
+        last = 0;
+        foreach (a; [PoseAction.forms,PoseAction.highView,PoseAction.levelView,PoseAction.lowView,
+                     PoseAction.less,PoseAction.setting,PoseAction.more,PoseAction.backForms])
+        {
+            const b = desk.poseButton(a);
+            if (b.left < last || b.right > desk.windowWidth || b.right-b.left < 38 ||
+                !desk.canPose(a) || desk.poseHit(Point((b.left+b.right)/2,b.top+15)) != a) return 543;
+            last = b.right;
+        }
+        desk.formAction(PoseAction.highView,false);
+        const high = desk.pose.pose;
+        const eye = high.formCamera(desk.view.page);
+        const nearRibs = high.projectForm(0,desk.view.page);
+        const rim = desk.view.screen(nearRibs.sample(0,0.8660254,0.5));
+        const levelSample = desk.view.screen(Point(desk.view.page.width*0.15,eye.focus.y));
+        if (high.forms.view.pitch != 30 || high.forms.view.perspective != 60 ||
+            !renderer.paint(null,size,desk) || pixel(bar) != 0x16916d) return 544;
+        const highColor = pixel(rim), clearColor = pixel(levelSample);
+        desk.formAction(PoseAction.levelView,false);
+        if (desk.pose.pose.forms.view.pitch || !renderer.paint(null,size,desk) ||
+            pixel(levelSample) == clearColor) return 545;
+        desk.formAction(PoseAction.lowView,false);
+        const low = desk.pose.pose;
+        if (low.forms.view.pitch != -30 || low.forms.view.perspective != 60 ||
+            !renderer.paint(null,size,desk) || pixel(bar) != 0x16916d ||
+            pixel(levelSample) != clearColor || low.ground != volumes.ground || low.joints != volumes.joints)
+            return 546;
+        if (pixel(rim) == highColor) return 547;
+        desk.formAction(PoseAction.setting,false);
+        desk.formAction(PoseAction.more,true);
+        desk.formAction(PoseAction.setting,false);
+        desk.formAction(PoseAction.less,false);
+        if (desk.pose.pose.forms.view.pitch != -35 || desk.pose.pose.forms.view.perspective != 70 ||
+            desk.pose.pose.forms.settings != volumes.forms.settings || desk.pose.undoCount() != 10)
+            return 548;
+        foreach (i; 0 .. 5) if (!desk.pose.history(false)) return 549;
+        desk.formAction(PoseAction.backForms,false);
+        if (desk.adjustingView || !desk.adjustingForms || desk.pose.pose != volumes) return 550;
         desk.formAction(PoseAction.forms,false);
         if (desk.adjustingForms || desk.pose.pose != volumes || !desk.canPose(PoseAction.lift)) return 535;
         desk.formAction(PoseAction.forms,false);

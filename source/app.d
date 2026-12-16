@@ -1424,6 +1424,8 @@ private struct Studio
             case PoseAction.smaller: case PoseAction.dimension: case PoseAction.larger:
                 ui.sizeAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.forms: case PoseAction.ribs: case PoseAction.pelvis:
+            case PoseAction.camera: case PoseAction.highView: case PoseAction.levelView:
+            case PoseAction.lowView: case PoseAction.backForms:
             case PoseAction.less: case PoseAction.setting: case PoseAction.more: case PoseAction.clearForms:
                 ui.formAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.save: command(Command.saveGuides); return;
@@ -1453,7 +1455,11 @@ private struct Studio
         }
         else switch (code)
         {
-            case VK_ESCAPE: poseAction(ui.adjustingForms ? PoseAction.forms : PoseAction.hide); break;
+            case VK_ESCAPE: poseAction(ui.adjustingView ? PoseAction.backForms :
+                ui.adjustingForms ? PoseAction.forms : PoseAction.hide); break;
+            case 'W': poseAction(ui.adjustingView ? PoseAction.backForms : PoseAction.camera); break;
+            case 'H': poseAction(PoseAction.highView); break;
+            case 'E': poseAction(PoseAction.levelView); break;
             case 'V': poseAction(PoseAction.forms); break;
             case 'C': poseAction(ui.formPart ? PoseAction.ribs : PoseAction.pelvis); break;
             case 'D': poseAction(PoseAction.setting); break;
@@ -1462,7 +1468,7 @@ private struct Studio
             case 'P': poseAction(PoseAction.pivot); break;
             case 'A': poseAction(PoseAction.pins); break;
             case 'B': poseAction(PoseAction.side); break;
-            case 'L': poseAction(PoseAction.cap); break;
+            case 'L': poseAction(ui.adjustingView ? PoseAction.lowView : PoseAction.cap); break;
             case 'X': poseAction(PoseAction.applyBend); break;
             case 'S': poseAction(PoseAction.dimension); break;
             case 'J': poseAction(ui.adjustingForms ? PoseAction.less : PoseAction.smaller); break;

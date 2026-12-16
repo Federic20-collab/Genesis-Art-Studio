@@ -218,6 +218,7 @@ J[] catalog(bool readOnly)
         "Inspect feet for floor, heel and toe positions, contacts and support span (0.163.0+). " ~
         "Read proportions for shoulder, hip and pelvis-to-neck distances in pixels. " ~
         "Inspect forms for ribs and pelvis settings, centers and projected radius vectors (0.165.0+). " ~
+        "Read forms.view for pitch, perspective, focus and horizon. Use rimCenter for each outline (0.166.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -241,6 +242,14 @@ J[] catalog(bool readOnly)
             "single",obj("type","boolean","default",false)),
         ["revision","poseRevision","joint","position"],true);
 
+    add("pose_view", "Set the shared view of the torso forms",
+        "In the open Studio 0.166.0+ pose editor enable forms first. Set pitch, perspective or both in one Undo step. " ~
+        "High, level and low presets use pitch 30, 0 and -30 with perspective 60. Restore the original " ~
+        "parallel view with pitch 15 and perspective 0. Joints and ink stay fixed. Read forms.view from the reply.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "pitch",integer(-60,60,"Degrees above the figure. Negative looks up."),
+            "perspective",integer(0,100,"Strength in percent. Zero is parallel projection.")),
+        ["revision","poseRevision"],true);
     add("pose_forms", "Adjust rib cage and pelvis guides",
         "In the open Studio 0.165.0+ pose editor add both forms, remove both or edit ribs or pelvis. " ~
         "For an edit include at least one absolute integer value. Settings affect the construction " ~

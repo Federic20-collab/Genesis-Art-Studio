@@ -277,7 +277,13 @@ private J readPose(Reply r)
     if (reader.pos < reader.text.length)
     {
         check(n == jointCount && reader.take("forms") && guide.forms.readFrom(reader));
-        forms = obj();
+        reader.skip();
+        if (reader.pos < reader.text.length) check(guide.forms.view.readFrom(reader));
+        const v = guide.forms.view;
+        const camera = guide.formCamera(page);
+        forms = obj("view",obj("pitch",v.pitch,"perspective",v.perspective,"focus",pair(camera.focus),
+                    "focalPixels",camera.inverse ? J(1/camera.inverse) : J(null),
+                    "horizonY",camera.inverse ? J(camera.horizon(v.pitch)) : J(null)));
         foreach (i, key; formKeys)
         {
             auto record = obj();
@@ -286,7 +292,8 @@ private J readPose(Reply r)
             record["projection"] = f.present ?
                 obj("center",pair(f.center),"size",J([f.width,f.height,f.depth]),
                     "lateral",pair(f.lateral),"vertical",pair(f.vertical),"forward",pair(f.forward),
-                    "rimX",pair(f.rimX),"rimY",pair(f.rimY)) : J(null);
+                    "depthWeights",J([f.kx,f.ky,f.kz]),"front",pair(f.sample(1,0,1)),
+                    "rimCenter",pair(f.rimCenter),"rimX",pair(f.rimX),"rimY",pair(f.rimY)) : J(null);
             forms[key] = record;
         }
         reader.skip();
@@ -1358,6 +1365,14 @@ J callTool(Send send, J tool, J args)
     {
         case "status": return client.status();
         case "pose": return readPose(client.request("pose"));
+        case "pose_view":
+        {
+            check(args.has("pitch") || args.has("perspective"),"Specify pitch or perspective or both.");
+            auto line = token(args["revision"]) ~ " pose-view " ~ token(args["poseRevision"]);
+            if (args.has("pitch")) line ~= " pitch " ~ token(args["pitch"]);
+            if (args.has("perspective")) line ~= " perspective " ~ token(args["perspective"]);
+            return readPose(client.request(line,asUint(args["revision"])));
+        }
         case "pose_forms":
         {
             const action = args["action"].str;

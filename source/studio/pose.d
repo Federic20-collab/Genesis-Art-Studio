@@ -159,9 +159,49 @@ immutable string[fieldCount] fieldKeys = ["width","height","depth","turn"];
 immutable wstring[fieldCount] fieldNames = ["Width","Height","Depth","Turn"];
 immutable int[fieldCount] formMin = [40,10,10,-60], formMax = [160,80,100,60];
 
+struct FormView
+{
+    int pitch = 15;       // positive looks down
+    int perspective = 0;  // 0 is parallel projection
+
+    bool custom() const { return this != FormView.init; }
+    bool valid() const { return pitch >= -60 && pitch <= 60 && perspective >= 0 && perspective <= 100; }
+
+    void writeTo(W)(ref W w, char separator) const
+    {
+        w.put(separator); w.add("view ");
+        if (pitch < 0) w.put('-');
+        w.number(cast(uint)(pitch < 0 ? -pitch : pitch));
+        w.put(' '); w.number(cast(uint)perspective);
+    }
+
+    bool readFrom(R)(ref R r)
+    {
+        if (!r.take("view")) return false;
+        const p = r.decimal(), s = r.decimal();
+        if (r.failed || !(p >= -60 && p <= 60 && s >= 0 && s <= 100) ||
+            cast(int)p != p || cast(int)s != s) return false;
+        this = FormView(cast(int)p,cast(int)s);
+        return true;
+    }
+}
+
+struct FormCamera
+{
+    Point focus;
+    double inverse = 0; // reciprocal focal distance in document pixels
+
+    double horizon(int pitch) const
+    {
+        if (!inverse) return double.nan;
+        return pitch ? focus.y-angleCos(90-pitch)/(angleCos(pitch)*inverse) : focus.y;
+    }
+}
+
 struct BodyForms
 {
     bool present;
+    FormView view;
     // Width as a percentage of the local axis, height of the torso,
     // depth of this form's width, then signed turn in degrees.
     int[fieldCount][2] settings = [[85,52,65,0],[125,32,70,0]];
@@ -169,6 +209,7 @@ struct BodyForms
     bool valid() const
     {
         if (!present) return this == BodyForms.init;
+        if (!view.valid()) return false;
         foreach (row; settings)
             foreach (i, n; row)
                 if (n < formMin[i] || n > formMax[i]) return false;
@@ -210,15 +251,65 @@ struct BodyForms
     }
 }
 
-// Orthographic projection of a turned ellipsoid, tilted to the joint axis.
-// Radius vectors map the unit sphere to document pixels. The two outline
-// vectors factor the projected ellipse without flattening its cross sections.
+// One independently turned ellipsoid projected onto the drawing plane.
 struct FormProjection
 {
     bool present;
     Point center, lateral, vertical, forward, rimX, rimY;
     double width, height, depth;
     double nx, ny, nz;
+    Point rimCenter;
+    double kx = 0, ky = 0, kz = 0, inverse = 0;
+
+    // Ring 0 is the apparent contour. The other rings lie on the
+    // ellipsoid, so their two radius vectors require perspective division.
+    Point sample(int ring, double c, double s) const
+    {
+        if (!ring) return plus(rimCenter,plus(times(rimX,c),times(rimY,s)));
+        const offset = plus(times(ring == 1 ? lateral : vertical,c),times(forward,s));
+        return plus(center,times(offset,1/(1-(ring == 1 ? kx : ky)*c-kz*s)));
+    }
+
+    bool behind(int ring, double c, double s) const
+    {
+        return ring != 0 && (ring == 1 ? nx : ny)*c+nz*s < inverse;
+    }
+
+    // Map a point on the unit sphere to center + V*p/(1-k.p). With
+    // d = 1-k.k, the projected outline has offset V*k/d and shape
+    // V*V^T/d + offset*offset^T. Factor it in page coordinates.
+    private void perspective(ref const FormCamera camera, double a, double b, double c)
+    {
+        inverse = camera.inverse;
+        const offset = minus(center,camera.focus);
+        kx = nx*a*a*inverse;
+        ky = ny*b*b*inverse;
+        kz = nz*c*c*inverse;
+        // Visibility uses the ray from each point to the same eye.
+        nx -= dot(offset,lateral)*inverse/(a*a);
+        ny -= dot(offset,vertical)*inverse/(b*b);
+        nz -= dot(offset,forward)*inverse/(c*c);
+        lateral = plus(lateral,times(offset,kx));
+        vertical = plus(vertical,times(offset,ky));
+        forward = plus(forward,times(offset,kz));
+        const d = 1-kx*kx-ky*ky-kz*kz;
+        const shift = times(plus(plus(times(lateral,kx),times(vertical,ky)),times(forward,kz)),1/d);
+        rimCenter = plus(center,shift);
+        const scale = 1/sqrt(d);
+        Point[4] columns = [times(lateral,scale),times(vertical,scale),times(forward,scale),shift];
+        double xx = 0, xy = 0;
+        foreach (p; columns) { xx += p.x*p.x; xy += p.x*p.y; }
+        const radius = sqrt(xx);
+        rimX = Point(radius,xy/radius);
+        // Sum squared residuals to keep narrow silhouettes stable.
+        double yy = 0;
+        foreach (p; columns)
+        {
+            const dy = p.y-p.x*xy/xx;
+            yy += dy*dy;
+        }
+        rimY = Point(0,sqrt(yy));
+    }
 }
 
 struct Pose
@@ -233,6 +324,23 @@ struct Pose
     JointPoint[jointCount] joints;
     FootGuide ground;
     BodyForms forms;
+
+    FormCamera formCamera(Page page) const
+    {
+        FormCamera result;
+        result.focus = times(plus(joints[Joint.neck].pixels(page),joints[Joint.pelvis].pixels(page)),0.5);
+        if (!forms.view.perspective) return result;
+        // Both forms share the same eye. A radius is at most 80% of the
+        // longest axis, so even at 100% the divisor stays at least 0.6.
+        double reference = 0;
+        foreach (axis; 0 .. measureCount)
+        {
+            const span = measure(axis,page);
+            if (span > reference) reference = span;
+        }
+        if (reference) result.inverse = forms.view.perspective/(200*reference);
+        return result;
+    }
 
     FormProjection projectForm(int part, Page page) const
     {
@@ -251,8 +359,8 @@ struct Pose
         f.depth = f.width*values[FormField.depth]/100;
         const a = f.width/2, b = f.height/2, c = f.depth/2;
         const ct = angleCos(values[FormField.turn]), st = angleCos(90-values[FormField.turn]);
-        // A fixed 15 degree view from above makes the equator readable.
-        const cp = angleCos(15), sp = angleCos(75);
+        const pitch = forms.view.pitch;
+        const cp = angleCos(pitch), sp = pitch ? angleCos(90-pitch) : 0.0;
         const ux = a*ct, uy = -a*st*sp, vy = b*cp, zx = c*st, zy = c*ct*sp;
         f.lateral = plus(times(x,ux),times(y,uy));
         f.vertical = times(y,vy);
@@ -260,12 +368,19 @@ struct Pose
         f.nx = -st*cp/a;
         f.ny = -sp/b;
         f.nz = ct*cp/c;
+        f.present = true;
+        if (forms.view.perspective)
+        {
+            const camera = formCamera(page);
+            f.perspective(camera,a,b,c);
+            return f;
+        }
+        f.rimCenter = f.center;
         const radius = sqrt(ux*ux+zx*zx);
         const skew = (ux*uy+zx*zy)/radius;
         const rise = (ux*zy-zx*uy)/radius;
         f.rimX = plus(times(x,radius),times(y,skew));
         f.rimY = times(y,sqrt(vy*vy+rise*rise));
-        f.present = true;
         return f;
     }
 

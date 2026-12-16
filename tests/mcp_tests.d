@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 74);
+    assert(tools.length == 75);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -466,9 +466,50 @@ private void runTests()
     formRequest = obj("revision",revision,"poseRevision",bare["poseRevision"],"action","ribs","turn",30);
     auto turnedRibs = call("pose_forms",formRequest);
     assert(turnedRibs["forms"]["ribs"]["turn"].integer == 30 && turnedRibs["forms"]["pelvis"] == pelvicForm);
-    auto clearedForms = call("pose_forms",obj("revision",revision,"poseRevision",turnedRibs["poseRevision"],
+    assert(turnedRibs["forms"]["view"]["pitch"].integer == 15 &&
+           turnedRibs["forms"]["view"]["focalPixels"].type == Kind.null_);
+    auto look = obj("revision",revision,"poseRevision",turnedRibs["poseRevision"]);
+    const beforeView = sends;
+    call("pose_view",look,true);
+    look["pitch"] = -61;
+    call("pose_view",look,true);
+    look["pitch"] = 30;
+    look["perspective"] = 101;
+    call("pose_view",look,true);
+    assert(sends == beforeView);
+    look["perspective"] = 60;
+    auto abovePose = call("pose_view",look);
+    const aboveView = abovePose["forms"]["view"];
+    assert(abovePose == call("pose") && aboveView["pitch"].integer == 30 &&
+           aboveView["perspective"].integer == 60 &&
+           aboveView["horizonY"].get!double < aboveView["focus"][1].get!double &&
+           abovePose["joints"] == turnedRibs["joints"] &&
+           abovePose["undo"].integer == turnedRibs["undo"].integer+1);
+    assert(call("pose_view",look,true).str.canFind("studio_pose"));
+    look = obj("revision",revision,"poseRevision",abovePose["poseRevision"],"pitch",-30);
+    auto belowPose = call("pose_view",look);
+    auto belowView = belowPose["forms"]["view"];
+    assert(belowView["perspective"].integer == 60 && belowView["pitch"].integer == -30 &&
+           belowView["horizonY"].get!double > belowView["focus"][1].get!double &&
+           belowPose["joints"] == turnedRibs["joints"] && drawing() == baseline);
+    foreach (part; ["ribs","pelvis"])
+    {
+        auto up = abovePose["forms"][part]["projection"];
+        auto down = belowPose["forms"][part]["projection"];
+        assert(up["center"] == down["center"] && up["size"] == down["size"] &&
+               up["front"][1].get!double > down["front"][1].get!double &&
+               up["rimCenter"] != up["center"] && up["depthWeights"].array.length == 3);
+    }
+    look["poseRevision"] = belowPose["poseRevision"];
+    look["pitch"] = 15;
+    look["perspective"] = 0;
+    auto normalPose = call("pose_view",look);
+    assert(normalPose["forms"] == turnedRibs["forms"]);
+    auto clearedForms = call("pose_forms",obj("revision",revision,"poseRevision",normalPose["poseRevision"],
                                              "action","remove"));
     assert(clearedForms["forms"].type == Kind.null_ && clearedForms["joints"] == made["joints"]);
+    look["poseRevision"] = clearedForms["poseRevision"];
+    assert(call("pose_view",look,true).str.canFind("action add"));
     formRequest["poseRevision"] = clearedForms["poseRevision"];
     assert(call("pose_forms",formRequest,true).str.canFind("action add") && drawing() == baseline);
     assert(send("fixture-toggle-pose") == "toggled");
