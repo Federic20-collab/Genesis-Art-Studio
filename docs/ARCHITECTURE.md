@@ -220,6 +220,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 132](PHASE-132.md) records a document point at menu opening. F1 and node menus round logical coordinates to the nearest signed client pixel before converting to screen coordinates.
 
+[Phase 133](PHASE-133.md) uses the same grid spacing for painting and placement. Snapping occurs after the initial hit test. A Path drag measures tangent length from the physical press, even when the anchor moves to an intersection.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

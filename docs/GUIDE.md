@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 132** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 133** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -24,6 +24,8 @@ Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing
 6. Scroll to zoom. Pan by dragging with the middle button, holding **Space** while dragging, or switching to **Pan**. Press **0** for Fit, **1** for actual size or **G** for the alignment grid.
 
 To [center a detail](PHASE-132.md), point at the page and choose **F1 → Center view here**. Zoom and selection stay unchanged. Press **F** to fit the page again.
+
+Press **Shift+G** to [snap new shapes and anchors to the grid](PHASE-133.md). Press it again for free placement. Hiding the grid with **G** also turns snapping off.
 
 ### Space for a detailed drawing
 

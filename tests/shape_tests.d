@@ -290,6 +290,37 @@ private int centeredShapes()
     return e.fromCenter ? 92 : 0;
 }
 
+private int snappedDrawing()
+{
+    v.resize(1600,1000,0,1);
+    v.actualSize();
+    e.load(null);
+    e.snapGrid = true;
+    if (v.gridSpacing() != 50 || v.gridPoint(Point(-1,1100)) != Point(0,1000)) return 93;
+    e.use(Tool.box);
+    if (!drag(Point(112,91),Point(289,271)) ||
+        e.strokes[0].loop.nodes[0].anchor != Point(100,100) ||
+        e.strokes[0].loop.nodes[2].anchor != Point(300,250)) return 94;
+    e.undo();
+    e.use(Tool.curve);
+    if (!drag(Point(112,91),Point(289,271)) ||
+        e.strokes[0].a != Point(100,100) || e.strokes[0].b != Point(300,250)) return 95;
+    e.undo();
+    e.use(Tool.path);
+    foreach (p; [Point(112,91),Point(289,271),Point(203,376),Point(112,91)])
+    {
+        if (e.begin(v,p)) { e.move(v,p); e.finish(); }
+    }
+    if (e.plotting() || e.count != 1 || e.strokes[0].loop.count != 3 ||
+        e.strokes[0].loop.nodes[2].anchor != Point(200,400)) return 96;
+    e.undo();
+    e.use(Tool.pencil);
+    if (!drag(Point(112,91),Point(289,271)) || e.count != 1 ||
+        e.strokes[0].a != Point(112,91) || e.strokes[0].b != Point(289,271)) return 97;
+    e.snapGrid = false;
+    return 0;
+}
+
 extern(C) void shapeTestEntry()
 {
     v.resize(1140,700,114,1.25);
@@ -300,5 +331,6 @@ extern(C) void shapeTestEntry()
     if (!status) status = edgePicking();
     if (!status) status = pathAngles();
     if (!status) status = centeredShapes();
+    if (!status) status = snappedDrawing();
     ExitProcess(status);
 }

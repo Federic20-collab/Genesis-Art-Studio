@@ -11,6 +11,6 @@ The [view tests](../tests/view_tests.d) cover 100%, 125%, 150%, 175% and 200% sc
 
 ## Next check
 
-An alignment grid is already visible with G, but drawing near an intersection still relies on hand placement. Check optional snapping for new curves and shapes.
+An alignment grid is already visible with G, but drawing near an intersection still relies on hand placement. Check optional snapping for new curves and shapes. [Phase 133](PHASE-133.md) adds optional snapping for new drawing tools.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

@@ -395,6 +395,21 @@ struct View
         zoomAt(cursor, delta < 0 ? zoom / factor : zoom * factor);
     }
 
+    // The page edges are also targets on sheets with a partial last cell.
+    Point gridPoint(Point p) const
+    {
+        const step = gridSpacing();
+        double nearest(double n, double edge)
+        {
+            if (n <= 0) return 0;
+            if (n >= edge) return edge;
+            const low = cast(int)(n/step)*step;
+            const high = low+step < edge ? low+step : edge;
+            return n-low < high-n ? low : high;
+        }
+        return Point(nearest(p.x,page.width),nearest(p.y,page.height));
+    }
+
     double gridSpacing() const
     {
         double step = 100;

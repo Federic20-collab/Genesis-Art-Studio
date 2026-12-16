@@ -174,7 +174,7 @@ void drawingShortcuts(HWND owner)
         "N   Pencil      S   Steady      W   Pressure      Shift+B   Brushes\r\n"w ~
         "B   Curve      P   Path      Hold Shift to snap to 15° steps\r\n"w ~
         "O   Oval      R   Box      D   Switch between center and corner\r\n"w ~
-        "Hold Shift for a circle or square.\r\n\r\n"w ~
+        "Shift for a circle or square      G   Grid      Shift+G   Snap\r\n\r\n"w ~
         "Select and move\r\n"w ~
         "V   Edit      Q or Shift+Q   Step through overlapping paths\r\n"w ~
         "Start moving, then hold Shift to stay on one axis.\r\n"w ~
@@ -2229,7 +2229,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 132\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 133\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

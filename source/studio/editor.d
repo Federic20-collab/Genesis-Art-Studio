@@ -1159,7 +1159,7 @@ struct Editor
 
     bool plotting() const { return draft.count > 0; }
     bool closedSelection() const { return selected >= 0 && strokes[selected].closed(); }
-    bool fromCenter;
+    bool fromCenter, snapGrid;
     bool regularShape() const { return tool == Tool.ellipse || tool == Tool.box; }
     bool shapeTool() const { return regularShape() || tool == Tool.path; }
 
@@ -1260,7 +1260,13 @@ struct Editor
         }
         const press = view.document(p);
         if (!inPage(press,layers.page)) return false;
-        const pos = snap && plotting() ? angleEndpoint(draft.nodes[draft.count-1].anchor,press,layers.page) : press;
+        const pos = snap && plotting() ? angleEndpoint(draft.nodes[draft.count-1].anchor,press,layers.page) :
+                    snapGrid ? view.gridPoint(press) : press;
+        if (snapGrid && draft.count >= 3 && pos == draft.nodes[0].anchor)
+        {
+            closePath();
+            return false;
+        }
         if (plotting() &&
             length(minus(draft.nodes[draft.count-1].anchor,pos)) < 0.01) return false;
         if (!draft.add(pos)) return false;
@@ -2176,6 +2182,7 @@ struct Editor
                 s.id = nextId;
                 oldPen = pen;
                 s.style = pen;
+                if (snapGrid) origin = view.gridPoint(origin);
                 s.span(origin,origin);
                 if (shapeTool()) s.loop.box(origin,origin,tool == Tool.ellipse);
                 else { pen.paint.outline = true; s.style.paint = pen.paint; }
@@ -2211,7 +2218,9 @@ struct Editor
     void move(ref const View view, Point p, bool square = false, bool linked = false, ubyte level = 100)
     {
         if (part == Part.none || part == Part.width || part == Part.opacity || part == Part.layerOpacity || part == Part.pressure) return;
-        const pos = view.document(p);
+        auto pos = view.document(p);
+        if (snapGrid && part == Part.draw && !(tool == Tool.curve && square))
+            pos = view.gridPoint(pos);
         if (part == Part.eraser)
         {
             if (pos != lastErase) eraseTo(pos);

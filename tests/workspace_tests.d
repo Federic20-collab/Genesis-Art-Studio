@@ -1591,6 +1591,10 @@ private int transferChecks()
     if (desk.pastePaths() || desk.pastePaths(true) || e.dirty()) return 492;
     desk.inside = true;
     desk.pointer = desk.view.screen(Point(220,160));
+    desk.toggleSnapping();
+    if (!desk.grid || !e.snapGrid || e.dirty()) return 513;
+    desk.activate(Action.grid);
+    if (desk.grid || e.snapGrid) return 514;
     const zoom = desk.view.zoom;
     desk.pointer = desk.view.screen(Point(172.25,145.5));
     const camera = desk.drawingChoices();

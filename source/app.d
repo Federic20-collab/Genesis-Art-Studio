@@ -1812,7 +1812,10 @@ private struct Studio
                 if (GetKeyState(VK_SHIFT) < 0) ui.editor.stepOpacity(ui.channel,sign*5);
                 else ui.editor.stepWidth(sign);
                 break;
-            case 'G': ui.activate(Action.grid); break;
+            case 'G':
+                if (GetKeyState(VK_SHIFT) < 0) ui.toggleSnapping();
+                else ui.activate(Action.grid);
+                break;
             case 'F':
                 if (GetKeyState(VK_SHIFT) < 0) frameSelection(ui.editor,ui.view);
                 else ui.activate(Action.fit);
@@ -1963,7 +1966,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
                 return 0;
             }
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'D' || wp == 'Q' || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F1 || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == VK_F12 || wp == 'A' ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'D' || wp == 'G' || wp == 'Q' || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F1 || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == VK_F12 || wp == 'A' ||
                 ((wp == 'B' || wp == 'R' || wp == 'C') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X' || wp == 'J' || wp == 'K' || wp == 'U') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == VK_PRIOR || wp == VK_NEXT || wp == 'B' || wp == 'C' || wp == 'X' || wp == 'G' || wp == 'H' || wp == 'J' || wp == 'K' || wp == 'U' || wp == 'V' || wp == 'P') && GetKeyState(VK_CONTROL) < 0))) return 0;

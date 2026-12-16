@@ -1238,6 +1238,15 @@ struct Workspace
                movingLandmark < 0 && !editor.busy() && !editor.plotting() && layerDrag.index < 0;
     }
 
+    void toggleSnapping()
+    {
+        if (preview || region.active || mirroring || picking() || editor.busy()) return;
+        editor.snapGrid = !editor.snapGrid;
+        if (editor.snapGrid) grid = true;
+        report = editor.snapGrid ? "Snap to grid   /   Shift + G to turn off"w :
+                                   "Grid visible   /   Free placement"w;
+    }
+
     DrawingChoices drawingChoices() const
     {
         DrawingChoices menu;
@@ -2292,7 +2301,10 @@ struct Workspace
                 }
                 else editor.closePath();
                 break;
-            case Action.grid:    grid = !grid; break;
+            case Action.grid:
+                grid = !grid;
+                if (!grid) editor.snapGrid = false;
+                break;
             case Action.smaller: view.wheel(view.midpoint(), -120); break;
             case Action.larger:  view.wheel(view.midpoint(), 120); break;
             case Action.fit:     view.fit(); break;
@@ -4402,7 +4414,7 @@ struct Renderer
                         const t = 24.5f + n * 8;
                         panel(Box(l,t,l+5,t+5), 1, fg, true);
                     }
-                    label("Grid"w, buttonFont, Box(b.left+24,b.top,b.right,b.bottom), fg);
+                    label(ui.editor.snapGrid ? "Snap"w : "Grid"w, buttonFont, Box(b.left+24,b.top,b.right,b.bottom), fg);
                     break;
                 case Action.actual:
                     Label value;
