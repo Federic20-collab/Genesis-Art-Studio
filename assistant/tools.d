@@ -53,6 +53,8 @@ private string reason(string code)
         case "empty": return "That pixel is empty. Choose painted artwork or use the white background.";
         case "empty-preview": return "No visible pixels to trim. Try a larger rendering, a different crop or trim set to false.";
         case "render-failed": return "Studio could not render the drawing. Inspect the document and try again.";
+        case "history-memory": return "Studio could not reserve Undo memory. The drawing is unchanged. Free memory and retry.";
+        case "scratch-memory": return "Studio could not allocate a temporary drawing. Free memory and retry.";
         case "write-failed": return "Studio could not save. Check the drawing and destination before trying again.";
         default: return "Studio rejected the request.";
     }
@@ -791,11 +793,11 @@ private struct Client
                    "updates", updates, "canvas", obj("width", page.width, "height", page.height));
     }
 
-    J capacity()
+    J capacity(bool memory)
     {
         import studio.contour : maxNodes;
         import studio.layers : maxLayers;
-        auto r = request("capacity");
+        auto r = request(memory ? "capacity history" : "capacity");
         check(take(r.body) == "capacity" && take(r.body) == "objects");
         const objects = number(r.body), objectLimit = number(r.body);
         check(objects <= objectLimit && objectLimit == maxCurves && take(r.body) == "layers");
@@ -816,14 +818,23 @@ private struct Client
         const redo = number(r.body);
         check(take(r.body) == "steps");
         const steps = number(r.body);
-        check(steps && steps <= int.max && undo <= steps && redo <= steps-undo && !r.body.length);
-        return obj("revision", r.revision,
+        check(steps && steps <= int.max && undo <= steps && redo <= steps-undo);
+        auto result = obj("revision", r.revision,
                    "objects", obj("used",objects,"limit",objectLimit,"free",objectLimit-objects),
                    "layers", obj("used",layers,"limit",layerLimit,"free",layerLimit-layers),
                    "canvas", obj("width",page.width,"height",page.height,"maxEdge",edge),
                    "closedPaths", obj("mostAnchors",peak,"anchorLimit",limit,
                                       "atLimit",full,"firstAtLimit",nullableID(first)),
                    "undo", undo, "redo", redo, "historyLimit", steps);
+        if (memory)
+        {
+            check(take(r.body) == "history-bytes");
+            const used = number(r.body), budget = number(r.body);
+            check(used && used <= budget);
+            result["historyMemory"] = obj("usedBytes",used,"budgetBytes",budget);
+        }
+        check(!r.body.length);
+        return result;
     }
 
     ref Stroke read(Reply r)
@@ -1197,7 +1208,7 @@ J callTool(Send send, J tool, J args)
     switch (name)
     {
         case "status": return client.status();
-        case "capacity": return client.capacity();
+        case "capacity": return client.capacity(args.field("historyMemory",J(false)).boolean);
         case "guides":
             const eyeCenters = args.field("eyeCenters",J(false)).boolean;
             const includeFace = eyeCenters || args.field("face",J(false)).boolean;

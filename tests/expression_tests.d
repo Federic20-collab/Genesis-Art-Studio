@@ -640,7 +640,8 @@ private int capacityReport()
     }
     if (!n || text[n] || !contains("559 / 1024    (465 free)"w) || !contains("16 / 64"w) ||
         !contains("2400 x 3200 px"w) || !contains("16 / 16"w) || !contains("#178"w) ||
-        !contains("Undo    0    /    Redo    0    (up to 128 total steps)"w)) return 202;
+        !contains("Undo    0    /    Redo    0    (up to 128 total steps)"w) ||
+        !contains("History storage    "w) || !contains(" / 6144 KiB"w)) return 202;
     if (model.revision() != revision || model.dirty() || model.scene() != saved.content()) return 203;
     if (!model.changeLayer(LayerOp.mask,15)) return 204;
     n = describeCapacity(model,text);

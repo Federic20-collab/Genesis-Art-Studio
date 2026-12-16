@@ -50,6 +50,6 @@ The experiment covers these fixtures only. Larger files cannot be opened in the 
 
 ## Next check
 
-Test storage allocated on demand and a fixed memory budget for history. Verify mixed edits, rollback after allocation failure and old-file behavior before enabling larger drawings.
+Test storage allocated on demand and a fixed memory budget for history. Verify mixed edits, rollback after allocation failure and old-file behavior before enabling larger drawings. [Phase 157](PHASE-157.md) moves compound edits to on-demand storage under a shared byte budget.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

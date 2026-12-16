@@ -276,6 +276,11 @@ private void runTests()
     assert(room["canvas"] == obj("width",1600,"height",1000,"maxEdge",8192));
     assert(room["closedPaths"] == obj("mostAnchors",0,"anchorLimit",16,"atLimit",0,"firstAtLimit",J.init));
     assert(!room["undo"].integer && !room["redo"].integer && room["historyLimit"].integer == 128);
+    assert(!room.has("historyMemory"));
+    auto memory = call("capacity",obj("historyMemory",true))["historyMemory"];
+    assert(memory["usedBytes"].integer > 0 && memory["usedBytes"].integer < 256*1024 &&
+           memory["budgetBytes"].integer == 6*1024*1024 && drawing() == baseline);
+    call("capacity",obj("historyMemory",2),true);
     const beforeGuides = sends;
     auto guides = call("guides");
     assert(sends == beforeGuides+1 && drawing() == baseline && guides["revision"].integer == revision);
@@ -574,6 +579,8 @@ private void runTests()
             edit("resolve_edit",accept);
             assert(get(cuff) == keep && render(compare,100,160) == afterImage && drawing() != approved);
             assert(call("capacity")["undo"].integer == history["undo"].integer+1);
+            auto retainedBytes = call("capacity",obj("historyMemory",true))["historyMemory"]["usedBytes"].integer;
+            assert(retainedBytes > memory["usedBytes"].integer && retainedBytes <= memory["budgetBytes"].integer);
             reject("resolve_edit",accept);
             reject("review_edit",obj("revision",revision));
             auto shift = obj("kind","move","id",wrist,"dx",1,"dy",0);

@@ -2317,6 +2317,8 @@ package size_t describeCapacity(ref const Editor e, ref wchar[512] text)
     w.add("\r\n\r\nUndo    "); w.number(c.undo);
     w.add("    /    Redo    "); w.number(c.redo);
     w.add("    (up to "); w.number(Editor.historyLimit); w.add(" total steps)");
+    w.add("\r\nHistory storage    "); w.number((c.historyBytes+1023)/1024);
+    w.add(" / "); w.number(Editor.historyBudget/1024); w.add(" KiB");
     w.add("\r\nCounts include hidden and locked artwork.");
     if (w.failed) return 0;
     foreach (i; 0 .. w.used) text[i] = line[i];
@@ -2683,7 +2685,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 156\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 157\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

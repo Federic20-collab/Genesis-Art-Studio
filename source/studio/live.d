@@ -20,7 +20,7 @@ import studio.document;
 import studio.preview;
 import studio.platform.files;
 
-enum Disk { current, refreshed, waiting, invalid, missing, locked }
+enum Disk { current, refreshed, waiting, invalid, missing, locked, memory }
 
 private bool equal(const(char)[] a, string b)
 {
@@ -1193,7 +1193,17 @@ struct Session
     uint revision;
     uint updates;
     Disk disk;
-    private Document next;
+    // Only the active request owns scratch space. A pending correction
+    // stays separate because the native comparison can outlive a request.
+    private Block scratch;
+    version (HistoryFaultTests) bool denyScratch;
+    private bool reserveScratch()
+    {
+        version (HistoryFaultTests) if (denyScratch) return false;
+        return scratch.allocate(Document.sizeof);
+    }
+    private @property ref Document next() { return *cast(Document*)scratch.bytes.ptr; }
+    size_t scratchBytes() const { return scratch.bytes.length; }
     // Never use the pending drawing as the ordinary Live scratch buffer.
     // The comparison pane can hold its address across unrelated inspections.
     Document proposed;
@@ -1311,12 +1321,28 @@ struct Session
             if (changedPaths.has(i) && !s.editable()) return "locked";
         }
         if (!unchanged(path,baseline)) return "conflict";
-        if (!saveProject(path,proposed.content(),&baseline,true,proposed.layers)) return "write-failed";
-        lastEdit.capture(e,proposed.content(),proposed.layers.page);
-        e.accept(proposed.content(),true,&proposed.layers);
+        const error = saveEdit(path,baseline,e,proposed,true);
+        if (error.length) return error;
         advance();
         ++updates;
         disk = Disk.current;
+        return null;
+    }
+
+    private string saveEdit(const(wchar)* path, ref Block baseline, ref Editor e,
+                            ref Document drawing, bool group)
+    {
+        bool attempted;
+        bool persist()
+        {
+            attempted = true;
+            return saveProject(path,drawing.content(),&baseline,true,drawing.layers);
+        }
+        LiveArea area;
+        area.capture(e,drawing.content(),drawing.layers.page);
+        if (!e.accept(drawing.content(),group,&drawing.layers,&persist))
+            return attempted ? "write-failed" : "history-memory";
+        lastEdit = area;
         return null;
     }
 
@@ -1481,6 +1507,7 @@ struct Session
         }
         if (x >= frame.image.width || y >= frame.image.height) { answer(w,"invalid"); return; }
         const(Stroke)[] items = e.scene();
+        if ((solo || mappedCount) && !reserveScratch()) { answer(w,"scratch-memory"); return; }
         if (solo)
         {
             if (!component.extract(e,next)) { answer(w,"stale-preview"); return; }
@@ -1549,6 +1576,8 @@ struct Session
             disk = Disk.waiting;
             return false;
         }
+        if (!reserveScratch()) { bytes.free(); disk = Disk.memory; return false; }
+        scope(exit) scratch.free();
         if (!parse(bytes.bytes,next))
         {
             bytes.free();
@@ -1607,8 +1636,15 @@ struct Session
             const k = previous.find(next.items[i].id);
             if (k >= 0 && e.strokes[k].equivalent(next.items[i])) next.items[i] = e.strokes[k];
         }
-        lastEdit.capture(e,next.content(),next.layers.page);
-        e.accept(next.content(),false,&next.layers);
+        LiveArea area;
+        area.capture(e,next.content(),next.layers.page);
+        if (!e.accept(next.content(),false,&next.layers))
+        {
+            bytes.free();
+            disk = Disk.memory;
+            return false;
+        }
+        lastEdit = area;
         baseline.free();
         baseline = bytes;
         advance();
@@ -1627,6 +1663,7 @@ struct Session
     bool request(const(char)[] msg, ref Writer w, const(wchar)* path, ref Block baseline,
                  ref Editor e, bool held, scope ShowExpression show = null)
     {
+        scope(exit) scratch.free();
         Reader r = Reader(msg);
         const word = r.token();
         const blocked = held || e.dirty() || e.busy() || e.protectRedo();
@@ -1634,7 +1671,7 @@ struct Session
         {
             answer(w,"ok");
             w.add(disk == Disk.locked ? " locked" : disk == Disk.waiting ? " conflict" : disk == Disk.invalid ? " invalid" :
-                  disk == Disk.missing ? " unavailable" : blocked ? " paused" : " ready");
+                  (disk == Disk.missing || disk == Disk.memory) ? " unavailable" : blocked ? " paused" : " ready");
             w.add(" objects "); w.number(e.count);
             w.add(" selected "); w.number(e.selected >= 0 ? e.strokes[e.selected].id : 0);
             w.add(" updates "); w.number(updates);
@@ -1659,8 +1696,10 @@ struct Session
             inspectPixel(r,w,e);
             return false;
         }
-        if (equal(word,"capacity") && complete(r))
+        if (equal(word,"capacity"))
         {
+            const memory = !complete(r);
+            if (memory && (!r.take("history") || !complete(r))) { answer(w,"invalid"); return false; }
             import studio.contour : maxNodes;
             const c = e.capacity();
             answer(w,"ok");
@@ -1672,6 +1711,11 @@ struct Session
             w.put(' '); w.number(c.fullPaths); w.put(' '); w.number(c.firstFullId);
             w.add(" undo "); w.number(c.undo); w.add(" redo "); w.number(c.redo);
             w.add(" steps "); w.number(Editor.historyLimit);
+            if (memory)
+            {
+                w.add(" history-bytes "); w.number(c.historyBytes);
+                w.put(' '); w.number(Editor.historyBudget);
+            }
             return false;
         }
         if (equal(word,"guides"))
@@ -1783,6 +1827,7 @@ struct Session
             foreach (ref id; ids[0..count]) id = r.number(uint.max-1);
             if (r.failed || (propose && !complete(r))) { answer(w,"invalid"); return false; }
             auto choices = ids[0..count];
+            if (!propose && !reserveScratch()) { answer(w,"scratch-memory"); return false; }
             const status = propose ? e.layers.variantPlan(e.scene(),choices) :
                                      next.previewVariants(e.scene(),e.layers,choices);
             if (status != Placement.ready && status != Placement.unchanged)
@@ -1813,6 +1858,7 @@ struct Session
             Isolation choice;
             if (!expected || !choice.read(r)) { answer(w,"invalid"); return false; }
             if (expected != revision) { answer(w,"stale"); return false; }
+            if (!reserveScratch()) { answer(w,"scratch-memory"); return false; }
             if (!choice.extract(e,next)) { answer(w,"no-component"); return false; }
             const last = isolated.id;
             preview.request(r,w,next.content(),revision,false,e.layers.page,&isolated);
@@ -1846,6 +1892,7 @@ struct Session
         const expected = r.number(uint.max);
         if (r.failed) { answer(w,"invalid"); return false; }
         if (expected != revision) { answer(w,"stale"); return false; }
+        if (!reserveScratch()) { answer(w,"scratch-memory"); return false; }
         next.count = e.count;
         next.layers = e.layers;
         foreach (j; 0 .. e.count) next.items[j] = e.strokes[j];
@@ -1873,13 +1920,12 @@ struct Session
         if (!changed) foreach (i; 0 .. e.count)
             if (next.items[i] != e.strokes[i]) { changed = true; break; }
         if (!changed) { answer(w,"ok"); w.add(" unchanged"); return false; }
-        if (!saveProject(path,next.content(),&baseline,true,next.layers)) { answer(w,"write-failed"); return false; }
         uint[maxCurves] sourceIds = void;
         int sourceCount;
         if (copySources.count) foreach (i; 0 .. e.count)
             if (copySources.has(i)) sourceIds[sourceCount++] = e.strokes[i].id;
-        lastEdit.capture(e,next.content(),next.layers.page);
-        e.accept(next.content(),copySources.count != 0 || penciled != 0 || erased.applied,&next.layers);
+        const failed = saveEdit(path,baseline,e,next,copySources.count != 0 || penciled != 0 || erased.applied);
+        if (failed.length) { answer(w,failed); return false; }
         advance();
         ++updates;
         disk = Disk.current;

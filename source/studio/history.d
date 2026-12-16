@@ -4,6 +4,9 @@ module studio.history;
 import studio.curves;
 import studio.layers;
 import studio.selection : Selection;
+import studio.contour : Contour, Node, maxNodes;
+import studio.view : Page;
+import core.sys.windows.winbase : GetProcessHeap, HeapAlloc, HeapFree;
 
 // Draw order increases from the back to the front of the picture.
 void moveTo(Stroke[] list, int from, int to)
@@ -19,82 +22,148 @@ void moveTo(Stroke[] list, int from, int to)
 
 private enum Kind { add, remove, order, update, group }
 
-// A slot holds the opposite version of one drawing position. Walking the
-// history exchanges it with the current version. Every record is reversible.
-private struct Slot
-{
-    int index;
-    Stroke other;
-}
-
+// A single edit must always fit, including a gesture that is already on
+// the canvas. Only group edits own heap storage. Each owns one allocation.
 private struct Step
 {
     ulong previous, revision;
-    ulong start;
-    int length;
     Kind kind;
-    int destination;
-    int otherCount;
+    int index, destination;
+    Stroke other;
+    Group* group;
+    uint bytes;
+}
+
+private struct Group
+{
     Selection oldSelection, newSelection;
-    bool stackChanged;
-    LayerStack otherStack;
+    int otherCount, changes;
+    int rows, otherRows;
+    Page otherPage;
     uint otherActive;
 }
 
+// Each record reserves enough room for both versions, so Undo and Redo
+// can exchange the paths in place. The representation never goes to disk.
+private struct PathRecord
+{
+    int index, nodes;
+    enum start = Stroke.loop.offsetof;
+    enum end = start+maxNodes*Node.sizeof;
+    static assert(Contour.nodes.offsetof == 0);
+    ubyte[start] prefix;
+    ubyte[Stroke.sizeof-end] suffix;
+
+    ubyte* store(ref const Stroke path)
+    {
+        const p = cast(const(ubyte)*)&path;
+        prefix[] = p[0..start];
+        suffix[] = p[end..Stroke.sizeof];
+        auto anchors = cast(ubyte*)(&this+1);
+        const size = nodes*Node.sizeof;
+        anchors[0..size] = p[start..start+size];
+        return anchors+size;
+    }
+
+    void restore(ref Stroke path) const
+    {
+        path = Stroke.init;
+        auto p = cast(ubyte*)&path;
+        p[0..start] = prefix[];
+        p[end..Stroke.sizeof] = suffix[];
+        const size = nodes*Node.sizeof;
+        p[start..start+size] = (cast(const(ubyte)*)(&this+1))[0..size];
+    }
+}
+
+// Construction tools can leave values beyond the logical end. Preserve
+// those too so that exact comparisons still work after an Undo.
+private int nodesUsed(ref const Stroke path)
+{
+    foreach_reverse (i; path.loop.count .. maxNodes)
+        if (path.loop.nodes[i] != Node.init) return i+1;
+    return path.loop.count;
+}
+
+private int rowsUsed(ref const LayerStack stack)
+{
+    foreach_reverse (i; stack.count .. maxLayers)
+        if (stack.rows[i] != Layer.init) return i+1;
+    return stack.count;
+}
+
+private int larger(int a, int b) { return a > b ? a : b; }
+
 struct History
 {
+    @disable this(this);
     enum limit = 128;
-    enum capacity = 4*maxCurves;
-    private Slot[capacity] slots;
+    enum byteBudget = 6*1024*1024;
     private Step[limit] steps;
     private int head, cursor, used;
-    private ulong serial, next;
+    private uint payload;
+    private ulong serial;
     ulong current;
+    bool refused;
 
+    version (HistoryFaultTests)
+    {
+        static __gshared bool failNext;
+        static __gshared int allocations;
+    }
+
+    uint bytes() const { return cast(uint)History.sizeof+payload; }
     int undoCount() const { return cursor; }
     int redoCount() const { return used-cursor; }
     bool canUndo() const { return cursor != 0; }
     bool canRedo() const { return cursor != used; }
 
+    private static void release(Group* block)
+    {
+        if (!block) return;
+        HeapFree(GetProcessHeap(),0,block);
+        version (HistoryFaultTests) --allocations;
+    }
+
+    private void drop(ref Step step)
+    {
+        release(step.group);
+        step.group = null;
+        payload -= step.bytes;
+        step.bytes = 0;
+    }
+
     void reset()
     {
-        head = cursor = used = 0;
-        current = serial = next = 0;
+        while (used) drop(stepAt(--used));
+        head = cursor = 0;
+        current = serial = 0;
+        refused = false;
     }
 
-    private ref Slot at(ulong offset)
-    {
-        return slots[offset % capacity];
-    }
-
-    // Logical step zero is the oldest retained edit. Advancing the head
-    // drops a descriptor without moving its layer table and selections.
     private ref Step stepAt(int index)
     {
         return steps[(head+index)%limit];
     }
 
-    private ref Step begin(Kind kind, int size)
+    // Only retire a branch or an old step after the new record is complete
+    // and any guarded file replacement has succeeded.
+    private ref Step begin(Kind kind, uint size = 0)
     {
-        if (cursor < used) next = stepAt(cursor).start;
-        used = cursor;
-        // Variable sized edits can retire multiple whole steps at once.
-        while (used && (used == limit || next+size-steps[head].start > capacity))
+        while (used > cursor) drop(stepAt(--used));
+        while (used && (used == limit || bytes()+size > byteBudget))
         {
+            drop(steps[head]);
             head = (head+1)%limit;
             --used;
         }
         auto step = &stepAt(used);
         step.previous = current;
         step.revision = ++serial;
-        step.start = next;
-        step.length = size;
         step.kind = kind;
-        // Selections and the old stack belong only to group edits. Never
-        // read a previous occupant's snapshot when reusing its descriptor.
-        step.stackChanged = false;
+        step.bytes = size;
+        payload += size;
         current = serial;
-        next += size;
         cursor = ++used;
         return *step;
     }
@@ -104,44 +173,71 @@ struct History
         if (destination < 0 && before == after) return false;
         const kind = destination >= 0 ? Kind.order :
                      !before.id ? Kind.add : !after.id ? Kind.remove : Kind.update;
-        auto step = &begin(kind,1);
+        auto step = &begin(kind);
         step.destination = destination;
-        auto slot = &at(step.start);
-        slot.index = index;
-        slot.other = kind == Kind.add ? after : before;
+        step.index = index;
+        step.other = kind == Kind.add ? after : before;
         return true;
     }
 
-    // A group stores only the slots that differ. A whole drawing
-    // replacement always fits, even when both drawings are full.
     bool group(const(Stroke)[] before, const(Stroke)[] after,
                ref const Selection oldSelection, ref const Selection newSelection,
-               const(LayerStack)* prior = null, uint active = 1)
+               const(LayerStack)* prior = null, uint active = 1, const(LayerStack)* next = null,
+               scope bool delegate() persist = null)
     {
-        if (before.length > maxCurves || after.length > maxCurves) return false;
-        const span = cast(int)(before.length > after.length ? before.length : after.length);
-        const sharedCount = cast(int)(before.length < after.length ? before.length : after.length);
-        int size = span-sharedCount;
-        foreach (i; 0 .. sharedCount) if (before[i] != after[i]) ++size;
-        if (!size && !prior) return false;
-        auto step = &begin(Kind.group,size);
-        if (prior)
-        {
-            step.stackChanged = true;
-            step.otherStack = *prior;
-            step.otherActive = active;
-        }
-        step.oldSelection = oldSelection;
-        step.newSelection = newSelection;
-        step.otherCount = cast(int)before.length;
-        auto offset = step.start;
+        if (before.length > maxCurves || after.length > maxCurves || (prior && !next)) return false;
+        const span = larger(cast(int)before.length,cast(int)after.length);
+        const rows = prior ? larger(rowsUsed(*prior),rowsUsed(*next)) : 0;
+        size_t size = Group.sizeof + rows*Layer.sizeof;
+        int changes;
+        int[maxCurves] indices = void;
+        int[maxCurves] counts = void;
         foreach (i; 0 .. span)
         {
-            if (i < sharedCount && before[i] == after[i]) continue;
-            auto slot = &at(offset++);
-            slot.index = i;
-            slot.other = i < before.length ? before[i] : Stroke.init;
+            if (i < before.length && i < after.length && before[i] == after[i]) continue;
+            const n = larger(i < before.length ? nodesUsed(before[i]) : 0,
+                             i < after.length ? nodesUsed(after[i]) : 0);
+            indices[changes] = i;
+            counts[changes++] = n;
+            size += PathRecord.sizeof+n*Node.sizeof;
         }
+        if (!changes && !prior) return false;
+        Group* block;
+        version (HistoryFaultTests)
+        {
+            const fail = failNext;
+            failNext = false;
+        }
+        else enum fail = false;
+        if (!fail && size <= byteBudget-History.sizeof)
+            block = cast(Group*)HeapAlloc(GetProcessHeap(),0,size);
+        if (!block) { refused = true; return false; }
+        version (HistoryFaultTests) ++allocations;
+        block.oldSelection = oldSelection;
+        block.newSelection = newSelection;
+        block.otherCount = cast(int)before.length;
+        block.changes = changes;
+        block.rows = rows;
+        auto p = cast(ubyte*)(block+1);
+        if (prior)
+        {
+            block.otherPage = prior.page;
+            block.otherActive = active;
+            block.otherRows = prior.count;
+            (cast(Layer*)p)[0..rows] = prior.rows[0..rows];
+            p += rows*Layer.sizeof;
+        }
+        const blank = Stroke.init;
+        foreach (k; 0 .. changes)
+        {
+            auto record = cast(PathRecord*)p;
+            const i = indices[k];
+            record.index = i;
+            record.nodes = counts[k];
+            p = i < before.length ? record.store(before[i]) : record.store(blank);
+        }
+        if (persist && !persist()) { release(block); return false; }
+        begin(Kind.group,cast(uint)size).group = block;
         return true;
     }
 
@@ -149,9 +245,10 @@ struct History
                 LayerStack* layers = null, uint* active = null)
     {
         if (forward ? !canRedo() : !canUndo()) return false;
-        auto step = &stepAt(forward ? cursor++ : --cursor);
-        auto first = &at(step.start);
-        const i = first.index;
+        auto step = &stepAt(forward ? cursor : cursor-1);
+        if (step.group && step.group.rows && (!layers || !active)) return false;
+        cursor += forward ? 1 : -1;
+        const i = step.index;
         final switch (step.kind)
         {
             case Kind.order:
@@ -166,7 +263,7 @@ struct History
                 {
                     for (int j = count; j > i; --j) items[j] = items[j-1];
                     ++count;
-                    items[i] = first.other;
+                    items[i] = step.other;
                     selected.single(i);
                 }
                 else
@@ -178,35 +275,48 @@ struct History
                 break;
             case Kind.update:
                 const temp = items[i];
-                items[i] = first.other;
-                first.other = temp;
+                items[i] = step.other;
+                step.other = temp;
                 selected.single(i);
                 break;
             case Kind.group:
-                if (step.stackChanged)
+                auto block = step.group;
+                auto p = cast(ubyte*)(block+1);
+                if (block.rows)
                 {
                     const old = *layers;
-                    *layers = step.otherStack;
-                    step.otherStack = old;
+                    layers.page = block.otherPage;
+                    layers.count = block.otherRows;
+                    auto rows = (cast(Layer*)p)[0..block.rows];
+                    layers.rows[0..block.rows] = rows[];
+                    rows[] = old.rows[0..block.rows];
+                    block.otherPage = old.page;
+                    block.otherRows = old.count;
                     const id = *active;
-                    *active = step.otherActive;
-                    step.otherActive = id;
+                    *active = block.otherActive;
+                    block.otherActive = id;
+                    p += block.rows*Layer.sizeof;
                 }
-                foreach (k; 0 .. step.length)
+                foreach (k; 0 .. block.changes)
                 {
-                    auto slot = &at(step.start+k);
-                    const j = slot.index;
+                    auto record = cast(PathRecord*)p;
+                    const j = record.index;
                     const old = j < count ? items[j] : Stroke.init;
-                    items[j] = slot.other;
-                    slot.other = old;
+                    record.restore(items[j]);
+                    p = record.store(old);
                 }
                 const n = count;
-                count = step.otherCount;
-                step.otherCount = n;
-                selected = forward ? step.newSelection : step.oldSelection;
+                count = block.otherCount;
+                block.otherCount = n;
+                selected = forward ? block.newSelection : block.oldSelection;
                 break;
         }
         current = forward ? step.revision : step.previous;
         return true;
     }
 }
+
+// A worst-case step must fit before any history can be retired.
+static assert(History.sizeof+Group.sizeof+maxLayers*Layer.sizeof+
+              maxCurves*(PathRecord.sizeof+maxNodes*Node.sizeof) <= History.byteBudget);
+static assert(Group.sizeof % Layer.alignof == 0 && Layer.sizeof % PathRecord.alignof == 0);

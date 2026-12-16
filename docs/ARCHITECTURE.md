@@ -258,7 +258,7 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 151](PHASE-151.md) raises the layer limit to 64 and shares one pool of variant options across eight-row dialog pages. The 8192-pixel limit applies to both the source page and the scaled PNG before trimming. Standard page presets and document syntax stay unchanged.
 
-[Phase 152](PHASE-152.md) uses a circular index for up to 128 history steps alongside the existing 4,096 changed positions. Dropping a step advances the head without copying older layer and selection snapshots. Branching rewinds the write position to the first discarded change. A reused entry clears its layer flag before recording a new change. The File menu and Live share a read-only count of stored paths, layer rows, peak closed-path anchors and available Undo and Redo actions.
+[Phase 152](PHASE-152.md) introduced a circular index for up to 128 history steps, originally backed by 4,096 changed positions. [Phase 157](PHASE-157.md) replaced that fixed pool with a byte budget. The File menu and Live share a read-only count of stored paths, layer rows, peak closed-path anchors and available Undo and Redo actions.
 
 [Phase 153](PHASE-153.md) keeps the most recent mapped preview’s revision, framing, trim origin and expression choices across connections. PNG bytes remain local to the transfer. A one-pixel Direct2D render reuses the preview transform, tests effective layer coverage and checks individual paths in front-to-back order. An opaque normal row occludes rows behind it. Masks and clipping bases retain their own identities. The read-only query does not use a selection or change history.
 
@@ -267,6 +267,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 [Phase 155](PHASE-155.md) keeps one proposed document separate from the editor, file watcher and ordinary preview buffers. A revision and proposal ID bind the two PNGs to the reviewed geometry. A full native pixel comparison in 1024 × 1024 tiles rejects changes beyond the requested rectangle. Apply and Live acceptance share the guarded save and history path.
 
 [Phase 156](PHASE-156.md) compiles the same capacity profile against two fixed layouts. Only the offscreen test target receives the larger capacity flag. A variable-length in-memory snapshot stores active layers, paths and anchors. It is an experiment with no effect on the project format or the editor's storage.
+
+[Phase 157](PHASE-157.md) retains up to 128 steps in 6 MiB, including the ring itself. A single record fits inline. Each compound step owns one allocation sized for changed paths, reversible anchors, selections and any changed layer table. A Live request releases its temporary document when the request ends. Undo storage is prepared before a guarded file write.
 
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
@@ -366,7 +368,7 @@ The [preview protocol](../source/studio/preview.d) accepts bounded document coor
 
 ## Compound edits
 
-[History](../source/studio/history.d) keeps reversible changes and numeric revision identifiers. Single updates exchange one object. Inserts and removals retain one object and its index. An order change retains both indices. A compound edit records the positions that differ, a count and the old and new selections. Undo and Redo exchange only these positions. A ring of 4,096 slots stores up to 128 complete steps. Creating a branch after Undo discards the previous redo branch and allocates a fresh revision.
+[History](../source/studio/history.d) keeps reversible changes and numeric revision identifiers. Single updates exchange one object. Inserts and removals retain one object and its index. An order change retains both indices. A compound edit records the positions that differ, a count and the old and new selections. Undo and Redo exchange only these positions. A circular index retains up to 128 complete steps within a 6 MiB budget. After Undo a successful edit frees the discarded Redo branch and assigns a fresh revision.
 
 [Phase 013](PHASE-013.md) uses this model for whole document replacements from disk and sets of transformed objects. The geometry code checks every member before committing any of them.
 

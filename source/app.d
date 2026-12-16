@@ -95,6 +95,7 @@ private struct Studio
         {
             if (link.session.disk == Disk.waiting) ui.report = "File changed. Save a copy or reopen to resolve."w;
             else if (link.session.disk == Disk.locked) ui.report = "File changed a locked part. Save a copy or reopen."w;
+            else if (link.session.disk == Disk.memory) ui.report = "Low memory. File update paused. Reopen when ready."w;
             else if (link.session.disk == Disk.invalid) ui.report = "Incomplete file. Keeping the last valid drawing."w;
             else if (link.session.disk == Disk.missing) ui.report = "Waiting for a readable drawing file"w;
             else if (old != Disk.refreshed) ui.report = null;
@@ -899,7 +900,9 @@ private struct Studio
         ui.changes = link.session.updates;
         ui.paused = ui.linked && (ui.layerDrag.moving || ui.mirroring || ui.editor.dirty() || ui.editor.protectRedo() ||
             link.session.disk == Disk.waiting || link.session.disk == Disk.invalid ||
-            link.session.disk == Disk.missing || link.session.disk == Disk.locked);
+            link.session.disk == Disk.missing || link.session.disk == Disk.locked || link.session.disk == Disk.memory);
+        if (ui.editor.takeHistoryWarning())
+            ui.report = "Insufficient Undo memory. Drawing unchanged. Free memory and retry."w;
         ui.syncChannel();
         ui.named = projects.named();
         recovery.sync(ui.editor,projects.path.ptr);
@@ -2047,6 +2050,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             host.brushFile.close();
             break;
         case WM_DESTROY:
+            host.ui.editor.releaseHistory();
             PostQuitMessage(0);
             return 0;
         default: break;

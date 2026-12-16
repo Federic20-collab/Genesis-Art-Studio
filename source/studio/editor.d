@@ -49,7 +49,7 @@ struct DrawingCapacity
 {
     Page page;
     int objects, layers, peakNodes, fullPaths, undo, redo;
-    uint firstFullId;
+    uint firstFullId, historyBytes;
     int freeObjects() const { return maxCurves-objects; }
     int freeLayers() const { return maxLayers-layers; }
 }
@@ -57,6 +57,15 @@ struct DrawingCapacity
 struct Editor
 {
     enum historyLimit = History.limit;
+    enum historyBudget = History.byteBudget;
+
+    void releaseHistory() { history.reset(); }
+    bool takeHistoryWarning()
+    {
+        const failed = history.refused;
+        history.refused = false;
+        return failed;
+    }
     Stroke[maxCurves] strokes;
     int count;
     LayerStack layers;
@@ -642,11 +651,13 @@ struct Editor
         foreach (i; 0 .. count) staged[i] = strokes[i];
     }
 
-    private bool commitAs(const(Stroke)[] items, ref const Selection next, const(LayerStack)* stack = null)
+    private bool commitAs(const(Stroke)[] items, ref const Selection next, const(LayerStack)* stack = null,
+                          scope bool delegate() persist = null)
     {
         const changed = stack && *stack != layers;
         if (!(changed ? stack : &layers).ordered(items)) return false;
-        if (!history.group(strokes[0..count],items,chosen,next,changed ? &layers : null,activeLayer)) return false;
+        if (!history.group(strokes[0..count],items,chosen,next,changed ? &layers : null,
+                           activeLayer,stack,persist)) return false;
         if (changed)
         {
             layers = *stack;
@@ -710,8 +721,7 @@ struct Editor
         {
             if (!staged[i].editable() || !staged[i].setGroup(value)) return false;
         }
-        commitAs(staged[0..count],chosen);
-        return true;
+        return staged[0..count] == scene() || commitAs(staged[0..count],chosen);
     }
 
     CoatState selectedCoat() const { return coatState(strokes[0..count],chosen.parts); }
@@ -721,8 +731,7 @@ struct Editor
         if (busy() || plotting() || selected < 0 || protectedSelection()) return false;
         snapshot();
         if (!assignCoat(staged[0..count],chosen.parts,share)) return false;
-        commitAs(staged[0..count],chosen);
-        return true;
+        return staged[0..count] == scene() || commitAs(staged[0..count],chosen);
     }
 
     bool groupedSelection() const
@@ -980,8 +989,7 @@ struct Editor
         if (multiple())
         {
             if (!chosen.parts.apply(strokes[0..count],staged[0..count],m)) return false;
-            commitAs(staged[0..count],chosen);
-            return true;
+            return staged[0..count] == scene() || commitAs(staged[0..count],chosen);
         }
         if (!m.apply(before,strokes[selected])) return false;
         record(selected,before,strokes[selected]);
@@ -1018,6 +1026,7 @@ struct Editor
         auto result = DrawingCapacity(layers.page,count,layers.count);
         result.undo = history.undoCount();
         result.redo = history.redoCount();
+        result.historyBytes = history.bytes();
         foreach (ref path; strokes[0..count])
         {
             if (!path.closed()) continue;
@@ -1119,22 +1128,27 @@ struct Editor
         return commitAs(items,next);
     }
 
-    void accept(const(Stroke)[] items, bool groupUndo = false, const(LayerStack)* stack = null)
+    // A Live writer can replace its file after all fallible history work
+    // and before any edit, selection or history state becomes visible.
+    bool accept(const(Stroke)[] items, bool groupUndo = false, const(LayerStack)* stack = null,
+                scope bool delegate() persist = null)
     {
+        if (items.length > maxCurves) return false;
         const previous = chosen.remap(strokes[0..count],items);
         if (stack && layers != *stack)
         {
             const styleBefore = pen;
-            if (commitAs(items,previous,stack)) markSaved();
+            if (!commitAs(items,previous,stack,persist)) return false;
+            markSaved();
             pen = styleBefore;
-            return;
+            return true;
         }
         const oldTool = tool;
         const oldPen = pen;
         int n = cast(int)items.length;
         int i;
         while (i < n && i < count && strokes[i] == items[i]) ++i;
-        if (i == n && i == count) return;
+        if (i == n && i == count) return !persist || persist();
         const add = n > count, remove = n < count;
         // A mirrored insertion always restores the entire original selection
         // on Undo, even if the request creates only one new object.
@@ -1142,21 +1156,30 @@ struct Editor
         if (one && !add && !remove && strokes[i].id != items[i].id) one = false;
         for (int j = i+(add ? 0 : 1), k = i+(remove ? 0 : 1); one && j < count; ++j,++k)
             if (strokes[j] != items[k]) one = false;
+        int from, to;
         if (one)
         {
+            if (persist && !persist()) return false;
             const before = add ? Stroke.init : strokes[i];
             const after = remove ? Stroke.init : items[i];
             record(i,before,after);
             apply(i,before,after);
         }
-        else if (count != n || !acceptReorder(items,i)) commitMany(items);
+        else if (count == n && detectReorder(items,i,from,to))
+        {
+            if (persist && !persist()) return false;
+            record(from,strokes[from],strokes[from],to);
+            reorder(from,to);
+        }
+        else if (!commitAs(items,previous,null,persist)) return false;
         tool = oldTool;
         pen = oldPen;
         focusSelection(previous);
         markSaved();
+        return true;
     }
 
-    private bool acceptReorder(const(Stroke)[] items, int first)
+    private bool detectReorder(const(Stroke)[] items, int first, out int from, out int to) const
     {
         int last = count-1;
         while (last > first && strokes[last] == items[last]) --last;
@@ -1170,9 +1193,8 @@ struct Editor
             if (down && strokes[j] != items[j+1]) down = false;
         }
         if (!up && !down) return false;
-        const from = up ? first : last, to = up ? last : first;
-        record(from,strokes[from],strokes[from],to);
-        reorder(from,to);
+        from = up ? first : last;
+        to = up ? last : first;
         return true;
     }
 
@@ -2547,6 +2569,7 @@ struct Editor
         if (multiple())
         {
             if (history.group(staged[0..count],strokes[0..count],chosen,chosen)) pendingRedo = false;
+            else strokes[0..count] = staged[0..count];
             part = Part.none;
             return;
         }

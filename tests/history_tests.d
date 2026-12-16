@@ -45,7 +45,9 @@ private int wholeDrawing()
         if (!matches(k) || e.dirty() || !e.canUndo() || e.canRedo() || e.selected != 11) return 1;
     }
     const last = e.revision();
-    foreach (k; 1 .. History.capacity/maxCurves+1)
+    const retained = e.capacity().undo;
+    if (retained < 4 || retained >= 12 || e.capacity().historyBytes > History.byteBudget) return 59;
+    foreach (k; 1 .. retained+1)
     {
         e.undo();
         if (!matches(12-k) || !e.dirty() || !e.protectRedo() || e.selected != 11) return 2;
@@ -167,7 +169,7 @@ private int partial()
         --k;
         if (!matches(k,(k*73+19)%(maxCurves+1))) return 33;
     }
-    if (239-k < History.capacity/maxCurves) return 34;
+    if (239-k < 4 || e.capacity().historyBytes > History.byteBudget) return 34;
     while (e.canRedo())
     {
         e.redo();
@@ -254,6 +256,98 @@ private int wrapLayers()
     return 0;
 }
 
+// Keep a Redo branch while denying a group allocation or a file commit.
+// Neither failure may retire even the oldest still-reversible change.
+version (HistoryFaultTests)
+private int allocationChecks()
+{
+    import studio.layers : LayerOp, LayerStack, maxLayers;
+    import studio.contour : maxNodes;
+    fill(source,0);
+    e.load(source[0..8]);
+    if (History.allocations || e.capacity().historyBytes != History.sizeof || !e.selectAll()) return 60;
+    if (!e.nudge(Point(3,0)) || !e.changeLayer(LayerOp.rename,1,"New"w)) return 61;
+    e.undo();
+    const before = e.capacity();
+    const rev = e.revision();
+    const previousLayers = e.layers;
+    candidate[0..8] = e.scene()[];
+    if (!e.canRedo() || History.allocations != 2 || !e.protectRedo()) return 62;
+    bool unchanged()
+    {
+        return e.scene() == candidate[0..8] && e.selectionCount() == 8 &&
+               e.layers == previousLayers && e.capacity() == before &&
+               e.revision() == rev && e.protectRedo() && History.allocations == 2;
+    }
+    History.failNext = true;
+    if (e.nudge(Point(2,0)) || !e.takeHistoryWarning() || !unchanged()) return 63;
+    bool called;
+    bool reject()
+    {
+        called = true;
+        return false;
+    }
+    History.failNext = true;
+    if (e.accept(source[0..8],true,null,&reject) || called || !unchanged() || !e.takeHistoryWarning())
+        return 64;
+    if (e.accept(source[0..8],true,null,&reject) || !called || !unchanged()) return 65;
+    // Dragging a selection paints a temporary geometry before button-up.
+    View v;
+    v.resize(1600,1000,0,1);
+    v.actualSize();
+    const hit = v.screen(e.strokes[4].at(0.5));
+    if (!e.begin(v,hit) || !e.multiple()) return 66;
+    e.move(v,plus(hit,Point(10,4)));
+    if (e.scene() == candidate[0..8]) return 67;
+    History.failNext = true;
+    e.finish();
+    if (e.busy() || !unchanged() || !e.takeHistoryWarning()) return 68;
+    e.redo();
+    if (e.layers.rows[0].label() != "New"w) return 69;
+    e.undo();
+    if (!e.selectId(1) || !e.nudge(Point(2,0)) || e.canRedo() || History.allocations != 1 ||
+        e.capacity().historyBytes >= before.historyBytes) return 70;
+
+    // A compact record must have room for the larger side, in either
+    // direction. Recover construction data beyond the active contour too.
+    e.load(source[0..8]);
+    if (History.allocations) return 71;
+    candidate[0..8] = source[0..8];
+    foreach (ref s; candidate[0..8])
+        foreach (j; 0 .. maxNodes) if (!s.loop.add(Point(10+j,90+j))) return 72;
+    candidate[1].loop.count = 4;
+    LayerStack stack;
+    stack.count = maxLayers;
+    foreach (i; 0 .. maxLayers)
+    {
+        stack.rows[i].id = i+1;
+        stack.rows[i].name[0] = cast(wchar)('A'+i/10);
+        stack.rows[i].name[6] = cast(wchar)('0'+i%10);
+    }
+    if (!stack.valid() || !e.accept(candidate[0..8],true,&stack) ||
+        e.scene() != candidate[0..8] || e.layers != stack) return 73;
+    const original = LayerStack.init;
+    if (!e.accept(source[0..8],true,&original)) return 74;
+    const peak = e.capacity().historyBytes;
+    // No allocation on Undo/Redo, even across growth and shrinkage.
+    History.failNext = true;
+    foreach (i; 0 .. 10)
+    {
+        e.undo();
+        if (e.scene() != candidate[0..8] || e.layers != stack) return 75;
+        e.undo();
+        if (e.scene() != source[0..8] || e.layers != original) return 76;
+        e.redo();
+        if (e.scene() != candidate[0..8] || e.layers != stack) return 77;
+        e.redo();
+        if (e.scene() != source[0..8] || e.layers != original || e.capacity().historyBytes != peak) return 78;
+    }
+    if (!History.failNext) return 79;
+    History.failNext = false;
+    e.load(null);
+    return History.allocations || e.capacity().historyBytes != History.sizeof ? 80 : 0;
+}
+
 extern(C) void historyTestEntry()
 {
     auto code = wholeDrawing();
@@ -263,5 +357,6 @@ extern(C) void historyTestEntry()
     if (!code) code = combined();
     if (!code) code = objectIds();
     if (!code) code = wrapLayers();
+    version (HistoryFaultTests) if (!code) code = allocationChecks();
     ExitProcess(code);
 }

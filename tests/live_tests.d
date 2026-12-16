@@ -1495,12 +1495,63 @@ private int repeatChecks()
     return e.scene() == single[] ? 0 : 369;
 }
 
+// Only this test host can deny allocations. The same Live request
+// must remain safe to retry after both kinds of failure.
+version (HistoryFaultTests)
+private int deniedMemory()
+{
+    import studio.history : History;
+    Stroke s;
+    s.id = 1;
+    s.defaultName();
+    s.span(Point(20,30),Point(30,40));
+    e.load((&s)[0..1]);
+    if (!saveProject(project.ptr,e.scene(),&baseline)) return 372;
+    session.revision = 42;
+    session.disk = Disk.current;
+    const updates = session.updates;
+    enum repeat = "42 repeat-grid 1 1 2 2 25 25";
+    session.denyScratch = true;
+    if (!expect(repeat,"scratch-memory 42") || !expect("capacity history","ok 42 capacity") ||
+        !expect("capacity history extra","invalid 42") || session.scratchBytes()) return 373;
+    session.denyScratch = false;
+    History.failNext = true;
+    if (!expect(repeat,"history-memory 42") || !e.takeHistoryWarning() ||
+        session.revision != 42 || session.updates != updates || session.scratchBytes() ||
+        e.dirty() || e.canUndo() || e.canRedo() || e.count != 1 || e.strokes[0] != s ||
+        History.allocations || !unchanged(project.ptr,baseline)) return 374;
+    if (!expect(repeat,"ok 43 copies 3 ",true) || session.scratchBytes() ||
+        !unchanged(project.ptr,baseline) || e.count != 4 || History.allocations != 1) return 375;
+    // A competing file change must not consume the baseline or history
+    // if the replacement cannot be made reversible.
+    const before = e.capacity();
+    const revision = e.revision();
+    if (!saveProject(project.ptr,null)) return 376;
+    session.denyScratch = true;
+    if (session.checkFile(project.ptr,baseline,e,false) || session.disk != Disk.memory) return 377;
+    session.denyScratch = false;
+    History.failNext = true;
+    if (session.checkFile(project.ptr,baseline,e,false) || session.disk != Disk.memory ||
+        !e.takeHistoryWarning() || session.scratchBytes() || e.revision() != revision ||
+        e.capacity() != before || session.revision != 43 || unchanged(project.ptr,baseline) ||
+        !loadProject(project.ptr,doc) || doc.count || e.count != 4) return 378;
+    if (!session.checkFile(project.ptr,baseline,e,false) || session.revision != 44 ||
+        e.count || !unchanged(project.ptr,baseline) || session.scratchBytes()) return 379;
+    e.undo();
+    if (e.count != 4) return 380;
+    e.undo();
+    if (e.count != 1 || e.strokes[0] != s) return 381;
+    e.releaseHistory();
+    return History.allocations ? 382 : 0;
+}
+
 extern(C) void liveTestEntry()
 {
     int code = runTests();
     if (!code) code = colorQueries();
     if (!code) code = primitiveChecks();
     if (!code) code = repeatChecks();
+    version (HistoryFaultTests) if (!code) code = deniedMemory();
     session.preview.clear();
     session.samples.clear();
     baseline.free();

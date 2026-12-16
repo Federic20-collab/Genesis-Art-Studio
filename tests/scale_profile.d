@@ -198,10 +198,21 @@ private bool batches(int width, string timing, string depth)
         changed = !changed;
         return e.commitMany(changed ? copy.content() : source.content());
     }
-    foreach (i; 0 .. History.limit) if (!edit()) return false;
+    if (!edit()) return false;
+    const cost = e.capacity().historyBytes-History.sizeof;
+    if (!cost) return false;
+    foreach (i; 1 .. History.limit) if (!edit()) return false;
     if (!measure(timing,6,&edit) || e.scene() != source.content()) return false;
     const retained = e.capacity().undo;
-    const room = History.capacity/width;
+    const room = (History.byteBudget-History.sizeof)/cost;
+    if (e.capacity().historyBytes != History.sizeof+retained*cost ||
+        e.capacity().historyBytes > History.byteBudget) return false;
+    if (width == source.count)
+    {
+        metric("group_B",cost);
+        metric("retained_B",e.capacity().historyBytes);
+        metric("budget_B",History.byteBudget);
+    }
     if (retained != (room < History.limit ? room : History.limit)) return false;
     metric(depth,retained);
     foreach (i; 0 .. retained)
@@ -351,6 +362,7 @@ private int run()
     if (CoInitializeEx(null,2) < 0) return 1;
     scope(exit) CoUninitialize();
     scope(exit) renderer.close();
+    scope(exit) ui.editor.releaseHistory();
     if (!renderer.initialize()) return 8;
     if (!QueryPerformanceFrequency(&hz) || hz.QuadPart <= 0) return 2;
     if (!loadProject("legacy.genart"w.ptr,copy) || copy.count != 137) return 3;

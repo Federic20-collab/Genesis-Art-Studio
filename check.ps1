@@ -1040,6 +1040,7 @@ function Invoke-Target {
     $flags = @('-m64', '-O', '-w', '-c', '-Isource', "-deps=build/$name.imports.txt", "-of=build/$name.obj")
     if ($name -in 'workspace_tests','phase156-1024','phase156-2048') { $flags += '-version=WorkspaceTests' }
     if ($name -eq 'phase156-2048') { $flags += '-version=CapacityProfile2048' }
+    if ($name -in 'history_tests','live_tests') { $flags += '-version=HistoryFaultTests' }
     if ($StandardD) {
         $flags += @('-I.', '-mscrtlib=msvcrt')
         if ($name -eq 'mcp_tests') { $flags += '-version=BridgeTests' }
