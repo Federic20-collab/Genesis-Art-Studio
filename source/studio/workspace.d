@@ -247,7 +247,7 @@ enum PoseAction { none, undo, redo, reset, fit, pivot, pins, head, save, trace, 
                   front, headTilt, headTurn, headPitch, headLevel, headSpacing, headLess, headValue, headMore, headFace, headRemove,
                   faceNose, faceMouth, faceWidth, faceEars, faceHeight,
                   palmDone, palmLeft, palmRight, palmAngle, palmWidth, palmLength, palmWrist,
-                  palmLess, palmValue, palmMore, palmBases, palmRemove }
+                  palmLess, palmValue, palmMore, palmBases, palmTips, palmRemove }
 
 struct Workspace
 {
@@ -265,7 +265,7 @@ struct Workspace
         view.fit();
         focus = Action.none;
         posePressed = PoseAction.none;
-        formPanel = headPanel = palmPanel = basePanel = false;
+        formPanel = headPanel = palmPanel = basePanel = tipPanel = false;
         space = false;
         report = null;
         return true;
@@ -288,14 +288,18 @@ struct Workspace
                !region.active && !picking() && !mirroring && !comparing;
     }
 
-    bool palmPanel, basePanel;
+    bool palmPanel, basePanel, tipPanel, spreadField;
     int palmSide, palmField, baseField;
     bool adjustingPalms() const { return palmPanel && pose.pose.palms.present; }
 
     bool adjustingBases() const { return adjustingPalms && basePanel && pose.pose.palms.bases.present; }
 
+    bool adjustingTips() const { return adjustingBases && tipPanel && pose.pose.palms.bases.fingers.present; }
+    int tipField() const { return baseField+(spreadField ? fingerCount : 0); }
+
     int palmLimit(bool high) const
     {
+        if (adjustingTips) return high ? fingerMax[tipField] : fingerMin[tipField];
         if (!adjustingBases) return high ? palmMax[palmField] : palmMin[palmField];
         const positions = &pose.pose.palms.bases;
         return high ? positions.maximum(palmSide,baseField) : positions.minimum(palmSide,baseField);
@@ -303,14 +307,40 @@ struct Workspace
 
     int palmSetting() const
     {
+        if (adjustingTips) return pose.pose.palms.bases.fingers.settings[palmSide][tipField];
         return adjustingBases ? pose.pose.palms.bases.settings[palmSide][baseField] :
                                 pose.pose.palms.settings[palmSide][palmField];
+    }
+
+    // Stop a ten-unit step at the first contact, including when a palm
+    // or a base change would make existing finger segments intersect.
+    bool palmStep(ref PalmGuides next, bool more, bool big) const
+    {
+        ref n = adjustingTips ? next.bases.fingers.settings[palmSide][tipField] :
+                adjustingBases ? next.bases.settings[palmSide][baseField] : next.settings[palmSide][palmField];
+        const start = n;
+        const limit = palmLimit(more);
+        const delta = more ? 1 : -1;
+        foreach (step; 0 .. (big ? 10 : 1))
+        {
+            if (n == limit) break;
+            n += delta;
+            if (next.bases.fingers.present && !next.bases.fingers.ordered(palmSide,
+                next.settings[palmSide][PalmField.width],next.settings[palmSide][PalmField.length],
+                next.bases.settings[palmSide]))
+            {
+                n -= delta;
+                break;
+            }
+        }
+        return n != start;
     }
 
     void palmAction(PoseAction a, bool big)
     {
         if (!canPose(a)) return;
         auto next = pose.pose.palms;
+        if (a == PoseAction.palmDone && adjustingTips) { tipPanel = false; return; }
         if (a == PoseAction.palmDone && adjustingBases) { basePanel = false; return; }
         if (a == PoseAction.palms || a == PoseAction.palmDone)
         {
@@ -323,8 +353,22 @@ struct Workspace
             }
             if (pose.selected == Joint.leftWrist || pose.selected == Joint.rightWrist)
                 palmSide = pose.selected == Joint.rightWrist ? 1 : 0;
-            headPanel = formPanel = basePanel = false;
+            headPanel = formPanel = basePanel = tipPanel = false;
             palmPanel = true;
+            return;
+        }
+        if (adjustingTips && (a == PoseAction.palmBases || a == PoseAction.palmTips))
+        {
+            spreadField = a == PoseAction.palmTips;
+            return;
+        }
+        if (a == PoseAction.palmTips)
+        {
+            next.bases.present = next.bases.fingers.present = true;
+            if (!pose.setPalms(next)) return;
+            if (!adjustingBases) baseField = 0;
+            basePanel = tipPanel = true;
+            spreadField = false;
             return;
         }
         if (a == PoseAction.palmBases)
@@ -339,12 +383,19 @@ struct Workspace
                 next.bases.present = true;
                 if (!pose.setPalms(next)) return;
                 baseField = 0;
+                tipPanel = false;
                 basePanel = true;
             }
             return;
         }
         if (a == PoseAction.palmRemove)
         {
+            if (adjustingTips)
+            {
+                next.bases.fingers = FingerGuides.init;
+                if (pose.setPalms(next)) tipPanel = false;
+                return;
+            }
             if (adjustingBases)
             {
                 next.bases = FingerBases.init;
@@ -361,7 +412,7 @@ struct Workspace
             pose.selected = palmSide ? Joint.rightWrist : Joint.leftWrist;
             return;
         }
-        // Both rows share the same four field slots and adjustment controls.
+        // All hand rows share the same four field slots and adjustment controls.
         ref field = adjustingBases ? baseField : palmField;
         if (a >= PoseAction.palmAngle && a <= PoseAction.palmWrist)
         {
@@ -374,11 +425,7 @@ struct Workspace
             field = (field+(big ? palmCount-1 : 1))%palmCount;
             return;
         }
-        ref n = adjustingBases ? next.bases.settings[palmSide][field] : next.settings[palmSide][field];
-        n += (a == PoseAction.palmLess ? -1 : 1)*(big ? 10 : 1);
-        if (n < palmLimit(false)) n = palmLimit(false);
-        if (n > palmLimit(true)) n = palmLimit(true);
-        pose.setPalms(next);
+        if (palmStep(next,a == PoseAction.palmMore,big)) pose.setPalms(next);
     }
 
     bool headPanel;
@@ -601,8 +648,11 @@ struct Workspace
         if (a >= PoseAction.palmDone)
         {
             if (!adjustingPalms) return false;
-            if (a == PoseAction.palmLess) return palmSetting > palmLimit(false);
-            if (a == PoseAction.palmMore) return palmSetting < palmLimit(true);
+            if (a == PoseAction.palmLess || a == PoseAction.palmMore)
+            {
+                PalmGuides next = pose.pose.palms;
+                return palmStep(next,a == PoseAction.palmMore,false);
+            }
             return true;
         }
         if (a == PoseAction.palms) return true;
@@ -675,7 +725,7 @@ struct Workspace
             const y = cast(float)(view.top+view.height);
             if (a >= PoseAction.palmDone)
             {
-                static immutable float[13] edges = [0,47,90,137,187,247,291,343,385,445,487,540,608];
+                static immutable float[14] edges = [0,42,84,126,171,221,263,305,347,397,439,492,547,608];
                 const index = a-PoseAction.palmDone;
                 const x = (cast(float)windowWidth-608)/2;
                 return Box(x+edges[index]+2,y+5,x+edges[index+1]-2,y+35);
@@ -3884,6 +3934,21 @@ struct Renderer
                 // Let the dots shrink at fit zoom. Keep the index distinct
                 // and draw the selected finger last at very small scales.
                 const selected = active && ui.adjustingBases ? ui.baseField : -1;
+                if (p.hasFingers)
+                {
+                    foreach (i,tip; p.tips)
+                    {
+                        const focus = i == selected;
+                        const at = pos(tip);
+                        const tint = trace ? color : i == 0 ? 0xb14b10u : 0x00536bu;
+                        target.line(pos(p.bases[i]),at,ink(tint,trace ? 0.46f : 0.92f),
+                                    trace ? 1f : focus ? 2.8f : 1.7f,null);
+                        const radius = trace ? 2.1f : focus ? 4.2f : 3.2f;
+                        const end = Oval(at,radius,radius);
+                        target.fillEllipse(&end,ink(trace ? color : 0xffffffu,trace ? 0.58f : 1f));
+                        if (!trace) target.ellipse(&end,ink(tint),focus ? 2.4f : 1.7f,null);
+                    }
+                }
                 float r = 3.5f;
                 foreach (i; 1 .. fingerCount)
                 {
@@ -4045,26 +4110,29 @@ struct Renderer
         if (ui.adjustingPalms)
         {
             const bases = ui.adjustingBases;
+            const editingTips = ui.adjustingTips;
             const i = bases ? ui.baseField : ui.palmField;
             const n = ui.palmSetting;
             const valid = ui.pose.pose.projectPalm(ui.palmSide,ui.view.page).present;
             Label value;
             if (n < 0) value.add("−"w);
             value.number(cast(uint)(n < 0 ? -n : n));
-            value.add(!bases && i == PalmField.angle ? "°  ›"w : "%  ›"w);
+            value.add((editingTips ? ui.spreadField : !bases && i == PalmField.angle) ? "°  ›"w : "%  ›"w);
             foreach (k; cast(int)PoseAction.palmDone .. cast(int)PoseAction.palmRemove+1)
             {
                 const a = cast(PoseAction)k;
                 const b = ui.poseButton(a);
                 const field = k-cast(int)PoseAction.palmAngle;
                 const name = a == PoseAction.palmDone ? (bases ? "Back"w : "Done"w) :
-                             a == PoseAction.palmBases ? (bases ? "Flip"w : "Bases"w) :
+                             a == PoseAction.palmBases ? (editingTips ? "Length"w : bases ? "Flip"w : "Bases"w) :
+                             a == PoseAction.palmTips ? (editingTips ? "Spread"w : "Tips"w) :
                              a == PoseAction.palmRemove ? "Remove"w :
                              a == PoseAction.palmLeft ? "Left"w : a == PoseAction.palmRight ? "Right"w :
                              a == PoseAction.palmLess ? "−"w : a == PoseAction.palmMore ? "+"w :
                              a == PoseAction.palmValue ? (valid ? value.text() : "No axis"w) : bases ? fingerNames[field] : palmNames[field];
                 const enabled = ui.canPose(a);
                 const selected = field == i || a == PoseAction.palmValue ||
+                                 (editingTips && a == (ui.spreadField ? PoseAction.palmTips : PoseAction.palmBases)) ||
                                  a == (ui.palmSide ? PoseAction.palmRight : PoseAction.palmLeft);
                 const tint = ui.palmSide ? 0xadc4ffu : 0xffc299u;
                 panel(b,5,selected ? tint : enabled && over == a ? 0x494c59 : 0x333640);
@@ -4073,7 +4141,7 @@ struct Renderer
             }
             if (w >= 1000)
             {
-                label(bases ? "C   /   Hand     I   /   Flip"w : "C   /   Hand     I   /   Bases"w,keyFont,Box(0,h,ui.poseButton(PoseAction.palmDone).left,h+ExportRegion.bottom),muted);
+                label(editingTips ? "I   /   Length    T   /   Spread"w : bases ? "I   /   Flip    T   /   Tips"w : "I   /   Bases    T   /   Tips"w,keyFont,Box(0,h,ui.poseButton(PoseAction.palmDone).left,h+ExportRegion.bottom),muted);
                 label(valid ? "J K   /   Adjust    Shift   /   10"w : "Separate elbow and wrist"w,keyFont,
                       Box(ui.poseButton(PoseAction.palmRemove).right,h,w,h+ExportRegion.bottom),muted);
             }

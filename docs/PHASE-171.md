@@ -39,4 +39,4 @@ Bases use version 12 of the `.gasguides` format. **Remove** in Bases clears the 
 
 The four markers align on a straight edge. Finger lengths, bends, thumb placement, depth, contact and final linework remain for later studies. At small scales adjacent dots may overlap on screen. Zoom in before judging the gaps.
 
-[Previous · Palm guides](PHASE-170.md) · [Tests](TOOLCHAIN.md) · [User guide](GUIDE.md) · [Project page](../README.md)
+[Previous · Palm guides](PHASE-170.md) · [Next · Finger lengths and spread](PHASE-172.md) · [Tests](TOOLCHAIN.md) · [User guide](GUIDE.md) · [Project page](../README.md)

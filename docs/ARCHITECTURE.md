@@ -298,7 +298,7 @@ Layout 9 appends a required `face-marks` record with five integers after the ver
 
 [Phase 169](PHASE-169.md) rotates the head up or down about its local horizontal axis before turning and applying the oval scale and page tilt. For a unit point (x, y, z) with positive y down and positive z toward the viewer, pitch p produces y′ = y cos p − z sin p and z′ = z cos p + y sin p. Turn t then produces x′ = x cos t + z′ sin t and depth = z′ cos t − x sin t. A depth of at least −10⁻¹⁰ includes the rim. Use the same samples for the assistant and the editor. Clip crossing segments by interpolating depth. At level pitch retain the straight eye chord. At other pitches sample the visible eye latitude and bend the mouth span along the surface. The oval stays centered on the joint.
 
-Without palms and with nonzero pitch, layout 10 places `head-pitch DEGREES HAS_MARKS` immediately after `head-guide`. The 0 or 1 flag controls the subsequent face record. At zero pitch write the original layout 8 or 9. The layout reader accepts only canonical version tokens 1 through 12. The separate drawing format is unchanged.
+Without palms and with nonzero pitch, layout 10 places `head-pitch DEGREES HAS_MARKS` immediately after `head-guide`. The 0 or 1 flag controls the subsequent face record. At zero pitch write the original layout 8 or 9. The layout reader accepts only canonical version tokens 1 through 13. The separate drawing format is unchanged.
 
 [Phase 170](PHASE-170.md) adds two optional wrist trapezoids in pose history. Rotate each normalized forearm vector by that hand's signed angle. Advance by its length to the knuckle midpoint. Offset the two centers along the perpendicular by half the corresponding span. One size unit is 1% of the reference head height, the lesser of 12.2% of page height and 32% of width. Coincident joints suppress only that projection. The guide stores eight integers, so moving a wrist or resizing the page requires no cached corners.
 
@@ -307,6 +307,10 @@ With palms present and finger bases off, version 11 writes `base N` before the o
 [Phase 171](PHASE-171.md) stores optional finger bases inside the palm pair. Version 12 uses the same base N and palm records as version 11, then appends `bases`, `left INDEX MIDDLE RING LITTLE FLIP` and `right INDEX MIDDLE RING LITTLE FLIP`. Live places these records directly after the palms. Reject unordered or crowded rows before committing the change. Clearing palms also clears both rows.
 
 Project the four centers along the knuckle edge in palm space. By default the left hand starts at edgeA and the right at edgeB. For a position p use the fraction p/100 of the way from the starting edge to its opposite. Flip exchanges the endpoints for that hand. A collapsed forearm keeps all five settings and suppresses the projection. No finger positions are stored as page coordinates.
+
+[Phase 172](PHASE-172.md) adds an optional finger guide to the bases. Layout 13 appends `fingers` and two rows labeled `left` and `right` after the base rows. Each row has four lengths followed by four signed spread angles, both in index-to-little order. Live uses the same order. Removing the lines restores version 12.
+
+In the palm frame the forward displacement is finger length times cosine of spread. The lateral displacement is finger length times sine of spread, directed toward the little finger. Apply handedness and flip when projecting to the page. Validate all six pairs on each hand in local coordinates. Tip positions must increase along the knuckle edge. Also check separation at the shorter forward reach of each pair. Since the guides are straight, lateral separation varies linearly over that shared interval. This catches crossings even when the tips alone look ordered. Validate again when changing palm dimensions or base spacing.
 
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 

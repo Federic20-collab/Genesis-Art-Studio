@@ -1432,7 +1432,7 @@ private struct Studio
             case PoseAction.palmRight: case PoseAction.palmAngle: case PoseAction.palmWidth:
             case PoseAction.palmLength: case PoseAction.palmWrist: case PoseAction.palmLess:
             case PoseAction.palmValue: case PoseAction.palmMore: case PoseAction.palmBases:
-            case PoseAction.palmRemove:
+            case PoseAction.palmTips: case PoseAction.palmRemove:
                 ui.palmAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.head: case PoseAction.front: case PoseAction.headTilt: case PoseAction.headTurn:
             case PoseAction.headPitch:
@@ -1494,7 +1494,7 @@ private struct Studio
             case 'J': poseAction(ui.adjustingPalms ? PoseAction.palmLess : ui.adjustingHead ? PoseAction.headLess : ui.adjustingForms ? PoseAction.less : PoseAction.smaller); break;
             case 'K': poseAction(ui.adjustingPalms ? PoseAction.palmMore : ui.adjustingHead ? PoseAction.headMore : ui.adjustingForms ? PoseAction.more : PoseAction.larger); break;
             case 'G': poseAction(PoseAction.feet); break;
-            case 'T': poseAction(PoseAction.plant); break;
+            case 'T': poseAction(ui.adjustingPalms ? PoseAction.palmTips : PoseAction.plant); break;
             case 'Y': poseAction(PoseAction.lift); break;
             case 'F': case '0': case VK_HOME: poseAction(PoseAction.fit); break;
             case VK_SPACE: ui.space = true; break;

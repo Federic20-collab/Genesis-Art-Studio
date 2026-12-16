@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 171** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 172** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -119,7 +119,9 @@ With Head open, select [Pitch](PHASE-169.md) or press **U**. **K** looks up and 
 
 Choose [Palms](PHASE-170.md) or press **O** in the pose editor. Pick **Left** or **Right** with **C**. Use **D** to cycle through **Angle**, **Width**, **Length** and **Wrist**. Press **J / K** or click **− / +** to change the value by one, or hold **Shift** for ten. Each guide follows its forearm. If **No axis** appears, move the wrist away from its elbow. **Done**, **O** or **Esc** closes the controls. **Remove** clears both guides. With palms enabled and finger bases off the entire pose saves in a version 11 layout, including any forms, head and face guides. Save under a fresh filename for Studio 0.170.0 or later.
 
-Inside Palms, choose [Bases](PHASE-171.md) or press **I**. The orange dot marks the index finger. **C** switches hands. Pick **Index**, **Middle**, **Ring** or **Little** using the buttons or **D**. **J / K** moves that marker one percentage point along the knuckle edge. Hold **Shift** for ten. The controls keep at least ten percentage points between neighbors. **Flip** or **I** reverses the order on this hand. **Back** or **Esc** returns to Palms. **Remove** in Bases clears the dots from both hands and keeps the palms. Save the visible guide separately with **Ctrl+F8**. Layout 12 requires Studio 0.171.0 or later.
+Inside Palms, choose [Bases](PHASE-171.md) or press **I**. The orange dot marks the index finger. **C** switches hands. Pick **Index**, **Middle**, **Ring** or **Little** using the buttons or **D**. **J / K** moves that marker one percentage point along the knuckle edge. Hold **Shift** for ten. The controls keep at least ten percentage points between neighbors. **Flip** or **I** reverses the order on this hand. **Back** or **Esc** returns to Palms. **Remove** in Bases clears the dots and any attached finger lines from both hands and keeps the palms. Save the visible guide separately with **Ctrl+F8**. Bases without finger lines use layout 12, which requires Studio 0.171.0 or later.
+
+From Palms or Bases, choose [Tips](PHASE-172.md) or press **T**. The editor adds any missing bases and starts in **Length**. Use **C** for the other hand and **D** to cycle fingers. Choose **Length** with **I** or **Spread** with **T**. **J / K** adjusts the value by one, or ten with **Shift**. The controls stop before a crossing or a reversal of fingertip order. **Esc** or **Back** returns to Bases. **Remove** in Tips clears the eight lines and keeps the bases. **Ctrl+F8** saves a version 13 guide layout for Studio 0.172.0 or later.
 
 With Head open, choose [Face](PHASE-168.md) or press **M**. Adjust **Nose**, **Mouth**, **Width** (mouth span), **Ears** (center level) or **Ear size** with **J / K** or **− / +**. The eyes, nose and mouth stay at least four percentage points apart vertically in the head frame. **Back**, **M** or **Esc** returns to Head. **Remove** in Face removes only the new marks. **Remove** in Head removes the entire head guide. With Face enabled and head pitch at zero, **Ctrl+F8** saves a separate version 9 layout for Studio 0.168.0 or later.
 

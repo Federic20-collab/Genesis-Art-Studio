@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 79);
+    assert(tools.length == 80);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -691,9 +691,52 @@ private void runTests()
         setRight["poseRevision"] = both["poseRevision"];
         setRight["flip"] = 2;
         call("pose_bases",setRight,true);
-        auto remove = obj("revision",revision,"poseRevision",both["poseRevision"],"action","remove");
+        assert(both["palms"]["left"]["fingers"].type == Kind.null_);
+        auto extend = obj("revision",revision,"poseRevision",both["poseRevision"],"action","add");
+        auto tips = call("pose_fingers",extend);
+        assert(tips == call("pose") && tips["joints"] == both["joints"] && tips["headGuide"] == both["headGuide"]);
+        foreach (side; ["left","right"])
+        {
+            auto palm = tips["palms"][side];
+            auto projection = palm["projection"];
+            assert(palm["fingers"]["middleLength"].integer == 92 &&
+                   palm["fingers"]["littleSpread"].integer == 12 && projection["tips"].object.length == 4 &&
+                   projection["bases"] == both["palms"][side]["projection"]["bases"]);
+            foreach (name; ["index","middle","ring","little"])
+                assert(projection["bases"][name] != projection["tips"][name]);
+        }
+        assert(call("pose_fingers",extend,true).str.canFind("studio_pose"));
+        auto adjust = obj("revision",revision,"poseRevision",tips["poseRevision"],"action","left",
+                          "indexLength",100,"indexSpread",40);
+        assert(call("pose_fingers",adjust,true).str.canFind("tips in order"));
+        adjust["indexSpread"] = -18;
+        auto longer = call("pose_fingers",adjust);
+        assert(longer["palms"]["right"] == tips["palms"]["right"] &&
+               longer["palms"]["left"]["fingers"]["indexLength"].integer == 100);
+        foreach (name; ["index","middle","ring","little"])
+        {
+            auto was = tips["palms"]["left"]["projection"]["tips"][name];
+            assert((was != longer["palms"]["left"]["projection"]["tips"][name]) == (name == "index"));
+        }
+        adjust["poseRevision"] = longer["poseRevision"];
+        assert(call("pose_fingers",adjust) == longer);
+        adjust["action"] = "right";
+        adjust["indexLength"] = 151;
+        call("pose_fingers",adjust,true);
+        adjust["indexLength"] = 78;
+        auto finalTips = call("pose_fingers",adjust);
+        assert(finalTips["palms"]["left"] == longer["palms"]["left"] &&
+               finalTips["palms"]["right"]["fingers"]["indexSpread"].integer == -18);
+        auto remove = obj("revision",revision,"poseRevision",finalTips["poseRevision"],"action","remove");
+        auto bareBases = call("pose_fingers",remove);
+        assert(bareBases["palms"] == both["palms"]);
+        adjust["poseRevision"] = bareBases["poseRevision"];
+        assert(call("pose_fingers",adjust,true).str.canFind("action add"));
+        remove["poseRevision"] = bareBases["poseRevision"];
         auto plain = call("pose_bases",remove);
         assert(plain["palms"] == right["palms"] && plain["headGuide"] == right["headGuide"]);
+        extend["poseRevision"] = plain["poseRevision"];
+        assert(call("pose_fingers",extend,true).str.canFind("studio_pose_bases"));
         spacing["poseRevision"] = plain["poseRevision"];
         assert(call("pose_bases",spacing,true).str.canFind("action add"));
         auto off = call("pose_palms",obj("action","remove","revision",revision,"poseRevision",plain["poseRevision"]));

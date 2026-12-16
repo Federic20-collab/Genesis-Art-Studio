@@ -224,6 +224,7 @@ J[] catalog(bool readOnly)
         "Read headGuide.pitch and headGuide.visible for per-point surface visibility (0.169.0+). " ~
         "Read palms for wrist attachment, knuckle centers and palm outlines (0.170.0+). " ~
         "Each hand reports bases and projection.bases for the four finger bases (0.171.0+). " ~
+        "Read fingers and projection.tips on each hand for lengths, spread and tips (0.172.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -293,6 +294,22 @@ J[] catalog(bool readOnly)
             "index",integer(5,65,"Index position."),"middle",integer(15,75,"Middle position."),
             "ring",integer(25,85,"Ring position."),"little",integer(35,95,"Little position."),
             "flip",integer(0,1,"0 starts left at edgeA and right at edgeB. 1 reverses that hand.")),
+        ["revision","poseRevision","action"],true);
+    add("pose_fingers", "Set finger lengths and spread",
+        "In the open Studio 0.172.0+ pose editor enable palms and bases first. Add or remove the straight finger guides " ~
+        "on both hands without settings. Choose left or right with one or more fields for a single Undo step. " ~
+        "Spread is signed from the palm axis toward the little finger. Keep tips ordered and segments separate. " ~
+        "Read palms.left.fingers and palms.left.projection.tips, and the same fields on the right.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "action",obj("type","string","enum",["add","remove","left","right"]),
+            "indexLength",integer(25,150,"Index length in percent of palm length."),
+            "middleLength",integer(25,150,"Middle length in percent of palm length."),
+            "ringLength",integer(25,150,"Ring length in percent of palm length."),
+            "littleLength",integer(25,150,"Little finger length in percent of palm length."),
+            "indexSpread",integer(-40,40,"Index angle in degrees."),
+            "middleSpread",integer(-40,40,"Middle angle in degrees."),
+            "ringSpread",integer(-40,40,"Ring angle in degrees."),
+            "littleSpread",integer(-40,40,"Little finger angle in degrees.")),
         ["revision","poseRevision","action"],true);
     add("pose_view", "Set the shared view of the torso forms",
         "In the open Studio 0.166.0+ pose editor enable forms first. Set pitch, perspective or both in one Undo step. " ~

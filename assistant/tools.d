@@ -2,7 +2,7 @@
 module assistant.tools;
 
 import assistant.catalog;
-import studio.pose : baseFields, palmKeys, palmFields, HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
+import studio.pose : fingerFields, baseFields, palmKeys, palmFields, HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
@@ -37,6 +37,8 @@ private string reason(string code)
         case "pose-constraint": return "Check the joint, reach, bend limits, pins and canvas. Use reach on a wrist or ankle and plant on the pelvis. Read studio_pose for active locks.";
         case "face-off": return "Use studio_pose_face with action add before editing landmarks.";
         case "face-order": return "Keep at least four percentage points between eyeLevel, noseLevel and mouthLevel in that order.";
+        case "fingers-off": return "Use studio_pose_fingers with action add before adjusting finger lengths or spread.";
+        case "finger-order": return "Keep tips in order and finger lines separate. Adjust length, spacing or spread together.";
         case "bases-off": return "Use studio_pose_bases with action add before spacing the fingers.";
         case "base-order": return "Keep index, middle, ring and little in order at least 10 percentage points apart.";
         case "palms-off": return "Use studio_pose_palms with action add before editing a palm.";
@@ -314,6 +316,10 @@ private J readPose(Reply r)
         reader.skip();
         probe = reader;
         if (reader.pos < reader.text.length && probe.take("bases")) check(guide.palms.bases.readFrom(reader));
+        reader.skip();
+        probe = reader;
+        if (reader.pos < reader.text.length && probe.take("fingers"))
+            check(guide.palms.bases.fingers.readFrom(reader) && guide.palms.valid());
         palms = obj();
         foreach (side, key; palmKeys)
         {
@@ -331,10 +337,22 @@ private J readPose(Reply r)
                 points = obj();
                 foreach (i,point; p.bases) points[baseFields[i]] = pair(point);
             }
+            J fingers = J(null), tips = J(null);
+            if (guide.palms.bases.fingers.present)
+            {
+                fingers = obj();
+                foreach (i,field; fingerFields) fingers[field] = guide.palms.bases.fingers.settings[side][i];
+            }
+            if (p.hasFingers)
+            {
+                tips = obj();
+                foreach (i,tip; p.tips) tips[baseFields[i]] = pair(tip);
+            }
+            record["fingers"] = fingers;
             record["bases"] = settings;
             record["projection"] = p.present ? obj("wrist",pair(p.wrist),"knuckles",pair(p.knuckles),
                 "wristA",pair(p.wristA),"wristB",pair(p.wristB),"edgeA",pair(p.edgeA),"edgeB",pair(p.edgeB),
-                "bases",points) : J(null);
+                "bases",points,"tips",tips) : J(null);
             palms[key] = record;
         }
         reader.skip();
@@ -1473,17 +1491,19 @@ J callTool(Send send, J tool, J args)
             if (args.has("perspective")) line ~= " perspective " ~ token(args["perspective"]);
             return readPose(client.request(line,asUint(args["revision"])));
         }
+        case "pose_fingers":
         case "pose_bases":
         case "pose_palms":
         case "pose_forms":
         {
             const action = args["action"].str;
+            const fingers = name == "pose_fingers";
             const bases = name == "pose_bases";
-            const hands = bases || name == "pose_palms";
-            const command = bases ? " pose-bases " : hands ? " pose-palms " : " pose-forms ";
+            const hands = fingers || bases || name == "pose_palms";
+            const command = fingers ? " pose-fingers " : bases ? " pose-bases " : hands ? " pose-palms " : " pose-forms ";
             auto line = token(args["revision"]) ~ command ~ token(args["poseRevision"]) ~ " " ~ action;
             bool any;
-            foreach (key; bases ? baseFields[] : hands ? palmFields[] : fieldKeys[]) if (args.has(key))
+            foreach (key; fingers ? fingerFields[] : bases ? baseFields[] : hands ? palmFields[] : fieldKeys[]) if (args.has(key))
             {
                 line ~= " " ~ key ~ " " ~ token(args[key]);
                 any = true;

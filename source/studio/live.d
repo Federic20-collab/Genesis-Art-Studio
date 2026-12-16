@@ -5,7 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.layers;
 import studio.view;
-import studio.pose : baseFields, baseMin, baseMax, palmKeys, palmFields, palmMin, palmMax, featureKeys, featureMin, featureMax, headCount, headMin, headMax, headKeys, BodyForms, formKeys, fieldKeys, fieldCount, formMin, formMax, measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
+import studio.pose : fingerFields, fingerMin, fingerMax, baseFields, baseMin, baseMax, palmKeys, palmFields, palmMin, palmMax, featureKeys, featureMin, featureMax, headCount, headMin, headMax, headKeys, BodyForms, formKeys, fieldKeys, fieldCount, formMin, formMax, measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
@@ -1721,6 +1721,7 @@ struct Session
         }
         if (pose.pose.palms.present) pose.pose.palms.writeTo(w,' ');
         if (pose.pose.palms.bases.present) pose.pose.palms.bases.writeTo(w,' ');
+        if (pose.pose.palms.bases.fingers.present) pose.pose.palms.bases.fingers.writeTo(w,' ');
         // Keep the head-pitch record next to its head, independent of the torso view.
         if (pose.pose.headGuide.present) pose.pose.headGuide.writeTo(w,' ');
     }
@@ -1789,13 +1790,23 @@ struct Session
         return token != pose.revision;
     }
 
-    private bool poseForms(bool palms = false, bool bases = false)(const(char)[] expected, ref Reader r, ref Writer w, Page page,
+    private bool poseForms(string section = "forms")(const(char)[] expected, ref Reader r, ref Writer w, Page page,
                            const(wchar)* path, ref Block baseline, bool camera = false)
     {
         auto check = Reader(expected);
         const drawing = check.number(uint.max);
         const token = r.number(uint.max);
-        static if (bases)
+        enum fingers = section == "fingers";
+        enum bases = section == "bases";
+        enum palms = section != "forms";
+        static if (fingers)
+        {
+            alias parts = palmKeys;
+            alias fields = fingerFields;
+            alias minima = fingerMin;
+            alias maxima = fingerMax;
+        }
+        else static if (bases)
         {
             alias parts = palmKeys;
             alias fields = baseFields;
@@ -1846,7 +1857,13 @@ struct Session
         if (!pose || !pose.editing) { answer(w,"pose-closed"); return false; }
         if (token != pose.revision) { answer(w,"pose-changed"); return false; }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
-        static if (bases)
+        static if (fingers)
+        {
+            if (!pose.pose.palms.present) { answer(w,"palms-off"); return false; }
+            if (!pose.pose.palms.bases.present) { answer(w,"bases-off"); return false; }
+            auto next = pose.pose.palms.bases.fingers;
+        }
+        else static if (bases)
         {
             if (!pose.pose.palms.present) { answer(w,"palms-off"); return false; }
             auto next = pose.pose.palms.bases;
@@ -1855,7 +1872,7 @@ struct Session
         else auto next = pose.pose.forms;
         if (camera || part >= 0)
         {
-            if (!next.present) { answer(w,bases ? "bases-off" : palms ? "palms-off" : "forms-off"); return false; }
+            if (!next.present) { answer(w,fingers ? "fingers-off" : bases ? "bases-off" : palms ? "palms-off" : "forms-off"); return false; }
             if (part >= 0)
             {
                 foreach (i, set; seen) if (set) next.settings[part][i] = values[i];
@@ -1868,14 +1885,19 @@ struct Session
         }
         else if (equal(key,"remove")) next = typeof(next).init;
         else next.present = true;
-        static if (bases)
+        static if (palms)
         {
-            if (!next.valid()) { answer(w,"base-order"); return false; }
             auto hands = pose.pose.palms;
-            hands.bases = next;
+            static if (fingers) hands.bases.fingers = next;
+            else static if (bases)
+            {
+                if (!next.valid()) { answer(w,"base-order"); return false; }
+                hands.bases = next;
+            }
+            else hands = next;
+            if (!hands.valid()) { answer(w,"finger-order"); return false; }
             const accepted = pose.setPalms(hands);
         }
-        else static if (palms) const accepted = pose.setPalms(next);
         else const accepted = pose.setForms(next);
         if (!accepted) { answer(w,"invalid"); return false; }
         poseReply(w,page);
@@ -2042,10 +2064,13 @@ struct Session
             return poseForms(word,probe,w,e.layers.page,path,baseline);
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-palms"))
-            return poseForms!true(word,probe,w,e.layers.page,path,baseline);
+            return poseForms!"palms"(word,probe,w,e.layers.page,path,baseline);
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-bases"))
-            return poseForms!(true,true)(word,probe,w,e.layers.page,path,baseline);
+            return poseForms!"bases"(word,probe,w,e.layers.page,path,baseline);
+        probe = r;
+        if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-fingers"))
+            return poseForms!"fingers"(word,probe,w,e.layers.page,path,baseline);
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-view"))
             return poseForms(word,probe,w,e.layers.page,path,baseline,true);
