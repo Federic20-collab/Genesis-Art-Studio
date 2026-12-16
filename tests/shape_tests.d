@@ -167,6 +167,64 @@ private int testLimitsAndCancel()
     return 0;
 }
 
+// Independent exhaustive reference for the adaptive segment picker.
+// Use the original sampling density but visit every edge, including
+// distant edges and multiple crossings of the same horizontal ray.
+private bool exhaustive(ref const Contour c, Point p, double radius, bool fill, double zoom)
+{
+    double l = double.max, r = -double.max, t = double.max, b = -double.max;
+    foreach (ref n; c.nodes[0..c.count])
+        foreach (q; [n.anchor,n.incoming,n.outgoing])
+        {
+            if (q.x < l) l = q.x;
+            if (q.x > r) r = q.x;
+            if (q.y < t) t = q.y;
+            if (q.y > b) b = q.y;
+        }
+    int steps = 8;
+    while (steps < 1024 && steps*steps < ((r-l)+(b-t))*zoom*6) steps *= 2;
+    bool odd;
+    foreach (i; 0 .. c.count)
+    {
+        Point a = c.nodes[i].anchor;
+        foreach (j; 1 .. steps+1)
+        {
+            const q = c.at(i,cast(double)j/steps);
+            const d = minus(q,a);
+            const u = dot(d,d) ? clamp(dot(minus(p,a),d)/dot(d,d),0,1) : 0;
+            const delta = minus(plus(a,times(d,u)),p);
+            if (dot(delta,delta) <= radius*radius) return true;
+            if ((a.y > p.y) != (q.y > p.y) && p.x < a.x+(p.y-a.y)*d.x/d.y) odd = !odd;
+            a = q;
+        }
+    }
+    return fill && odd;
+}
+
+private int edgePicking()
+{
+    Contour[4] paths;
+    paths[0].box(Point(100,100),Point(500,400),false);
+    paths[1].box(Point(100,100),Point(500,400),true);
+    paths[2].closeCurve(Point(80,100),Point(50,650),Point(600,-200),Point(480,350));
+    paths[3].add(Point(100,100));
+    paths[3].add(Point(480,350));
+    paths[3].add(Point(100,350));
+    paths[3].add(Point(480,100));
+    paths[3].finishCorners();
+    paths[3].nodes[1].outgoing = Point(680,-150);
+    paths[3].nodes[2].incoming = Point(520,700);
+    foreach (ref c; paths)
+    foreach (zoom; [0.125,1.0,12.0,32.0])
+    foreach (radius; [0.0,5.0,48.0])
+    foreach (fill; [false,true])
+    foreach (p; [Point(100,100),Point(300,100),Point(480,350),Point(300,250),Point(205,144),
+                  Point(290,225),Point(95,150),Point(548,250),Point(548.001,250),
+                  Point(68,164),Point(520,150),Point(250,401),Point(290,350),Point(580,550)])
+        if (c.hit(p,radius,fill,zoom) != exhaustive(c,p,radius,fill,zoom)) return 72;
+    return 0;
+}
+
 extern(C) void shapeTestEntry()
 {
     v.resize(1140,700,114,1.25);
@@ -174,5 +232,6 @@ extern(C) void shapeTestEntry()
     if (!status) status = testEdit();
     if (!status) status = testPath();
     if (!status) status = testLimitsAndCancel();
+    if (!status) status = edgePicking();
     ExitProcess(status);
 }

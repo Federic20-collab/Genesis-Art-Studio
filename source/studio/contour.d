@@ -143,10 +143,27 @@ struct Contour
         const span = (r-l)+(bottom-top);
         int pieces = 8;
         while (pieces < 1024 && pieces*pieces < span*zoom*6) pieces *= 2;
+        // The entire cubic and every sampled segment lie in its control hull.
+        // Leave a small roundoff margin even for zero-radius mask tests.
+        const margin = radius + 1e-8;
+        const left = point.x-margin, right = point.x+margin;
+        const above = point.y-margin, below = point.y+margin;
         bool inside;
         foreach (i; 0 .. count)
         {
-            Point prev = nodes[i].anchor;
+            const a = &nodes[i], b = &nodes[next(i)];
+            const p0 = a.anchor, p1 = a.outgoing, p2 = b.incoming, p3 = b.anchor;
+            if ((p0.y < above && p1.y < above && p2.y < above && p3.y < above) ||
+                (p0.y > below && p1.y > below && p2.y > below && p3.y > below) ||
+                (p0.x < left && p1.x < left && p2.x < left && p3.x < left)) continue;
+            if (p0.x > right && p1.x > right && p2.x > right && p3.x > right)
+            {
+                // All crossings lie on the rightward ray. Intermediate
+                // crossings cancel in pairs, so only the end sides matter.
+                if (solid && (p0.y > point.y) != (p3.y > point.y)) inside = !inside;
+                continue;
+            }
+            Point prev = p0;
             foreach (j; 1 .. pieces+1)
             {
                 auto p = at(i,cast(double)j/pieces);

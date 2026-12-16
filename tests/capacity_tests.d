@@ -89,9 +89,55 @@ private int measure(int count)
     return 0;
 }
 
+// Time the click through nested hollow contours to the filled object
+// below them, including editor picking and visibility rules.
+private int pickTime()
+{
+    foreach (i, ref s; old)
+    {
+        s = Stroke.init;
+        s.id = cast(uint)(i+1);
+        s.style.paint.solid = i == 0;
+        s.style.paint.outline = true;
+        s.style.width = 3;
+        const inset = (i%400)*0.75;
+        s.loop.box(Point(20+inset,30+inset),Point(1580-inset,970-inset),false);
+    }
+    model.load(old[]);
+    import studio.view : View;
+    View view;
+    view.resize(960,688,0,1);
+    view.zoomAt(view.midpoint(),4);
+    LARGE_INTEGER hz, start, end;
+    if (!QueryPerformanceFrequency(&hz) || hz.QuadPart <= 0) return 8;
+    long[5] times;
+    foreach (pass; 0 .. 6)
+    {
+        if (!QueryPerformanceCounter(&start)) return 9;
+        foreach (j; 0 .. 3)
+            if (model.pick(view,view.screen(Point(800+j,500))) != 0) return 10;
+        if (!QueryPerformanceCounter(&end)) return 11;
+        if (!pass) continue;
+        const elapsed = end.QuadPart-start.QuadPart;
+        int k = pass-1;
+        while (k && times[k-1] > elapsed) { times[k] = times[k-1]; --k; }
+        times[k] = elapsed;
+    }
+    char[112] line = void;
+    auto w = Writer(line[]);
+    w.add("Hit tests  nested objects="); w.number(maxCurves);
+    w.add(" pick="); w.number(cast(uint)(times[2]*1_000_000.0/hz.QuadPart/3+0.5));
+    w.add(" us\n");
+    DWORD wrote;
+    if (w.failed || !WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),line.ptr,cast(uint)w.used,&wrote,null) ||
+        wrote != w.used) return 12;
+    return 0;
+}
+
 extern(C) void capacityTestEntry()
 {
     auto code = measure(512);
     if (!code && maxCurves > 512) code = measure(maxCurves);
+    if (!code) code = pickTime();
     ExitProcess(code);
 }

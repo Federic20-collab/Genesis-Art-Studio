@@ -196,6 +196,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 120](PHASE-120.md) applies a conservative drawing-space crop to each interactive pane. Selected paths outside the crop retain cached geometry for a return pan but cannot contribute stale highlights. Comparison uses the local view before translation.
 
+[Phase 121](PHASE-121.md) rejects distant contour edges before adaptive sampling. For any edge entirely to the right of the pointer, only the start and end sides of the pick ray can change fill parity.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

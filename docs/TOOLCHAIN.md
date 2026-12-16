@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 120 checks 57 MCP tools, including 11 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 121 checks 57 MCP tools, including 11 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -265,6 +265,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 119](PHASE-119.md) renders a grid of 1,024 solid rectangles in memory. It checks the first and last colors after growth, grayscale, removal, buffer release and a fresh drawing. The test checks the row count in inactive panes and preserves the previous contents on an oversized request.
 
 [Phase 120](PHASE-120.md) compares every byte of offscreen frames with and without viewport filtering, including selection highlights, two views, a wide curve and reveal and hide masks. The workspace test also prints software redraw timings.
+
+[Phase 121](PHASE-121.md) compares the optimized picker against exhaustive sampling in 1,344 cases. The capacity test times one click through 1,023 hollow boxes onto a filled box using the editor picker.
 
 ## Windows downloads
 

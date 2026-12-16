@@ -17,6 +17,6 @@ The test compares every pixel of independent full and filtered frames. It pans a
 
 ## Next check
 
-An empty-space click can still test every curve even when only a few paths are near the pointer. Measure candidate rejection before expensive hit tests and verify that wide strokes, handles and filled shapes remain selectable.
+An empty-space click can still test every curve even when only a few paths are near the pointer. Measure candidate rejection before expensive hit tests and verify that wide strokes, handles and filled shapes remain selectable. [Phase 121](PHASE-121.md) speeds up selecting artwork beneath nested outlines. Device timing still depends on the drawing and hardware.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

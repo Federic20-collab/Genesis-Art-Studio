@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 120** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 121** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -249,7 +249,7 @@ Open **Objects → Groups**. Select parts and press **Ctrl+G** to give them a sh
 
 ## Selecting several parts
 
-Press **V** and Shift-click visible parts or drag from empty space around a set. In Objects, Ctrl-click individual rows or Shift-click a range. **Ctrl+F**, type `pupil` in [Lagoon A](../art/eye-001/Lagoon-A.genart), then **Ctrl+Enter** to select all seven matches. Use **T** to transform them together. Assistants can inspect the selected IDs through Live. See [Phase 014](PHASE-014.md).
+Press **V** and Shift-click visible parts or drag from empty space around a set. In Objects, Ctrl-click individual rows or Shift-click a range. [Outline picking](PHASE-121.md) skips distant edges when a click falls inside many overlapping outlines. **Ctrl+F**, type `pupil` in [Lagoon A](../art/eye-001/Lagoon-A.genart), then **Ctrl+Enter** to select all seven matches. Use **T** to transform them together. Assistants can inspect the selected IDs through Live. See [Phase 014](PHASE-014.md).
 
 ## Undoing a Live edit
 
