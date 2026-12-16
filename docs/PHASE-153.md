@@ -15,7 +15,7 @@ A local assistant can now inspect a point in the PNG returned by `studio_preview
 
 4. Read `document` for the center of the pixel in page coordinates. Check `state` before using `contributors`. Use `studio_get` for detailed geometry and `studio_layers` for layer names and mask settings. If `nextOffset` is a number, repeat the same query with that value in `offset`.
 
-The latest successfully mapped preview replaces the previous one, even at the same revision. A drawing change or new Live session also invalidates the mapping. After a stale response, request a fresh preview and locate the point again. A preview of expression alternatives uses those alternatives for inspection without applying them.
+In Phase 153 the latest successfully mapped preview replaces the previous one, even at the same revision. [Phase 154](PHASE-154.md) adds an independent slot for a raw component. A drawing change or new Live session also invalidates the mapping. After a stale response, request a fresh preview and locate the point again. A preview of expression alternatives uses those alternatives for inspection without applying them.
 
 ## Understand a result
 
@@ -58,6 +58,6 @@ The [bridge tests](../tests/mcp_tests.d) render an isolated overlap, compare fiv
 
 ## Next check
 
-Inspect a separate path or mask next to the full composite. Test one deliberate gap and one intentional overlap before considering automatic corrections.
+Inspect a separate path or mask next to the full composite. Test one deliberate gap and one intentional overlap before considering automatic corrections. [Phase 154](PHASE-154.md) keeps separate maps for the composite and a raw component and checks a seam.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

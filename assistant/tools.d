@@ -4,7 +4,7 @@ module assistant.tools;
 import assistant.catalog;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
-import studio.curves : Stroke, FillKind, blendNames, maskNames, maxCurves;
+import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
 import studio.view : Point, Page, PageRegion, RegionScale, maxPageEdge, FigureGuides, Landmarks, FaceGuides;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
@@ -32,6 +32,7 @@ private string reason(string code)
         case "needs-paint": return "Choose visible artwork outside masks with the requested stroke or fill enabled. Check studio_get.";
         case "wrong-view": return "Inspect the objects and studio_guides. The paths must fit in the stated source view.";
         case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
+        case "no-component": return "Choose visible artwork, a grouped member or the appropriate layer or mask row.";
         case "stale-preview": return "This image is out of date. Call studio_preview again and use its revision and mapping.previewId.";
         case "stale": return "The revision changed. Read the drawing and reassess the edit.";
         case "review-busy": return "Studio cannot open a comparison now. Let the artist finish the current review or gesture and leave room for both panes.";
@@ -670,6 +671,82 @@ private string editCommand(string tool, J a)
     }
 }
 
+// Intersect the actual path (or an open stroke's centerline) with a
+// pixel-center scan. Split a cubic at its extrema before bisection so
+// curved edges can cross the same line more than once.
+private J[] crossings(ref const Stroke s, bool vertical, double line, uint start, uint length, ref bool uncertain)
+{
+    J[] hits;
+    double normal(Point p) { return (vertical ? p.x : p.y)-line; }
+    double bezier(double a, double b, double c, double d, double t)
+    {
+        const u = 1-t;
+        return u*u*u*a + 3*u*u*t*b + 3*u*t*t*c + t*t*t*d;
+    }
+    void edge(int index, Point p, Point q, Point r, Point end)
+    {
+        const a = normal(p), b = normal(q), c = normal(r), d = normal(end);
+        if (min(a,b,c,d) > 0 || max(a,b,c,d) < 0) return;
+        if (a == 0 && b == 0 && c == 0 && d == 0)
+        {
+            uncertain = true; // Coincident edge has no unique crossing.
+            return;
+        }
+        const u = (d-c)-2*(c-b)+(b-a), v = 2*((c-b)-(b-a)), w = b-a;
+        double[] cuts = [0.0];
+        void splitAt(double t) { if (t > 0 && t < 1) cuts ~= t; }
+        if (!u)
+        {
+            if (v) splitAt(-w/v);
+        }
+        else if (v*v >= 4*u*w)
+        {
+            const root = sqrt(v*v-4*u*w);
+            const n = -0.5*(v+(v < 0 ? -root : root));
+            const t1 = n/u, t2 = n ? w/n : t1;
+            splitAt(min(t1,t2));
+            if (t1 != t2) splitAt(max(t1,t2));
+        }
+        cuts ~= 1.0;
+        double last = -1;
+        foreach (j; 1 .. cuts.length)
+        {
+            double lo = cuts[j-1], hi = cuts[j];
+            const left = bezier(a,b,c,d,lo), right = bezier(a,b,c,d,hi);
+            double t;
+            if (abs(left) < 1e-9) t = lo;
+            else if (abs(right) < 1e-9) t = hi;
+            else
+            {
+                if ((left < 0) == (right < 0)) continue;
+                foreach (iteration; 0 .. 48)
+                {
+                    const mid = (lo+hi)*0.5;
+                    if ((bezier(a,b,c,d,mid) < 0) == (left < 0)) lo = mid;
+                    else hi = mid;
+                }
+                t = (lo+hi)*0.5;
+            }
+            if (t == last || (t == 1 && s.closed())) continue;
+            last = t;
+            const at = Point(bezier(p.x,q.x,r.x,end.x,t),bezier(p.y,q.y,r.y,end.y,t));
+            const along = vertical ? at.y : at.x;
+            if (along < start || along > start+length) continue;
+            if (abs((u*t+v)*t+w) < 1e-9) uncertain = true;
+            hits ~= obj("edge",index,"t",t,"point",pair(at),"start",pair(p),"outgoing",pair(q),
+                        "incoming",pair(r),"end",pair(end));
+        }
+    }
+    if (s.closed())
+        foreach (i; 0 .. s.loop.count)
+        {
+            const p = &s.loop.nodes[i], q = &s.loop.nodes[s.loop.next(i)];
+            edge(i,p.anchor,p.outgoing,q.incoming,q.anchor);
+        }
+    else edge(0,s.a,s.h1,s.h2,s.b);
+    return hits;
+}
+
 private struct Client
 {
     Send send;
@@ -838,6 +915,52 @@ private struct Client
                    "framePixels",[w,h]);
     }
 
+    J checkSeam(J a)
+    {
+        const revision = asUint(a["revision"]);
+        const x = asUint(a["x"]), y = asUint(a["y"]), length = asUint(a["length"]);
+        const vertical = a["axis"].str == "vertical";
+        const origin = vertical ? y : x;
+        const line = (vertical ? x : y)+0.5;
+        auto ids = a["ids"];
+        check(ids[0] != ids[1],"Choose two distinct paths.");
+        auto r = request(format!"check-seam %s %s %s %s %s %s"(revision,token(ids),x,y,a["axis"].str,length),revision);
+        check(take(r.body) == "seam");
+        const observed = take(r.body);
+        const lo = number(r.body), hi = number(r.body);
+        const empty = number(r.body), opaque = number(r.body);
+        check(["gap","touch","overlap","unresolved"].canFind(observed) && lo >= origin &&
+              lo <= hi && hi <= origin+length && empty <= hi-lo && opaque <= hi-lo-empty);
+        auto intent = a.field("intent",J("unknown")).str;
+        bool uncertain = observed == "unresolved";
+        J[] parts;
+        foreach (id; ids.array)
+        {
+            const key = number(r.body), runs = number(r.body);
+            const first = number(r.body), after = number(r.body), partial = number(r.body);
+            check(key == asUint(id) && runs <= length && partial <= 1 &&
+                  (runs ? first >= origin && after > first && after <= origin+length : !first && !after));
+            const left = take(r.body).to!double, top = take(r.body).to!double;
+            const right = take(r.body).to!double, bottom = take(r.body).to!double;
+            check(left <= right && top <= bottom);
+            auto s = read(request("get " ~ key.to!string,revision));
+            check(s.id == key);
+            auto hits = crossings(s,vertical,line,origin,length,uncertain);
+            const effects = s.layerMask != Mask.none || s.clipBase || s.layerOpacity < 100 || s.layerBlend != Blend.normal;
+            if (partial || effects || runs != 1) uncertain = true;
+            parts ~= obj("id",key,"name",s.label.toUTF8,"layer",s.layer,"group",s.groupName.length ? J(s.groupName.toUTF8) : J.init,
+                         "runs",runs,"span",runs ? J([first,after]) : J.init,"partial",partial != 0,
+                         "layerEffects",effects,"bounds",obj("upperLeft",[left,top],"lowerRight",[right,bottom]),
+                         "crossings",hits);
+        }
+        check(!r.body.length);
+        const assessment = uncertain || intent == "unknown" ? "review" : intent == observed ? "as-expected" : "mismatch";
+        return obj("revision",revision,"axis",a["axis"],"line",line,"start",[x,y],"length",length,
+                   "observed",observed,"intent",intent,"assessment",assessment,"paths",parts,
+                   "interval",observed == "unresolved" ? J.init : J([lo,hi]),
+                   "composite",obj("span",[lo,hi],"empty",empty,"opaque",opaque,"partial",hi-lo-empty-opaque));
+    }
+
     J inspectPixel(J a)
     {
         const revision = asUint(a["revision"]), ticket = asUint(a["previewId"]);
@@ -889,12 +1012,14 @@ private struct Client
         check(!(byWidth && byHeight) && (!(byWidth || byHeight) || !a.has("scale")),
               "Choose only one of scale, pixelWidth and pixelHeight.");
         const trim = a.field("trim",J(false)).boolean;
-        auto background = a.field("background", J(fit || trim ? "transparent" : "white")).str;
+        const isolate = a.has("isolate");
+        auto background = a.field("background", J(fit || trim || isolate ? "transparent" : "white")).str;
         check(!trim || background == "transparent","Trimming requires a transparent background.");
-        check(a.has("variants") == a.has("revision"),"Supply variants and revision together.");
+        check(!isolate || !a.has("variants"),"Inspect the current component separately from expression alternatives.");
+        check((isolate || a.has("variants")) == a.has("revision"),"Supply revision with isolate or variants.");
         auto current = status();
         const revision = asUint(current["revision"]);
-        if (a.has("variants")) check(asUint(a["revision"]) == revision,reason("stale"));
+        if (a.has("revision")) check(asUint(a["revision"]) == revision,reason("stale"));
         auto canvas = current["canvas"];
         auto fullWidth = asUint(canvas["width"]), fullHeight = asUint(canvas["height"]);
         uint w, h;
@@ -939,7 +1064,14 @@ private struct Client
             command ~= " grayscale";
             result["grayscale"] = true;
         }
-        if (a.has("variants"))
+        if (isolate)
+        {
+            auto part = a["isolate"];
+            command = format!"preview-isolate %s %s %s %s"(revision,part["kind"].str,asUint(part["id"]),
+                                                              command["preview-map ".length..$]);
+            result["isolate"] = part;
+        }
+        else if (a.has("variants"))
         {
             auto ids = a["variants"];
             command = format!"preview-map-variants %s %s %s %s"(revision,ids.array.length,
@@ -1031,6 +1163,7 @@ J callTool(Send send, J tool, J args)
                        "color", alpha ? J(color) : J.init, "alpha", alpha);
         case "preview": return client.preview(args);
         case "inspect_pixel": return client.inspectPixel(args);
+        case "check_seam": return client.checkSeam(args);
         case "show_variants":
             auto choices = args["layers"];
             const inspected = asUint(args["revision"]);

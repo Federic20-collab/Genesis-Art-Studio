@@ -1133,6 +1133,59 @@ struct LiveArea
 // Synchronous host hook. It may show a comparison, never edit the drawing.
 alias ShowExpression = bool delegate(const(uint)[]);
 
+// Work on copies only. A raw component shows its own paint, including
+// mask ink, without inheriting the surrounding composite or row effects.
+private void detachRow(ref Stroke s)
+{
+    s.layerMask = Mask.none;
+    s.maskFor = 0;
+    s.clipBase = 0;
+    s.layerBlend = Blend.normal;
+    s.layerOpacity = 100;
+}
+
+private struct Isolation
+{
+    enum Kind { path, group, layer, mask }
+    Kind kind;
+    uint id;
+
+    bool read(ref Reader r)
+    {
+        const word = r.token();
+        if (equal(word,"path")) kind = Kind.path;
+        else if (equal(word,"group")) kind = Kind.group;
+        else if (equal(word,"layer")) kind = Kind.layer;
+        else if (equal(word,"mask")) kind = Kind.mask;
+        else return false;
+        id = r.number(uint.max-1);
+        return id != 0 && !r.failed;
+    }
+
+    bool extract(ref Editor e, ref Document scratch) const
+    {
+        const member = kind == Kind.group ? e.find(id) : -1;
+        if (kind == Kind.group && (member < 0 || !e.strokes[member].groupName.length ||
+            e.strokes[member].invisible() || e.strokes[member].maskFor)) return false;
+        scratch.count = 0;
+        foreach (ref s; e.scene())
+        {
+            if (s.invisible()) continue;
+            final switch (kind)
+            {
+                case Kind.path: if (s.id != id) continue; break;
+                case Kind.group: if (s.maskFor || s.group != e.strokes[member].group) continue; break;
+                case Kind.layer: if (s.layer != id || s.maskFor) continue; break;
+                case Kind.mask: if (s.layer != id || !s.maskFor) continue; break;
+            }
+            auto copy = &scratch.items[scratch.count++];
+            *copy = s;
+            detachRow(*copy);
+        }
+        return scratch.count != 0;
+    }
+}
+
 struct Session
 {
     LiveArea lastEdit;
@@ -1144,10 +1197,100 @@ struct Session
     Preview preview;
     PixelRenderer renderPixels;
     PixelMap samples;
-    PreviewMap mapping;
+    PreviewMap mapping, isolated;
+    private Isolation component;
+    StripRenderer strip;
     TracePixel trace;
     private uint[maxVariantFolders] mappedVariants;
     private uint mappedCount;
+
+    // Each run is a contiguous interval of nonzero isolated alpha. The
+    // endpoints are document pixel edges, with an exclusive upper bound.
+    private void checkSeam(ref Reader r, ref Writer w, ref Editor e)
+    {
+        const expected = r.number(uint.max);
+        const first = r.number(uint.max-1), second = r.number(uint.max-1);
+        const x = r.number(maxPageEdge-1), y = r.number(maxPageEdge-1);
+        const axis = r.token();
+        const vertical = equal(axis,"vertical");
+        const n = r.number(maxPageEdge);
+        const area = PageRegion(x,y,vertical ? 1 : n,vertical ? n : 1);
+        if (!expected || !first || !second || first == second || n < 2 || !complete(r) ||
+            (!vertical && !equal(axis,"horizontal")) || !area.valid(e.layers.page))
+        { answer(w,"invalid"); return; }
+        if (expected != revision) { answer(w,"stale"); return; }
+        const start = vertical ? y : x;
+        struct Span
+        {
+            uint runs, begin, end;
+            bool partial;
+            Bounds bounds;
+        }
+        Span[2] spans = void;
+        foreach (j, ref span; spans)
+        {
+            span = Span.init;
+            const index = e.find(j ? second : first);
+            if (index < 0 || e.strokes[index].invisible() || e.strokes[index].maskFor)
+            { answer(w,"no-component"); return; }
+            Stroke[1] single = void;
+            single[0] = e.strokes[index];
+            span.bounds = boundsOf(single[0]);
+            detachRow(single[0]);
+            Block raw;
+            scope(exit) raw.free();
+            if (!strip || !strip(raw,single[],e.layers.page,area) || raw.bytes.length != 4*n)
+            { answer(w,"render-failed"); return; }
+            bool painted;
+            foreach (i; 0 .. n)
+            {
+                const a = cast(ubyte)raw.bytes[i*4+3];
+                if (a)
+                {
+                    if (!span.runs) span.begin = start+i;
+                    if (!painted) ++span.runs;
+                    span.end = start+i+1;
+                    if (a < 255) span.partial = true;
+                }
+                painted = a != 0;
+            }
+        }
+
+        string relation = "unresolved";
+        uint lo = start, hi = start+n;
+        if (spans[0].runs == 1 && spans[1].runs == 1)
+        {
+            const from = spans[0].begin > spans[1].begin ? spans[0].begin : spans[1].begin;
+            const to = spans[0].end < spans[1].end ? spans[0].end : spans[1].end;
+            relation = from < to ? "overlap" : from == to ? "touch" : "gap";
+            lo = from < to ? from : to;
+            hi = from < to ? to : from;
+        }
+        Block composite;
+        scope(exit) composite.free();
+        if (!strip(composite,e.scene(),e.layers.page,area) || composite.bytes.length != 4*n)
+        { answer(w,"render-failed"); return; }
+        uint empty, covered;
+        foreach (p; lo .. hi)
+        {
+            const a = cast(ubyte)composite.bytes[(p-start)*4+3];
+            if (!a) ++empty;
+            if (a == 255) ++covered;
+        }
+        answer(w,"ok");
+        w.add(" seam "); w.add(relation);
+        w.put(' '); w.number(lo); w.put(' '); w.number(hi);
+        w.put(' '); w.number(empty); w.put(' '); w.number(covered);
+        foreach (j, ref span; spans)
+        {
+            w.put(' '); w.number(j ? second : first);
+            w.put(' '); w.number(span.runs);
+            w.put(' '); w.number(span.begin); w.put(' '); w.number(span.end);
+            w.put(' '); w.number(span.partial);
+            w.point(Point(span.bounds.left,span.bounds.top));
+            w.point(Point(span.bounds.right,span.bounds.bottom));
+        }
+    }
 
     private void inspectPixel(ref Reader r, ref Writer w, ref Editor e)
     {
@@ -1155,26 +1298,33 @@ struct Session
         const x = r.number(maxPageEdge-1), y = r.number(maxPageEdge-1);
         const offset = r.number(maxCurves);
         if (!expected || !ticket || !complete(r)) { answer(w,"invalid"); return; }
-        if (expected != revision || mapping.revision != revision || ticket != mapping.id)
+        const solo = ticket == isolated.id;
+        const frame = solo ? &isolated : &mapping;
+        if (expected != revision || frame.revision != revision || ticket != frame.id)
         {
             answer(w,"stale-preview");
             return;
         }
-        if (x >= mapping.image.width || y >= mapping.image.height) { answer(w,"invalid"); return; }
+        if (x >= frame.image.width || y >= frame.image.height) { answer(w,"invalid"); return; }
         const(Stroke)[] items = e.scene();
-        if (mappedCount)
+        if (solo)
+        {
+            if (!component.extract(e,next)) { answer(w,"stale-preview"); return; }
+            items = next.content();
+        }
+        else if (mappedCount)
         {
             const status = next.previewVariants(items,e.layers,mappedVariants[0..mappedCount]);
             if (status != Placement.ready && status != Placement.unchanged) { answer(w,"stale-preview"); return; }
             items = next.content();
         }
-        const padding = mapping.outside(x,y);
+        const padding = frame.outside(x,y);
         PixelTrace point;
-        if (!padding && (!trace || !trace(items,mapping,x,y,point))) { answer(w,"render-failed"); return; }
+        if (!padding && (!trace || !trace(items,*frame,x,y,point))) { answer(w,"render-failed"); return; }
         uint total;
         foreach (i; 0 .. items.length) if (point.included[i]) ++total;
         if (offset && offset >= total) { answer(w,"invalid"); return; }
-        const p = mapping.document(x,y);
+        const p = frame.document(x,y);
         answer(w,"ok");
         w.add(" pixel "); w.number(ticket); w.put(' '); w.decimal(p.x); w.put(' '); w.decimal(p.y);
         w.put(' '); w.number(point.alpha); w.put(' ');
@@ -1208,7 +1358,7 @@ struct Session
     void advance()
     {
         preview.clear();
-        mapping.revision = 0;
+        mapping.revision = isolated.revision = 0;
         samples.clear();
         if (!++revision) ++revision;
     }
@@ -1321,6 +1471,11 @@ struct Session
             return false;
         }
         if (blocked) { answer(w,"paused"); return false; }
+        if (equal(word,"check-seam"))
+        {
+            checkSeam(r,w,e);
+            return false;
+        }
         if (equal(word,"inspect-pixel"))
         {
             inspectPixel(r,w,e);
@@ -1472,6 +1627,18 @@ struct Session
                 mappedCount = count;
                 mappedVariants[0..count] = choices[];
             }
+            return false;
+        }
+        if (equal(word,"preview-isolate"))
+        {
+            const expected = r.number(uint.max);
+            Isolation choice;
+            if (!expected || !choice.read(r)) { answer(w,"invalid"); return false; }
+            if (expected != revision) { answer(w,"stale"); return false; }
+            if (!choice.extract(e,next)) { answer(w,"no-component"); return false; }
+            const last = isolated.id;
+            preview.request(r,w,next.content(),revision,false,e.layers.page,&isolated);
+            if (last != isolated.id) component = choice;
             return false;
         }
         if (equal(word,"preview-map"))

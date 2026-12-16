@@ -96,7 +96,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ]
     },
     {
@@ -319,7 +320,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ]
     },
     {
@@ -486,7 +488,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ]
     },
     {
@@ -659,7 +662,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ]
     },
     {
@@ -842,7 +846,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ]
     },
     {
@@ -1547,7 +1552,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1621,7 +1627,8 @@
         "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
         "2026-12-16 Phase 119 size rendering buffers to the open drawing and free unused pane storage",
         "2026-12-16 Phase 120 speed up zoomed redraws and preserve pane and selection boundaries",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1760,7 +1767,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2035,7 +2043,8 @@
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2053,7 +2062,8 @@
         "Phase 069 frame the last saved Live edit without changing the selection",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2073,7 +2083,8 @@
         "Phase 079 find matching paint through the read-only Live and MCP clients",
         "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2164,7 +2175,8 @@
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2291,7 +2303,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2594,7 +2607,8 @@
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2678,7 +2692,8 @@
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2779,7 +2794,8 @@
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2796,7 +2812,8 @@
         "Phase 031 named drawing layers, visibility, locking, order and saved Live edits",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2889,7 +2906,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2910,7 +2928,8 @@
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 074 request grayscale through the read-only preview tools",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -6525,7 +6544,8 @@
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
         "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
-        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths"
+        "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
       ]
     },
     {
@@ -8329,6 +8349,46 @@
         "docs/LIVE.md",
         "docs/PHASE-009.md",
         "source/studio/curves.d",
+        "source/studio/layers.d",
+        "source/studio/ink.d",
+        "source/studio/view.d",
+        "source/studio/editor.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/platform/files.d",
+        "source/studio/contour.d",
+        "assistant/server.d",
+        "assistant/pipe.d",
+        "check.ps1",
+        "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams"
+      ]
+    },
+    {
+      "path": "docs/PHASE-154.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Compare isolated native geometry with the composite at a fixed revision. Test seam coverage, intended overlap, masks and read-only state on original geometric samples.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/PHASE-153.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/preview.d",
+        "source/studio/platform/png.d",
+        "source/studio/platform/link.d",
+        "source/studio/live.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "live.ps1",
+        "tests/bridge_fixture.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/curves.d",
+        "source/studio/transform.d",
         "source/studio/layers.d",
         "source/studio/ink.d",
         "source/studio/view.d",
@@ -12810,6 +12870,47 @@
             "assistant/pipe.d",
             "check.ps1",
             "Local verified Phase 152 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase154-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "docs/PHASE-153.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/preview.d",
+            "source/studio/platform/png.d",
+            "source/studio/platform/link.d",
+            "source/studio/live.d",
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "live.ps1",
+            "tests/bridge_fixture.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/curves.d",
+            "source/studio/transform.d",
+            "source/studio/layers.d",
+            "source/studio/ink.d",
+            "source/studio/view.d",
+            "source/studio/editor.d",
+            "source/studio/platform/direct2d.d",
+            "source/studio/platform/files.d",
+            "source/studio/contour.d",
+            "assistant/server.d",
+            "assistant/pipe.d",
+            "check.ps1",
+            "Local verified Phase 153 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

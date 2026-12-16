@@ -262,6 +262,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 153](PHASE-153.md) keeps the most recent mapped preview’s revision, framing, trim origin and expression choices across connections. PNG bytes remain local to the transfer. A one-pixel Direct2D render reuses the preview transform, tests effective layer coverage and checks individual paths in front-to-back order. An opaque normal row occludes rows behind it. Masks and clipping bases retain their own identities. The read-only query does not use a selection or change history.
 
+[Phase 154](PHASE-154.md) retains an isolated preview map alongside the composite map. Both share a ticket sequence and expire on revision changes. The editor rebuilds isolated paths in scratch storage with layer effects detached. Seam inspection renders three one-pixel-wide or one-pixel-high strips and reports coverage intervals and path bounds. At the same revision the D bridge reads the two paths, splits each cubic at its extrema along the scan normal and bisects for crossings. No new document record or dependency is required.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -237,6 +237,17 @@ private int runTests()
         !expect("inspect-pixel 61 1 3 6 0","stale-preview 61") ||
         !expect("inspect-pixel 61 2 3 6 0","ok 61 pixel 2 7 -287 0 padding 0 0") ||
         e.dirty() || !unchanged(project.ptr,baseline)) return 311;
+    if (!expect("preview-isolate 61 path 10 37 13 91 61 100 transparent","ok 61 png 91 61 3 0 map 3 ") ||
+        !expect("inspect-pixel 61 2 3 6 0","ok 61 pixel 2 7 -287 0 padding 0 0") ||
+        !expect("preview-isolate 61 group 10 37 13 91 61 100 transparent","no-component 61") ||
+        !expect("preview-isolate 60 path 10 37 13 91 61 100 transparent","stale 61") ||
+        !expect("preview-isolate 61 layer 1 37 13 91 61 100 transparent","paused 61",false,true) ||
+        !expect("check-seam 61 10 10 0 0 horizontal 100","invalid 61") ||
+        !expect("check-seam 61 10 11 0 0 diagonal 100","invalid 61") ||
+        !expect("check-seam 61 10 11 0 0 horizontal 100 extra","invalid 61") ||
+        !expect("check-seam 60 10 11 0 0 horizontal 100","stale 61") ||
+        !expect("check-seam 61 10 11 0 0 horizontal 100","paused 61",false,true) ||
+        e.dirty() || !unchanged(project.ptr,baseline)) return 312;
     if (!expect("preview fit 800 800 bottom transparent trim grayscale\n","ok 61 png 21 37 6001 0 Z2dn") ||
         !expect("preview-next 61 6000\n","ok 61 png 21 37 6001 6000 Zw==") ||
         !expect("preview 0 0 1600 1000 50 white grayscale\n","ok 61 png 800 500 6001 0 Z2dn") ||

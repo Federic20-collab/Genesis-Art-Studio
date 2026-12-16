@@ -9,7 +9,7 @@ import studio.contour;
 import studio.platform.files;
 
 // Shared producer version for the editor, assistant and exported records.
-enum studioVersion = "0.153.0";
+enum studioVersion = "0.154.0";
 // One complete UTF-8 Live line including its newline. Allow full ID sets
 // with ten-digit IDs, plus coordinates for an eraser stroke.
 enum liveLineBytes = 32*1024;

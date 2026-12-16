@@ -653,6 +653,15 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     return true;
 }
 
+// Seam checks use a single native-resolution row or column, never a
+// full-page pixel buffer. Keep the same mask, clipping and blend rules.
+bool renderStrip(ref Block result, const(Stroke)[] items, Page canvas, PageRegion strip)
+{
+    RasterFrame area;
+    if ((strip.width != 1 && strip.height != 1) || !area.crop(canvas,strip)) return false;
+    return produce(null,&result,items,area,true);
+}
+
 bool renderPixels(ref Block result, const(Stroke)[] items, bool paper, Page canvas = Page.init)
 {
     RasterFrame area;

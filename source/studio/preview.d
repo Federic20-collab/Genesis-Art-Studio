@@ -100,6 +100,8 @@ alias TracePixel = bool function(const(Stroke)[], ref const PreviewMap, uint, ui
 
 alias Rasterizer = bool function(ref Block, const(Stroke)[], ref const RasterFrame, PngResult*);
 
+alias StripRenderer = bool function(ref Block, const(Stroke)[], Page, PageRegion);
+
 alias PixelRenderer = bool function(ref Block, const(Stroke)[], bool, Page);
 
 struct Pixel
@@ -227,6 +229,7 @@ struct Preview
     private Block image;
     private PngResult output;
     private uint offset;
+    private uint serial; // Both preview slots share one ticket sequence.
 
     void clear()
     {
@@ -270,7 +273,8 @@ struct Preview
             }
             if (mapped)
             {
-                if (!++mapped.id) ++mapped.id;
+                if (!++serial) ++serial;
+                mapped.id = serial;
                 mapped.revision = revision;
                 mapped.frame = area;
                 mapped.image = output;

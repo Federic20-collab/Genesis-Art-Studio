@@ -108,7 +108,7 @@ private void protocol()
     assert(replies.length == 11);
     assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
     auto tools = replies[1]["result"]["tools"].array;
-    assert(tools.length == 14);
+    assert(tools.length == 15);
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
@@ -117,7 +117,7 @@ private void protocol()
                    tool["inputSchema"]["properties"]["eyeCenters"]["type"].str == "boolean");
         if (tool["name"].str == "studio_preview")
             assert(tool["inputSchema"]["properties"]["grayscale"]["type"].str == "boolean");
-        assert(["studio_preview","studio_inspect_pixel","studio_status","studio_capacity","studio_selection","studio_objects","studio_get",
+        assert(["studio_preview","studio_inspect_pixel","studio_check_seam","studio_status","studio_capacity","studio_selection","studio_objects","studio_get",
                 "studio_palette","studio_sample","studio_brushes","studio_layers","studio_guides","studio_find_color","studio_measure"].canFind(tool["name"].str));
     }
     error(replies[2], -32602);
@@ -183,7 +183,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 65);
+    assert(tools.length == 66);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -367,11 +367,46 @@ private void runTests()
         assert(abs((at[0].get!double-100)*ratio-87.5) < 1e-8 &&
                abs((at[1].get!double-60)*ratio-54.5) < 1e-8);
         assert(fractional["contributors"] == hit["contributors"]);
+        // Keep one composite and one isolated map over the same crop.
+        auto soloArgs = obj("revision",revision,"crop",rect,"pixelWidth",173,
+                            "isolate",obj("kind","path","id",front));
+        auto solo = call("preview",soloArgs);
+        assert(solo["isolate"] == soloArgs["isolate"] && solo["background"].str == "transparent");
+        assert(solo["mapping"]["source"] == custom["mapping"]["source"]);
+        auto soloHit = inspect(solo,54,54);
+        assert(soloHit["count"].integer == 1 && soloHit["contributors"][0]["id"].integer == front &&
+               soloHit["artAlpha"].integer > 120 && soloHit["artAlpha"].integer < 135,soloHit.toString);
+        assert(inspect(custom,54,54)["contributors"][0]["id"].integer == back);
+        soloArgs["isolate"] = obj("kind","mask","id",3);
+        auto maskImage = call("preview",soloArgs);
+        assert(inspect(solo,54,54,true).str.canFind("out of date"));
+        assert(inspect(maskImage,54,54)["state"].str == "transparent" &&
+               inspect(maskImage,87,54)["contributors"][0]["id"].integer == gate);
+        auto current = call("preview",obj("crop",rect,"pixelWidth",173));
+        assert(inspect(custom,87,54,true).str.canFind("out of date"));
+        assert(inspect(maskImage,87,54)["artAlpha"].integer == 255);
+        soloArgs["isolate"] = obj("kind","layer","id",2);
+        auto rowImage = call("preview",soloArgs);
+        assert(inspect(rowImage,54,54)["contributors"][0]["id"].integer == front);
+        assert(inspect(rowImage,5,5)["state"].str == "transparent");
+        foreach (invalid; [obj("kind","path","id",hidden),obj("kind","mask","id",2),
+                           obj("kind","layer","id",3),obj("kind","group","id",back)])
+            call("preview",obj("revision",revision,"isolate",invalid),true);
+        call("preview",obj("isolate",soloArgs["isolate"]),true);
+        call("preview",obj("revision",revision,"variants",[2],"isolate",soloArgs["isolate"]),true);
+        call("preview",obj("revision",revision-1,"isolate",soloArgs["isolate"]),true);
+        assert(inspect(rowImage,54,54)["count"].integer == 1);
+        auto filtered = call("check_seam",obj("revision",revision,"ids",[front,back],
+            "x",90,"y",110,"axis","horizontal","length",190,"intent","overlap"));
+        assert(filtered["assessment"].str == "review" && filtered["paths"][0]["partial"].boolean &&
+               filtered["paths"][0]["layerEffects"].boolean,filtered.toString);
+        assert(inspect(current,87,54)["contributors"] == hit["contributors"]);
         assert(drawing() == original && call("status") == state && call("capacity") == budget);
         server.finish();
         server = new Server(false,execute,emit);
         edit("visible",obj("id",hidden,"visible",true));
-        assert(inspect(custom,87,54,true).str.canFind("out of date"));
+        assert(inspect(current,87,54,true).str.canFind("out of date"));
+        assert(inspect(rowImage,54,54,true).str.canFind("out of date"));
         auto covered = inspect(call("preview",obj("scale",100)),180,110);
         assert(covered["count"].integer == 2 && covered["contributors"][1]["id"].integer == hidden);
         edit("remove",obj("id",hidden));
@@ -384,6 +419,84 @@ private void runTests()
         edit("remove",obj("id",front));
         edit("layer",obj("action","remove","layer",2));
         edit("remove",obj("id",back));
+        assert(drawing() == baseline);
+        // A four-pixel break, an eight-pixel intentional overlap and a
+        // vertical join. A small independent patch covers only part of the gap.
+        const west = panel("Left",1,40,60,90,120,100);
+        const middleId = panel("Middle",1,94,60,150,120,100);
+        const eastPanel = panel("Right",1,142,60,200,120,100);
+        const lower = panel("Lower",1,40,120,90,180,100);
+        const patchId = panel("Patch",1,90,75,94,89,100);
+        edit("group",obj("ids",[west,middleId],"group","Two panels"));
+        const seamBefore = drawing();
+        auto seamStatus = call("status"), seamHistory = call("capacity");
+        server.finish();
+        server = new Server(true,execute,emit);
+        auto groupView = call("preview",obj("revision",revision,"scale",100,"trim",true,
+            "isolate",obj("kind","group","id",middleId)));
+        assert(groupView["pixels"] == J([110,60]) && groupView["mapping"]["trimOffset"] == obj("x",40,"y",60));
+        assert(inspect(groupView,20,20)["contributors"][0]["id"].integer == west);
+        assert(inspect(groupView,60,20)["contributors"][0]["id"].integer == middleId);
+        assert(inspect(groupView,51,20)["state"].str == "transparent");
+        auto scan = obj("revision",revision,"ids",[west,middleId],"x",30,"y",95,"axis","horizontal",
+                        "length",190,"intent","touch");
+        auto gap = call("check_seam",scan);
+        assert(gap["observed"].str == "gap" && gap["assessment"].str == "mismatch" &&
+               gap["interval"] == J([90,94]) && gap["composite"]["empty"].integer == 4,gap.toString);
+        auto side = gap["paths"][0];
+        assert(side["id"].integer == west && side["group"].str == "Two panels" &&
+               side["span"] == J([40,90]) && side["crossings"].array.length == 2,side.toString);
+        point(side["bounds"]["upperLeft"],40,60);
+        point(side["bounds"]["lowerRight"],90,120);
+        auto cross = side["crossings"][0];
+        assert(cross["edge"].integer == 1 && abs(cross["point"][0].get!double-90) < 1e-8 &&
+               abs(cross["point"][1].get!double-95.5) < 1e-8 && cross.has("incoming") && cross.has("outgoing"));
+        scan["y"] = 80;
+        auto patched = call("check_seam",scan);
+        assert(patched["interval"] == J([90,94]) && patched["composite"]["opaque"].integer == 4);
+        scan["ids"] = [eastPanel,middleId];
+        scan["intent"] = "overlap";
+        auto lap = call("check_seam",scan);
+        assert(lap["observed"].str == "overlap" && lap["assessment"].str == "as-expected" &&
+               lap["interval"] == J([142,150]) && lap["composite"]["opaque"].integer == 8,lap.toString);
+        scan["intent"] = "unknown";
+        assert(call("check_seam",scan)["assessment"].str == "review");
+        scan["y"] = 230;
+        assert(call("check_seam",scan)["observed"].str == "unresolved");
+        scan["ids"] = [west,lower];
+        scan["axis"] = "vertical";
+        scan["x"] = 65;
+        scan["y"] = 50;
+        scan["intent"] = "touch";
+        auto touch = call("check_seam",scan);
+        assert(touch["observed"].str == "touch" && touch["interval"] == J([120,120]) &&
+               touch["assessment"].str == "as-expected",touch.toString);
+        scan["revision"] = revision-1;
+        call("check_seam",scan,true);
+        scan["revision"] = revision;
+        scan["y"] = 999;
+        call("check_seam",scan,true);
+        scan["ids"] = [west,west];
+        call("check_seam",scan,true);
+        assert(drawing() == seamBefore && call("status") == seamStatus && call("capacity") == seamHistory);
+        server.finish();
+        server = new Server(false,execute,emit);
+        // The first cubic crosses the same pixel-center line three times.
+        // Its two paint runs must not be reduced to a single reported gap.
+        const wave = cast(int)edit("create_shape",obj("layer",1,"name","Wave","fill","#1E65BD",
+            "nodes",[obj("anchor",[300.0,80.5],"outgoing",[340.0,130.5]),
+                     obj("anchor",[420.0,110.5],"incoming",[380.0,60.5]),
+                     obj("anchor",[420,180]),obj("anchor",[300,180])]))["id"].integer;
+        auto complex = call("check_seam",obj("revision",revision,"ids",[wave,eastPanel],
+            "x",120,"y",95,"axis","horizontal","length",340,"intent","touch"));
+        auto waveInfo = complex["paths"][0];
+        assert(complex["observed"].str == "unresolved" && complex["assessment"].str == "review" &&
+               waveInfo["runs"].integer == 2 && waveInfo["crossings"].array.length == 4,complex.toString);
+        auto centerHit = waveInfo["crossings"][1];
+        assert(centerHit["edge"].integer == 0 && abs(centerHit["t"].get!double-0.5) < 1e-8);
+        point(centerHit["outgoing"],340,130.5);
+        point(centerHit["incoming"],380,60.5);
+        foreach (id; [wave,patchId,lower,eastPanel,middleId,west]) edit("remove",obj("id",id));
         assert(drawing() == baseline);
         server.finish();
         server = new Server(false,execute,emit);

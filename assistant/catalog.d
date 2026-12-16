@@ -108,6 +108,16 @@ J[] catalog(bool readOnly)
             "x", pixelX, "y", pixelY, "background", backdrop),
         ["revision", "id", "target", "x", "y"], true);
 
+    add("check_seam", "Check the seam between two paths",
+        "Scan a row or column of document pixels to the right or down. Supply two visible artwork IDs " ~
+        "and the revision. Returns isolated paint spans, composite coverage, bounds and curve crossings. " ~
+        "Supply intent only when known. A mismatch needs review. No edits. Requires Studio 0.154.0+.",
+        obj("revision",revision,"ids",arrayOf(id,2,2,"Two different artwork path IDs."),
+            "x",pixelX,"y",pixelY,"axis",choices("horizontal","vertical"),
+            "length",integer(2,8192,"Pixel count including the starting pixel."),
+            "intent",choices("unknown","gap","touch","overlap")),
+        ["revision","ids","x","y","axis","length"]);
+
     add("inspect_pixel", "Locate artwork in a preview",
         "Use revision and mapping.previewId from the latest studio_preview. Supply zero-based PNG " ~
         "pixel indices. Returns document coordinates at the pixel center, artwork alpha before paper, " ~
@@ -119,7 +129,10 @@ J[] catalog(bool readOnly)
         ["revision","previewId","x","y"]);
 
     add("preview", "Inspect the rendered drawing",
-        "Return PNG pixels and mapping for studio_inspect_pixel. Supply variants together with revision " ~
+        "Return PNG pixels and mapping for studio_inspect_pixel. Use isolate with revision for raw " ~
+        "visible artwork without layer effects. One isolated and one composite map stay available. " ~
+        "Use an object ID for path or group and a row ID for layer or mask. Isolate excludes variants. " ~
+        "Supply variants together with revision " ~
         "to try one base per folder from studio_layers without switching the drawing. " ~
         "The default is a half-size white page. Crop in " ~
         "document coordinates to magnify a detail. To match Export PNG region use crop with the " ~
@@ -135,7 +148,10 @@ J[] catalog(bool readOnly)
         "In Studio 0.48.0+ set trim to true to remove fully transparent " ~
         "outer rows and columns after rendering. This implies transparent, rejects white or empty " ~
         "images and returns the final dimensions in pixels. No writes. Maximum encoded PNG size is 8 MiB.",
-        obj("revision",revision, "variants",arrayOf(layerId,1,32,"Base IDs from distinct variant folders. Requires revision."),
+        obj("revision",revision,
+            "isolate",obj("type","object","properties",obj("kind",choices("path","group","layer","mask"),
+                "id",id),"required",["kind","id"],"additionalProperties",false),
+            "variants",arrayOf(layerId,1,32,"Base IDs from distinct variant folders. Requires revision."),
             "output", obj("type", "object", "properties", obj(
             "width",integer(1,8192,"PNG width in pixels."), "height",integer(1,8192,"PNG height in pixels."),
             "anchor",choices(resizeNames[])), "required",["width","height"], "additionalProperties",false),
