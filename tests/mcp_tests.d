@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 80);
+    assert(tools.length == 81);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -653,6 +653,9 @@ private void runTests()
                           "poseRevision",left["poseRevision"],"angle",-25));
         assert(right["palms"]["left"] == left["palms"]["left"] &&
                right["palms"]["right"]["angle"].integer == -25 && right["joints"] == before["joints"]);
+        // Keep this independent hand-tool group within the client request budget.
+        server.finish();
+        server = new Server(false,execute,emit);
         assert(right["palms"]["left"]["bases"].type == Kind.null_);
         auto addBases = obj("action","add","revision",revision,"poseRevision",right["poseRevision"]);
         auto fingers = call("pose_bases",addBases);
@@ -727,9 +730,54 @@ private void runTests()
         auto finalTips = call("pose_fingers",adjust);
         assert(finalTips["palms"]["left"] == longer["palms"]["left"] &&
                finalTips["palms"]["right"]["fingers"]["indexSpread"].integer == -18);
-        auto remove = obj("revision",revision,"poseRevision",finalTips["poseRevision"],"action","remove");
+        assert(finalTips["palms"]["left"]["fingerBends"].type == Kind.null_);
+        auto bends = obj("revision",revision,"poseRevision",finalTips["poseRevision"],"action","add");
+        auto straight = call("pose_finger_bends",bends);
+        assert(straight == call("pose") && straight["joints"] == finalTips["joints"]);
+        foreach (side; ["left","right"])
+        {
+            auto palm = straight["palms"][side];
+            auto projection = palm["projection"];
+            assert(palm["fingerBends"].object.length == 8 && palm["fingerBends"]["middleFar"].integer == 0 &&
+                   projection["fingerJoints"].object.length == 4 &&
+                   projection["tips"] == finalTips["palms"][side]["projection"]["tips"]);
+            foreach (name; ["index","middle","ring","little"])
+                assert(projection["fingerJoints"][name]["near"] != projection["fingerJoints"][name]["far"]);
+        }
+        assert(call("pose_finger_bends",bends,true).str.canFind("studio_pose"));
+        auto curl = obj("revision",revision,"poseRevision",straight["poseRevision"],"action","left",
+                        "indexNear",90,"indexFar",0);
+        assert(call("pose_finger_bends",curl,true).str.canFind("tips in order"));
+        curl["indexNear"] = -30;
+        auto flexed = call("pose_finger_bends",curl);
+        assert(flexed["palms"]["right"] == straight["palms"]["right"] &&
+               flexed["palms"]["left"]["fingerBends"]["indexNear"].integer == -30);
+        curl["poseRevision"] = flexed["poseRevision"];
+        assert(call("pose_finger_bends",curl) == flexed);
+        curl["indexFar"] = -66;
+        call("pose_finger_bends",curl,true);
+        curl["indexFar"] = -20;
+        auto hooked = call("pose_finger_bends",curl);
+        auto p = hooked["palms"]["left"]["projection"];
+        auto previous = flexed["palms"]["left"]["projection"];
+        assert(p["fingerJoints"] == previous["fingerJoints"] && p["bases"] == previous["bases"]);
+        foreach (name; ["index","middle","ring","little"])
+            assert((p["tips"][name] != previous["tips"][name]) == (name == "index"));
+        curl["action"] = "right";
+        curl["poseRevision"] = hooked["poseRevision"];
+        auto bentPair = call("pose_finger_bends",curl);
+        assert(bentPair["palms"]["left"] == hooked["palms"]["left"] &&
+               bentPair["palms"]["right"]["fingerBends"]["indexFar"].integer == -20);
+        auto remove = obj("revision",revision,"poseRevision",bentPair["poseRevision"],"action","remove");
+        auto unbent = call("pose_finger_bends",remove);
+        assert(unbent["palms"] == finalTips["palms"]);
+        curl["poseRevision"] = unbent["poseRevision"];
+        assert(call("pose_finger_bends",curl,true).str.canFind("action add"));
+        remove["poseRevision"] = unbent["poseRevision"];
         auto bareBases = call("pose_fingers",remove);
         assert(bareBases["palms"] == both["palms"]);
+        bends["poseRevision"] = bareBases["poseRevision"];
+        assert(call("pose_finger_bends",bends,true).str.canFind("studio_pose_fingers"));
         adjust["poseRevision"] = bareBases["poseRevision"];
         assert(call("pose_fingers",adjust,true).str.canFind("action add"));
         remove["poseRevision"] = bareBases["poseRevision"];

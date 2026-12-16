@@ -177,24 +177,148 @@ immutable string[8] fingerFields = ["indexLength","middleLength","ringLength","l
 immutable int[8] fingerMin = [25,25,25,25,-40,-40,-40,-40];
 immutable int[8] fingerMax = [150,150,150,150,40,40,40,40];
 
+immutable string[8] fingerBendFields = ["indexNear","middleNear","ringNear","littleNear",
+                                        "indexFar","middleFar","ringFar","littleFar"];
+immutable int[8] fingerBendMin = [-90,-90,-90,-90,-65,-65,-65,-65];
+immutable int[8] fingerBendMax = [90,90,90,90,65,65,65,65];
+
+private mixin template FingerRows(string marker, alias low, alias high)
+{
+    void writeTo(W)(ref W w, char separator) const
+    {
+        w.put(separator); w.add(marker);
+        foreach (side, ref row; settings)
+        {
+            w.put(separator); w.add(palmKeys[side]);
+            foreach (n; row)
+            {
+                w.put(' ');
+                if (n < 0) w.put('-');
+                w.number(cast(uint)(n < 0 ? -n : n));
+            }
+        }
+    }
+
+    bool readFrom(R)(ref R r)
+    {
+        if (!r.take(marker)) return false;
+        typeof(this) next;
+        next.present = true;
+        foreach (side, ref row; next.settings)
+        {
+            if (!r.take(palmKeys[side])) return false;
+            foreach (i, ref n; row)
+            {
+                const v = r.decimal();
+                if (r.failed || !(v >= low[i] && v <= high[i]) || cast(int)v != v) return false;
+                n = cast(int)v;
+            }
+        }
+        this = next;
+        return true;
+    }
+}
+
+struct FingerBends
+{
+    bool present;
+    int[8][2] settings;
+
+    bool valid() const
+    {
+        if (!present) return this == FingerBends.init;
+        foreach (row; settings)
+            foreach (i,n; row) if (n < fingerBendMin[i] || n > fingerBendMax[i]) return false;
+        return true;
+    }
+
+    mixin FingerRows!("finger-bends",fingerBendMin,fingerBendMax);
+}
+
+// Test finite segments, including collinear overlap and endpoint contact.
+private bool fingerContact(Point a, Point b, Point c, Point d)
+{
+    enum eps = 1e-8;
+    static bool apart(double a, double b, double c, double d)
+    {
+        return (a < b ? b : a)+eps < (c < d ? c : d) ||
+               (c < d ? d : c)+eps < (a < b ? a : b);
+    }
+    static int orientation(Point a, Point b, Point p)
+    {
+        const v = (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
+        return v > eps ? 1 : v < -eps ? -1 : 0;
+    }
+    if (apart(a.x,b.x,c.x,d.x) || apart(a.y,b.y,c.y,d.y)) return false;
+    return orientation(a,b,c)*orientation(a,b,d) <= 0 &&
+           orientation(c,d,a)*orientation(c,d,b) <= 0;
+}
+
 struct FingerGuides
 {
     bool present;
     // Length as percent of palm length, then signed degrees toward
     // the little-finger side. Handedness is applied only at projection.
     int[8][2] settings = [[82,92,85,66,-7,-1,4,12],[82,92,85,66,-7,-1,4,12]];
+    FingerBends bends;
+
+    private static Point segment(int angle, double span)
+    {
+        return Point(angle ? span*angleCos(90-angle) : 0,span*angleCos(angle));
+    }
+
+    // Work in the palm frame. Each signed turn is relative to the
+    // preceding segment. Keep exact straight tips when both turns are zero.
+    Point[4] chain(int side, int finger, int palmLength) const
+    {
+        const a = settings[side][finger+fingerCount];
+        const span = settings[side][finger]*palmLength/100.0;
+        const b = a+bends.settings[side][finger];
+        const c = b+bends.settings[side][finger+fingerCount];
+        Point[4] path;
+        path[1] = segment(a,span*0.45);
+        path[2] = plus(path[1],segment(b,span*0.32));
+        path[3] = a == b && b == c ? segment(a,span) : plus(path[2],segment(c,span*0.23));
+        return path;
+    }
+
+    private bool bentOrder(int side, int width, int length, ref const int[5] positions) const
+    {
+        Point[4][fingerCount] paths = void;
+        foreach (i; 0 .. fingerCount)
+        {
+            ref path = paths[i];
+            path = chain(side,i,length);
+            foreach (k, ref p; path)
+            {
+                if (k && p.y <= 1e-8) return false;
+                p.x += positions[i]*width/100.0;
+            }
+            if (fingerContact(path[0],path[1],path[2],path[3])) return false;
+            foreach (j; 0 .. i)
+            {
+                if (path[3].x-paths[j][3].x <= 1e-8) return false;
+                foreach (u; 0 .. 3)
+                foreach (v; 0 .. 3)
+                    if (fingerContact(path[u],path[u+1],paths[j][v],paths[j][v+1])) return false;
+            }
+        }
+        return true;
+    }
+
 
     Point offset(int side, int finger, int palmLength) const
     {
         const row = settings[side];
         const angle = row[finger+fingerCount];
         const length = row[finger]*palmLength/100.0;
-        return Point(angle ? length*angleCos(90-angle) : 0,length*angleCos(angle));
+        return segment(angle,length);
     }
 
     bool valid() const
     {
         if (!present) return this == FingerGuides.init;
+        if (!bends.valid()) return false;
         foreach (row; settings)
             foreach (i,n; row) if (n < fingerMin[i] || n > fingerMax[i]) return false;
         return true;
@@ -217,42 +341,11 @@ struct FingerGuides
                 if (gap+b.x-a.x <= 1e-8 || gap+end*(b.x/b.y-a.x/a.y) <= 1e-8) return false;
             }
         }
-        return true;
+        // Keep the underlying straight guide valid for lossless removal.
+        return !bends.present || bentOrder(side,width,length,positions);
     }
 
-    void writeTo(W)(ref W w, char separator) const
-    {
-        w.put(separator); w.add("fingers");
-        foreach (side, ref row; settings)
-        {
-            w.put(separator); w.add(palmKeys[side]);
-            foreach (n; row)
-            {
-                w.put(' ');
-                if (n < 0) w.put('-');
-                w.number(cast(uint)(n < 0 ? -n : n));
-            }
-        }
-    }
-
-    bool readFrom(R)(ref R r)
-    {
-        if (!r.take("fingers")) return false;
-        FingerGuides next;
-        next.present = true;
-        foreach (side, ref row; next.settings)
-        {
-            if (!r.take(palmKeys[side])) return false;
-            foreach (i, ref n; row)
-            {
-                const v = r.decimal();
-                if (r.failed || !(v >= fingerMin[i] && v <= fingerMax[i]) || cast(int)v != v) return false;
-                n = cast(int)v;
-            }
-        }
-        this = next;
-        return true;
-    }
+    mixin FingerRows!("fingers",fingerMin,fingerMax);
 }
 
 struct FingerBases
@@ -383,6 +476,8 @@ struct PalmProjection
     Point[fingerCount] bases;
     bool hasFingers;
     Point[fingerCount] tips;
+    bool hasBends;
+    Point[fingerCount] nearJoint, farJoint;
 }
 
 enum HeadField : int { tilt, turn, pitch, eyeLevel, spacing }
@@ -780,16 +875,27 @@ struct Pose
             const reverse = side != positions[fingerCount];
             p.hasBases = true;
             p.hasFingers = palms.bases.fingers.present;
+            p.hasBends = palms.bases.fingers.bends.present;
             foreach (i, ref point; p.bases)
             {
                 const t = reverse ? 100-positions[i] : positions[i];
                 point = plus(p.knuckles,times(half,(t-50)/50.0));
                 if (p.hasFingers)
                 {
-                    const d = palms.bases.fingers.offset(side,cast(int)i,row[PalmField.length]);
-                    const along = times(axis,d.y*unit);
-                    const across = times(Point(-axis.y,axis.x),(reverse ? -d.x : d.x)*unit);
-                    p.tips[i] = plus(point,plus(along,across));
+                    Point onPage(Point d)
+                    {
+                        const along = times(axis,d.y*unit);
+                        const across = times(Point(-axis.y,axis.x),(reverse ? -d.x : d.x)*unit);
+                        return plus(point,plus(along,across));
+                    }
+                    if (p.hasBends)
+                    {
+                        const path = palms.bases.fingers.chain(side,cast(int)i,row[PalmField.length]);
+                        p.nearJoint[i] = onPage(path[1]);
+                        p.farJoint[i] = onPage(path[2]);
+                        p.tips[i] = onPage(path[3]);
+                    }
+                    else p.tips[i] = onPage(palms.bases.fingers.offset(side,cast(int)i,row[PalmField.length]));
                 }
             }
         }

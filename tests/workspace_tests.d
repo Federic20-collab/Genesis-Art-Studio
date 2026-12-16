@@ -2335,6 +2335,62 @@ private int poseWorkspace()
             }
         }
         desk.view = fitHands;
+        const beforeBends = desk.pose.undoCount();
+        foreach (panel; 0 .. 2)
+        {
+            last = 0;
+            foreach (n; cast(int)PoseAction.palmDone .. cast(int)desk.lastPalmButton+1)
+            {
+                const a = cast(PoseAction)n;
+                const b = desk.poseButton(a);
+                if (b.left < last || b.right > desk.windowWidth || b.right-b.left < 24 ||
+                    desk.poseHit(Point((b.left+b.right)/2,b.top+15)) != a) return 627;
+                last = b.right;
+            }
+            if (!panel) desk.palmAction(PoseAction.palmBend,false);
+        }
+        if (!desk.adjustingBends || desk.farField || desk.palmSetting ||
+            desk.pose.undoCount() != beforeBends+1) return 628;
+        desk.palmAction(PoseAction.palmLeft,false);
+        desk.palmAction(PoseAction.palmAngle,false);
+        desk.palmAction(PoseAction.palmLess,true);
+        desk.palmAction(PoseAction.palmTips,false);
+        desk.palmAction(PoseAction.palmLess,true);
+        desk.palmAction(PoseAction.palmRight,false);
+        desk.palmAction(PoseAction.palmWrist,false);
+        desk.palmAction(PoseAction.palmMore,true);
+        desk.palmAction(PoseAction.palmBases,false);
+        desk.palmAction(PoseAction.palmMore,true);
+        const articulated = desk.pose.pose;
+        if (articulated.palms.bases.fingers.bends.settings[0] != [-10,0,0,0,-10,0,0,0] ||
+            articulated.palms.bases.fingers.bends.settings[1] != [0,0,0,10,0,0,0,10] ||
+            articulated.palms.bases.fingers.settings != extended.palms.bases.fingers.settings ||
+            articulated.palms.bases.settings != extended.palms.bases.settings ||
+            articulated.joints != extended.joints || articulated.forms != extended.forms ||
+            articulated.ground != extended.ground) return 629;
+        foreach (side; 0 .. 2)
+        {
+            const hand = articulated.projectPalm(side,desk.view.page);
+            desk.view.center = hand.nearJoint[1];
+            desk.view.fitted = false;
+            desk.view.zoom = 3*desk.view.pixelRatio;
+            if (!hand.hasBends || !renderer.paint(null,size,desk)) return 630;
+            foreach (i; 0 .. 4)
+            {
+                if (pixel(desk.view.screen(hand.nearJoint[i])) != 0x12634f) return 631;
+                if (pixel(desk.view.screen(hand.farJoint[i])) != 0x70409d) return 632;
+            }
+        }
+        desk.view = fitHands;
+        desk.palmAction(PoseAction.palmDone,false);
+        if (!desk.adjustingTips || desk.adjustingBends || desk.pose.pose != articulated) return 633;
+        desk.palmAction(PoseAction.palmBend,false);
+        desk.palmAction(PoseAction.palmRemove,false);
+        if (!desk.adjustingTips || desk.adjustingBends || desk.pose.pose != extended ||
+            !desk.pose.history(false) || desk.pose.pose != articulated) return 634;
+        while (desk.pose.undoCount() > beforeBends) if (!desk.pose.history(false)) return 635;
+        if (desk.pose.pose != extended) return 636;
+        desk.view = fitHands;
         desk.palmAction(PoseAction.palmDone,false);
         if (!desk.adjustingBases || desk.adjustingTips || desk.pose.pose != extended) return 620;
         desk.palmAction(PoseAction.palmTips,false);
@@ -2436,6 +2492,22 @@ private int poseWorkspace()
             if (!renderer.paint(null,size,desk)) return 625;
             foreach (i,tip; fingers.tips)
                 if (traced[i] == pixel(desk.view.screen(tip))) return 626;
+            const bent = articulated.projectPalm(side,desk.view.page);
+            desk.view.center = bent.nearJoint[1];
+            desk.view.zoom = 3*desk.view.pixelRatio;
+            desk.pose.load(articulated);
+            if (!renderer.paint(null,size,desk)) return 637;
+            uint[4] farPixels;
+            foreach (i; 0 .. 4)
+            {
+                traced[i] = pixel(desk.view.screen(bent.nearJoint[i]));
+                farPixels[i] = pixel(desk.view.screen(bent.farJoint[i]));
+            }
+            desk.pose.load(extended);
+            if (!renderer.paint(null,size,desk)) return 638;
+            foreach (i; 0 .. 4)
+                if (traced[i] == pixel(desk.view.screen(bent.nearJoint[i])) ||
+                    farPixels[i] == pixel(desk.view.screen(bent.farJoint[i]))) return 639;
         }
         desk.view = prior;
         desk.pose.load(source);

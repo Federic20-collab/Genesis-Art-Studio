@@ -42,4 +42,4 @@ Visible finger guides save in version 13 of the `.gasguides` format. **Remove** 
 
 These lines describe straight fingers. Joint bends, thumbs, finger thickness, overlap, foreshortening and contact with objects remain open. Very close tips can look merged at low zoom. Inspect them up close before tracing.
 
-[Previous · Finger bases](PHASE-171.md) · [Tests](TOOLCHAIN.md) · [User guide](GUIDE.md) · [Project page](../README.md)
+[Previous · Finger bases](PHASE-171.md) · [Next · Finger bends](PHASE-173.md) · [Tests](TOOLCHAIN.md) · [User guide](GUIDE.md) · [Project page](../README.md)

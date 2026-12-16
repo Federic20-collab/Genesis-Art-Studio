@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 172 checks 80 MCP tools, including 16 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 173 checks 81 MCP tools, including 16 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -369,6 +369,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 171](PHASE-171.md) compares 336 finger-base positions with independent polar coordinates before and after each wrist moves. The tests cover three spacing and angle combinations, seven underlying pose formats, proportional reuse, both orientations, invalid spacing, collapsed axes, exact history and version 12 save and reload. Removing the bases must reproduce version 11 bytes. The workspace tests sample all eight painted markers in edit and trace modes at two widths and three DPIs. The bridge tests check paired and single-hand edits with and without a head guide.
 
 [Phase 172](PHASE-172.md) checks 336 fingertip positions and lengths before and after each wrist moves. Compare independent polar coordinates at full and half size across three settings and seven underlying pose layouts. Check both orientations, unequal lengths, intersecting segments with ordered tips, edits to palm width and base spacing, exact Undo and version 13 save and reload. Removing the finger guides must reproduce version 12 bytes. The workspace tests check painted lines and traced tips at two widths and three DPIs. The assistant tests cover revision checks, independent changes and readback with and without a head guide.
+
+[Phase 173](PHASE-173.md) checks 1,008 projected positions and 1,008 segment lengths before and after wrist movement. Compare against independent rotations, half-size pages and mirrored hands. Check ordered tips with crossing middle segments, invalid settings, exact history, version 14 save and reload and restoration of version 13 bytes. Workspace tests sample all 16 joints in editing and tracing at two widths and three DPIs. The assistant tests verify both joint positions, separate turns and removal with and without a head guide.
 
 ## Windows downloads
 

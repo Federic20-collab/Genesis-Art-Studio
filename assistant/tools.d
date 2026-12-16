@@ -2,7 +2,7 @@
 module assistant.tools;
 
 import assistant.catalog;
-import studio.pose : fingerFields, baseFields, palmKeys, palmFields, HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
+import studio.pose : fingerBendFields, fingerFields, baseFields, palmKeys, palmFields, HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
@@ -37,8 +37,9 @@ private string reason(string code)
         case "pose-constraint": return "Check the joint, reach, bend limits, pins and canvas. Use reach on a wrist or ankle and plant on the pelvis. Read studio_pose for active locks.";
         case "face-off": return "Use studio_pose_face with action add before editing landmarks.";
         case "face-order": return "Keep at least four percentage points between eyeLevel, noseLevel and mouthLevel in that order.";
+        case "finger-bends-off": return "Use studio_pose_finger_bends with action add before adjusting finger joints.";
         case "fingers-off": return "Use studio_pose_fingers with action add before adjusting finger lengths or spread.";
-        case "finger-order": return "Keep tips in order and finger lines separate. Adjust length, spacing or spread together.";
+        case "finger-order": return "Keep tips in order, joints beyond the palm and lines separate. Check bends, lengths, spacing and spread.";
         case "bases-off": return "Use studio_pose_bases with action add before spacing the fingers.";
         case "base-order": return "Keep index, middle, ring and little in order at least 10 percentage points apart.";
         case "palms-off": return "Use studio_pose_palms with action add before editing a palm.";
@@ -320,6 +321,10 @@ private J readPose(Reply r)
         probe = reader;
         if (reader.pos < reader.text.length && probe.take("fingers"))
             check(guide.palms.bases.fingers.readFrom(reader) && guide.palms.valid());
+        reader.skip();
+        probe = reader;
+        if (reader.pos < reader.text.length && probe.take("finger-bends"))
+            check(guide.palms.bases.fingers.bends.readFrom(reader) && guide.palms.valid());
         palms = obj();
         foreach (side, key; palmKeys)
         {
@@ -348,11 +353,24 @@ private J readPose(Reply r)
                 tips = obj();
                 foreach (i,tip; p.tips) tips[baseFields[i]] = pair(tip);
             }
+            J angles = J(null), fingerJoints = J(null);
+            if (guide.palms.bases.fingers.bends.present)
+            {
+                angles = obj();
+                foreach (i,field; fingerBendFields) angles[field] = guide.palms.bases.fingers.bends.settings[side][i];
+            }
+            if (p.hasBends)
+            {
+                fingerJoints = obj();
+                foreach (i,where; p.nearJoint)
+                    fingerJoints[baseFields[i]] = obj("near",pair(where),"far",pair(p.farJoint[i]));
+            }
+            record["fingerBends"] = angles;
             record["fingers"] = fingers;
             record["bases"] = settings;
             record["projection"] = p.present ? obj("wrist",pair(p.wrist),"knuckles",pair(p.knuckles),
                 "wristA",pair(p.wristA),"wristB",pair(p.wristB),"edgeA",pair(p.edgeA),"edgeB",pair(p.edgeB),
-                "bases",points,"tips",tips) : J(null);
+                "bases",points,"tips",tips,"fingerJoints",fingerJoints) : J(null);
             palms[key] = record;
         }
         reader.skip();
@@ -1491,19 +1509,23 @@ J callTool(Send send, J tool, J args)
             if (args.has("perspective")) line ~= " perspective " ~ token(args["perspective"]);
             return readPose(client.request(line,asUint(args["revision"])));
         }
+        case "pose_finger_bends":
         case "pose_fingers":
         case "pose_bases":
         case "pose_palms":
         case "pose_forms":
         {
             const action = args["action"].str;
+            const turns = name == "pose_finger_bends";
             const fingers = name == "pose_fingers";
             const bases = name == "pose_bases";
-            const hands = fingers || bases || name == "pose_palms";
-            const command = fingers ? " pose-fingers " : bases ? " pose-bases " : hands ? " pose-palms " : " pose-forms ";
+            const hands = turns || fingers || bases || name == "pose_palms";
+            const command = turns ? " pose-finger-bends " : fingers ? " pose-fingers " : bases ? " pose-bases " : hands ? " pose-palms " : " pose-forms ";
             auto line = token(args["revision"]) ~ command ~ token(args["poseRevision"]) ~ " " ~ action;
             bool any;
-            foreach (key; fingers ? fingerFields[] : bases ? baseFields[] : hands ? palmFields[] : fieldKeys[]) if (args.has(key))
+            const fields = turns ? fingerBendFields[] : fingers ? fingerFields[] :
+                           bases ? baseFields[] : hands ? palmFields[] : fieldKeys[];
+            foreach (key; fields) if (args.has(key))
             {
                 line ~= " " ~ key ~ " " ~ token(args[key]);
                 any = true;

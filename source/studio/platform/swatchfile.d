@@ -141,7 +141,8 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
         layout.pose.headGuide.present ? 8 :
         layout.pose.forms.view.custom ? 7 : layout.pose.forms.present ? 6 :
         layout.pose.ground.present ? 5 : layout.pose.present ? 4 : customGap ? 3 : extended ? 2 : 1;
-    w.number(layout.pose.palms.bases.fingers.present ? 13 : layout.pose.palms.bases.present ? 12 :
+    w.number(layout.pose.palms.bases.fingers.bends.present ? 14 : layout.pose.palms.bases.fingers.present ? 13 :
+             layout.pose.palms.bases.present ? 12 :
              layout.pose.palms.present ? 11 : base);
     if (layout.pose.palms.present) { w.add("\nbase "); w.number(base); }
     w.add("\ncolumns "); w.number(layout.figures.columns);
@@ -190,6 +191,7 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
         if (layout.pose.palms.present) layout.pose.palms.writeTo(w,'\n');
         if (layout.pose.palms.bases.present) layout.pose.palms.bases.writeTo(w,'\n');
         if (layout.pose.palms.bases.fingers.present) layout.pose.palms.bases.fingers.writeTo(w,'\n');
+        if (layout.pose.palms.bases.fingers.bends.present) layout.pose.palms.bases.fingers.bends.writeTo(w,'\n');
     }
     w.put('\n');
     return !w.failed;
@@ -201,9 +203,10 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
     auto r = Reader(bytes);
     if (!r.take("GenesisArtStudioGuides")) return false;
     auto word = r.token();
-    // Versions 11 through 13 wrap the earlier pose schema and append
-    // palms, then bases from 12 onward, then finger guides from 13.
-    const fingers = word.length == 2 && word[0] == '1' && word[1] == '3';
+    // Versions 11 through 14 append palms, bases, fingers and joint
+    // bends in that order. Each extension requires all previous rows.
+    const bends = word.length == 2 && word[0] == '1' && word[1] == '4';
+    const fingers = bends || (word.length == 2 && word[0] == '1' && word[1] == '3');
     const bases = fingers || (word.length == 2 && word[0] == '1' && word[1] == '2');
     const palms = bases || (word.length == 2 && word[0] == '1' && word[1] == '1');
     if (palms)
@@ -281,6 +284,7 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
         if (palms && !next.pose.palms.readFrom(r)) return false;
         if (bases && !next.pose.palms.bases.readFrom(r)) return false;
         if (fingers && !next.pose.palms.bases.fingers.readFrom(r)) return false;
+        if (bends && !next.pose.palms.bases.fingers.bends.readFrom(r)) return false;
     }
     r.skip();
     if (r.failed || r.pos != bytes.length || !next.valid()) return false;

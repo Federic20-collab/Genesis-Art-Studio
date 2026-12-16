@@ -225,6 +225,7 @@ J[] catalog(bool readOnly)
         "Read palms for wrist attachment, knuckle centers and palm outlines (0.170.0+). " ~
         "Each hand reports bases and projection.bases for the four finger bases (0.171.0+). " ~
         "Read fingers and projection.tips on each hand for lengths, spread and tips (0.172.0+). " ~
+        "Each palm reports fingerBends and projection.fingerJoints when enabled (0.173.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -310,6 +311,22 @@ J[] catalog(bool readOnly)
             "middleSpread",integer(-40,40,"Middle angle in degrees."),
             "ringSpread",integer(-40,40,"Ring angle in degrees."),
             "littleSpread",integer(-40,40,"Little finger angle in degrees.")),
+        ["revision","poseRevision","action"],true);
+    add("pose_finger_bends", "Bend finger joints",
+        "In the open Studio 0.173.0+ pose editor enable finger guides first. Add or remove bends on both hands " ~
+        "without settings. For left or right set one or more signed turns relative to the preceding segment. " ~
+        "Near is the joint closest to the palm. Positive angles turn toward the little finger. Keep the guides " ~
+        "separate and the tips in order. Read fingerBends and projection.fingerJoints on each palm.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "action",obj("type","string","enum",["add","remove","left","right"]),
+            "indexNear",integer(-90,90,"Index near turn in degrees."),
+            "middleNear",integer(-90,90,"Middle near turn in degrees."),
+            "ringNear",integer(-90,90,"Ring near turn in degrees."),
+            "littleNear",integer(-90,90,"Little finger near turn in degrees."),
+            "indexFar",integer(-65,65,"Index far turn in degrees."),
+            "middleFar",integer(-65,65,"Middle far turn in degrees."),
+            "ringFar",integer(-65,65,"Ring far turn in degrees."),
+            "littleFar",integer(-65,65,"Little finger far turn in degrees.")),
         ["revision","poseRevision","action"],true);
     add("pose_view", "Set the shared view of the torso forms",
         "In the open Studio 0.166.0+ pose editor enable forms first. Set pitch, perspective or both in one Undo step. " ~

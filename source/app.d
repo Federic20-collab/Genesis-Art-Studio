@@ -1432,7 +1432,7 @@ private struct Studio
             case PoseAction.palmRight: case PoseAction.palmAngle: case PoseAction.palmWidth:
             case PoseAction.palmLength: case PoseAction.palmWrist: case PoseAction.palmLess:
             case PoseAction.palmValue: case PoseAction.palmMore: case PoseAction.palmBases:
-            case PoseAction.palmTips: case PoseAction.palmRemove:
+            case PoseAction.palmTips: case PoseAction.palmRemove: case PoseAction.palmBend:
                 ui.palmAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.head: case PoseAction.front: case PoseAction.headTilt: case PoseAction.headTurn:
             case PoseAction.headPitch:
@@ -1487,7 +1487,7 @@ private struct Studio
             case 'R': poseAction(PoseAction.reset); break;
             case 'P': poseAction(PoseAction.pivot); break;
             case 'A': poseAction(PoseAction.pins); break;
-            case 'B': poseAction(PoseAction.side); break;
+            case 'B': poseAction(ui.adjustingTips ? PoseAction.palmBend : PoseAction.side); break;
             case 'L': poseAction(ui.adjustingView ? PoseAction.lowView : PoseAction.cap); break;
             case 'X': poseAction(PoseAction.applyBend); break;
             case 'S': poseAction(PoseAction.dimension); break;
