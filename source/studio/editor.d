@@ -137,13 +137,27 @@ struct Editor
         foreach (i; 0 .. plan.end) dest[i] = original[i];
         foreach (i; plan.end .. cast(int)original.length) dest[i+added] = original[i];
         auto copies = dest[plan.end..plan.end+added];
-        foreach (i, ref src; original[plan.start..plan.end])
+        const source = original[plan.start..plan.end];
+        foreach (i, ref src; source)
+        {
+            copies[i] = src;
+            stack.bind(layers.find(src.layer)+plan.after-plan.first,copies[i]);
+        }
+        assignCopyIds(original,source,copies,seed);
+        return stack.ordered(dest[0..original.length+added]) ? CopyStatus.ready : CopyStatus.invalid;
+    }
+
+    // Object names can repeat. Group names and coat numbers must be
+    // fresh so that editing a copy cannot change the original set.
+    private static void assignCopyIds(const(Stroke)[] original, const(Stroke)[] source,
+                                      Stroke[] copies, ref uint seed)
+    {
+        foreach (i, ref src; source)
         {
             auto copy = &copies[i];
-            *copy = src;
             bool newGroup = src.group[0] != 0;
             if (newGroup) foreach (j; 0 .. i)
-                if (original[plan.start+j].group == src.group)
+                if (source[j].group == src.group)
                 {
                     copy.group = copies[j].group;
                     newGroup = false;
@@ -161,10 +175,32 @@ struct Editor
                 if (!taken) break;
             }
             copy.id = seed++;
-            stack.bind(layers.find(src.layer)+plan.after-plan.first,*copy);
         }
         copyCoats(original,copies);
-        return stack.ordered(dest[0..original.length+added]) ? CopyStatus.ready : CopyStatus.invalid;
+    }
+
+    bool pastePaths(const(Stroke)[] source, int primary)
+    {
+        if (busy() || plotting() || primary < 0 || primary >= source.length ||
+            source.length > maxCurves-count || !layers.writable(activeLayer)) return false;
+        snapshot();
+        const n = count+cast(int)source.length;
+        auto copies = staged[count..n];
+        Mapping mapping;
+        mapping.page = layers.page;
+        foreach (i,ref src; source)
+            if (!src.editable() || src.coat > maxCurves || !mapping.apply(src,copies[i])) return false;
+        uint seed = nextId;
+        assignCopyIds(strokes[0..count],source,copies,seed);
+        const first = layers.place(staged[0..n],count,activeLayer);
+        if (first < 0) return false;
+        Selection result;
+        foreach (i; first .. first+cast(int)source.length) result.add(i);
+        result.primary = first+primary;
+        if (!commitAs(staged[0..n],result)) return false;
+        nextId = seed;
+        use(Tool.edit);
+        return true;
     }
 
     bool duplicateLayer(bool folder)

@@ -17,6 +17,6 @@ The result is an ordinary editable four-node path. The temporary marker disappea
 
 ## Next check
 
-An artist can duplicate a centered shape within one drawing but still needs a way to reuse a selected set in a different drawing. Check an in-memory copy that keeps exact geometry and assigns fresh identities.
+An artist can duplicate a centered shape within one drawing but still needs a way to reuse a selected set in a different drawing. Check an in-memory copy that keeps exact geometry and assigns fresh identities. [Phase 126](PHASE-126.md) adds in-memory transfers of editable paths between drawings.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

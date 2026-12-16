@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 125** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 126** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -282,6 +282,10 @@ For mixed sizes, use **Equal gaps across a row** or **Equal gaps down a column**
 Press **Ctrl+T** to [resize a whole selection](PHASE-114.md). Enter a width or height to preview the change around the combined center. Clear **Keep proportions** to set both dimensions yourself. Press **Enter** to apply or **Escape** to cancel.
 
 Select an object, press **T** and drag a square to resize or the circle to turn it. Hold **Shift** to keep proportions or snap to 15° steps. **Ctrl+arrow** moves by one drawing pixel, or ten with **Shift**. The Objects panel also has flip and quarter-turn buttons. [Phase 011](PHASE-011.md) covers shortcuts and precise assistant transforms.
+
+## Copying between drawings
+
+Select one or more editable objects and press **Ctrl+C**. Open the destination in the same Studio window, choose a visible unlocked layer and press **Ctrl+V** to [paste in place](PHASE-126.md). The pasted objects are selected. **Ctrl+Z** removes them in one step. The private Studio clipboard clears when you close the window.
 
 ## Finding and arranging objects
 

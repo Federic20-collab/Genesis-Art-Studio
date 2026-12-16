@@ -1544,6 +1544,71 @@ private int overlapChecks()
     return 0;
 }
 
+private int clipboardChecks()
+{
+    import studio.curves : maxCurves;
+    import studio.layers : layerName;
+    static __gshared Workspace desk;
+    static __gshared Stroke[maxCurves] rows;
+    auto e = &desk.editor;
+    scope(exit) desk.clearCopied();
+    desk.resize(1180,800,96);
+    desk.showList(true);
+    foreach (i, ref row; rows)
+    {
+        row.id = cast(uint)(i+1);
+        row.defaultName();
+        row.span(Point(180,120),Point(420,240));
+    }
+    rows[0].coat = rows[1].coat = 1;
+    rows[0].group = rows[1].group = layerName("Lashes"w);
+    if (desk.pastePaths() || desk.copyPaths()) return 476;
+    e.load(rows[0..3]);
+    if (!e.toggleMember(1) || !e.toggleMember(0) || !desk.copyPaths() ||
+        e.canUndo() || e.dirty() || e.selected != 0) return 477;
+    e.strokes[0].a = Point(25,70);
+    e.strokes[1].locked = true;
+    if (desk.copyPaths()) return 478;
+    LayerStack target;
+    target.count = 2;
+    target.rows[1].id = 2;
+    target.rows[1].name = layerName("Upper"w);
+    rows[2].layer = 2;
+    rows[2].id = uint.max-1;
+    e.load(rows[0..3],target);
+    if (!e.chooseLayer(1) || !desk.pastePaths() || e.count != 5 || e.selected != 2 ||
+        e.selectionCount() != 2 || !e.selectedAt(3) || e.strokes[4] != rows[2] ||
+        e.strokes[2].a != rows[0].a || e.strokes[2].coat == 1 || !e.strokes[2].coat ||
+        e.strokes[2].coat != e.strokes[3].coat || e.strokes[2].group == rows[0].group ||
+        e.strokes[2].group != e.strokes[3].group || e.strokes[2].id != 3 ||
+        e.strokes[3].id != 4 || !e.dirty()) return 479;
+    e.undo();
+    if (e.scene() != rows[0..3] || e.dirty() || !e.canRedo() || e.selected != -1) return 480;
+    e.redo();
+    if (e.selected != 2 || !e.chooseLayer(2) || !desk.pastePaths() ||
+        e.strokes[5].layer != 2 || e.strokes[5].group == e.strokes[2].group ||
+        e.strokes[5].coat == e.strokes[2].coat) return 481;
+    target.rows[1].locked = true;
+    e.load(null,target);
+    if (!e.chooseLayer(2) || desk.pastePaths() || e.count || e.canUndo()) return 482;
+    target.page = Page(340,200);
+    e.load(null,target);
+    const seed = e.copySeed();
+    if (desk.pastePaths() || e.copySeed() != seed || e.dirty() || e.canUndo()) return 483;
+    rows[2].layer = 1;
+    rows[2].id = 3;
+    e.load(rows[0..maxCurves-1]);
+    if (desk.pastePaths() || e.count != maxCurves-1 || e.dirty() || e.canUndo()) return 484;
+    e.load(rows[]);
+    if (!e.selectAll() || !desk.copyPaths()) return 485;
+    e.load(null);
+    if (!desk.pastePaths() || e.count != maxCurves || e.selectionCount() != maxCurves) return 486;
+    e.undo();
+    desk.clearCopied();
+    if (desk.pastePaths() || e.count || e.dirty()) return 487;
+    return 0;
+}
+
 private int storageChecks()
 {
     import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
@@ -1633,6 +1698,7 @@ private int runTests()
     if (!renderer.initialize()) return 20;
     if (const result = storageChecks()) return result;
     if (const result = overlapChecks()) return result;
+    if (const result = clipboardChecks()) return result;
     ui.editor.load(null);
     ui.resize(1264,820,96);
     if (ui.enabled(Action.symmetry) || ui.enabled(Action.symmetryGuide)) return 1;

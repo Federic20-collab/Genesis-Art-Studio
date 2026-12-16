@@ -206,6 +206,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 125](PHASE-125.md) constructs a centered box or ellipse by reflecting the cursor around the press. Both corners stay inside the page. A temporary crosshair belongs to the workspace overlay.
 
+[Phase 126](PHASE-126.md) keeps a private selection snapshot in the workspace. It outlives a document change and is released on replacement or window exit. Paste stages the whole selection, assigns local IDs, groups and coats, then commits one layer insertion.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

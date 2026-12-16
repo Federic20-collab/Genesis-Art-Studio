@@ -1793,6 +1793,29 @@ private int viewSetChecks()
     return 0;
 }
 
+private int pastedPaths()
+{
+    static __gshared Stroke[2] art;
+    foreach (i,ref s; art)
+    {
+        s.id = cast(uint)(100+i);
+        s.defaultName();
+        s.group = layerName("Curve set"w);
+    }
+    art[0].span(Point(60,220),Point(730,400));
+    art[0].pressure.levels[4] = 45;
+    art[1].loop.box(Point(120,170),Point(640,350),true);
+    art[1].gradient = Gradient(FillKind.linear,0x443322,Point(125,200),Point(550,210));
+    e.load(null);
+    if (!e.pastePaths(art[],1) || e.count != 2 || e.selected != 1 ||
+        e.strokes[0].pressure != art[0].pressure || e.strokes[1].gradient != art[1].gradient ||
+        e.strokes[0].name != art[0].name || e.strokes[1].loop != art[1].loop) return 418;
+    auto w = Writer(scratch[]);
+    if (!serialize(w,e.scene(),e.layers) ||
+        !matchesDocument(scratch[0..w.used],e.scene(),e.layers)) return 419;
+    return 0;
+}
+
 extern(C) void documentTestEntry()
 {
     int status = decimals();
@@ -1820,5 +1843,6 @@ extern(C) void documentTestEntry()
     if (!status) status = variantChecks();
     if (!status) status = exportCropChecks();
     if (!status) status = viewSetChecks();
+    if (!status) status = pastedPaths();
     ExitProcess(status);
 }

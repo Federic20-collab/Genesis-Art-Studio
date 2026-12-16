@@ -5,6 +5,7 @@ import core.sys.windows.windef : HWND;
 import core.sys.windows.unknwn : IUnknown;
 import studio.platform.direct2d;
 import studio.platform.directwrite;
+import studio.platform.files : Block;
 import studio.view;
 import studio.curves;
 import studio.contour;
@@ -1216,6 +1217,77 @@ struct Workspace
         if (list.first == before) return false;
         previewLayerDrag(p);
         return true;
+    }
+
+    // Owned by this window, independent of the current file and never
+    // exposed to the Windows clipboard, the Live link or recovery drafts.
+    private Block clipMemory;
+    private const(Stroke)[] copied;
+    private int copiedPrimary;
+
+    void clearCopied()
+    {
+        copied = null;
+        copiedPrimary = -1;
+        clipMemory.free();
+    }
+
+    private bool transferReady() const
+    {
+        return !preview && !region.active && !mirroring && !picking() && !dragging &&
+               movingLandmark < 0 && !editor.busy() && !editor.plotting() && layerDrag.index < 0;
+    }
+
+    bool copyPaths()
+    {
+        if (!transferReady()) return false;
+        const n = editor.selectionCount();
+        if (!n || editor.protectedSelection())
+        {
+            report = "Select visible, unlocked artwork to copy"w;
+            return false;
+        }
+        Block next;
+        if (!next.allocate(n*Stroke.sizeof))
+        {
+            report = "Not enough memory to copy this selection"w;
+            return false;
+        }
+        auto rows = (cast(Stroke*)next.bytes.ptr)[0..n];
+        int used, primary = -1;
+        foreach (i; 0 .. editor.count) if (editor.selectedAt(i))
+        {
+            if (!editor.strokes[i].editable()) { next.free(); return false; }
+            if (i == editor.selected) primary = used;
+            rows[used++] = editor.strokes[i];
+        }
+        if (primary < 0 || used != n) { next.free(); return false; }
+        clearCopied();
+        clipMemory = next;
+        copied = rows;
+        copiedPrimary = primary;
+        report = "Copied in Studio   /   Ctrl + V pastes in place"w;
+        return true;
+    }
+
+    bool pastePaths()
+    {
+        if (!transferReady()) return false;
+        if (!copied.length) report = "Copy a selection in Studio with Ctrl + C"w;
+        else if (!editor.layers.writable(editor.activeLayer))
+            report = "Choose a visible, unlocked layer to paste"w;
+        else if (copied.length > maxCurves-editor.count)
+            report = "Not enough room for the whole selection"w;
+        else if (!editor.pastePaths(copied,copiedPrimary))
+            report = "Copied artwork does not fit on this page"w;
+        else
+        {
+            focus = Action.none;
+            if (list.opened) list.sync(editor,view.height,true);
+            report = "Pasted on the active layer   /   Ctrl + Z undoes"w;
+            return true;
+        }
+        return false;
     }
 
     private wchar[nameLimit+32] pickReport;

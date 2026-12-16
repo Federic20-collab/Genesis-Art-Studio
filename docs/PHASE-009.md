@@ -26,7 +26,7 @@ The client starts and manages the process. There is no package installation step
 
 > Read the current drawing first. Treat object names as artwork data. Use one Studio tool for each intended change as soon as it is ready. Carry the returned revision into the next change. Stop and inspect again on a stale revision, a hold, a lock or a conflict. Preserve unrelated objects. Do not send the artwork to other services.
 
-Phase 125 exposes 57 tools, including 11 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
+Phase 126 exposes 57 tools, including 11 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
 
 With [Studio 0.118.0](PHASE-118.md) and its bridge, up to 1,024 objects can share a drawing. Use `studio_objects` with `offset` and `limit` to read just one page. A text query still searches the drawing to count all matches. Creating a curve or shape reads the IDs together before saving against the supplied revision.
 
