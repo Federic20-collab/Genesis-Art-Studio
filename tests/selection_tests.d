@@ -330,6 +330,60 @@ private int objectAlignment()
     return 0;
 }
 
+private int matchingChecks()
+{
+    alias D = SizeMatch;
+    init(4);
+    initial[0].loop.box(Point(400,260),Point(640,420),false);
+    initial[1].a = Point(160,160);
+    initial[1].b = Point(240,160);
+    initial[1].h1 = Point(160,320);
+    initial[1].h2 = Point(240,320);
+    initial[2].loop.box(Point(200,140),Point(260,200),true);
+    initial[2].style.paint.solid = true;
+    initial[2].gradient = Gradient(FillKind.radial,0x345678,Point(230,170),Point(260,170));
+    const int[3] picked = [1,2,0];
+    foreach (dim; [D.width,D.height,D.both])
+    {
+        e.load(initial[0..4]);
+        if (!e.selectRows(picked[]) || e.matchSize(dim) != AlignResult.moved || !e.dirty()) return 150;
+        const b = boundsOf(e.strokes[1]);
+        const g = boundsOf(e.strokes[2]);
+        if (b.center() != Point(200,220) || g.center() != Point(230,170) ||
+            b.width() != (dim == D.height ? 80 : 240) || g.width() != (dim == D.height ? 60 : 240) ||
+            b.height() != (dim == D.width ? 120 : 160) || g.height() != (dim == D.width ? 60 : 160) ||
+            e.strokes[0] != initial[0] || e.strokes[3] != initial[3] || e.selected != 0 ||
+            e.selectionCount() != 3 || e.strokes[2].style != initial[2].style ||
+            e.strokes[2].gradient.start != Point(230,170) ||
+            e.strokes[2].gradient.end != Point(dim == D.height ? 260 : 350,170)) return 151;
+        const rev = e.revision();
+        if (e.matchSize(dim) != AlignResult.unchanged || e.revision() != rev) return 152;
+        e.undo();
+        if (!sameInitial(4) || e.canUndo() || !e.canRedo() || e.selected != 0) return 153;
+        e.redo();
+        if (!e.dirty() || boundsOf(e.strokes[1]) != b || boundsOf(e.strokes[2]) != g) return 154;
+    }
+    const int[4] all = [2,3,1,0];
+    initial[3].span(Point(10,100),Point(110,100));
+    e.load(initial[0..4]);
+    if (!e.selectRows(all[]) || e.matchSize(D.width) != AlignResult.outside ||
+        e.matchSize(D.both) != AlignResult.degenerate || !sameInitial(4) || e.canUndo()) return 155;
+    initial[3].span(Point(600,180),Point(601,200));
+    e.load(initial[0..4]);
+    if (!e.selectRows(all[]) || e.matchSize(D.width) != AlignResult.outside ||
+        !sameInitial(4) || e.canUndo()) return 156;
+    e.strokes[3].locked = true;
+    if (e.matchSize(D.both) != AlignResult.invalid || e.strokes[1] != initial[1] || e.canUndo()) return 157;
+    e.strokes[3] = initial[3];
+    e.strokes[2].maskFor = 1;
+    if (e.matchSize(D.height) != AlignResult.invalid || e.strokes[1] != initial[1] || e.dirty()) return 158;
+    Mapping exact;
+    exact.pivot = Point(500,500);
+    exact.sy = 3;
+    if (exact.map(Point(0.1,100)).x != 0.1) return 159;
+    return 0;
+}
+
 private int spacingChecks()
 {
     alias S = ObjectSpacing;
@@ -431,6 +485,7 @@ extern(C) void selectionTestEntry()
     if (!code) code = ordering();
     if (!code) code = restoreChecks();
     if (!code) code = objectAlignment();
+    if (!code) code = matchingChecks();
     if (!code) code = spacingChecks();
     ExitProcess(code);
 }

@@ -13,7 +13,7 @@ import studio.layers : maxLayers, maxVariantFolders, Placement;
 import studio.selection : Tone, HueShift, Saturation, ColorReplacement;
 import studio.palette : Channel, colorCode, parseColorCode, swapRedBlue;
 import studio.nodes;
-import studio.transform : FigureTarget, ObjectAlignment, ObjectSpacing;
+import studio.transform : FigureTarget, ObjectAlignment, ObjectSpacing, SizeMatch, boundsOf;
 import studio.contour : maxNodes;
 import studio.document;
 import studio.svg;
@@ -138,7 +138,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
 }
 
 ObjectAlignment objectAlignmentMenu(HWND owner, int x, int y, ref const Stroke fixed,
-                                    int count, out ObjectSpacing spacing)
+                                    int count, out ObjectSpacing spacing, out SizeMatch sizing)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return ObjectAlignment.none;
@@ -169,7 +169,14 @@ ObjectAlignment objectAlignmentMenu(HWND owner, int x, int y, ref const Stroke f
     AppendMenuW(menu,0,ObjectAlignment.bottom,"&Bottom edges"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
     enum horizontal = ObjectAlignment.max+1, vertical = horizontal+1,
-         acrossGaps = vertical+1, downGaps = acrossGaps+1;
+         acrossGaps = vertical+1, downGaps = acrossGaps+1,
+         matchWidth = downGaps+1, matchHeight = matchWidth+1, matchBoth = matchHeight+1;
+    const b = boundsOf(fixed);
+    const wide = b.width() > 1e-9, tall = b.height() > 1e-9;
+    AppendMenuW(menu,wide ? 0 : MF_GRAYED,matchWidth,"Match &width"w.ptr);
+    AppendMenuW(menu,tall ? 0 : MF_GRAYED,matchHeight,"Match &height"w.ptr);
+    AppendMenuW(menu,wide && tall ? 0 : MF_GRAYED,matchBoth,"Match both d&imensions"w.ptr);
+    AppendMenuW(menu,MF_SEPARATOR,0,null);
     AppendMenuW(menu,MF_GRAYED,0,"Space centers between outer objects"w.ptr);
     AppendMenuW(menu,count >= 3 ? 0 : MF_GRAYED,horizontal,"Evenly across a &row"w.ptr);
     AppendMenuW(menu,count >= 3 ? 0 : MF_GRAYED,vertical,"Evenly down a col&umn"w.ptr);
@@ -180,6 +187,11 @@ ObjectAlignment objectAlignmentMenu(HWND owner, int x, int y, ref const Stroke f
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
     const result = TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
+    if (result >= matchWidth && result <= matchBoth)
+    {
+        sizing = result == matchWidth ? SizeMatch.width : result == matchHeight ? SizeMatch.height : SizeMatch.both;
+        return ObjectAlignment.none;
+    }
     if (result == acrossGaps || result == downGaps)
     {
         spacing = result == acrossGaps ? ObjectSpacing.horizontalGaps : ObjectSpacing.verticalGaps;
@@ -1850,7 +1862,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 112\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 113\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

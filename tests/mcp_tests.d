@@ -180,7 +180,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 54);
+    assert(tools.length == 55);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1382,6 +1382,24 @@ private void runTests()
     point(get(mobileId)["nodes"][1]["anchor"],270,120);
     point(get(lowerId)["nodes"][0]["anchor"],300,401);
     assert(call("distribute",obj("ids",gapIds,"axis","horizontal","mode","gaps",
+        "revision",revision))["result"].str == "unchanged");
+    const sizingFile = drawing();
+    reject("match_size",obj("ids",pairIds,"reference",farId,"dimensions","width"));
+    reject("match_size",obj("ids",pairIds,"reference",fixedId,"dimensions","length"));
+    reject("match_size",obj("ids",pairIds,"reference",fixedId,"dimensions","width","revision",1));
+    reject("match_size",obj("ids",pairIds,"reference",fixedId,"dimensions","height"));
+    assert(call("match_size",obj("ids",pairIds,"reference",fixedId,"dimensions","both",
+        "revision",revision),true).str.canFind("nonzero"));
+    assert(call("match_size",obj("ids",[fixedId,farId],"reference",farId,"dimensions","width",
+        "revision",revision),true).str.canFind("scaling limits"));
+    assert(sizingFile == drawing());
+    const sizeAt = sends;
+    auto sizeResult = edit("match_size",obj("ids",pairIds,"reference",fixedId,"dimensions","width"));
+    assert(sizeResult["ids"] == J(pairIds) && sizeResult["reference"].integer == fixedId &&
+           sends == sizeAt+1 && fixedPath == get(fixedId));
+    point(get(mobileId)["nodes"][0]["anchor"],200,120);
+    point(get(mobileId)["nodes"][1]["anchor"],280,120);
+    assert(call("match_size",obj("ids",pairIds,"reference",fixedId,"dimensions","width",
         "revision",revision))["result"].str == "unchanged");
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~

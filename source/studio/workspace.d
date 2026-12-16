@@ -647,6 +647,17 @@ struct Workspace
         return result == AlignResult.moved || result == AlignResult.unchanged;
     }
 
+    bool matchSize(SizeMatch dimensions)
+    {
+        const result = canAlign() ? editor.matchSize(dimensions) : AlignResult.invalid;
+        report = result == AlignResult.moved ? "Size matched to primary object   /   Ctrl + Z to undo"w :
+                 result == AlignResult.unchanged ? "Sizes already match"w :
+                 result == AlignResult.degenerate ? "Choose a dimension every path has"w :
+                 result == AlignResult.outside ? "Cannot match size within canvas and scaling limits"w :
+                 "Select two or more editable objects outside masks"w;
+        return result == AlignResult.moved || result == AlignResult.unchanged;
+    }
+
     bool alignToPrimary(ObjectAlignment target)
     {
         const result = canAlign() ? editor.alignToPrimary(target) : AlignResult.invalid;

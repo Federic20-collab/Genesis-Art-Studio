@@ -776,6 +776,14 @@ struct Editor
         return result;
     }
 
+    AlignResult matchSize(SizeMatch dimensions)
+    {
+        if (busy() || plotting() || !multiple()) return AlignResult.invalid;
+        const result = matchObjectSizes(strokes[0..count],staged[0..count],chosen.parts,selected,dimensions,layers.page);
+        if (result == AlignResult.moved && !commitAs(staged[0..count],chosen)) return AlignResult.invalid;
+        return result;
+    }
+
     AlignResult alignToPrimary(ObjectAlignment target)
     {
         if (busy() || plotting() || !multiple()) return AlignResult.invalid;

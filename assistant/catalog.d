@@ -362,6 +362,14 @@ J[] catalog(bool readOnly)
         obj("revision",revision, "ids",arrayOf(id,3,512,"Unique editable object IDs in any order."),
             "axis",choices("horizontal","vertical"), "mode",choices("centers","gaps")), ["revision","ids","axis"],true);
 
+    add("match_size", "Match path sizes to a fixed object",
+        "Match width, height or both to the reference in ids. Each object keeps its own path center " ~
+        "and stroke thickness. Requires a nonzero extent on each requested axis. Choose visible unlocked " ~
+        "artwork outside masks. One saved edit. Requires Studio 0.113.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,2,512,"Unique object IDs including the reference."),
+            "reference",id, "dimensions",choices("width","height","both")),
+        ["revision","ids","reference","dimensions"],true);
+
     add("align_objects", "Align paths to a fixed object",
         "Align each listed object independently with one reference in the list. The reference stays fixed. " ~
         "Bounds follow the path, excluding stroke width. center-x moves horizontally, center-y vertically, " ~

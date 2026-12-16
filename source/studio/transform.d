@@ -170,7 +170,12 @@ struct Mapping
 
     Point map(Point p) const
     {
-        if (cosine == 1 && sine == 0 && sx == 1 && sy == 1) return plus(p,offset);
+        if (cosine == 1 && sine == 0)
+        {
+            // Keep an untouched axis exact even with a distant pivot.
+            return Point(sx == 1 ? p.x+offset.x : pivot.x+offset.x+(p.x-pivot.x)*sx,
+                         sy == 1 ? p.y+offset.y : pivot.y+offset.y+(p.y-pivot.y)*sy);
+        }
         const x = (p.x-pivot.x)*sx, y = (p.y-pivot.y)*sy;
         return Point(pivot.x+offset.x+(x*cosine-y*sine),pivot.y+offset.y+(x*sine+y*cosine));
     }
@@ -318,7 +323,59 @@ struct Members
 }
 
 enum ObjectAlignment { none, left, centerX, right, top, centerY, bottom, center }
-enum AlignResult { invalid, outside, unchanged, moved, crowded }
+enum AlignResult { invalid, outside, unchanged, moved, crowded, degenerate }
+enum SizeMatch { none, width, height, both }
+
+// Match actual path extents independently, preserving each path's center.
+// A flat path can still be resized along its nonzero axis.
+AlignResult matchObjectSizes(const(Stroke)[] items, Stroke[] dest, ref const Members parts,
+                             int reference, SizeMatch dimensions, Page page)
+{
+    if (items.length != dest.length || items.length > maxCurves || parts.count < 2 ||
+        !parts.has(reference) || reference >= items.length ||
+        dimensions <= SizeMatch.none || dimensions > SizeMatch.max) return AlignResult.invalid;
+    const fixed = boundsOf(items[reference]);
+    const width = dimensions != SizeMatch.height;
+    const height = dimensions != SizeMatch.width;
+    if ((width && fixed.width() <= 1e-9) || (height && fixed.height() <= 1e-9))
+        return AlignResult.degenerate;
+    // Only selected non-reference rows have plans. Initialize those individually
+    // so the freestanding build needs no runtime array initializer.
+    Mapping[maxCurves] plans = void;
+    Stroke scratch;
+    bool changed;
+    int seen;
+    foreach (i, ref s; items) if (parts.has(cast(int)i))
+    {
+        if (!s.editable() || s.maskFor) return AlignResult.invalid;
+        ++seen;
+        const b = boundsOf(s);
+        if ((width && b.width() <= 1e-9) || (height && b.height() <= 1e-9))
+            return AlignResult.degenerate;
+        if (i == reference) continue;
+        auto m = &plans[i];
+        *m = Mapping.init;
+        m.page = page;
+        m.pivot = b.center();
+        if (width && magnitude(fixed.width()-b.width()) > 1e-9) m.sx = fixed.width()/b.width();
+        if (height && magnitude(fixed.height()-b.height()) > 1e-9) m.sy = fixed.height()/b.height();
+        if (m.sx == 1 && m.sy == 1) continue;
+        if (!m.apply(s,scratch)) return AlignResult.outside;
+        changed = true;
+    }
+    if (seen != parts.count) return AlignResult.invalid;
+    foreach (i, ref s; items)
+    {
+        if (!parts.has(cast(int)i) || i == reference) dest[i] = s;
+        else
+        {
+            const m = &plans[i];
+            if (m.sx == 1 && m.sy == 1) dest[i] = s;
+            else m.apply(s,dest[i]);
+        }
+    }
+    return changed ? AlignResult.moved : AlignResult.unchanged;
+}
 
 // Measure each path separately, using extrema of the actual cubics. The
 // reference never moves. No target is touched until all translations fit.

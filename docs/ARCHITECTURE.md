@@ -180,6 +180,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 112](PHASE-112.md) subtracts the interior path extents from the distance between the inner edges of the fixed objects. A negative remainder outside the numerical tolerance stops the operation before any translations are made. Center spacing remains the default.
 
+[Phase 113](PHASE-113.md) applies a separate centered scale to each selected path. The primary object stays fixed. The editor and Live use the same path measurements, gradient mapping and validation before committing a set.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

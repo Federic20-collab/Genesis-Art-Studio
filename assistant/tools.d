@@ -35,6 +35,8 @@ private string reason(string code)
         case "locked": return "An object or layer is locked. The artist controls locks in Studio.";
         case "would-crop": return "This size could crop artwork. Try fit, another anchor or a larger size.";
         case "stroke-too-wide": return "An outline would exceed 96 pixels. Try a smaller enlargement or turn off fit.";
+        case "zero-size": return "Every selected path needs a nonzero size on the requested axes.";
+        case "size-limit": return "Matching these dimensions would exceed the canvas or scaling limits.";
         case "crowded": return "The selected paths do not fit between the two outer objects. Leave more space first.";
         case "out-of-range": return "A handle or gradient would exceed drawing limits. Try top-left or a smaller change.";
         case "invalid": return "Check the object ID, geometry, paint and object count. Studio rejected the operation.";
@@ -546,6 +548,7 @@ private string editCommand(string tool, J a)
         case "copy_view":
         case "mirror_copy":
         case "align_guide":
+        case "match_size":
         case "align_objects":
         case "distribute":
         case "transform_set":
@@ -569,9 +572,10 @@ private string editCommand(string tool, J a)
                 }
                 if (tool == "distribute")
                     return "distribute " ~ ids ~ values("axis") ~ (a.field("mode",J("centers")).str == "gaps" ? " gaps" : "");
-                if (tool == "align_objects")
+                if (tool == "align_objects" || tool == "match_size")
                 {
                     check((asUint(a["reference"]) in used) !is null,"Include the fixed reference in ids.");
+                    if (tool == "match_size") return "match-size " ~ ids ~ values("reference dimensions");
                     return "align-objects " ~ ids ~ values("reference alignment");
                 }
                 if (tool == "align_guide") return "align-guide " ~ ids ~ values("guide position");
@@ -932,7 +936,7 @@ J callTool(Send send, J tool, J args)
     }
     if (args.has("layer")) result["layer"] = args["layer"];
     if (name == "match_stops") result["source"] = args["source"];
-    if (name == "align_objects") result["reference"] = args["reference"];
+    if (name == "align_objects" || name == "match_size") result["reference"] = args["reference"];
     if (args.has("ids")) result["ids"] = args["ids"];
     else if (name != "layer") result["id"] = target;
     if (name == "group") result["group"] = args["group"].str.length ? args["group"] : J.init;

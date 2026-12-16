@@ -694,6 +694,12 @@ private int alignmentChecks()
         e.strokes[2] != items[2] || e.selectionCount() != 2 || ui.showFigureGuides()) return 460;
     e.undo();
     if (e.strokes[0..3] != items[] || e.dirty() || e.canUndo()) return 461;
+    import studio.transform : SizeMatch;
+    if (!ui.matchSize(SizeMatch.both) || e.strokes[0].gradient.start != Point(130,96) ||
+        e.strokes[0].gradient.end != Point(170,186) || e.strokes[1] != items[1] ||
+        e.strokes[2] != items[2] || e.selected != 1 || e.selectionCount() != 2) return 466;
+    e.undo();
+    if (e.strokes[0..3] != items[] || e.dirty() || e.canUndo()) return 467;
     import studio.transform : ObjectSpacing;
     if (ui.distribute(ObjectSpacing.horizontal) || !e.toggleMember(2) ||
         !ui.distribute(ObjectSpacing.horizontal) || e.strokes[0] != items[0] ||

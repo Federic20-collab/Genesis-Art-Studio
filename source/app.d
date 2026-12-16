@@ -22,7 +22,7 @@ import core.sys.windows.winbase : ExitProcess, GetModuleHandleW;
 import studio.platform.direct2d : Pixels;
 import studio.view;
 import studio.editor;
-import studio.transform : ObjectSpacing;
+import studio.transform : ObjectSpacing, SizeMatch;
 import studio.nodes;
 import studio.contour : maxNodes;
 import studio.workspace;
@@ -554,10 +554,12 @@ private struct Studio
                 const b = ui.button(Action.file);
                 choosingNode = true;
                 ObjectSpacing spacing;
+                SizeMatch sizing;
                 const target = objectAlignmentMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
-                    ui.editor.strokes[ui.editor.selected],ui.editor.selectionCount(),spacing);
+                    ui.editor.strokes[ui.editor.selected],ui.editor.selectionCount(),spacing,sizing);
                 choosingNode = false;
-                if (spacing) ui.distribute(spacing);
+                if (sizing) ui.matchSize(sizing);
+                else if (spacing) ui.distribute(spacing);
                 else if (target) ui.alignToPrimary(target);
             }
         }

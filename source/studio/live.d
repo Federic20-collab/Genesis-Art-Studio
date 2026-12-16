@@ -549,13 +549,22 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         if (result == AlignResult.outside) error = "out-of-range";
         return result == AlignResult.moved || result == AlignResult.unchanged;
     }
-    if (equal(op,"align-objects"))
+    if (equal(op,"align-objects") || equal(op,"match-size"))
     {
         Members parts;
         if (!readSet(r,e,parts,locked)) return false;
         const reference = e.find(r.number(uint.max-1));
         const key = r.token();
         if (!complete(r)) return false;
+        if (equal(op,"match-size"))
+        {
+            const dimensions = equal(key,"width") ? SizeMatch.width : equal(key,"height") ? SizeMatch.height :
+                               equal(key,"both") ? SizeMatch.both : SizeMatch.none;
+            const size = matchObjectSizes(e.scene(),next.items[0..next.count],parts,reference,dimensions,e.layers.page);
+            if (size == AlignResult.degenerate) error = "zero-size";
+            if (size == AlignResult.outside) error = "size-limit";
+            return size == AlignResult.moved || size == AlignResult.unchanged;
+        }
         static immutable string[7] keys = ["left","center-x","right","top","center-y","bottom","center"];
         static assert(keys.length == ObjectAlignment.max);
         ObjectAlignment target;

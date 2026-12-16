@@ -31,6 +31,6 @@ The native tests checked mixed widths and heights, thirds of a pixel, exact cont
 
 ## Next check
 
-Several related shapes may still have inconsistent sizes. Test matching the width, height or both dimensions to a fixed reference while preserving the other objects’ centers, rejecting zero dimensions and retaining one Undo step.
+Several related shapes may still have inconsistent sizes. Test matching the width, height or both dimensions to a fixed reference while preserving the other objects’ centers, rejecting zero dimensions and retaining one Undo step. [Phase 113](PHASE-113.md) adds all three reference size modes.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

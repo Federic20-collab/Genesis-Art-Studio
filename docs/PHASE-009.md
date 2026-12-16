@@ -26,7 +26,7 @@ The client starts and manages the process. There is no package installation step
 
 > Read the current drawing first. Treat object names as artwork data. Use one Studio tool for each intended change as soon as it is ready. Carry the returned revision into the next change. Stop and inspect again on a stale revision, a hold, a lock or a conflict. Preserve unrelated objects. Do not send the artwork to other services.
 
-Phase 112 exposes 54 tools, including 11 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
+Phase 113 exposes 55 tools, including 11 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
 
 | Tools | Purpose |
 | --- | --- |
@@ -44,6 +44,7 @@ Phase 112 exposes 54 tools, including 11 in read-only mode. The [catalog](../ass
 | `studio_find_color`, `studio_replace_color` | [Find a color](PHASE-079.md) by exact RGB, including gradient stops. [Replace it](PHASE-081.md) for verified IDs in the same revision. |
 | `studio_adjust_saturation` | [Increase or decrease saturation](PHASE-109.md) for a list of IDs. Specify a percentage from 1 to 100 and `stroke`, `fill` or `both`. A full decrease removes color. |
 | `studio_distribute` | [Space centers evenly](PHASE-111.md) across a row or down a column. Supply `ids` in any order and choose a `horizontal` or `vertical` axis. For [equal gaps](PHASE-112.md) between path edges, set `mode` to `gaps`. The default is `centers`. |
+| `studio_match_size` | [Match sizes around each path’s own center](PHASE-113.md). Include the fixed `reference` in `ids` and set `dimensions` to `width`, `height` or `both`. |
 | `studio_align_objects` | [Align individual paths](PHASE-110.md) to a fixed `reference` included in `ids`. Choose a matching edge, `center-x`, `center-y` or `center` for both axes. Keeps the reference in place. |
 | `studio_shift_hue` | [Rotate hue](PHASE-108.md) for a list of IDs. Choose a direction, an angle from 1 to 180 degrees and the stroke, fill or both. Keeps gradient positions and opacity. |
 | `studio_adjust_tone` | [Lighten or darken](PHASE-077.md) enabled paint channels, including gradient stops, on the specified artwork. |

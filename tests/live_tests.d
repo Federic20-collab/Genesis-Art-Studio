@@ -1213,6 +1213,15 @@ private int runTests()
         !expect("191 " ~ space ~ " edges","invalid 191") ||
         !expect("191 " ~ space ~ " gaps","paused 191",false,true) ||
         !expect("190 " ~ space ~ " gaps","stale 191")) return 342;
+    enum match = "match-size 2 1001 1002 1001 both";
+    if (!expect("191 match-size 2 1001 1002 10 width","invalid 191") ||
+        !expect("191 match-size 2 1001 1002 1001 depth","invalid 191") ||
+        !expect("191 " ~ match ~ " extra","invalid 191") ||
+        !expect("191 " ~ match,"paused 191",false,true) ||
+        !expect("190 " ~ match,"stale 191")) return 343;
+    e.strokes[2].locked = true;
+    if (!expect("191 " ~ match,"locked 191")) return 344;
+    e.strokes[2].locked = false;
     if (session.updates != alignmentRev || !unchanged(project.ptr,baseline) || e.dirty()) return 341;
     return areaTests();
 }
