@@ -22,6 +22,6 @@ The build creates a hidden native dialog with eight folders. It checks the start
 
 ## Next check
 
-A preset reproduces choices but cannot show a reviewer the art outside Studio. Export the right pane as an ordinary PNG without applying it. Compare the pixels with the applied result and verify that the working drawing stays untouched.
+A preset reproduces choices but cannot show a reviewer the art outside Studio. Export the right pane as an ordinary PNG without applying it. Compare the pixels with the applied result and verify that the working drawing stays untouched. [Phase 106](PHASE-106.md) exports an image directly from the comparison pane.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

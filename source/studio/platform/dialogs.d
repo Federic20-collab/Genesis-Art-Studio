@@ -25,7 +25,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison }
 
 bool newCanvas(Command cmd)
 {
@@ -85,6 +85,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,savedDrawing ? MF_CHECKED : 0,Command.compareDrawing,savedDrawing ?
         "Close saved comparison\tCtrl+Shift+F11"w.ptr : "Compare saved drawing…\tCtrl+Shift+F11"w.ptr);
     AppendMenuW(menu,0,Command.compareLook,"Compare saved expression…"w.ptr);
+    if (savedDrawing) AppendMenuW(menu,0,Command.pngComparison,"Export right pane as PNG…"w.ptr);
     if (expression)
     {
         AppendMenuW(menu,0,Command.useLook,"Apply compared expression"w.ptr);
@@ -1346,7 +1347,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
     const look = cmd == Command.loadLook || cmd == Command.saveLook || cmd == Command.compareLook || cmd == Command.saveComparedLook;
     const open = cmd == Command.open || recovery || cmd == Command.loadGuides || cmd == Command.loadLook || cmd == Command.compareLook || cmd == Command.compareDrawing;
-    const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion;
+    const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion || cmd == Command.pngComparison;
     const set = cmd == Command.viewSet || cmd == Command.planeSet;
     const ext = look ? "gaslook"w : set ? "zip"w : layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
     const copy = cmd == Command.saveCopy;
@@ -1376,6 +1377,9 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
             foreach (c; part) path[end++] = c;
             foreach (c; suffix) path[end++] = c;
         }
+        enum referenceName = " - Comparison"w;
+        if (cmd == Command.pngComparison && end+referenceName.length+ext.length+2 < path.length)
+            foreach (c; referenceName) path[end++] = c;
         enum comparisonName = " - Expression"w;
         if (cmd == Command.saveComparedLook && end+comparisonName.length+ext.length+2 < path.length)
             foreach (c; comparisonName) path[end++] = c;
@@ -1423,6 +1427,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
                          copy ? "Save a copy under a new name"w.ptr :
                          layout ? (open ? "Open figure guide layout"w.ptr : "Save figure guide layout"w.ptr) :
                          recovery ? "Recover draft as an unsaved copy"w.ptr : open ? "Open drawing"w.ptr : svg ? "Export SVG"w.ptr :
+                         cmd == Command.pngComparison ? "Export right pane as PNG"w.ptr :
                          cmd == Command.pngRegion ? "Export PNG region"w.ptr :
                          png ? "Export PNG"w.ptr : "Save drawing"w.ptr;
     enum OFN_DONTADDTORECENT = 0x02000000; // Windows SDK CommDlg.h
@@ -1535,6 +1540,33 @@ struct Projects
         if (status != Placement.ready && status != Placement.unchanged) return null;
         compared = next;
         return &comparison;
+    }
+
+    // The pinned drawing can have different dimensions from the open page.
+    // Always use its own scene and page, independent of the current view.
+    package bool writeComparedPng(const(wchar)* target, const(Document)* shown,
+                                  PngMode mode, out PngResult size) const
+    {
+        if (shown !is &comparison || mode < PngMode.min || mode > PngMode.max) return false;
+        const page = shown.layers.page;
+        return writePngAtSize(target,shown.content(),page,page,ResizeAnchor.center,mode,&size);
+    }
+
+    const(wchar)[] exportComparison(HWND owner, const(Document)* shown)
+    {
+        if (shown !is &comparison) return null;
+        FilePath candidate = 0;
+        PngMode mode = PngMode.transparent;
+        if (!choose(owner,Command.pngComparison,candidate,path.ptr,true,&mode)) return null;
+        PngResult size;
+        if (!writeComparedPng(candidate.ptr,shown,mode,size))
+        {
+            error(owner,size.empty ? "No visible pixels to trim in the comparison. No file was written."w :
+                                  "Could not export the comparison. Check the folder and available space."w);
+            return null;
+        }
+        if (mode == PngMode.trimmed) return exportReport(size,true);
+        return mode == PngMode.white ? "Comparison PNG exported on white"w : "Transparent comparison PNG exported"w;
     }
 
     const(wchar)[] saveComparedExpression(HWND owner, ref Editor e)
@@ -1739,7 +1771,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 105\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 106\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

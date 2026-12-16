@@ -193,10 +193,9 @@ function Invoke-ProjectBuild {
     Invoke-Target 'preset_tests' 'presetTestEntry' $presetTests @('kernel32')
     $dialogTests = @('tests/expression_tests.d', "$platform/dialogs.d", "$platform/viewset.d",
                      "$platform/recovery.d", $swatchFile, $d2d, 'source/studio/ink.d') + $testInputs + $documents
-    # Resolve unused dialog and export routines during linking. The finished
-    # test imports only Kernel32 and User32 after dead code removal.
-    Invoke-Target 'expression_tests' 'dialogCheckEntry' $dialogTests @('kernel32','user32') `
-        -LinkOnly @('comdlg32','ole32','d2d1','advapi32')
+    # Resolve unused dialog and package routines without allowing extra runtime imports.
+    Invoke-Target 'expression_tests' 'dialogCheckEntry' $dialogTests @('kernel32','user32','ole32','d2d1') `
+        -LinkOnly @('comdlg32','advapi32')
     $brushTests = @('tests/brush_tests.d', $swatchFile, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'brush_tests' 'brushTestEntry' $brushTests @('kernel32')
     $live = 'source/studio/live.d'
@@ -902,7 +901,7 @@ function Test-DocumentExports([string]$exe) {
 }
 
 function Test-StudioFiles([string]$exe, [string]$target) {
-    $prefix = if ($target -eq 'recovery_tests') { 'phase007-' } elseif ($target -eq 'preset_tests') { 'phase019-' } elseif ($target -eq 'brush_tests') { 'phase027-' } else { 'phase005-' }
+    $prefix = if ($target -eq 'expression_tests') { 'phase106-' } elseif ($target -eq 'recovery_tests') { 'phase007-' } elseif ($target -eq 'preset_tests') { 'phase019-' } elseif ($target -eq 'brush_tests') { 'phase027-' } else { 'phase005-' }
     $fixture = Join-Path $out ($prefix + [guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
     $files = if ($target -eq 'eye_tests') {
@@ -910,11 +909,15 @@ function Test-StudioFiles([string]$exe, [string]$target) {
         'Prism.genart','Prism.svg','Prism.png','Amber-Orbit.genart'
     } elseif ($target -eq 'live_tests') { 'live-test.genart' }
       elseif ($target -eq 'preset_tests') { 'personal.gaspalette','sheet.gasguides','expression.gaslook','proposal.gaslook' }
+      elseif ($target -eq 'expression_tests') { 'compared.png','applied.png' }
       elseif ($target -eq 'brush_tests') { 'test.gasbrushes' } else { @() }
     Push-Location -LiteralPath $fixture
     try {
         & $exe
         if ($LASTEXITCODE) { throw "$target failed with exit code $LASTEXITCODE. See tests/$target.d." }
+        if ($target -eq 'expression_tests') {
+            Write-Host 'PASS  Comparison PNGs match the applied expression in three modes and preserve snapshot dimensions'
+        }
         if ($target -eq 'preset_tests') {
             $lines = Get-Content -LiteralPath 'sheet.gasguides' -Encoding UTF8
             if (($lines -join ' ') -cne 'GenesisArtStudioGuides 1 columns 4 halfHeads 16 margin 10 divisions 0 landmarks 1 shoulders 18 waist 44 hips 51 knees 75') {
@@ -1080,7 +1083,7 @@ function Invoke-Target {
         # Test-AssistantBridge runs these together once all three binaries pass their import checks.
     } elseif ($name -eq 'document_tests') {
         Test-DocumentExports $exe
-    } elseif ($name -in 'eye_tests','live_tests','recovery_tests','preset_tests','brush_tests') {
+    } elseif ($name -in 'eye_tests','live_tests','recovery_tests','preset_tests','brush_tests','expression_tests') {
         Test-StudioFiles $exe $name
     } else {
         & $exe

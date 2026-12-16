@@ -479,6 +479,13 @@ private struct Studio
         else if (op == Command.restorePaths) ui.restoreSelectedPaths();
         else if (op == Command.nextChange || op == Command.previousChange)
             ui.stepChange(op == Command.previousChange);
+        else if (op == Command.pngComparison)
+        {
+            if (occupied() || !ui.savedReference || !ui.canCompareDrawing()) return;
+            choosingFolder = true;
+            scope(exit) choosingFolder = false;
+            ui.report = projects.exportComparison(window,ui.savedReference);
+        }
         else if (op == Command.compareLook || op == Command.useLook || op == Command.saveComparedLook)
         {
             if (occupied() || ui.editor.plotting() || !ui.canCompareDrawing()) return;

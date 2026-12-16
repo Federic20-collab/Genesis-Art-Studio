@@ -166,6 +166,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 105](PHASE-105.md) passes the explicitly selected IDs from the native dialog to the comparison pane. Compare creates a snapshot, Apply uses the editor’s existing variant operation and Cancel returns neither an edit nor a proposal.
 
+[Phase 106](PHASE-106.md) renders the pinned document with its own page size through the normal PNG writer. The command accepts only the active comparison buffer. It neither reads the current zoom nor applies any choices.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

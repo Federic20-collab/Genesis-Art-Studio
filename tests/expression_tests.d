@@ -85,8 +85,71 @@ private int dialogControls()
     if (draft.count != 7 || draft.rows[6].ids[1]!=3) return 11;
     return 0;
 }
+private int exportCheck()
+{
+    import studio.document : Document, loadProject;
+    import studio.layers : Placement;
+    import studio.platform.files : Block, unchanged, readProject;
+    import studio.platform.png : PngMode, writePngAtSize;
+    import studio.preview : PngResult;
+    import studio.view : ResizeAnchor;
+    import core.sys.windows.winbase : GetFileAttributesW;
+
+    enum art = "../../art/eye-001/Lagoon-Variants.genart"w;
+    enum right = "compared.png"w, applied = "applied.png"w;
+    if (GetFileAttributesW(right.ptr) != uint.max || GetFileAttributesW(applied.ptr) != uint.max) return 20;
+    static __gshared Document original;
+    Block bytes;
+    scope(exit) bytes.free();
+    if (!loadProject(art.ptr,original,&bytes)) return 21;
+    const uint[2] ids = [3,6];
+    const page = original.layers.page;
+    foreach (mode; [PngMode.transparent, PngMode.white, PngMode.trimmed])
+    {
+        model.load(original.content(),original.layers);
+        if (!model.selectId(1)) return 22;
+        const rev = model.revision(), selected = model.selected;
+        auto shown = project.proposedExpression(model,ids[]);
+        PngResult size, expected;
+        if (!shown || !project.writeComparedPng(right.ptr,shown,mode,size) ||
+            model.layers != original.layers || model.scene() != original.content() || model.dirty() ||
+            model.revision() != rev || model.selected != selected || model.canUndo()) return 23;
+        Block snapshot;
+        scope(exit) snapshot.free();
+        if (!readProject(right.ptr,snapshot) || !snapshot.bytes.length ||
+            project.writeComparedPng(right.ptr,null,mode,expected) ||
+            project.writeComparedPng(right.ptr,&original,mode,expected) ||
+            project.writeComparedPng(right.ptr,shown,cast(PngMode)0,expected) ||
+            !unchanged(right.ptr,snapshot)) return 24;
+        if (model.setVariants(ids[]) != Placement.ready ||
+            !writePngAtSize(applied.ptr,model.scene(),page,page,ResizeAnchor.center,mode,&expected) ||
+            size != expected || !unchanged(applied.ptr,snapshot)) return 25;
+        if (mode == PngMode.trimmed ? size.width >= page.width && size.height >= page.height :
+            size.width != page.width || size.height != page.height) return 26;
+        model.undo();
+        if (model.dirty() || model.canUndo() || !unchanged(art.ptr,bytes)) return 27;
+    }
+
+    Block prior;
+    scope(exit) prior.free();
+    if (!readProject(right.ptr,prior)) return 28;
+    // Leave the snapshot empty and change the working page after capturing it.
+    auto stack = original.layers;
+    stack.page.width = 317;
+    stack.page.height = 193;
+    model.load(null,stack);
+    auto empty = project.proposedExpression(model,ids[]);
+    model.load(original.content(),original.layers);
+    PngResult result;
+    if (!empty || project.writeComparedPng(right.ptr,empty,PngMode.trimmed,result) ||
+        !result.empty || !unchanged(right.ptr,prior) ||
+        !project.writeComparedPng(right.ptr,empty,PngMode.white,result) ||
+        result != PngResult(317,193) || model.layers != original.layers || model.dirty()) return 29;
+    return 0;
+}
+
 extern(C) void dialogCheckEntry()
 {
-    import core.sys.windows.winbase : ExitProcess;
-    ExitProcess(dialogControls());
+    const code = dialogControls();
+    ExitProcess(code ? code : exportCheck());
 }

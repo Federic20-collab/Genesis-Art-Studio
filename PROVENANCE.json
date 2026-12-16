@@ -48,7 +48,8 @@
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
-        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants"
+        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
       ]
     },
     {
@@ -223,7 +224,8 @@
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
-        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants"
+        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
       ]
     },
     {
@@ -342,7 +344,8 @@
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
-        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants"
+        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
       ]
     },
     {
@@ -467,7 +470,8 @@
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
-        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants"
+        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
       ]
     },
     {
@@ -579,7 +583,8 @@
         "Phase 099 save and restore named expression choices with guarded layer matching",
         "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
-        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants"
+        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
       ]
     },
     {
@@ -597,7 +602,8 @@
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
-        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants"
+        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
       ]
     },
     {
@@ -837,7 +843,8 @@
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
-        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants"
+        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
       ]
     },
     {
@@ -1130,7 +1137,8 @@
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
-        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants"
+        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1290,7 +1298,8 @@
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
-        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants"
+        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -5748,7 +5757,8 @@
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
-        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants"
+        "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
       ]
     },
     {
@@ -5913,7 +5923,8 @@
         "source/studio/workspace.d",
         "docs/PHASE-098.md",
         "docs/PHASE-102.md",
-        "tests/expression_tests.d"
+        "tests/expression_tests.d",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
       ]
     },
     {
@@ -5928,7 +5939,34 @@
         "source/studio/layers.d",
         "source/studio/editor.d",
         "docs/PHASE-098.md",
-        "build/phase098-dialog-check.d"
+        "build/phase098-dialog-check.d",
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
+      ]
+    },
+    {
+      "path": "docs/PHASE-106.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Allow full-page export of the pinned drawing or expression independently of the working page. Check transparent, white and trimmed modes and exact equivalence with the applied result.",
+      "inputs": [
+        "docs/PHASE-105.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/app.d",
+        "check.ps1",
+        "tests/expression_tests.d",
+        "source/studio/workspace.d",
+        "source/studio/layers.d",
+        "source/studio/platform/png.d",
+        "source/studio/platform/files.d",
+        "source/studio/preview.d",
+        "art/eye-001/Lagoon-Variants.genart",
+        "docs/PHASE-083.md",
+        "docs/PHASE-048.md"
       ]
     }
   ],
@@ -8811,6 +8849,34 @@
             "docs/PHASE-102.md",
             "tests/expression_tests.d",
             "Local verified Phase 104 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase106-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-105.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/app.d",
+            "check.ps1",
+            "tests/expression_tests.d",
+            "source/studio/workspace.d",
+            "source/studio/layers.d",
+            "source/studio/platform/png.d",
+            "source/studio/platform/files.d",
+            "source/studio/preview.d",
+            "art/eye-001/Lagoon-Variants.genart",
+            "docs/PHASE-083.md",
+            "docs/PHASE-048.md",
+            "Local verified Phase 105 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

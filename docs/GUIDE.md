@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 105** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 106** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -284,6 +284,7 @@ Use **File** to start a new page, reopen a drawing, save an editable copy or exp
 | Save a copy without switching files | Ctrl+Shift+V |
 | Rename the selection | F2 |
 | Export PNG at the page size | Ctrl+E |
+| [Export right pane as PNG…](PHASE-106.md) | File menu during an expression or saved drawing comparison |
 | [Export PNG region…](PHASE-049.md) | Ctrl+R |
 | [Set exact region bounds](PHASE-050.md) | B while framing |
 | [Reuse last region](PHASE-051.md) | R while framing |
@@ -291,6 +292,8 @@ Use **File** to start a new page, reopen a drawing, save an editable copy or exp
 | [Set output width or height](PHASE-053.md) | D while framing |
 | [Export PNG at size…](PHASE-045.md) | File menu |
 | Export SVG | Ctrl+Shift+E |
+
+Choose **File → Export right pane as PNG…** while comparing an expression or saved drawing. It renders the pinned artwork with its own page size and colors. **Ctrl+E** continues to export the working drawing.
 
 Choose **File → Export PNG at size…** to fit the whole drawing into an image from 1 to 3200 pixels on each side. The page keeps its proportions. Pick one of nine positions for the extra space. The editable page and Undo history stay unchanged.
 

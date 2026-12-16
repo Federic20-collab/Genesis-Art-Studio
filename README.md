@@ -57,6 +57,7 @@ Use **Ctrl+S** to keep editable paths, layers, masks and gradients in a `.genart
 | Output | Shortcut | Options |
 | --- | --- | --- |
 | PNG | **Ctrl+E** | Transparent, white or trimmed transparent background |
+| [Right pane PNG](docs/PHASE-106.md) | File menu | Export a saved drawing or expression comparison at its own page size |
 | PNG region | **Ctrl+R** | **B** for bounds, **R** to reuse, **S** for scale, **D** for exact size |
 | SVG | **Ctrl+Shift+E** | Vector outlines for tapered lines |
 
