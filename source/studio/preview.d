@@ -4,7 +4,7 @@ module studio.preview;
 import studio.curves : Stroke;
 import studio.document : Reader, Writer;
 import studio.platform.files : Block;
-import studio.view : Sheet, Point, Page, PageFit, ResizeAnchor, resizeNames, maxPageEdge;
+import studio.view : Sheet, Point, Page, PageFit, PageRegion, ResizeAnchor, resizeNames, maxPageEdge;
 
 struct RasterFrame
 {
@@ -16,6 +16,15 @@ struct RasterFrame
     Point offset; // Page origin in output pixels for a proportional export.
     bool clipPage;
     bool trim; // Remove transparent margins at the rendered resolution.
+
+    bool crop(Page source, PageRegion region, uint scale = 100)
+    {
+        if (!region.valid(source) || (scale != 50 && scale != 100 && scale != 200 && scale != 400)) return false;
+        const w = (region.width*scale+99)/100, h = (region.height*scale+99)/100;
+        if (w > source.width || h > source.height) return false;
+        this = RasterFrame(region.x,region.y,w,h,scale/100.0,false,source);
+        return true;
+    }
 
     bool fitPage(Page source, Page output, ResizeAnchor anchor)
     {
@@ -112,16 +121,12 @@ private bool parseArea(ref Reader r, ref RasterFrame area)
         return false;
     }
     r.pos = start;
-    area.x = r.number(page.width);
-    area.y = r.number(page.height);
-    const w = r.number(page.width), h = r.number(page.height);
-    const scale = r.number(400);
-    if (!w || !h || area.x+w > page.width || area.y+h > page.height ||
-        (scale != 50 && scale != 100 && scale != 200 && scale != 400)) return false;
-    area.width = (w*scale+99)/100;
-    area.height = (h*scale+99)/100;
-    area.zoom = scale/100.0;
-    return area.width <= page.width && area.height <= page.height && background(r,area);
+    PageRegion region;
+    region.x = r.number(page.width);
+    region.y = r.number(page.height);
+    region.width = r.number(page.width);
+    region.height = r.number(page.height);
+    return area.crop(page,region,r.number(400)) && background(r,area);
 }
 
 private void base64(ref Writer w, const(char)[] bytes)

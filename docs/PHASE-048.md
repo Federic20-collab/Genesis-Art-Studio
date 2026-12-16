@@ -40,6 +40,6 @@ The response keeps the requested framing and reports the final PNG dimensions in
 
 ## Next check
 
-Trimming keeps every visible mark, including distant objects. A useful next step is to export a rectangular region of the page. Check that the artist can frame a detail without hiding other objects or resizing the page, and compare the result with a Live crop of the same region.
+In [Phase 049](PHASE-049.md), use **Ctrl+R** to frame a detail, then choose **Trimmed transparent PNG** to remove empty margins within that region.
 
 [Back to the guide](../README.md) · [PNG backgrounds](PHASE-046.md) · [Verification](TOOLCHAIN.md)

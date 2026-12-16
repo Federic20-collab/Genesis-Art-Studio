@@ -195,6 +195,84 @@ private int gridChecks()
     return 0;
 }
 
+private int regionChecks()
+{
+    import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+    import studio.platform.direct2d : Pixels;
+    import studio.platform.png : CanvasProbe;
+
+    if (CoInitializeEx(null,2) < 0) return 140;
+    scope(exit) CoUninitialize();
+    const revision = ui.editor.revision();
+    const selection = ui.editor.selected;
+    ui.showList(true);
+    ui.grid = true;
+    foreach (uint dpi; [96u,144u,192u])
+    {
+        CanvasProbe probe;
+        scope(exit) { renderer.discard(); probe.close(); }
+        const size = Pixels(960*dpi/96,688*dpi/96);
+        ui.resize(size.w,size.h,dpi);
+        ui.view.fit();
+        const original = ui.view;
+        ui.beginRegion();
+        if (!ui.region.active || ui.region.ready() || ui.isPan() || ui.inList(Point(930,300)) ||
+            ui.enabled(Action.exportRegion) || !ui.enabled(Action.cancelRegion)) return 141;
+        ui.view.pan(9,-13);
+        ui.view.zoomAt(ui.view.midpoint(),ui.view.zoom*1.15);
+        void drag(Point a, Point b, bool cancel = false)
+        {
+            ui.region.begin(ui.view,ui.view.screen(a));
+            ui.region.update(ui.view,ui.view.screen(b));
+            ui.region.finish(cancel);
+        }
+        drag(Point(900,600),Point(900,600));
+        if (ui.region.ready()) return 142;
+        drag(Point(1050.2,649.9),Point(549.9,250.4));
+        const first = PageRegion(550,250,500,400);
+        if (ui.region.bounds != first || !ui.enabled(Action.exportRegion) ||
+            ui.hit(Point(880,30)) != Action.exportRegion || ui.hit(Point(784,30)) != Action.cancelRegion) return 143;
+        if (!renderer.attachProbe(probe,size) || !renderer.paint(null,size,ui)) return 144;
+        uint sample(Point p)
+        {
+            const q = ui.view.screen(p);
+            return probe.rgb(cast(uint)(q.x*dpi/96),cast(uint)(q.y*dpi/96));
+        }
+        if (sample(Point(800,500)) != 0xffffff || sample(Point(1250,500)) >= 0xaaaaaa) return 145;
+        drag(Point(800,500),Point(1900,1200),true);
+        if (ui.region.bounds != first) return 146;
+        drag(Point(800,500),Point(1900,1200));
+        if (ui.region.bounds != PageRegion(1100,600,500,400)) return 147;
+        drag(Point(1100,600),Point(1200,780));
+        if (ui.region.bounds != PageRegion(1200,780,400,220)) return 148;
+        ui.region.nudge(ui.view.page,1,1,false);
+        ui.region.nudge(ui.view.page,-1,-1,true);
+        ui.region.nudge(ui.view.page,1,1,false);
+        if (ui.region.bounds != PageRegion(1201,781,399,219)) return 149;
+        drag(Point(200,100),Point(-100,-100));
+        if (ui.region.bounds != PageRegion(0,0,200,100)) return 150;
+        drag(Point(200,100),Point(1,1));
+        ui.region.nudge(ui.view.page,-1,-1,true);
+        if (ui.region.bounds != PageRegion(0,0,1,1)) return 151;
+        ui.endRegion();
+        if (ui.region.active || ui.region.ready() || ui.view != original || !ui.grid ||
+            !ui.list.opened || ui.editor.revision() != revision || ui.editor.selected != selection ||
+            ui.editor.dirty()) return 152;
+    }
+    // A replacement page from Live invalidates a frame selected on the old page.
+    ui.beginRegion();
+    ui.region.bounds = PageRegion(200,80,40,40);
+    ui.resize(620,520,96);
+    ui.editor.layers.page = Page(31,53);
+    ui.syncPage();
+    if (ui.region.ready() || !ui.region.active || ui.view.page != Page(31,53)) return 153;
+    ui.endRegion();
+    if (ui.view.page != Page(31,53) || !ui.view.fitted) return 154;
+    ui.grid = false;
+    ui.showList(false);
+    return 0;
+}
+
 private int runTests()
 {
     scope(exit) renderer.close();
@@ -550,6 +628,8 @@ private int runTests()
         p.rgb != 0x804000 || p.alpha != 255) return 71;
     const gridResult = gridChecks();
     if (gridResult) return gridResult;
+    const regionResult = regionChecks();
+    if (regionResult) return regionResult;
     ui.togglePreview();
     ui.editor.load(null);
     ui.editor.layers.page = Page(2000,3200);

@@ -43,6 +43,22 @@ private bool trimExport(const(wchar)* path, Page pixels)
            disk.width <= pixels.width && disk.height <= pixels.height && unchanged(path,preview);
 }
 
+// Match the assistant's 100% crop, including encoded dimensions and background.
+private bool regionExport(const(wchar)* path, PageRegion box, PngMode mode)
+{
+    RasterFrame frame;
+    if (!frame.crop(e.layers.page,box) || frame.zoom != 1 || frame.x != box.x || frame.y != box.y ||
+        frame.width != box.width || frame.height != box.height || frame.clipPage || frame.offset != Point.init) return false;
+    frame.paper = mode == PngMode.white;
+    frame.trim = mode == PngMode.trimmed;
+    Block preview;
+    scope(exit) preview.free();
+    PngResult disk, live;
+    if (!writePngRegion(path,e.scene(),e.layers.page,box,mode,&disk) ||
+        !renderPng(preview,e.scene(),frame,&live) || disk != live || !unchanged(path,preview)) return false;
+    return mode == PngMode.trimmed || disk == PngResult(box.width,box.height);
+}
+
 private int decimals()
 {
     char[96] buffer = void;
@@ -1293,6 +1309,7 @@ private int resizeArt()
     if (!writePngAtSize("phase045-mask.png"w.ptr,e.scene(),stack.page,Page(800,800),ResizeAnchor.center) ||
         !whiteExport("phase046-mask.png"w.ptr,Page(800,800)) ||
         !trimExport("phase048-mask.png"w.ptr,Page(800,800)) ||
+        !regionExport("phase049-mask.png"w.ptr,PageRegion(180,240,180,120),PngMode.transparent) ||
         e.canUndo() || e.dirty() || !e.onMask() || e.activeLayer != 2 || e.selected != 0 ||
         e.layers != stack || e.scene() != doc.content()) return 285;
     // The mask extends beyond the artwork. A late failure must not move any earlier object.
@@ -1418,6 +1435,17 @@ private int sizedPng()
         !renderPng(preview,e.scene(),frame) || !unchanged(square.ptr,preview) ||
         writePngAtSize(square.ptr,e.scene(),stack.page,Page(3201,1),ResizeAnchor.top) ||
         !unchanged(square.ptr,preview)) return 291;
+    const box = PageRegion(37,13,91,61);
+    if (!regionExport("phase049-crop.png"w.ptr,box,PngMode.transparent) ||
+        !regionExport("phase049-white.png"w.ptr,box,PngMode.white) ||
+        !regionExport("phase049-trim.png"w.ptr,box,PngMode.trimmed) ||
+        !regionExport("phase049-edge.png"w.ptr,PageRegion(159,99,1,1),PngMode.transparent)) return 301;
+    foreach (invalid; [PageRegion.init,PageRegion(0,0,0,5),PageRegion(0,-1,50,2),PageRegion(-1,5,7,3),
+                       PageRegion(1,1,160,50),PageRegion(5,2,20,99),PageRegion(int.max,2,10,10)])
+        if (frame.crop(stack.page,invalid) || writePngRegion(square.ptr,e.scene(),stack.page,invalid)) return 302;
+    PngResult empty;
+    if (writePngRegion(square.ptr,e.scene(),stack.page,PageRegion(20,20,40,8),PngMode.trimmed,&empty) ||
+        !empty.empty || !unchanged(square.ptr,preview)) return 303;
     auto after = Writer(scratch[before.used..$]);
     if (e.dirty() || e.canUndo() || !e.canRedo() || e.selected != 1 || e.layers != stack ||
         !serialize(after,e.scene(),e.layers) || after.used != before.used ||

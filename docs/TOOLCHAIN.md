@@ -118,6 +118,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 048](PHASE-048.md) checks trimmed files against transparent PNGs decoded by Windows. The check finds the visible rectangle independently and compares every retained pixel, including a corner at alpha 1, white paint, gaps, masked gradients and blended layers. D tests check one-pixel and full-page exports, protection of existing files on empty output, identical Live renders and the dimensions on successive preview chunks.
 
+[Phase 049](PHASE-049.md) exercises reverse drags, moves, corner resizing, cancelled gestures, zoom, pan and the region overlay at 96, 144 and 192 DPI. Tests also cover a replacement page, invalid rectangles, a one-pixel corner, a masked gradient, transparent and white crops, trimming, unchanged drawing bytes and pending Redo. The region files must match a Live crop at 100%. Independent PNG decoding checks the location and coverage of the visible stroke.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

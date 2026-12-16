@@ -181,6 +181,7 @@ Use **File** to start a new page, reopen a drawing, save an editable copy or exp
 | Save / Save as | Ctrl+S / Ctrl+Shift+S |
 | Rename the selection | F2 |
 | Export PNG at the page size | Ctrl+E |
+| [Export PNG region…](docs/PHASE-049.md) | Ctrl+R |
 | [Export PNG at size…](docs/PHASE-045.md) | File menu |
 | Export SVG | Ctrl+Shift+E |
 
@@ -189,6 +190,8 @@ In Phase 045 or newer, choose **File → Export PNG at size…** to fit the whol
 In Phase 046 or newer, [choose a PNG background](docs/PHASE-046.md). **Ctrl+E** opens the file dialog with **Transparent PNG** selected. Switch **Save as type** to **PNG on white** for an opaque image. **Export PNG at size…** also offers both backgrounds alongside the dimensions.
 
 In Phase 048 or newer, [trim transparent margins](docs/PHASE-048.md) by pressing **Ctrl+E** and choosing **Trimmed transparent PNG** under **Save as type**. Studio keeps every pixel with visible paint. **File → Export PNG at size…** also offers a trim checkbox. The saved PNG can be smaller than the size you enter.
+
+In Phase 049 or newer, press **Ctrl+R** and drag a rectangle to [export a detail](docs/PHASE-049.md). Drag inside to move it or pull a corner to resize it. **Enter** opens the PNG dialog. **Esc** returns to the drawing. The frame uses page pixels at any zoom.
 
 **Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit hidden objects, grid and selection. SVG keeps a transparent background. Manual drawing edits still need Ctrl+S. Live commands save their own changes.
 

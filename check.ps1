@@ -584,6 +584,36 @@ function Test-DocumentExports([string]$exe) {
             }
         } finally { $bleed.Dispose(); $single.Dispose() }
         Write-Host 'PASS  Trimmed PNG pixels, alpha 1, white paint, single pixel, full page, masks and blends'
+        $region = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase049-crop.png'))
+        $paper = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase049-white.png'))
+        $detail = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase049-mask.png'))
+        $corner = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase049-edge.png'))
+        try {
+            if ($region.Width -ne 91 -or $region.Height -ne 61 -or $paper.Width -ne 91 -or $paper.Height -ne 61 -or
+                $corner.Width -ne 1 -or $corner.Height -ne 1 -or $corner.GetPixel(0,0).A -ne 255) {
+                throw 'PNG region dimensions or bottom-right page pixel changed.'
+            }
+            # A 5 px stroke centered on page y=50 crosses this crop starting at y=13.
+            for ($y=0; $y -lt 61; ++$y) {
+                $alpha = if ($y -eq 34 -or $y -eq 39) { 128 } elseif ($y -gt 34 -and $y -lt 39) { 255 } else { 0 }
+                for ($x=0; $x -lt 91; ++$x) {
+                    $ink = $region.GetPixel($x,$y)
+                    $white = $paper.GetPixel($x,$y)
+                    if ([Math]::Abs($ink.A - $alpha) -gt 1 -or $white.A -ne 255 -or
+                        (!$alpha -and $white.ToArgb() -ne [Drawing.Color]::White.ToArgb()) -or
+                        ($alpha -eq 255 -and $ink.ToArgb() -ne $white.ToArgb())) {
+                        throw "PNG region coverage changed at $x, $y."
+                    }
+                }
+            }
+            if ($detail.Width -ne 180 -or $detail.Height -ne 120 -or
+                $detail.GetPixel(19,70).A -or $detail.GetPixel(20,70).A -ne 255 -or
+                $detail.GetPixel(20,70).ToArgb() -eq $detail.GetPixel(110,70).ToArgb()) {
+                throw 'PNG region lost mask registration or gradient position.'
+            }
+        } finally { $region.Dispose(); $paper.Dispose(); $detail.Dispose(); $corner.Dispose() }
+        Test-TrimmedPng 'phase049-crop.png' 'phase049-trim.png'
+        Write-Host 'PASS  PNG region coordinates, edge pixel, white, trim and masked gradient'
         Write-Host 'PASS  Drawing formats 1 to 18, custom sizes, canvas presets, folder visibility and movement, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
     } finally {
         Pop-Location
@@ -600,7 +630,9 @@ function Test-DocumentExports([string]$exe) {
                           'phase045-square.png','phase045-wide.png','phase045-mask.png',
                           'phase046-square.png','phase046-mask.png','phase046-blends.png',
                           'phase048-full.png','phase048-trim.png','phase048-square.png','phase048-mask.png',
-                          'phase048-blends.png','phase048-blends-trim.png','phase048-one.png','phase048-full-bleed.png') {
+                          'phase048-blends.png','phase048-blends-trim.png','phase048-one.png','phase048-full-bleed.png',
+                          'phase049-crop.png','phase049-white.png','phase049-mask.png',
+                          'phase049-edge.png','phase049-trim.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

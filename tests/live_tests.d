@@ -29,6 +29,15 @@ private bool expect(const(char)[] line, string reply, bool change = false, bool 
 
 private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const RasterFrame frame, PngResult* info)
 {
+    if (frame.x == 37)
+    {
+        if (frame.y != 13 || frame.width != 91 || frame.height != 61 ||
+            frame.zoom != 1 || frame.paper || frame.trim || frame.clipPage || frame.page != Page.init ||
+            frame.offset != Point.init || !pixels.allocate(3)) return false;
+        *info = PngResult(91,61);
+        pixels.bytes[] = 'a';
+        return true;
+    }
     if (frame.width != 800 || frame.x || frame.y || frame.zoom != 0.5 ||
         frame.page != Page.init || items.length != 1) return false;
     if (frame.clipPage)
@@ -170,6 +179,8 @@ private int runTests()
                    "preview fit 800 800 unknown white\n","preview fit 800 800 bottom\n",
                    "preview fit 800 800 center other\n","preview fit 800 800 bottom transparent extra\n"])
         if (!expect(bad,"invalid 61")) return 218;
+    if (!expect("preview 37 13 91 61 100 transparent\n","ok 61 png 91 61 3 0 YWFh") ||
+        session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 220;
     // A standard crop after a fit must forget its offset and page clip.
     if (!expect("preview 0 0 1600 1000 50 white\n","ok 61 png 800 500 6001 0 YWFh") ||
         !expect("preview-next 61 10\n","invalid 61") ||

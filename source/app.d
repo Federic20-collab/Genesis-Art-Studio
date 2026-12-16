@@ -326,7 +326,12 @@ private struct Studio
             link.stop();
             refresh();
         }
-        if (op == Command.recover)
+        if (op == Command.pngRegion && !ui.region.active)
+        {
+            ui.beginRegion();
+            setCursor();
+        }
+        else if (op == Command.recover)
         {
             if (projects.recover(window,ui.editor,recovery))
             {
@@ -350,8 +355,9 @@ private struct Studio
         else if (op == Command.search) beginSearch();
         else if (op == Command.live) toggleLive();
         else if (op == Command.rename) beginRename();
-        else if (projects.execute(window,ui.editor,op,pngReport))
+        else if (projects.execute(window,ui.editor,op,pngReport,ui.region.bounds))
         {
+            if (op == Command.pngRegion) ui.endRegion();
             if (newCanvas(op) || op == Command.open || generation != projects.pathGeneration) link.stop();
             if (op == Command.save && link.active())
             {
@@ -443,6 +449,8 @@ private struct Studio
     void activate(Action action)
     {
         if (!ui.enabled(action)) return;
+        if (action == Action.cancelRegion) { cancelRegion(); return; }
+        if (action == Action.exportRegion) { command(Command.pngRegion); return; }
         if (action == Action.eyedropper) { togglePick(); return; }
         ui.dropper.clear();
         if (action >= Action.brush0 && action <= Action.brush5) brushSlot(action);
@@ -491,7 +499,7 @@ private struct Studio
         ui.hasDraft = recovery.available;
         ui.backupFailed = recovery.failed;
         ui.protectedDraft = recovery.current() !is null && !recovery.failed;
-        if (!ui.preview) ui.list.sync(ui.editor,ui.view.height);
+        if (!ui.preview && !ui.region.active) ui.list.sync(ui.editor,ui.view.height);
         projects.updateTitle(window,ui.editor.dirty(),ui.preview,ui.linked,ui.paused);
         InvalidateRect(window, null, FALSE);
     }
@@ -509,7 +517,12 @@ private struct Studio
     {
         const button = ui.hit(ui.pointer);
         const inView = ui.view.contains(ui.pointer);
-        if (ui.layerDrag.moving || ui.dragging || (ui.isPan() && inView)) SetCursor(move);
+        if (ui.region.active && inView)
+        {
+            const moving = ui.region.hit(ui.view,ui.pointer) == ExportRegion.Part.move;
+            SetCursor(ui.dragging || ui.space || (!held && moving) ? move : cross);
+        }
+        else if (ui.layerDrag.moving || ui.dragging || (ui.isPan() && inView)) SetCursor(move);
         else if (((button == Action.width || button == Action.opacity || button == Action.layerOpacity || button == Action.stopStrip) && ui.enabled(button)) ||
                  ui.editor.part == Part.width || ui.editor.part == Part.opacity || ui.editor.part == Part.layerOpacity || ui.editor.part == Part.stopStrip) SetCursor(slider);
         else if (button == Action.graph || ui.editor.part == Part.pressure) SetCursor(cross);
@@ -604,6 +617,7 @@ private struct Studio
         }
         else if (ui.scrolling) ui.scroll(p.y);
         else if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
+        else if (ui.region.active) ui.region.update(ui.view,p);
         else if (ui.mirroring && held == WM_LBUTTONDOWN && ui.pressed == Action.none)
             ui.moveGuide(ui.view.document(p));
         else if (ui.editor.part == Part.stopStrip) ui.editor.moveStrip(ui.stripPosition(p.x));
@@ -623,8 +637,17 @@ private struct Studio
         refresh();
     }
 
+    void cancelRegion()
+    {
+        if (held) stopGesture(true);
+        ui.endRegion();
+        setCursor();
+        refresh();
+    }
+
     void refineAt(Point p, bool insert)
     {
+        if (ui.region.active) { cancelRegion(); return; }
         if (ui.mirroring)
         {
             if (held) stopGesture(true);
@@ -684,6 +707,11 @@ private struct Studio
             {
                 beforeDrag = ui.view;
                 ui.dragging = true;
+            }
+            else if (ui.region.active)
+            {
+                ui.region.begin(ui.view,p);
+                refresh();
             }
             else if (ui.mirroring)
             {
@@ -767,9 +795,10 @@ private struct Studio
     void stopGesture(bool revert = false)
     {
         if (ui.dragging && revert) ui.view = beforeDrag;
-        if (!revert && ui.editor.eraseFailure().length) ui.report = ui.editor.eraseFailure();
-        if (!revert && ui.editor.pencilRejected()) ui.report = ui.editor.pencilFailure();
-        if (ui.layerDrag.index >= 0)
+        if (!ui.region.active && !revert && ui.editor.eraseFailure().length) ui.report = ui.editor.eraseFailure();
+        if (!ui.region.active && !revert && ui.editor.pencilRejected()) ui.report = ui.editor.pencilFailure();
+        if (ui.region.active) ui.region.finish(revert);
+        else if (ui.layerDrag.index >= 0)
         {
             KillTimer(window,layerScrollTimer);
             ui.finishLayerDrag(revert);
@@ -821,7 +850,7 @@ private struct Studio
             pointerMove(p);
             return;
         }
-        if (ui.mirroring && !ui.view.contains(p)) return;
+        if ((ui.mirroring || ui.region.active) && !ui.view.contains(p)) return;
         if (ui.hit(p) == Action.layerOpacity)
         {
             if (ui.enabled(Action.layerOpacity))
@@ -857,6 +886,36 @@ private struct Studio
         if (!ui.view.contains(p)) return;
         ui.view.wheel(p, cast(short)(wp >> 16));
         pointerMove(p);
+    }
+
+    bool regionKey(WPARAM code)
+    {
+        if (code == VK_ESCAPE) { cancelRegion(); return true; }
+        if (held) return true;
+        if (GetKeyState(VK_CONTROL) < 0)
+        {
+            if (code == 'A')
+                ui.region.bounds = PageRegion(0,0,ui.view.page.width,ui.view.page.height);
+        }
+        else switch (code)
+        {
+            case VK_RETURN:
+                if (ui.region.ready()) command(Command.pngRegion);
+                break;
+            case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN:
+                ui.region.nudge(ui.view.page,code == VK_LEFT ? -1 : code == VK_RIGHT ? 1 : 0,
+                                code == VK_UP ? -1 : code == VK_DOWN ? 1 : 0,GetKeyState(VK_SHIFT) < 0);
+                break;
+            case VK_SPACE: ui.space = true; break;
+            case 'F': case '0': case VK_NUMPAD0: case VK_HOME: ui.view.fit(); break;
+            case '1': case VK_NUMPAD1: ui.view.actualSize(); break;
+            case VK_OEM_PLUS: case VK_ADD: ui.view.wheel(ui.view.midpoint(),120); break;
+            case VK_OEM_MINUS: case VK_SUBTRACT: ui.view.wheel(ui.view.midpoint(),-120); break;
+            default: break;
+        }
+        setCursor();
+        refresh();
+        return true;
     }
 
     bool mirrorKey(WPARAM code)
@@ -908,6 +967,7 @@ private struct Studio
             }
             return true;
         }
+        if (ui.region.active) return regionKey(code);
         if (ui.mirroring) return mirrorKey(code);
         if (!held && !ui.preview && code == 'M' && GetKeyState(VK_CONTROL) >= 0)
         {
@@ -997,8 +1057,7 @@ private struct Studio
                     activate(ui.focus);
                     return true;
                 case 'R':
-                    if (!shift) return false;
-                    command(Command.recover);
+                    command(shift ? Command.recover : Command.pngRegion);
                     return true;
                 case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN:
                     const n = shift ? 10 : 1;

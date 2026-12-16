@@ -262,6 +262,9 @@ private void runTests()
     const clearPng = render(obj("output",obj("width",1137,"height",701)),1137,701);
     const whitePng = render(obj("output",obj("width",1137,"height",701),"background","white"),1137,701);
     assert(clearPng != whitePng);
+    auto region = obj("x",881,"y",1279,"width",91,"height",241);
+    assert(render(obj("crop",region,"scale",100,"background","transparent"),91,241) !=
+           render(obj("crop",region,"scale",100,"background","white"),91,241));
     assert(clearPng != render(obj("output",obj("width",1137,"height",701),"trim",true),1137,701));
     render(obj("crop",obj("x",930,"y",1400,"width",1,"height",1),"scale",100,"trim",true),1,1);
     assert(call("preview",obj("crop",obj("x",0,"y",0,"width",4,"height",4),"trim",true),true)

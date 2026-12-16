@@ -50,6 +50,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 048](PHASE-048.md) can trim the transparent raster after fitting, clipping and compositing. A read lock supplies the byte stride of the premultiplied BGRA bitmap. Scanning each row from both ends finds the smallest rectangle covering all nonzero alpha values. The renderer releases the lock and passes the rectangle and its dimensions to the Windows Imaging Component PNG encoder. This preserves coordinates within the raster, including partially covered edge pixels. An empty scan returns before any file operation. Live retains the encoded dimensions for later chunks and the assistant bridge checks them against the requested bounds and PNG header.
 
+[Phase 049](PHASE-049.md) keeps the export rectangle in the workspace. Its coordinates are integer page edges with exclusive right and bottom bounds. The temporary view retains the editing center and zoom or fits the larger viewport when the editor was fitted. A window resize updates both views. The host routes pointer and keyboard input to the frame while it is active and leaves editor history alone. A Live page size change clears the frame. The renderer dims the excluded area after drawing the scene. The file writer uses the same validated RasterFrame crop as Live at scale 100, independently of window DPI and zoom. Optional trimming happens within the rasterized region.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

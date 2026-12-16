@@ -109,7 +109,9 @@ J[] catalog(bool readOnly)
 
     add("preview", "Inspect the rendered drawing",
         "Return PNG pixels of the visible artwork only. The default is a half-size white page. Crop in " ~
-        "document coordinates to magnify a detail. In Studio 0.45.0+ use output alone for an exact " ~
+        "document coordinates to magnify a detail. To match Export PNG region use crop with the " ~
+        "displayed x, y, width and height, scale 100 and background transparent or white. " ~
+        "In Studio 0.45.0+ use output alone for an exact " ~
         "PNG size. It fits the page proportionally and centers it by default. Set background to " ~
         "transparent (default for output) or white to match the editor's PNG export options. " ~
         "Choose output or crop/scale. In Studio 0.48.0+ set trim to true to remove fully transparent " ~

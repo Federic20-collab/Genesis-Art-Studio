@@ -7,7 +7,7 @@ import core.sys.windows.commdlg;
 import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW, GetModuleHandleW;
 import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
-import studio.view : Page, pagePresets, pageEdge, maxPageEdge, ResizeAnchor;
+import studio.view : Page, PageRegion, pagePresets, pageEdge, maxPageEdge, ResizeAnchor;
 import studio.editor;
 import studio.nodes;
 import studio.contour : maxNodes;
@@ -19,7 +19,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion }
 
 bool newCanvas(Command cmd)
 {
@@ -57,6 +57,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,MF_SEPARATOR,0,null);
     AppendMenuW(menu,0,Command.png,"Export &PNG…\tCtrl+E"w.ptr);
     AppendMenuW(menu,0,Command.pngSize,"Export PNG at s&ize…"w.ptr);
+    AppendMenuW(menu,0,Command.pngRegion,"&Export PNG region…\tCtrl+R"w.ptr);
     AppendMenuW(menu,0,Command.svg,"Export S&VG…\tCtrl+Shift+E"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
     AppendMenuW(menu,live ? MF_CHECKED : 0,Command.live,"&Live edits\tCtrl+L"w.ptr);
@@ -350,7 +351,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
 {
     const recovery = cmd == Command.recover;
     const open = cmd == Command.open || recovery;
-    const svg = cmd == Command.svg, png = cmd == Command.png;
+    const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion;
     const ext = recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
     if (!open && current[0])
     {
@@ -363,6 +364,9 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
             else end = n;
         }
         foreach (i; 0 .. end) path[i] = current[i];
+        enum suffix = " - Region"w;
+        if (cmd == Command.pngRegion && end+suffix.length+ext.length+2 < path.length)
+            foreach (c; suffix) path[end++] = c;
         if ((svg || png) && end+ext.length+2 < path.length)
         {
             path[end++] = '.';
@@ -393,6 +397,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     dialog.nMaxFile = path.length;
     dialog.lpstrDefExt = ext.ptr;
     dialog.lpstrTitle = recovery ? "Recover draft as an unsaved copy"w.ptr : open ? "Open drawing"w.ptr : svg ? "Export SVG"w.ptr :
+                         cmd == Command.pngRegion ? "Export PNG region"w.ptr :
                          png ? "Export PNG"w.ptr : "Save drawing"w.ptr;
     enum OFN_DONTADDTORECENT = 0x02000000; // Windows SDK CommDlg.h
     dialog.Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY |
@@ -536,11 +541,11 @@ struct Projects
 
     private wchar[40] lastExport;
 
-    private const(wchar)[] trimmedReport(PngResult size)
+    private const(wchar)[] exportReport(PngResult size, bool trimmed)
     {
         char[40] text = void;
         auto w = Writer(text[]);
-        w.add("Trimmed PNG exported   ");
+        w.add(trimmed ? "Trimmed PNG exported   " : "Region exported   ");
         w.number(size.width);
         w.add(" x ");
         w.number(size.height);
@@ -549,11 +554,12 @@ struct Projects
         return lastExport[0..w.used];
     }
 
-    bool execute(HWND owner, ref Editor e, Command cmd, out const(wchar)[] pngReport)
+    bool execute(HWND owner, ref Editor e, Command cmd, out const(wchar)[] pngReport,
+                 PageRegion region = PageRegion.init)
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 048\r\nWindows x64   ·   Version 0.48.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 049\r\nWindows x64   ·   Version 0.49.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
@@ -595,21 +601,23 @@ struct Projects
             initialized = false;
             return true;
         }
-        if (cmd != Command.png && cmd != Command.pngSize && cmd != Command.svg) return false;
+        const cropped = cmd == Command.pngRegion;
+        if (cropped && !region.valid(e.layers.page)) return false;
+        if (!cropped && cmd != Command.png && cmd != Command.pngSize && cmd != Command.svg) return false;
         auto output = CanvasDialog.Request(e.layers.page,Command.pngSize);
         if (cmd == Command.pngSize && !CanvasDialog.chooseSize(owner,output)) return false;
-        const format = cmd == Command.pngSize ? Command.png : cmd;
-        if (!choose(owner,format,target,path.ptr,afterRecovery,&output.png)) return false;
+        const format = cropped || cmd == Command.pngSize ? Command.png : cmd;
+        if (!choose(owner,cropped ? cmd : format,target,path.ptr,afterRecovery,&output.png)) return false;
         const items = e.strokes[0..e.count];
         PngResult size;
-        const ok = format == Command.png ?
-            writePngAtSize(target.ptr,items,e.layers.page,output.page,output.anchor,output.png,&size) :
+        const ok = cropped ? writePngRegion(target.ptr,items,e.layers.page,region,output.png,&size) :
+            format == Command.png ? writePngAtSize(target.ptr,items,e.layers.page,output.page,output.anchor,output.png,&size) :
             writeSvg(target.ptr,items,e.layers.page);
         if (size.empty)
             error(owner,"No visible pixels to trim at this size. Show some artwork, increase the size or choose Transparent PNG. No file was written."w);
         else if (!ok) error(owner,"Could not export. Check the output folder and available space."w);
         else if (format == Command.png)
-            pngReport = output.png == PngMode.trimmed ? trimmedReport(size) :
+            pngReport = cropped || output.png == PngMode.trimmed ? exportReport(size,output.png == PngMode.trimmed) :
                         output.png == PngMode.white ? "PNG exported on white"w : "Transparent PNG exported"w;
         return ok;
     }

@@ -510,9 +510,30 @@ bool renderPng(ref Block result, const(Stroke)[] items, ref const RasterFrame ar
 bool writePngAtSize(const(wchar)* path, const(Stroke)[] items, Page canvas, Page pixels,
                     ResizeAnchor anchor, PngMode mode = PngMode.transparent, PngResult* result = null)
 {
-    if (result) *result = PngResult.init;
     RasterFrame area;
-    if (!area.fitPage(canvas,pixels,anchor)) return false;
+    if (!area.fitPage(canvas,pixels,anchor))
+    {
+        if (result) *result = PngResult.init;
+        return false;
+    }
+    return writeFrame(path,items,area,mode,result);
+}
+
+bool writePngRegion(const(wchar)* path, const(Stroke)[] items, Page canvas, PageRegion region,
+                    PngMode mode = PngMode.transparent, PngResult* result = null)
+{
+    RasterFrame area;
+    if (!area.crop(canvas,region))
+    {
+        if (result) *result = PngResult.init;
+        return false;
+    }
+    return writeFrame(path,items,area,mode,result);
+}
+
+private bool writeFrame(const(wchar)* path, const(Stroke)[] items, ref RasterFrame area,
+                        PngMode mode, PngResult* result)
+{
     area.paper = mode == PngMode.white;
     area.trim = mode == PngMode.trimmed;
     return produce(path,null,items,area,false,result);

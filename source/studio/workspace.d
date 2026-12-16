@@ -44,7 +44,7 @@ enum Action
     layerMask, maskHide, maskReveal, maskBypass, cycleMask, releaseMask,
     layerClip, layerOpacity, layerAdd, layerDuplicate, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
-    transformBox, flipX, flipY, turn
+    transformBox, flipX, flipY, turn, cancelRegion, exportRegion
 }
 enum header = 114;
 enum footer = 94;
@@ -74,11 +74,114 @@ struct LayerDrag
     }
 }
 
+// The rectangle belongs to the temporary viewport, never to editor selection.
+struct ExportRegion
+{
+    enum top = 64, bottom = 40;
+    enum Part { none, draw, move, nw, ne, sw, se }
+    bool active;
+    PageRegion bounds;
+    private PageRegion previous;
+    private Point anchor;
+    private Part drag;
+
+    bool ready() const { return bounds.width > 0 && bounds.height > 0; }
+
+    Box screenBox(ref const View view) const
+    {
+        const a = view.screen(Point(bounds.x,bounds.y));
+        const b = view.screen(Point(bounds.x+bounds.width,bounds.y+bounds.height));
+        return Box(cast(float)a.x,cast(float)a.y,cast(float)b.x,cast(float)b.y);
+    }
+
+    bool corners(Box b) const { return b.right-b.left >= 18 && b.bottom-b.top >= 18; }
+
+    Part hit(ref const View view, Point p) const
+    {
+        if (!ready()) return Part.draw;
+        const b = screenBox(view);
+        if (corners(b))
+        {
+            const left = p.x >= b.left-7 && p.x <= b.left+7;
+            const right = p.x >= b.right-7 && p.x <= b.right+7;
+            const topEdge = p.y >= b.top-7 && p.y <= b.top+7;
+            const bottomEdge = p.y >= b.bottom-7 && p.y <= b.bottom+7;
+            if (topEdge && left) return Part.nw;
+            if (topEdge && right) return Part.ne;
+            if (bottomEdge && left) return Part.sw;
+            if (bottomEdge && right) return Part.se;
+        }
+        return p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom ? Part.move : Part.draw;
+    }
+
+    private static Point snap(ref const View view, Point p)
+    {
+        const q = onPage(view.document(p),view.page);
+        return Point(cast(int)(q.x+0.5),cast(int)(q.y+0.5));
+    }
+
+    void begin(ref const View view, Point p)
+    {
+        previous = bounds;
+        drag = hit(view,p);
+        if (drag == Part.draw || drag == Part.move)
+        {
+            anchor = snap(view,p);
+            if (drag == Part.draw) bounds = PageRegion.init;
+        }
+        else
+        {
+            // A corner drag keeps its opposite corner fixed, even across a flip.
+            anchor = Point(bounds.x + (drag == Part.nw || drag == Part.sw ? bounds.width : 0),
+                           bounds.y + (drag == Part.nw || drag == Part.ne ? bounds.height : 0));
+        }
+    }
+
+    void update(ref const View view, Point p)
+    {
+        if (drag == Part.none) return;
+        const q = snap(view,p);
+        if (drag == Part.move)
+        {
+            bounds = previous;
+            nudge(view.page,cast(int)(q.x-anchor.x),cast(int)(q.y-anchor.y),false);
+            return;
+        }
+        const left = q.x < anchor.x ? q.x : anchor.x;
+        const topEdge = q.y < anchor.y ? q.y : anchor.y;
+        const right = q.x > anchor.x ? q.x : anchor.x;
+        const bottomEdge = q.y > anchor.y ? q.y : anchor.y;
+        bounds = PageRegion(cast(int)left,cast(int)topEdge,cast(int)(right-left),cast(int)(bottomEdge-topEdge));
+    }
+
+    void finish(bool revert)
+    {
+        if (drag != Part.none && (revert || !ready())) bounds = previous;
+        drag = Part.none;
+    }
+
+    void nudge(Page page, int dx, int dy, bool resize)
+    {
+        if (!ready()) return;
+        if (resize)
+        {
+            bounds.width = cast(int)clamp(bounds.width+dx,1,page.width-bounds.x);
+            bounds.height = cast(int)clamp(bounds.height+dy,1,page.height-bounds.y);
+        }
+        else
+        {
+            bounds.x = cast(int)clamp(bounds.x+dx,0,page.width-bounds.width);
+            bounds.y = cast(int)clamp(bounds.y+dy,0,page.height-bounds.height);
+        }
+    }
+}
+
 struct Workspace
 {
     View view;
     private View editing;
     bool preview;
+    ExportRegion region;
     Editor editor;
     ObjectList list;
     LayerDrag layerDrag;
@@ -123,7 +226,7 @@ struct Workspace
 
     bool showSymmetry() const
     {
-        return !mirroring && !preview && editor.tool == Tool.pencil;
+        return !mirroring && !preview && !region.active && editor.tool == Tool.pencil;
     }
 
     void editSymmetryAxis()
@@ -238,10 +341,12 @@ struct Workspace
     {
         const ratio = dpi / 96.0;
         windowWidth = width / ratio;
-        if (preview)
+        if (preview || region.active)
         {
             editing.resize(canvasWidth(),height/ratio-header-footer-extra(),header,ratio);
-            view.resize(windowWidth,height/ratio,0,ratio);
+            const top = preview ? 0 : ExportRegion.top;
+            const bottom = preview ? 0 : ExportRegion.bottom;
+            view.resize(windowWidth,height/ratio-top-bottom,top,ratio);
         }
         else view.resize(canvasWidth(), height / ratio - header - footer - extra(), header, ratio);
     }
@@ -253,8 +358,10 @@ struct Workspace
         dropper.clear();
         view.page = editor.layers.page;
         view.fit();
-        if (preview)
+        if (preview || region.active)
         {
+            // Live can replace the page between gestures. Never reuse stale bounds.
+            if (region.active) region = ExportRegion(true);
             editing.page = view.page;
             editing.fit();
         }
@@ -265,6 +372,33 @@ struct Workspace
         transparency = !transparency;
         report = transparency ? "Transparency grid on   /   F5 for white"w :
                                 "White page   /   F5 for transparency grid"w;
+    }
+
+    void beginRegion()
+    {
+        if (preview || region.active || mirroring || dragging || editor.busy()) return;
+        if (editor.plotting())
+        {
+            report = "Finish the path or press Esc before framing a region"w;
+            return;
+        }
+        editing = view;
+        region = ExportRegion(true);
+        view.resize(windowWidth,view.height+header+footer+extra()-ExportRegion.top-ExportRegion.bottom,
+                    ExportRegion.top,view.pixelRatio);
+        dropper.clear();
+        report = null;
+        focus = Action.none;
+        space = false;
+    }
+
+    void endRegion()
+    {
+        if (!region.active) return;
+        view = editing;
+        region = ExportRegion.init;
+        space = false;
+        focus = Action.none;
     }
 
     void togglePreview()
@@ -297,7 +431,7 @@ struct Workspace
 
     bool inList(Point p) const
     {
-        return !preview && list.opened && p.x >= view.width && p.x < windowWidth &&
+        return !preview && !region.active && list.opened && p.x >= view.width && p.x < windowWidth &&
                p.y >= header && p.y < header+view.height;
     }
 
@@ -427,7 +561,7 @@ struct Workspace
         return true;
     }
 
-    bool isPan() const { return preview || space || (!mirroring && !picking() && editor.tool == Tool.pan); }
+    bool isPan() const { return preview || space || (!region.active && !mirroring && !picking() && editor.tool == Tool.pan); }
     bool compact() const { return windowWidth < 1100; }
     bool narrow() const { return windowWidth < 780; }
 
@@ -435,6 +569,12 @@ struct Workspace
     {
         const w = cast(float) windowWidth;
         const r = w - 20;
+        if (region.active)
+        {
+            if (action == Action.cancelRegion) return Box(r-214,14,r-130,50);
+            if (action == Action.exportRegion) return Box(r-120,14,r,50);
+            return Box(0,0,0,0);
+        }
         if (action >= Action.undo && action <= Action.remove)
         {
             const step = compact() ? 40 : 86;
@@ -728,6 +868,9 @@ struct Workspace
 
     bool enabled(Action action) const
     {
+        if (action == Action.cancelRegion) return region.active;
+        if (action == Action.exportRegion) return region.active && region.ready();
+        if (region.active) return false;
         if (action == Action.radialAxis || action == Action.kaleidoscopeAxis) return placingAxis;
         if (action == Action.fewerSectors) return placingRadial() &&
             sectors > (kaleidoscope ? PencilGuide.minKaleidoscope : PencilGuide.minSectors);
@@ -1165,6 +1308,11 @@ private struct Label
     wchar[24] data = void;
     uint count;
 
+    void add(wstring s)
+    {
+        foreach (c; s) data[count++] = c;
+    }
+
     void number(uint n)
     {
         if (n >= 10) number(n / 10);
@@ -1302,7 +1450,8 @@ struct Renderer
             auto background = color(pad);
             target.clear(&background);
             const drawn = canvas(ui);
-            if (!ui.preview)
+            if (ui.region.active) regionTools(ui);
+            else if (!ui.preview)
             {
                 if (ui.list.opened)
                 {
@@ -1385,7 +1534,7 @@ struct Renderer
         }
         if (ui.transparency) transparencyGrid(page,clip);
         else rect(page, 0xffffff);
-        if (ui.grid && !ui.preview && !ui.picking()) drawGrid(ui.view, page, clip);
+        if (ui.grid && !ui.preview && !ui.region.active && !ui.picking()) drawGrid(ui.view, page, clip);
         target.pushClip(&page,1);
         // Draw the working guide below ink. It never enters exports or Live previews.
         const paired = ui.showSymmetry() && ui.editor.symmetryOn() && !ui.picking();
@@ -1401,10 +1550,11 @@ struct Renderer
         if (!mix) blended.clear();
         const ok = mix ? blended.draw(factory,target,paths,ui.view,scene) :
                          paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
-        if (ok && !ui.mirroring && !ui.preview && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
+        if (ok && !ui.mirroring && !ui.preview && !ui.region.active && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
             paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
         target.popClip();
-        if (ui.placingRadial())
+        if (ui.region.active) regionOverlay(ui,page);
+        else if (ui.placingRadial())
         {
             target.pushClip(&page,1);
             radialGuide(ui,ui.stagedGuide(),false);
@@ -1485,6 +1635,80 @@ struct Renderer
         }
         target.popClip();
         return ok;
+    }
+
+    private void regionOverlay(ref const Workspace ui, Box page)
+    {
+        if (!ui.region.ready()) return;
+        const b = ui.region.screenBox(ui.view);
+        // Shade only the excluded page. Leave every pixel inside the frame visible.
+        target.pushClip(&page,1);
+        target.antialias(1);
+        if (b.top > page.top) rect(Box(page.left,page.top,page.right,b.top),0x111219,0.60f);
+        if (b.bottom < page.bottom) rect(Box(page.left,b.bottom,page.right,page.bottom),0x111219,0.60f);
+        if (b.left > page.left) rect(Box(page.left,b.top,b.left,b.bottom),0x111219,0.60f);
+        if (b.right < page.right) rect(Box(b.right,b.top,page.right,b.bottom),0x111219,0.60f);
+        target.antialias(0);
+        target.popClip();
+        const edge = Box(b.left-1,b.top-1,b.right+1,b.bottom+1);
+        target.rectangle(&edge,ink(0x15161a),2,null);
+        target.rectangle(&edge,ink(accent),1,null);
+        if (ui.region.corners(b))
+            foreach (x; [b.left,b.right]) foreach (y; [b.top,b.bottom])
+            {
+                panel(Box(x-5,y-5,x+5,y+5),2,0x15161a);
+                panel(Box(x-4,y-4,x+4,y+4),1.5f,accent);
+            }
+    }
+
+    private void regionTools(ref const Workspace ui)
+    {
+        const w = cast(float)ui.windowWidth;
+        const h = cast(float)(ui.view.top+ui.view.height);
+        const over = ui.inside ? ui.hit(ui.pointer) : Action.none;
+        rect(Box(0,0,w,ExportRegion.top),chrome);
+        rect(Box(0,ExportRegion.top-1,w,ExportRegion.top),border);
+        line(25,20,25,39,accent,2);
+        line(25,39,44,39,accent,2);
+        line(20,25,39,25,accent,2);
+        line(39,25,39,44,accent,2);
+        label("PNG region"w,title,Box(55,0,162,64),light);
+        rect(Box(166,19,167,45),border);
+        const cancel = ui.button(Action.cancelRegion), save = ui.button(Action.exportRegion);
+        if (ui.region.ready())
+        {
+            const r = ui.region.bounds;
+            Label origin, dims;
+            origin.add("X  "w); origin.number(r.x); origin.add("    Y  "w); origin.number(r.y);
+            dims.number(r.width); dims.add(" × "w); dims.number(r.height); dims.add(" px"w);
+            if (w < 700)
+            {
+                label(dims.text(),buttonFont,Box(173,5,301,34),accent);
+                label(origin.text(),caption,Box(185,31,cancel.left-5,57),muted);
+            }
+            else
+            {
+                label(dims.text(),buttonFont,Box(173,0,301,64),accent);
+                label(origin.text(),caption,Box(313,0,cancel.left-5,64),muted);
+            }
+        }
+        else label("Drag to frame the area to export"w,caption,Box(185,0,cancel.left-4,64),muted);
+        panel(cancel,6,over == Action.cancelRegion ? 0x484953 : 0x35363f);
+        label("Cancel"w,buttonFont,cancel,light);
+        panel(save,6,!ui.region.ready() ? 0x383940 : over == Action.exportRegion ? 0xffb18d : accent);
+        label("Export PNG…"w,buttonFont,save,ui.region.ready() ? 0x231b1a : 0x999ba7);
+
+        rect(Box(0,h,w,h+ExportRegion.bottom),chrome);
+        const hint = ui.region.ready() ?
+            (w >= 920 ? "Drag inside to move   /   Drag a corner to resize   /   Enter to export   /   Esc to cancel"w :
+                        "Drag inside to move   /   Corners resize   /   Enter exports   /   Esc cancels"w) :
+            (w >= 920 ? "Scroll to zoom   /   Space + drag to pan   /   Ctrl + A for the whole page   /   Esc to cancel"w :
+                        "Scroll to zoom   /   Space + drag to pan   /   Ctrl + A for the whole page"w);
+        label(hint,caption,Box(20,h,w-110,h+40),muted);
+        if (w >= 920) label("F5   Transparency"w,caption,Box(w-247,h,w-110,h+40),muted);
+        Label zoom;
+        zoom.percent(ui.view.zoom);
+        label(zoom.text(),buttonFont,Box(w-103,h,w-12,h+40),light);
     }
 
     private void radialGuide(ref const Workspace ui, PencilGuide layout, bool drawing)

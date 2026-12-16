@@ -36,6 +36,18 @@ struct Page
     }
 }
 
+// Pixel edges in page coordinates. Right and bottom are exclusive.
+struct PageRegion
+{
+    int x, y, width, height;
+
+    bool valid(Page page) const
+    {
+        return page.valid() && x >= 0 && y >= 0 && width > 0 && height > 0 &&
+               x <= page.width-width && y <= page.height-height;
+    }
+}
+
 // Row-major positions keep the chosen point on the old and new pages aligned.
 enum ResizeAnchor { topLeft, top, topRight, left, center, right, bottomLeft, bottom, bottomRight }
 enum string[9] resizeNames = ["top-left","top","top-right","left","center","right",
