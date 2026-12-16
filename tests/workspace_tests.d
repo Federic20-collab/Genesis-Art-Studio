@@ -527,6 +527,24 @@ private int figureChecks()
             if (!guide(x,375) || !guide(x+88,400) || !guide(x+88,450) ||
                 at(x+88,375) != 0xffffff || at(x,500) != 0x673393) return 217;
         }
+        ui.face = FaceGuides([44,68,85]);
+        ui.displayFace(true);
+        bool violet(double x, double y)
+        {
+            const rgb = at(x,y);
+            return (rgb & 255) > (rgb >> 16) && (rgb >> 16) > ((rgb >> 8) & 255);
+        }
+        if (!ui.showFace() || !renderer.paint(null,size,ui)) return 420;
+        foreach (x; [200,600,1000,1400])
+        {
+            foreach (y; [144,168,185]) if (!violet(x+10,y)) return 421;
+            if (violet(x+24,168) || !violet(x+24,144) || violet(x+58,144)) return 422;
+        }
+        ui.showFigures(false);
+        if (ui.showFace()) return 423;
+        ui.showFigures(true);
+        if (!ui.showFace()) return 424;
+        ui.displayFace(false);
         ui.displayLandmarks(true);
         const initial = ui.landmarks;
         const layout = ui.landmarkLayout();
@@ -570,13 +588,14 @@ private int figureChecks()
         const editing = ui.view;
         if (!renderer.paint(null,size,ui) || !guide(600,375) || !guide(688,400) ||
             at(600,500) != 0x673393) return 219;
+        ui.displayFace(true);
         ui.togglePreview();
         ui.displayLandmarks(true);
-        if (ui.showLandmarks() || ui.showFigureGuides() || !renderer.paint(null,size,ui) ||
+        if (ui.showFace() || ui.showLandmarks() || ui.showFigureGuides() || !renderer.paint(null,size,ui) ||
             at(600,375) != 0xffffff) return 220;
         ui.togglePreview();
         ui.beginRegion();
-        if (ui.showLandmarks() || ui.showFigureGuides() || !renderer.paint(null,size,ui) ||
+        if (ui.showFace() || ui.showLandmarks() || ui.showFigureGuides() || !renderer.paint(null,size,ui) ||
             at(688,400) != 0xffffff) return 221;
         ui.endRegion();
         ui.showFigures(false);
@@ -586,11 +605,13 @@ private int figureChecks()
     }
     ui.displayLandmarks(true);
     if (!ui.dropper.prepare(&renderPixels,ui.editor.scene(),false) || ui.showFigureGuides() ||
-        ui.showLandmarks()) return 223;
+        ui.showLandmarks() || ui.showFace()) return 223;
     ui.dropper.clear();
     if (!ui.showFigureGuides() || ui.editor.dirty() || ui.editor.revision() != rev ||
         !matchesDocument(data[0..saved.used],ui.editor.scene(),ui.editor.layers) ||
         !renderPng(after,ui.editor.scene(),frame) || before.bytes != after.bytes) return 224;
+    ui.displayFace(false);
+    ui.face = FaceGuides.init;
     return 0;
 }
 
@@ -830,6 +851,25 @@ private int comparisonChecks()
         }
         if (!renderer.attachProbe(probe,size) || !renderer.paint(null,size,ui) ||
             sample(false) != 0xc36a27 || sample(true) != 0x1268a0) return 303;
+        const beforeFace = ui.view;
+        ui.face = FaceGuides([42,61,83]);
+        ui.displayFace(true);
+        ui.view.center.y = ui.figures.level(ui.view.page,1);
+        ui.view.zoom = 1.8*ui.view.pixelRatio;
+        if (!renderer.paint(null,size,ui)) return 425;
+        foreach (i; 0 .. FaceGuides.count)
+        foreach (pane; 0 .. 2)
+        {
+            auto p = ui.view.screen(Point(210,ui.face.level(ui.view.page,ui.figures,i)));
+            p.x += pane*ui.view.width;
+            const faceColor = probe.rgb(cast(uint)(p.x*dpi/96),cast(uint)(p.y*dpi/96));
+            if ((faceColor & 255) <= (faceColor >> 16) ||
+                (faceColor >> 16) <= ((faceColor >> 8) & 255)) return 426;
+        }
+        ui.view = beforeFace;
+        ui.displayFace(false);
+        ui.showFigures(false);
+        ui.face = FaceGuides.init;
         import studio.selection : Tone;
         if (!ui.editor.selectId(2) || !ui.editor.beginPaintPreview() ||
             !ui.editor.previewTone(Tone(-50,true,false)) || !renderer.paint(null,size,ui) ||

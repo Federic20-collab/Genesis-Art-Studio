@@ -206,6 +206,32 @@ struct FigureGuides
     }
 }
 
+private bool validLevels(const(int)[] values) nothrow
+{
+    int prior;
+    foreach (p; values)
+    {
+        if (p <= prior || p >= 100) return false;
+        prior = p;
+    }
+    return true;
+}
+
+// The face occupies one head unit, independent of total figure height.
+struct FaceGuides
+{
+    enum count = 3;
+    int[count] percent = [50,70,82];
+
+    bool valid() const nothrow { return validLevels(percent[]); }
+
+    double level(Page page, ref const FigureGuides g, int index) const
+    {
+        const crown = g.level(page,0);
+        return crown+(g.level(page,2)-crown)*percent[index]/100;
+    }
+}
+
 // Percentages run from the top of the figure to the ground. They can be
 // reused on a differently sized page without accumulating pixel rounding.
 struct Landmarks
@@ -213,16 +239,7 @@ struct Landmarks
     enum count = 4;
     int[count] percent = [18,38,51,75];
 
-    bool valid() const nothrow
-    {
-        int prior;
-        foreach (p; percent)
-        {
-            if (p <= prior || p >= 100) return false;
-            prior = p;
-        }
-        return true;
-    }
+    bool valid() const nothrow { return validLevels(percent[]); }
 
     double level(Page page, ref const FigureGuides g, int index) const
     {

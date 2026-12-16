@@ -15,6 +15,6 @@ On 16 December 2026 a background host repeated strokes from the registered Lagoo
 
 ## Next check
 
-Figure guides align the body across views. They leave the placement of the eyes, nose and mouth to repeated manual measurements. Try adjustable face guides within the first head unit and verify that the same heights appear in the working and comparison views without changing artwork or exported pixels.
+Figure guides align the body across views. They leave the placement of the eyes, nose and mouth to repeated manual measurements. Try adjustable face guides within the first head unit and verify that the same heights appear in the working and comparison views without changing artwork or exported pixels. [Phase 092](PHASE-092.md) adds adjustable face levels and tests both panes.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

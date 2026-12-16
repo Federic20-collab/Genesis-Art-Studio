@@ -153,6 +153,19 @@ private int test()
         const before = referenceView;
         if (referenceView.stepColumn(single,true) != -1 || referenceView != before) return 57;
     }
+    FaceGuides face;
+    if (!face.valid() || FaceGuides([0,44,55]).valid() || FaceGuides([1,50,100]).valid() ||
+        FaceGuides([23,23,61]).valid() || FaceGuides([50,67,61]).valid()) return 58;
+    foreach (n; 1 .. 5)
+    foreach (halves; [4,15,24])
+    {
+        const profile = FigureGuides(n,halves,10,false);
+        const sheet = Page(1603,1001);
+        if (!near(face.level(sheet,profile,0),profile.level(sheet,1))) return 59;
+        const custom = FaceGuides([46,65,84]);
+        foreach (i,val; custom.percent)
+            if (!near(custom.level(sheet,profile,cast(int)i),100.1+800.8*2*val/(100*halves))) return 60;
+    }
     Landmarks marks;
     if (!marks.valid()) return 41;
     static immutable int[4][4] invalidMarks = [[0,20,30,40],[1,20,30,100],[7,8,8,9],[7,6,9,10]];

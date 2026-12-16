@@ -459,6 +459,11 @@ private struct Studio
         else if (op == Command.matchPointers) ui.toggleMatches();
         else if (op == Command.figures) ui.showFigures(!ui.figuresVisible);
         else if (op == Command.landmarks) ui.displayLandmarks(!ui.showLandmarks());
+        else if (op == Command.face) ui.displayFace(!ui.showFace());
+        else if (op == Command.faceLevels)
+        {
+            if (chooseLandmarks(window,ui.face)) ui.displayFace(true);
+        }
         else if (op == Command.levels)
         {
             if (chooseLandmarks(window,ui.landmarks)) ui.displayLandmarks(true);
@@ -649,7 +654,7 @@ private struct Studio
             const b = ui.button(action);
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
                              ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,
-                             recovery.failed,ui.editor.multiple(),ui.transparency,ui.grayscale,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.matching(),
+                             recovery.failed,ui.editor.multiple(),ui.transparency,ui.grayscale,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.showFace(),ui.matching(),
                              ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following,ui.comparing && !ui.wholeReference(),ui.compareValues,ui.savedReference !is null));
         }
         else if (action == Action.reference) command(ui.savedReference ? Command.compareDrawing :
@@ -1257,8 +1262,12 @@ private struct Studio
         }
         if ((code == VK_F7 || code == VK_F8) && GetKeyState(VK_CONTROL) < 0)
         {
-            if (!held && !ui.preview && !ui.picking() && GetKeyState(VK_SHIFT) >= 0)
-                command(code == VK_F7 ? Command.loadGuides : Command.saveGuides);
+            if (!held && !ui.preview && !ui.picking())
+            {
+                if (GetKeyState(VK_SHIFT) < 0)
+                    command(code == VK_F7 ? Command.face : Command.faceLevels);
+                else command(code == VK_F7 ? Command.loadGuides : Command.saveGuides);
+            }
             return true;
         }
         if (code == VK_F8 && GetKeyState(VK_CONTROL) >= 0)

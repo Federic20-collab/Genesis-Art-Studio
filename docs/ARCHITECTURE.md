@@ -136,6 +136,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 091](PHASE-091.md) checks the control hull before building raster geometry. A two-pixel margin and a full stroke width keep open caps and antialiasing inside the test. Outlined closed contours go through Direct2D to preserve joins. Layer, mask and coat boundaries are resolved before skipping any path.
 
+[Phase 092](PHASE-092.md) maps three ordered percentages into the first head unit of a figure. The working pane and reference pane share the same page coordinates. Two instantiations of the Windows percentage dialog handle body and face levels independently.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
