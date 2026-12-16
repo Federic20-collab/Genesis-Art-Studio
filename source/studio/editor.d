@@ -1170,6 +1170,20 @@ struct Editor
     bool closedSelection() const { return selected >= 0 && strokes[selected].closed(); }
     bool fromCenter, snapGrid;
     int cornerPercent, polygonSides, starDepth;
+    private int savedCorner, savedSides, savedDepth;
+
+    bool adjustShape(ref const View view, Point cursor, int direction, bool depth, bool square)
+    {
+        if (part != Part.draw || tool != Tool.box || (direction != 1 && direction != -1)) return false;
+        if (depth && starDepth) starDepth = cast(int)clamp(starDepth+direction*5,35,90);
+        else if (depth) return false;
+        else if (cornerPercent) cornerPercent = cast(int)clamp(cornerPercent+direction*5,5,45);
+        else if (starDepth) polygonSides = cast(int)clamp(polygonSides+2*direction,8,16);
+        else if (polygonSides) polygonSides = cast(int)clamp(polygonSides+direction,3,16);
+        else return false;
+        move(view,cursor,square);
+        return true;
+    }
     bool regularShape() const { return tool == Tool.ellipse || tool == Tool.box; }
     bool shapeTool() const { return regularShape() || tool == Tool.path; }
 
@@ -2195,6 +2209,9 @@ struct Editor
                 s.id = nextId;
                 oldPen = pen;
                 s.style = pen;
+                savedCorner = cornerPercent;
+                savedSides = polygonSides;
+                savedDepth = starDepth;
                 if (snapGrid) origin = view.gridPoint(origin);
                 s.span(origin,origin);
                 if (shapeTool()) s.loop.box(origin,origin,tool == Tool.ellipse);
@@ -2395,6 +2412,9 @@ struct Editor
             part == Part.fillEnd || part == Part.fillAxis) stopChoice = oldChoice;
         if (part == Part.draw)
         {
+            cornerPercent = savedCorner;
+            polygonSides = savedSides;
+            starDepth = savedDepth;
             foreach (i; selected+1 .. count) strokes[i-1] = strokes[i];
             --count;
             selected = prior;

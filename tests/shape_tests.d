@@ -429,6 +429,38 @@ private int starChecks()
     return 0;
 }
 
+private int adjustChecks()
+{
+    e.load(null);
+    e.use(Tool.box);
+    const p = Point(100,100), q = Point(400,300);
+    e.starDepth = 55;
+    e.polygonSides = 10;
+    if (e.adjustShape(v,q,1,false,true) || !e.begin(v,p)) return 124;
+    e.move(v,q,true);
+    if (!e.adjustShape(v,q,1,false,true) || !e.adjustShape(v,q,1,true,true) ||
+        e.strokes[0].loop.count != 12 || !near(e.strokes[0].loop.nodes[1].anchor,
+            Point(220,165.35898384862244))) return 125;
+    e.cancel();
+    if (e.count || e.starDepth != 55 || e.polygonSides != 10 || e.dirty()) return 126;
+    e.use(Tool.box);
+    e.cornerPercent = 40;
+    if (!e.begin(v,p)) return 127;
+    e.adjustShape(v,q,1,false,false);
+    e.adjustShape(v,q,1,false,false);
+    e.finish();
+    if (e.cornerPercent != 45 || e.strokes[0].loop.nodes[0].anchor != Point(190,100)) return 128;
+    e.undo();
+    if (e.count || e.dirty() || e.canUndo()) return 129;
+    e.use(Tool.box);
+    e.polygonSides = 8;
+    if (!e.begin(v,p)) return 130;
+    foreach (i; 0 .. 10) e.adjustShape(v,q,1,false,false);
+    if (e.strokes[0].loop.count != 16 || e.adjustShape(v,q,-1,true,false)) return 131;
+    e.cancel();
+    return e.polygonSides == 8 ? 0 : 132;
+}
+
 extern(C) void shapeTestEntry()
 {
     v.resize(1140,700,114,1.25);
@@ -444,5 +476,6 @@ extern(C) void shapeTestEntry()
     if (!status) status = roundedChecks();
     if (!status) status = polygonChecks();
     if (!status) status = starChecks();
+    if (!status) status = adjustChecks();
     ExitProcess(status);
 }

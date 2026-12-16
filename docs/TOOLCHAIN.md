@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 138 checks 58 MCP tools, including 11 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 139 checks 58 MCP tools, including 11 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -301,6 +301,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 137](PHASE-137.md) constructs every polygon preset in reverse with Shift, compares vertex radii and straight edge midpoints and verifies Undo. The menu and workspace exercise shape selection and reset.
 
 [Phase 138](PHASE-138.md) constructs all five star presets, verifies the center fill and each gap between rays, checks both radii, and undoes the result. The eight-point case uses the full sixteen nodes.
+
+[Phase 139](PHASE-139.md) changes star count and depth under the square constraint, cancels and verifies the settings. It also checks the upper radius and side limits and one-step Undo.
 
 ## Windows downloads
 

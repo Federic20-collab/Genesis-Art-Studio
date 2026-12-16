@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 138** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 139** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -23,6 +23,8 @@ Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing
    Choose **F1 → Shapes → Polygon** for [three to eight, twelve or sixteen sides](PHASE-137.md). Hold **Shift** for a regular polygon.
 
    Choose **F1 → Shapes → Star** to [draw four to eight points](PHASE-138.md). Press **D** to draw from the center.
+
+   While dragging a preset, press **↑** or **↓** to [adjust the shape](PHASE-139.md). Use **←** and **→** for star depth.
 2. Select **Fill** in the bottom bar and click a swatch. Select **Stroke** to change the outline. **Custom…** opens the Windows RGB picker. Use **Outline**, **Fill** or **Both** at the top to control visibility.
 3. Choose **Path** (`P`) to place your own points. Click for a corner or drag for a smooth point. After three or more points, click the first again or press Enter.
 4. Choose **Edit** (`V`). Move square anchors or pull round handles to reshape the selection. Drag the fill or outline to move the whole shape. Escape clears the selection and Ctrl+Z undoes an edit.

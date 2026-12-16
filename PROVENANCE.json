@@ -81,7 +81,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ]
     },
     {
@@ -289,7 +290,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ]
     },
     {
@@ -441,7 +443,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ]
     },
     {
@@ -599,7 +602,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ]
     },
     {
@@ -764,7 +768,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ]
     },
     {
@@ -927,7 +932,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ]
     },
     {
@@ -1053,7 +1059,8 @@
         "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide",
         "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
         "2026-12-16 Phase 132 center the canvas on the opening point of the drawing menu",
-        "2026-12-16 Phase 133 snap new anchors to the visible drawing grid"
+        "2026-12-16 Phase 133 snap new anchors to the visible drawing grid",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ]
     },
     {
@@ -1216,7 +1223,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1328,7 +1336,8 @@
         "2026-12-16 Phase 134 snap existing anchors and selections with stable grip offsets",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1425,7 +1434,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1622,7 +1632,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2121,7 +2132,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2685,7 +2697,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -6289,7 +6302,8 @@
         "2026-12-16 Phase 135 add fixed drawing grid intervals with an adaptive display",
         "2026-12-16 Phase 136 draw rounded boxes as eight editable cubic nodes",
         "2026-12-16 Phase 137 construct editable polygons directly on the drawing page",
-        "2026-12-16 Phase 138 construct editable concave stars with four to eight points"
+        "2026-12-16 Phase 138 construct editable concave stars with four to eight points",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
       ]
     },
     {
@@ -7534,6 +7548,33 @@
         "docs/PHASE-009.md",
         "source/studio/view.d",
         "source/app.d",
+        "check.ps1",
+        "2026-12-16 Phase 139 adjust shape parameters during a live drag"
+      ]
+    },
+    {
+      "path": "docs/PHASE-139.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Change the number of corners, the depth of a star or a box radius while previewing the shape.",
+      "inputs": [
+        "docs/PHASE-138.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/editor.d",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "tests/shape_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/view.d",
+        "source/studio/contour.d",
+        "docs/PHASE-136.md",
+        "docs/PHASE-137.md",
         "check.ps1"
       ]
     }
@@ -11504,6 +11545,34 @@
             "source/app.d",
             "check.ps1",
             "Local verified Phase 137 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase139-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-138.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/editor.d",
+            "source/app.d",
+            "source/studio/workspace.d",
+            "tests/shape_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/view.d",
+            "source/studio/contour.d",
+            "docs/PHASE-136.md",
+            "docs/PHASE-137.md",
+            "check.ps1",
+            "Local verified Phase 138 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

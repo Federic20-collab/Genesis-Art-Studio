@@ -1666,6 +1666,14 @@ private struct Studio
             ui.focus = Action.none;
             return true;
         }
+        if (held && (code == VK_UP || code == VK_DOWN || code == VK_LEFT || code == VK_RIGHT) &&
+            GetKeyState(VK_CONTROL) >= 0 && ui.editor.adjustShape(ui.view,ui.pointer,
+                code == VK_UP || code == VK_RIGHT ? 1 : -1,
+                code == VK_LEFT || code == VK_RIGHT,GetKeyState(VK_SHIFT) < 0))
+        {
+            refresh();
+            return true;
+        }
         if (code == 'D' && GetKeyState(VK_CONTROL) >= 0 && !ui.preview && !ui.picking() &&
             (!held || ui.editor.part == Part.draw) &&
             ui.editor.toggleOrigin(ui.view,ui.pointer,GetKeyState(VK_SHIFT) < 0))

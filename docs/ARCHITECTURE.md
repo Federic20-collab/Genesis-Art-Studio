@@ -232,6 +232,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 138](PHASE-138.md) alternates outer vertices with inner vertices at 45% of the construction radius. A star is a single concave closed path without crossings.
 
+[Phase 139](PHASE-139.md) rebuilds the current shape from the press and current pointer on each parameter change. Cancel restores the original settings. The status shows the current values.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

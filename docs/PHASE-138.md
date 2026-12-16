@@ -13,6 +13,6 @@ The initial inner radius is 45% of the outer radius. The path alternates between
 
 ## Next check
 
-An artist currently has to cancel a drag to change a preset. Let the artist refine sides, rays or corners in the live preview without adding intermediate Undo entries.
+An artist currently has to cancel a drag to change a preset. Let the artist refine sides, rays or corners in the live preview without adding intermediate Undo entries. [Phase 139](PHASE-139.md) adds live shape controls and restores the settings on cancellation.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

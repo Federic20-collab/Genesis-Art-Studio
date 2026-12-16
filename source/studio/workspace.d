@@ -1255,7 +1255,8 @@ struct Workspace
         if (editor.tool == Tool.box)
             menu.shape = editor.cornerPercent == 10 ? DrawingAction.round10 :
                          editor.cornerPercent == 20 ? DrawingAction.round20 :
-                         editor.cornerPercent == 40 ? DrawingAction.round40 : DrawingAction.rectangle;
+                         editor.cornerPercent == 40 ? DrawingAction.round40 :
+                         editor.cornerPercent || editor.polygonSides ? DrawingAction.none : DrawingAction.rectangle;
         if (editor.tool == Tool.box && editor.starDepth)
             menu.shape = cast(DrawingAction)(DrawingAction.star4+editor.polygonSides/2-4);
         else if (editor.tool == Tool.box && editor.polygonSides)
@@ -4873,8 +4874,31 @@ struct Renderer
         line(27.5f,cy-5,27.5f,cy-1,accent);
         const hit = ui.inside ? ui.hit(ui.pointer) : Action.none;
         const coat = ui.editor.selectedCoat();
+        Label shape;
+        if (ui.editor.part == Part.draw && ui.editor.tool == Tool.box)
+        {
+            if (ui.editor.cornerPercent)
+            {
+                shape.add("Corner "w);
+                shape.number(ui.editor.cornerPercent);
+                shape.add("%   /   Up or Down to change"w);
+            }
+            else if (ui.editor.starDepth)
+            {
+                shape.number(ui.editor.polygonSides/2);
+                shape.add(" tips  ↑ ↓     Depth "w);
+                shape.number(ui.editor.starDepth);
+                shape.add("%  ← →"w);
+            }
+            else if (ui.editor.polygonSides)
+            {
+                shape.number(ui.editor.polygonSides);
+                shape.add(" sides   /   Up or Down to change"w);
+            }
+        }
         const hint =
             ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
+            shape.count ? shape.text() :
             ui.layerDrag.moving ? ui.layerDrag.hint() :
             ui.movingLandmark >= 0 ? "Adjusting landmark   /   Esc to restore"w :
             ui.inside && ui.landmarkAt(ui.pointer) >= 0 ? "Drag to change height   /   Shift + F8 for percentages"w :
