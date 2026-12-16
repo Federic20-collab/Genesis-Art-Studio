@@ -246,6 +246,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 145](PHASE-145.md) captures generated IDs before regrouping by layer. The copy reply repeats the source list in drawing order once per new position. The bridge checks the number and order of batches and unique output IDs.
 
+[Phase 146](PHASE-146.md) uses the selection bounds and the existing size-preview buffer for an independent translation. Only the edited coordinates contribute to the offset. Switching the reference point leaves the preview in place.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

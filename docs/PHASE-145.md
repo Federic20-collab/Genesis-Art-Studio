@@ -17,6 +17,6 @@ A successful reply lists **copies** in row order or clockwise order. Within each
 
 ## Next check
 
-An artist can position repeated details more precisely with a direct measurement of selection bounds. Expose dimensions and coordinates independently of zoom and line thickness.
+An artist can position repeated details more precisely with a direct measurement of selection bounds. Expose dimensions and coordinates independently of zoom and line thickness. [Phase 146](PHASE-146.md) adds direct measurements and absolute placement.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

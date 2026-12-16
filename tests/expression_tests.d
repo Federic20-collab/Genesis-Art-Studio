@@ -201,6 +201,48 @@ private int hueDialog()
     return 0;
 }
 
+private int positionControls()
+{
+    import studio.platform.dialogs : PositionDialog;
+    import studio.curves : Stroke;
+    import studio.view : Point;
+    alias D = PositionDialog;
+    static __gshared Stroke[2] lines;
+    foreach (i, ref s; lines)
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        s.span(Point(100,100.123456789+i*50),Point(400,200.123456789+i*50));
+        s.style.width = 90;
+    }
+    model.load(lines[]);
+    if (!model.selectAll() || !model.beginSizePreview()) return 190;
+    auto d = D(null,&model,model.selectionBounds());
+    auto layout = D.build();
+    auto window = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+                                              null,&D.respond,cast(LPARAM)&d);
+    if (!window) return 191;
+    scope(exit) DestroyWindow(window);
+    auto apply = GetDlgItem(window,IDOK);
+    if (!apply || IsWindowVisible(window) || IsWindowEnabled(apply) ||
+        GetDlgItemInt(window,D.width,null,false) != 300 || GetDlgItemInt(window,D.height,null,false) != 150) return 192;
+    SetDlgItemTextW(window,D.x,"253.25"w.ptr);
+    if (!IsWindowEnabled(apply) || model.scene()[0].a != Point(253.25,lines[0].a.y) ||
+        model.scene()[1].b != Point(553.25,lines[1].b.y)) return 193;
+    const mark = model.scene()[0];
+    CheckDlgButton(window,D.center,BST_CHECKED);
+    SendMessageW(window,WM_COMMAND,D.center,0);
+    if (model.scene()[0] != mark || GetDlgItemInt(window,D.x,null,false) != 403) return 194;
+    SetDlgItemTextW(window,D.x,"1500"w.ptr);
+    if (IsWindowEnabled(apply) || model.scene() != lines[]) return 195;
+    SetDlgItemTextW(window,D.x,"800"w.ptr);
+    if (!IsWindowEnabled(apply) || !model.finishSizePreview(true) ||
+        model.strokes[0].a != Point(650,lines[0].a.y) || model.strokes[1].b.x != 950) return 196;
+    model.undo();
+    if (model.scene() != lines[] || model.canUndo() || model.dirty()) return 197;
+    return 0;
+}
+
 private int repeatControls()
 {
     import studio.platform.dialogs : RepeatDialog;
@@ -426,7 +468,7 @@ private int drawingMenuControls()
         auto menu = createDrawingMenu(choices);
         if (!menu) return 170;
         scope(exit) DestroyMenu(menu);
-        if (GetMenuItemCount(menu) != 14) return 171;
+        if (GetMenuItemCount(menu) != 15 || GetMenuItemID(menu,13) != A.position) return 171;
         auto repeat = GetSubMenu(menu,12);
         if (!repeat || GetMenuItemCount(repeat) != 15 || GetMenuItemID(repeat,14) != A.customRepeat || GetMenuItemID(repeat,3) != A.column5 ||
             GetMenuItemID(repeat,7) != A.tilesFit || GetMenuItemID(repeat,12) != A.ring12 ||
@@ -468,6 +510,8 @@ extern(C) void dialogCheckEntry()
     if (bend) ExitProcess(bend);
     const positioned = anchorControls();
     if (positioned) ExitProcess(positioned);
+    const positionedSet = positionControls();
+    if (positionedSet) ExitProcess(positionedSet);
     const repeated = repeatControls();
     if (repeated) ExitProcess(repeated);
     const sized = sizeControls();

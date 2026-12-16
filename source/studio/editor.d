@@ -22,7 +22,7 @@ enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, 
                      poly3, poly4, poly5, poly6, poly7, poly8, poly12, poly16,
                      star4, star5, star6, star7, star8,
                      row3, row5, column3, column5, tiles2, tiles3, tiles4, tilesFit,
-                     ring4, ring6, ring8, ring12, customRepeat }
+                     ring4, ring6, ring8, ring12, customRepeat, position }
 immutable int[8] polygonCounts = [3,4,5,6,7,8,12,16];
 immutable int[7] gridSteps = [0,1,5,10,25,50,100];
 
@@ -897,6 +897,18 @@ struct Editor
         sizing = true;
         sizeReady = false;
         return true;
+    }
+
+    AlignResult previewPosition(Point offset) nothrow
+    {
+        if (!sizing) return AlignResult.invalid;
+        sizeReady = false;
+        if (offset == Point.init) return AlignResult.unchanged;
+        Mapping m;
+        m.page = layers.page;
+        m.offset = offset;
+        sizeReady = chosen.parts.apply(strokes[0..count],staged[0..count],m);
+        return sizeReady ? AlignResult.moved : AlignResult.outside;
     }
 
     AlignResult previewSize(SelectionSize request) nothrow

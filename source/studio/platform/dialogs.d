@@ -245,6 +245,7 @@ package HMENU createDrawingMenu(ref const DrawingChoices choices)
         addGridMenu(menu,choices) &&
         addShapeMenu(menu,choices) &&
         addRepeatMenu(menu,choices) &&
+        AppendMenuW(menu,choices.selection ? 0 : MF_GRAYED,DrawingAction.position,"Measurements and pos&ition…"w.ptr) &&
         AppendMenuW(menu,0,DrawingAction.shortcuts,"Drawing &shortcuts…"w.ptr)) return menu;
     DestroyMenu(menu);
     return null;
@@ -1614,6 +1615,102 @@ wstring editPointPosition(HWND owner, ref Editor editor, int index, PointKind ki
     return result == -1 ? "Windows could not open the position dialog"w : "Point unchanged"w;
 }
 
+package struct PositionDialog
+{
+    enum x = 660, y = 661, width = 662, height = 663, center = 664, hint = 665;
+    HWND owner;
+    Editor* editor;
+    Bounds box;
+    Point offset;
+    bool updating, valid;
+
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("Measurements and position"w,173);
+        d.control(d.label,0xffff,SS_LEFT,12,9,207,14,"Path bounds in pixels, excluding stroke width."w);
+        d.control(d.label,0xffff,SS_LEFT,12,30,98,12,"Width"w);
+        d.control(d.edit,width,ES_READONLY | ES_AUTOHSCROLL,12,43,98,17,""w);
+        d.control(d.label,0xffff,SS_LEFT,121,30,98,12,"Height"w);
+        d.control(d.edit,height,ES_READONLY | ES_AUTOHSCROLL,121,43,98,17,""w);
+        d.control(d.label,0xffff,SS_LEFT,12,68,98,12,"&X (horizontal)"w);
+        d.control(d.edit,x,WS_TABSTOP | ES_AUTOHSCROLL,12,81,98,17,""w);
+        d.control(d.label,0xffff,SS_LEFT,121,68,98,12,"&Y (vertical)"w);
+        d.control(d.edit,y,WS_TABSTOP | ES_AUTOHSCROLL,121,81,98,17,""w);
+        d.control(d.button,center,WS_TABSTOP | BS_AUTOCHECKBOX,12,105,207,16,"Use &center instead of upper left"w);
+        d.control(d.label,hint,SS_LEFT,12,129,207,36,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,173,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,157,173,62,18,"Cancel"w);
+        return d;
+    }
+
+    void update(HWND window, int id) nothrow
+    {
+        if (updating) return;
+        updating = true;
+        scope(exit) updating = false;
+        const base = IsDlgButtonChecked(window,center) == BST_CHECKED ? box.center() : Point(box.left,box.top);
+        if (id == center)
+        {
+            if (!valid) offset = Point.init;
+            PointDialog.display(window,x,base.x+offset.x);
+            PointDialog.display(window,y,base.y+offset.y);
+        }
+        // Never feed the rounded text of the untouched axis back into the drawing.
+        if (id == x) offset.x = PointDialog.value(window,x)-base.x;
+        if (id == y) offset.y = PointDialog.value(window,y)-base.y;
+        const status = editor.previewPosition(offset);
+        valid = status == AlignResult.moved;
+        EnableWindow(GetDlgItem(window,IDOK),valid);
+        const info = valid ? "Previewing the selection. Apply moves all paths in one step."w :
+            status == AlignResult.unchanged ? "Enter a position or close to keep the drawing unchanged."w :
+                                              "Check the numbers and keep every anchor on the page."w;
+        SetDlgItemTextW(window,hint,info.ptr);
+        if (owner) { InvalidateRect(owner,null,FALSE); UpdateWindow(owner); }
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        const id = cast(int)(wp & 0xffff);
+        if (msg == WM_INITDIALOG)
+        {
+            auto d = cast(PositionDialog*)lp;
+            if (d.owner) ToneDialog.place(window,d.owner);
+            PointDialog.display(window,width,d.box.width());
+            PointDialog.display(window,height,d.box.height());
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+            d.update(window,center);
+            SetFocus(GetDlgItem(window,x));
+            SendDlgItemMessageW(window,x,EM_SETSEL,0,-1);
+            return 0;
+        }
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        if (msg != WM_COMMAND) return 0;
+        auto d = cast(PositionDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!d || d.updating) return 0;
+        if (((id == x || id == y) && (wp >> 16) == EN_CHANGE) ||
+            (id == center && (wp >> 16) == BN_CLICKED)) d.update(window,id);
+        else if (id == IDOK && d.valid) EndDialog(window,IDOK);
+        else return 0;
+        return 1;
+    }
+}
+
+wstring positionSelection(HWND owner, ref Editor editor)
+{
+    if (!editor.beginSizePreview()) return "Select editable paths outside masks"w;
+    static immutable layout = PositionDialog.build();
+    auto draft = PositionDialog(owner,&editor,editor.selectionBounds());
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+        owner,&PositionDialog.respond,cast(LPARAM)&draft);
+    if (editor.finishSizePreview(result == IDOK && draft.valid)) return "Selection moved   /   Ctrl + Z to undo"w;
+    return result == -1 ? "Windows could not open the position dialog"w : "Selection unchanged"w;
+}
+
 package struct RepeatDialog
 {
     enum columns = 640, rows = 641, dx = 642, dy = 643, hint = 644;
@@ -2417,7 +2514,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 145\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 146\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
