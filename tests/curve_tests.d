@@ -127,4 +127,49 @@ private int test()
     return 0;
 }
 
-extern(C) void curveTestEntry() { ExitProcess(test()); }
+private int angleChecks()
+{
+    import studio.transform : Mapping, angleEndpoint;
+    View v;
+    v.resize(1200,700,110,1.5);
+    v.zoomAt(v.midpoint(),2);
+    const a = Point(800,500);
+    foreach (i; 0 .. 24)
+    {
+        Mapping direction;
+        direction.angle(i*15);
+        const unit = Point(direction.cosine,direction.sine);
+        const target = plus(plus(a,times(unit,140)),Point(-5*unit.y,5*unit.x));
+        if (!near(angleEndpoint(a,target,v.page),plus(a,times(unit,140)))) return 38;
+    }
+    const edge = Page(733,509);
+    if (!near(angleEndpoint(Point(700,300),Point(820,419),edge),Point(733,333)) ||
+        !near(angleEndpoint(Point(12,9),Point(-60,-62),edge),Point(3,0)) ||
+        angleEndpoint(Point(0,0),Point(-80,2),edge) != Point(0,0) ||
+        angleEndpoint(a,a,v.page) != a) return 39;
+    e.load(null);
+    const p = v.screen(a), q = v.screen(Point(905,510));
+    if (!e.press(v,p,false,false)) return 40;
+    e.move(v,q,true);
+    if (!near(e.strokes[0].b,Point(905,500))) return 41;
+    e.move(v,q,false);
+    if (!near(e.strokes[0].b,Point(905,510))) return 42;
+    e.move(v,q,true);
+    e.finish();
+    if (e.count != 1 || !near(e.strokes[0].at(0.5),Point(852.5,500))) return 43;
+    const saved = e.strokes[0];
+    e.undo();
+    if (e.count || e.dirty()) return 44;
+    e.redo();
+    if (e.count != 1 || e.strokes[0] != saved || !e.begin(v,p,true,true)) return 45;
+    e.move(v,q,true);
+    e.cancel();
+    if (e.count != 1 || e.strokes[0] != saved) return 46;
+    return 0;
+}
+
+extern(C) void curveTestEntry()
+{
+    const code = test();
+    ExitProcess(code ? code : angleChecks());
+}

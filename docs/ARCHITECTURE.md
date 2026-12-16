@@ -200,6 +200,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 122](PHASE-122.md) lets the ordinary picker return either one hit or a front-to-back list. The workspace uses the current selection and pointer position to step through that list without retaining stale row indices.
 
+[Phase 123](PHASE-123.md) shares the transform angle calculation with Curve and Path. The new endpoint projects onto a 15-degree ray and shortens at the page boundary. The original pointer press remains the origin for handle drags.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -1904,6 +1904,13 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if (host.held) host.stopGesture(true);
             break;
         case WM_KEYUP:
+            if (wp == VK_SHIFT && host.held && host.ui.editor.part == Part.draw &&
+                host.ui.editor.tool == Tool.curve)
+            {
+                host.ui.editor.move(host.ui.view,host.ui.pointer,false);
+                host.refresh();
+                return 0;
+            }
             if (wp == VK_SPACE)
             {
                 host.ui.space = false;
@@ -1913,6 +1920,13 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             }
             break;
         case WM_KEYDOWN:
+            if (wp == VK_SHIFT && host.held && host.ui.editor.part == Part.draw &&
+                host.ui.editor.tool == Tool.curve)
+            {
+                host.ui.editor.move(host.ui.view,host.ui.pointer,true);
+                host.refresh();
+                return 0;
+            }
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'Q' || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == VK_F12 || wp == 'A' ||
                 ((wp == 'B' || wp == 'R' || wp == 'D' || wp == 'C') && host.ui.region.active) ||

@@ -23,6 +23,6 @@ The [workspace tests](../tests/workspace_tests.d) exercise a full drawing of ove
 
 ## Next check
 
-Drawing straight axes and diagonals by eye still takes repeated point adjustments. Check a temporary angle constraint for new Curve strokes, including starts close to a page edge.
+Drawing straight axes and diagonals by eye still takes repeated point adjustments. Check a temporary angle constraint for new Curve strokes, including starts close to a page edge. [Phase 123](PHASE-123.md) adds temporary 15° drawing constraints for Curve and Path.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

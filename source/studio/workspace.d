@@ -4762,7 +4762,7 @@ struct Renderer
                  coat == CoatState.separate ? "Ctrl + J for one coat   /   T to transform"w :
                  "Drag a selected part to move all. T transforms."w) :
             ui.editor.plotting() ? (ui.editor.draft.count == maxNodes ? "16 anchors reached. Enter closes the path."w :
-                "Click or drag points. Enter closes. Escape cancels."w) :
+                "Shift snaps to 15°   /   Enter closes   /   Esc cancels"w) :
             ui.editor.editingGradient() && (hit == Action.opacity || ui.editor.part == Part.opacity) ?
                 "Selected stop opacity   /   Done for overall fill"w :
             ui.editor.editingGradient() && (hit == Action.dropStop || hit == Action.remove) ?
@@ -4794,7 +4794,7 @@ struct Renderer
             ui.dragging || ui.isPan() ? "Drag to pan   /   Scroll to zoom   /   0 to fit"w :
             hit == Action.eraser ? "Eraser   /   E     Cut through open strokes"w :
             hit == Action.pencil ? "Pencil   /   N     Draw a freehand line"w :
-            hit == Action.curve ? "Curve   /   B     Drag from the first anchor to the last"w :
+            hit == Action.curve ? "Curve   /   B     Shift snaps to 15° steps"w :
             hit == Action.edit ? "Edit   /   V     Select an object or drag to move it"w :
             ui.editor.tool == Tool.eraser && (hit == Action.width || ui.focus == Action.width) ?
                 "Drag or scroll to adjust eraser size"w :
@@ -4829,7 +4829,7 @@ struct Renderer
             ui.editor.canPositionPoint() ? "Ctrl + drag to bend   /   Right-click to refine"w :
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
             ui.editor.tool == Tool.edit ? "Click or drag a box   /   Q cycles overlaps"w :
-            "Drag to draw a curve, then pull the round handles"w;
+            "Drag a curve   /   Shift snaps to 15° steps"w;
         label(hint,caption,Box(43,t,416,t+strip),ui.editor.full || ui.backupFailed ? accent : muted);
         if (ui.showSymmetry())
         {

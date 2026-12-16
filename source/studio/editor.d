@@ -1193,7 +1193,7 @@ struct Editor
         }
     }
 
-    private bool place(ref const View view, Point p)
+    private bool place(ref const View view, Point p, bool snap)
     {
         if (!layers.writable(activeLayer)) return false;
         if (count == maxCurves) { full = true; return false; }
@@ -1202,10 +1202,13 @@ struct Editor
             closePath();
             return false;
         }
-        const pos = view.document(p);
-        if (!inPage(pos,layers.page) || (plotting() &&
-            length(minus(draft.nodes[draft.count-1].anchor,pos)) < 0.01)) return false;
+        const press = view.document(p);
+        if (!inPage(press,layers.page)) return false;
+        const pos = snap && plotting() ? angleEndpoint(draft.nodes[draft.count-1].anchor,press,layers.page) : press;
+        if (plotting() &&
+            length(minus(draft.nodes[draft.count-1].anchor,pos)) < 0.01) return false;
         if (!draft.add(pos)) return false;
+        origin = press;
         selected = -1;
         part = Part.place;
         return true;
@@ -2055,7 +2058,7 @@ struct Editor
     {
         if (busy() || tool == Tool.pan) return false;
         full = false;
-        if (tool == Tool.path) return place(view,p);
+        if (tool == Tool.path) return place(view,p,shift);
         if (tool == Tool.eraser)
         {
             lastErase = view.document(p);
@@ -2137,7 +2140,13 @@ struct Editor
             pendingSamples = false;
             return;
         }
-        if (part == Part.place) { draft.tangent(pos); return; }
+        if (part == Part.place)
+        {
+            // Moving the anchor off the click must not make a corner smooth.
+            const anchor = draft.nodes[draft.count-1].anchor;
+            draft.tangent(anchor == origin ? pos : plus(anchor,minus(pos,origin)));
+            return;
+        }
         if (part == Part.transformBox)
         {
             dragBox.update(staged[0..count],strokes[0..count],chosen.parts,pos,square);
@@ -2203,7 +2212,9 @@ struct Editor
         final switch (part)
         {
             case Part.bend: case Part.pressure: case Part.eraser: case Part.pencil: break; // Handled before selection drags.
-            case Part.draw: s.span(origin,onPage(pos,layers.page)); break;
+            case Part.draw:
+                s.span(origin,square ? angleEndpoint(origin,pos,layers.page) : onPage(pos,layers.page));
+                break;
             case Part.first: s.h1 = plus(original.h1,d); break;
             case Part.second: s.h2 = plus(original.h2,d); break;
             case Part.start:

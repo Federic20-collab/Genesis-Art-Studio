@@ -150,6 +150,24 @@ struct Mapping
 
     Page page;
 
+    void snapAngle(double c, double s)
+    {
+        // Choose the closest multiple of 15 degrees on the unit circle.
+        double best = -double.max;
+        foreach (step; 0 .. 24)
+        {
+            Mapping sample;
+            sample.angle(step*15);
+            const score = sample.cosine*c + sample.sine*s;
+            if (score > best)
+            {
+                best = score;
+                cosine = sample.cosine;
+                sine = sample.sine;
+            }
+        }
+    }
+
     void angle(double degrees)
     {
         // Exact quarter turns avoid adding tiny residuals at the page edges.
@@ -571,6 +589,26 @@ bool guideOffset(Bounds box, Page page, ref const FigureGuides g, ref const Land
     return true;
 }
 
+// Project onto the nearest 15-degree ray and shorten along that ray
+// at the page edge. Clamping the two axes separately would skew it.
+Point angleEndpoint(Point start, Point cursor, Page page)
+{
+    const d = minus(cursor,start);
+    Mapping direction;
+    direction.snapAngle(d.x,d.y);
+    const unit = Point(direction.cosine,direction.sine);
+    double span = dot(d,unit);
+    void limit(double p, double step, double edge)
+    {
+        if (step == 0) return;
+        const remaining = ((step < 0 ? 0 : edge)-p)/step;
+        if (remaining < span) span = remaining;
+    }
+    limit(start.x,unit.x,page.width);
+    limit(start.y,unit.y,page.height);
+    return onPage(plus(start,times(unit,span)),page);
+}
+
 enum Grip { none, body, rotate, nw, n, ne, e, se, s, sw, w }
 
 private int horizontal(Grip g)
@@ -669,20 +707,7 @@ struct TransformDrag
             m.sine = s;
             return true;
         }
-        // Choose the closest multiple of 15 degrees on the unit circle.
-        double best = -2;
-        foreach (step; 0 .. 24)
-        {
-            Mapping sample;
-            sample.angle(step*15);
-            const score = sample.cosine*c + sample.sine*s;
-            if (score > best)
-            {
-                best = score;
-                m.cosine = sample.cosine;
-                m.sine = sample.sine;
-            }
-        }
+        m.snapAngle(c,s);
         return true;
     }
 

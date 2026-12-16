@@ -225,6 +225,32 @@ private int edgePicking()
     return 0;
 }
 
+private int pathAngles()
+{
+    e.load(null);
+    e.use(Tool.path);
+    const a = Point(500,400), b = Point(708,410), c = Point(714,610);
+    if (!e.begin(v,v.screen(a),true)) return 73;
+    e.finish();
+    if (!e.begin(v,v.screen(b),true)) return 74;
+    e.move(v,v.screen(b),true);
+    e.finish();
+    const corner = e.draft.nodes[1];
+    if (!near(corner.anchor,Point(708,400)) || corner.anchor != corner.incoming ||
+        corner.anchor != corner.outgoing) return 75;
+    if (!e.begin(v,v.screen(c),true)) return 76;
+    e.move(v,v.screen(plus(c,Point(20,-15))),false);
+    e.finish();
+    const smooth = e.draft.nodes[2];
+    if (!near(smooth.anchor,Point(708,610)) || !near(smooth.outgoing,Point(728,595)) ||
+        !near(smooth.incoming,Point(688,625))) return 77;
+    if (e.begin(v,v.screen(a),true) || e.plotting() || e.count != 1 ||
+        e.strokes[0].loop.nodes[2] != smooth) return 78;
+    e.undo();
+    if (e.count || e.dirty()) return 79;
+    return 0;
+}
+
 extern(C) void shapeTestEntry()
 {
     v.resize(1140,700,114,1.25);
@@ -233,5 +259,6 @@ extern(C) void shapeTestEntry()
     if (!status) status = testPath();
     if (!status) status = testLimitsAndCancel();
     if (!status) status = edgePicking();
+    if (!status) status = pathAngles();
     ExitProcess(status);
 }
