@@ -1930,6 +1930,35 @@ private int poseWorkspace()
         if (desk.pose.pose.joints[Joint.leftWrist] != source.joints[Joint.leftWrist] ||
             desk.pose.pose.joints[index] == source.joints[index] || !desk.canPose(PoseAction.undo) ||
             !desk.pose.history(false) || desk.pose.pose != source) return 486;
+        // Pivot previews are always relative to the original, even after
+        // a rejected sample or a change in direction during one gesture.
+        if (!desk.pose.configure(true,3) || !desk.pose.grabJoint(desk.view,p,false)) return 492;
+        desk.pose.slide(desk.view,Point(-10000,-10000));
+        if (!desk.pose.rejected || desk.pose.configure(false,0)) return 493;
+        desk.pose.slide(desk.view,q);
+        if (desk.pose.rejected) return 494;
+        const rotated = desk.pose.pose;
+        desk.pose.finish(false);
+        if (desk.pose.undoCount() != 1 || rotated == source ||
+            !desk.pose.history(false) || desk.pose.pose != source) return 495;
+        if (!desk.pose.grabJoint(desk.view,p,false)) return 496;
+        desk.pose.slide(desk.view,q);
+        if (desk.pose.pose != rotated) return 497;
+        desk.pose.finish(true);
+        if (desk.pose.pose != source || desk.pose.undoCount() || !desk.pose.redoCount()) return 498;
+        const ankle = desk.view.screen(source.joints[Joint.rightAnkle].pixels(desk.view.page));
+        const pelvis = desk.view.screen(source.joints[Joint.pelvis].pixels(desk.view.page));
+        if (!desk.pose.grabJoint(desk.view,pelvis,false)) return 499;
+        desk.pose.slide(desk.view,Point(pelvis.x,pelvis.y+12));
+        if (desk.pose.rejected || desk.pose.pose.joints[Joint.leftKnee] == source.joints[Joint.leftKnee] ||
+            desk.pose.pose.joints[Joint.rightAnkle] != source.joints[Joint.rightAnkle] ||
+            !renderer.paint(null,size,desk) || pixel(ankle) != 0x67d9b4) return 500;
+        desk.pose.slide(desk.view,Point(pelvis.x,pelvis.y-40));
+        if (!desk.pose.rejected) return 501;
+        desk.pose.finish(false);
+        if (desk.pose.pose != source || desk.pose.undoCount() || !desk.pose.redoCount() ||
+            !desk.pose.configure(false,0) || !renderer.paint(null,size,desk) ||
+            pixel(ankle) == 0x67d9b4) return 502;
         desk.view.pan(35,21);
         desk.endPose(true);
         if (desk.view != prior || !desk.tracePose() || !renderer.paint(null,size,desk)) return 487;

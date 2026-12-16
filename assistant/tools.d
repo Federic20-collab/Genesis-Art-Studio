@@ -34,6 +34,7 @@ private string reason(string code)
         case "wrong-view": return "Inspect the objects and studio_guides. The paths must fit in the stated source view.";
         case "pose-closed": return "Open the pose guide in Studio with Ctrl+Shift+F9 before moving a joint.";
         case "pose-changed": return "The pose changed. Read studio_pose again before moving a joint.";
+        case "pose-constraint": return "Check the joint, reach, pins and canvas. Use pivot on elbows, knees, wrists or ankles and plant on the pelvis. Read studio_pose for active locks.";
         case "pose-range": return "The joint or a connected joint would leave the canvas. Choose a closer position.";
         case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
         case "no-component": return "Choose visible artwork, a grouped member or the appropriate layer or mask row.";
@@ -213,8 +214,17 @@ private J readPose(Reply r)
         joints[jointKeys[i]] = pair(p);
     }
     reader.skip();
-    check(reader.pos == reader.text.length);
+    uint pivot, pins;
+    if (reader.pos < reader.text.length)
+    {
+        check(reader.take("locks"));
+        pivot = reader.number(1);
+        pins = reader.number(3);
+        reader.skip();
+    }
+    check(!reader.failed && reader.pos == reader.text.length);
     return obj("revision",r.revision,"poseRevision",versionId,"mode",mode,
+               "pivot",pivot != 0,"pins",["off","left","right","both"][pins],
                "canvas",obj("width",page.width,"height",page.height),"undo",undo,"redo",redo,"joints",joints);
 }
 
@@ -1275,9 +1285,11 @@ J callTool(Send send, J tool, J args)
         case "status": return client.status();
         case "pose": return readPose(client.request("pose"));
         case "pose_move":
+            const single = args.field("single",J(false)).boolean;
+            check(!single || !args.has("motion"),"Use single or motion for one pose move, never both.");
             auto command = token(args["revision"]) ~ " pose-move " ~ token(args["poseRevision"]) ~
-                " " ~ args["joint"].str ~ " " ~ coord(args["position"]) ~
-                (args.field("single",J(false)).boolean ? " single" : " branch");
+                " " ~ args["joint"].str ~ " " ~ coord(args["position"]) ~ " " ~
+                (single ? "single" : args.field("motion",J("branch")).str);
             return readPose(client.request(command,asUint(args["revision"])));
         case "capacity": return client.capacity(args.field("historyMemory",J(false)).boolean,
                                                 args.field("gradients",J(false)).boolean);

@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 160 checks 71 MCP tools, including 16 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 161 checks 71 MCP tools, including 16 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -345,6 +345,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 159](PHASE-159.md) tests all 192 line widths, half-scale fitting of 269 outlines, PNG comparisons on three isolated paths, SVG width, draft and brush recovery and a 559-object Live page conflict. The harness verifies the original page, Top resize, Undo and Redo on a disposable working file.
 
 [Phase 160](PHASE-160.md) tests a 16-joint standing pose, a bent elbow and knee, whole-body and individual movement, rejection at page edges, 32-step history, layouts 1–4, stale assistant moves and drawing isolation. The workspace probe exercises six window and DPI combinations, including actual handle and tracing pixels.
+
+[Phase 161](PHASE-161.md) checks fixed-length pivots, a repeated aim, left, right and paired ankle pins, straight and collapsed limbs, exact Undo and cancellation, and rejection of an unreachable second leg. A 4096 × 8192 check repeats 256 pivot and pelvis pairs within 0.02 px of the starting lengths. The workspace probe samples the ankle markers at three DPI settings. The Live and assistant tests cover one-move constraints, active artist pins, stale revisions and drawing isolation.
 
 ## Windows downloads
 

@@ -113,6 +113,143 @@ private int motion(ref const GuideLayout layout)
     return 0;
 }
 
+private double distance(Point a, Point b)
+{
+    import core.math : sqrt;
+    return sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y));
+}
+
+// Check independently in document pixels, never in normalized guide units.
+private bool lengths(ref const Pose before, ref const Pose after, Page page, int root)
+{
+    foreach (i; root .. root+2)
+    {
+        const a = distance(before.joints[i].pixels(page),before.joints[i+1].pixels(page));
+        const b = distance(after.joints[i].pixels(page),after.joints[i+1].pixels(page));
+        if (!(a-b <= 0.02 && b-a <= 0.02)) return false;
+    }
+    return true;
+}
+
+private int constraints(ref const GuideLayout layout)
+{
+    const original = layout.pose;
+    const page = Page(1000,2000);
+    guide.load(original);
+    if (!guide.begin(page,layout.figures,layout.landmarks) || !guide.configure(true,0)) return 51;
+    if (!guide.move(Joint.leftElbow,page,Point(261,622),false)) return 52;
+    const turned = guide.pose;
+    if (!lengths(original,turned,page,Joint.leftShoulder) ||
+        turned.joints[Joint.leftElbow] != JointPoint(247152,344465) ||
+        turned.joints[Joint.leftWrist] != JointPoint(377603,406679)) return 53;
+    foreach (i,p; original.joints)
+        if ((i == Joint.leftElbow || i == Joint.leftWrist) != (p != turned.joints[i])) return 54;
+    if (!guide.history(false) || guide.pose != original || !guide.history(true) || guide.pose != turned) return 55;
+    const token = guide.revision;
+    // Repeating the same aim must not drift the wrist by one layout unit.
+    if (!guide.move(Joint.leftElbow,page,Point(261,622),false) ||
+        guide.pose != turned || guide.revision != token) return 79;
+    if (guide.move(Joint.leftElbow,page,Point(297,448),false) ||
+        guide.move(Joint.leftElbow,page,Point(261,622),true) ||
+        guide.move(Joint.leftWrist,page,Point(261,622),true) ||
+        guide.revision != token || guide.pose != turned) return 56;
+    if (!guide.move(Joint.leftWrist,page,Point(370,728),false) ||
+        guide.pose.joints[Joint.leftElbow] != turned.joints[Joint.leftElbow] ||
+        guide.pose.joints[Joint.leftWrist] == turned.joints[Joint.leftWrist] ||
+        !lengths(original,guide.pose,page,Joint.leftShoulder)) return 57;
+    if (!guide.move(Joint.rightKnee,page,Point(570,1444),false) ||
+        !lengths(original,guide.pose,page,Joint.rightHip) ||
+        !guide.move(Joint.rightAnkle,page,Point(512,1800),false) ||
+        !lengths(original,guide.pose,page,Joint.rightHip)) return 58;
+
+    foreach (uint pins; 1 .. 4)
+    {
+        guide.load(original);
+        if (!guide.begin(page,layout.figures,layout.landmarks) || !guide.configure(false,pins) ||
+            !guide.move(Joint.pelvis,page,Point(548,1060),false)) return 59;
+        const moved = guide.pose;
+        foreach (side; 0 .. 2)
+        {
+            const hip = Joint.leftHip+side*3;
+            if (!lengths(original,moved,page,hip)) return 60;
+            if (pins & (1u<<side))
+            {
+                if (moved.joints[hip+2] != original.joints[hip+2] ||
+                    moved.joints[hip+1] != (side ? JointPoint(734665,753679) : JointPoint(447273,747687))) return 61;
+                if (guide.move(hip+1,page,Point(500,1480),false) || guide.move(hip+2,page,Point(500,1800),true)) return 62;
+            }
+            else foreach (i; hip+1 .. hip+3)
+                if (moved.joints[i] != JointPoint(original.joints[i].x+25000,original.joints[i].y+20000)) return 63;
+        }
+        foreach (i,p; original.joints)
+            if ((i <= Joint.leftHip || i == Joint.rightHip) &&
+                moved.joints[i] != JointPoint(p.x+25000,p.y+20000)) return 64;
+        if (guide.undoCount() != 1 || !guide.history(false) || guide.pose != original ||
+            !guide.history(true) || guide.pose != moved || !guide.history(false)) return 65;
+        // Ankle would leave the page if translated. Anchoring it is legal.
+        if (pins == 3 && (!guide.move(Joint.pelvis,page,Point(523,1220),false) ||
+            !guide.history(false) || guide.pose != original)) return 66;
+    }
+    // Left leg can reach this hip shift. The right cannot. Reject both.
+    const rev = guide.revision;
+    if (guide.move(Joint.pelvis,page,Point(403,1020),false) || guide.pose != original ||
+        guide.revision != rev || guide.undoCount() || !guide.redoCount()) return 67;
+    if (!guide.configure(true,1) || !guide.move(Joint.pelvis,page,Point(403,1020),false) ||
+        !guide.history(false) || guide.pose != original) return 68;
+    if (!guide.move(Joint.leftHip,page,Point(425,1042),false) ||
+        !lengths(original,guide.pose,page,Joint.leftHip) ||
+        guide.pose.joints[Joint.leftAnkle] != original.joints[Joint.leftAnkle]) return 69;
+    GuideLayout current = layout;
+    current.pose = guide.pose;
+    GuideLayout reopened;
+    if (!saveLayout(copy.ptr,current) || !loadLayout(copy.ptr,reopened) || reopened != current) return 70;
+
+    // Repeated rotations and alternating hip motions must not accumulate
+    // rounding error, including after history rolls over on a large page.
+    const large = Page(4096,8192);
+    guide.load(original);
+    if (!guide.begin(large,layout.figures,layout.landmarks) || !guide.configure(true,3)) return 71;
+    foreach (i; 0 .. 256)
+    {
+        if (!guide.move(Joint.leftElbow,large,Point(870+i,2570),false) ||
+            !guide.move(Joint.pelvis,large,Point(2170+i%21,4300+i%37),false) ||
+            !lengths(original,guide.pose,large,Joint.leftShoulder) ||
+            !lengths(original,guide.pose,large,Joint.leftHip) ||
+            !lengths(original,guide.pose,large,Joint.rightHip) ||
+            guide.pose.joints[Joint.leftAnkle] != original.joints[Joint.leftAnkle] ||
+            guide.pose.joints[Joint.rightAnkle] != original.joints[Joint.rightAnkle]) return 72;
+    }
+    const last = guide.pose;
+    foreach (i; 0 .. 32) if (!guide.history(false)) return 73;
+    foreach (i; 0 .. 32) if (!guide.history(true)) return 74;
+    if (guide.pose != last) return 75;
+
+    // Exactly straight legs bend toward their own side of the page.
+    Pose straight = original;
+    foreach (i; 1 .. 3)
+    {
+        straight.joints[Joint.leftHip+i].x = straight.joints[Joint.leftHip].x;
+        straight.joints[Joint.rightHip+i].x = straight.joints[Joint.rightHip].x;
+    }
+    guide.load(straight);
+    if (!guide.begin(page,layout.figures,layout.landmarks) || !guide.configure(false,3) ||
+        !guide.move(Joint.pelvis,page,Point(523,1060),false) ||
+        guide.pose.joints[Joint.leftKnee].x >= straight.joints[Joint.leftHip].x ||
+        guide.pose.joints[Joint.rightKnee].x <= straight.joints[Joint.rightHip].x ||
+        !lengths(straight,guide.pose,page,Joint.leftHip) ||
+        !lengths(straight,guide.pose,page,Joint.rightHip)) return 80;
+    // Disallow collapsed limbs and ambiguous targets without invalid numbers.
+    Pose collapsed = original;
+    collapsed.joints[Joint.rightAnkle] = collapsed.joints[Joint.rightKnee];
+    collapsed.joints[Joint.leftElbow] = collapsed.joints[Joint.leftShoulder];
+    guide.load(collapsed);
+    if (!guide.begin(page,layout.figures,layout.landmarks) || !guide.configure(true,2) ||
+        guide.move(Joint.pelvis,page,Point(548,1060),false) ||
+        guide.move(Joint.leftElbow,page,Point(261,622),false) ||
+        guide.pose != collapsed || guide.undoCount()) return 76;
+    return 0;
+}
+
 private int liveChecks(ref const GuideLayout layout)
 {
     LayerStack layers;
@@ -143,9 +280,25 @@ private int liveChecks(ref const GuideLayout layout)
         guide.pose.joints[Joint.leftWrist].pixels(layers.page) != Point(377,760) ||
         !guide.history(false) || guide.pose != layout.pose ||
         !expect("42 pose-move 4 head 60 60 single","pose-changed 42")) return 45;
+    if (!guide.configure(true,1) || !expect("42 pose-move 5 left-elbow 261 622 pivot","pose-changed 42") ||
+        !expect("42 pose-move 6 left-ankle 270 1800 single","pose-constraint 42") ||
+        !expect("42 pose-move 6 left-knee 320 1470 pivot","pose-constraint 42") ||
+        !expect("42 pose-move 6 left-elbow 261 622 plant-left","pose-constraint 42") ||
+        !expect("42 pose-move 6 pelvis 403 1020 plant-right","pose-constraint 42") ||
+        !expect("42 pose-move 6 pelvis 548 1060 plant-right","ok 42 pose 7 editing",true) ||
+        guide.pose.joints[Joint.leftAnkle] != layout.pose.joints[Joint.leftAnkle] ||
+        guide.pose.joints[Joint.rightAnkle] != layout.pose.joints[Joint.rightAnkle] ||
+        !guide.history(false) || guide.pose != layout.pose || !guide.configure(false,0)) return 77;
+    if (!expect("42 pose-move 9 left-elbow 261 622 pivot","ok 42 pose 10 editing",true) ||
+        guide.pose.joints[Joint.leftWrist] != JointPoint(377603,406679) ||
+        !expect("42 pose-move 10 pelvis 548 1060 plant-both","ok 42 pose 11 editing",true) ||
+        guide.pose.joints[Joint.leftAnkle] != layout.pose.joints[Joint.leftAnkle] ||
+        guide.pose.joints[Joint.rightAnkle] != layout.pose.joints[Joint.rightAnkle] ||
+        guide.pivots || guide.pins || !guide.history(false) || !guide.history(false) ||
+        guide.pose != layout.pose) return 78;
     guide.close(true);
-    if (!expect("42 pose-move 6 head 60 60 single","pose-closed 42") ||
-        !expect("pose","ok 42 pose 6 tracing") || !expect("status","ok 42 ready") ||
+    if (!expect("42 pose-move 14 head 60 60 single","pose-closed 42") ||
+        !expect("pose","ok 42 pose 14 tracing") || !expect("status","ok 42 ready") ||
         editor.revision() != before || editor.capacity() != counts || editor.dirty() ||
         session.updates || session.revision != 42 || !unchanged(drawing.ptr,baseline)) return 46;
     return 0;
@@ -158,8 +311,11 @@ private int run()
     GuideLayout layout;
     if (const failed = layouts(layout)) return failed;
     if (const failed = motion(layout)) return failed;
+    if (const failed = constraints(layout)) return failed;
     if (const failed = liveChecks(layout)) return failed;
-    enum report = "Pose joints=16 elbow=261,622 wrist=377,760 knee=570,1444 ankle=541,1802 " ~
+    enum report = "Pivot elbow=247.152,688.930 wrist=377.603,813.358 pins=L,R,both knees=447.273,1495.374/734.665,1507.358 " ~
+                  "ankles=fixed maxTolerance_px=0.02 pairs=256 undo=exact rollback=both\n" ~
+                  "Pose joints=16 elbow=261,622 wrist=377,760 knee=570,1444 ankle=541,1802 " ~
                   "undo=32 guides=1-4 saved=exact drawing=unchanged\n";
     DWORD bytes;
     if (!WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),report.ptr,report.length,&bytes,null) ||

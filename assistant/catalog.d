@@ -214,13 +214,17 @@ J[] catalog(bool readOnly)
     import studio.pose : jointKeys;
     add("pose", "Inspect the pose guide",
         "Read the current 2D pose, page-relative left and right joint names, document-pixel coordinates, " ~
-        "pose history and mode. Read both revision and poseRevision before a move. Requires Studio 0.160.0+.",
+        "pose history, mode and active pivot and ankle pins. Read revision and poseRevision before a move. " ~
+        "Basic poses need Studio 0.160.0+, constraints need 0.161.0+.",
         obj(), []);
     add("pose_move", "Move a pose joint",
-        "Move a guide joint while the artist has the pose editor open. Descendants follow unless single is true. " ~
-        "The guide updates immediately. Save the layout with Ctrl+F8 in Studio. Drawing paths and files stay unchanged.",
+        "Move a guide joint in the open pose editor. Descendants follow by default. Studio 0.161.0+ supports " ~
+        "motion for one move. Pivot aims an elbow, wrist, knee or ankle toward position at fixed length. " ~
+        "Plant moves the pelvis while keeping the specified ankles fixed. Artist locks still apply. " ~
+        "Omit motion with single. Check returned points. Save the separate guide with Ctrl+F8 in Studio.",
         obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
             "joint",obj("type","string","enum",jointKeys[].dup),"position",point,
+            "motion",obj("type","string","enum",["pivot","plant-left","plant-right","plant-both"]),
             "single",obj("type","boolean","default",false)),
         ["revision","poseRevision","joint","position"],true);
 

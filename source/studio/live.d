@@ -1686,6 +1686,12 @@ struct Session
                 w.put(' '); w.add(jointKeys[i]);
                 w.point(mark.pixels(page));
             }
+        // Keep the 0.160 reply unchanged in free mode.
+        if (pose.pivots || pose.pins)
+        {
+            w.add(" locks "); w.number(pose.pivots ? 1 : 0);
+            w.put(' '); w.number(pose.pins);
+        }
     }
 
     private bool poseMove(const(char)[] expected, ref Reader r, ref Writer w, Page page,
@@ -1700,13 +1706,20 @@ struct Session
         const to = r.point();
         const kind = r.token();
         const only = equal(kind,"single");
+        const pivot = equal(kind,"pivot");
+        const pins = equal(kind,"plant-left") ? 1u : equal(kind,"plant-right") ? 2u :
+                     equal(kind,"plant-both") ? 3u : 0u;
         if (!complete(check) || !drawing || !token || slot < 0 || !complete(r) ||
-            (!only && !equal(kind,"branch"))) { answer(w,"invalid"); return false; }
+            (!only && !pivot && !pins && !equal(kind,"branch"))) { answer(w,"invalid"); return false; }
         if (drawing != revision) { answer(w,"stale"); return false; }
         if (!pose || !pose.editing) { answer(w,"pose-closed"); return false; }
         if (token != pose.revision) { answer(w,"pose-changed"); return false; }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
-        if (!pose.move(slot,page,to,only)) { answer(w,"pose-range"); return false; }
+        if (!pose.move(slot,page,to,only,pivot,pins))
+        {
+            answer(w,pivot || pins || pose.pivots || pose.pins ? "pose-constraint" : "pose-range");
+            return false;
+        }
         poseReply(w,page);
         return token != pose.revision;
     }

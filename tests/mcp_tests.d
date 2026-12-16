@@ -306,7 +306,41 @@ private void runTests()
     assert(call("pose_move",poseMove,true).str.canFind("canvas"));
     poseMove["joint"] = "unknown";
     call("pose_move",poseMove,true);
-    assert(call("pose") == isolated && send("fixture-toggle-pose") == "toggled");
+    assert(call("pose") == isolated && !isolated["pivot"].boolean && isolated["pins"].str == "off");
+    auto turn = obj("revision",revision,"poseRevision",isolated["poseRevision"],
+                    "joint","left-elbow","position",[635,355],"motion","pivot");
+    turn["single"] = true;
+    call("pose_move",turn,true);
+    turn["single"] = false;
+    auto turnedPose = call("pose_move",turn);
+    assert(turnedPose["joints"]["left-wrist"] != isolated["joints"]["left-wrist"] &&
+           turnedPose["joints"]["left-shoulder"] == isolated["joints"]["left-shoulder"] &&
+           !turnedPose["pivot"].boolean && turnedPose["pins"].str == "off");
+    auto plant = obj("revision",revision,"poseRevision",turnedPose["poseRevision"],
+                     "joint","pelvis","position",[810,530],"motion","plant-right");
+    assert(send("fixture-lock-pose") == "locked");
+    assert(call("pose_move",plant,true).str.canFind("studio_pose"));
+    auto protectedPose = call("pose");
+    assert(protectedPose["pins"].str == "left" && protectedPose["pivot"].boolean);
+    plant["poseRevision"] = protectedPose["poseRevision"];
+    auto anchored = call("pose_move",plant);
+    assert(anchored["pins"].str == "left" && anchored["pivot"].boolean);
+    foreach (side; ["left","right"])
+    {
+        assert(anchored["joints"][side~"-ankle"] == standing["joints"][side~"-ankle"]);
+        assert(anchored["joints"][side~"-knee"] != standing["joints"][side~"-knee"]);
+    }
+    plant["poseRevision"] = anchored["poseRevision"];
+    plant["position"] = [800,280];
+    plant["motion"] = "plant-both";
+    assert(call("pose_move",plant,true).str.canFind("reach"));
+    assert(call("pose") == anchored && drawing() == baseline);
+    plant["position"] = [815,540];
+    plant["motion"] = "plant-left";
+    auto leftOnly = call("pose_move",plant);
+    assert(leftOnly["joints"]["left-ankle"] == anchored["joints"]["left-ankle"] &&
+           leftOnly["joints"]["right-ankle"] != anchored["joints"]["right-ankle"]);
+    assert(send("fixture-toggle-pose") == "toggled");
     assert(call("pose")["mode"].str == "tracing" && call("status") == initial && drawing() == baseline);
     const beforeCapacity = sends;
     auto room = call("capacity");

@@ -51,6 +51,6 @@ This first guide translates points. The connection to the parent can stretch or 
 
 ## Next check
 
-Test a fixed-length limb pivot and a planted-foot constraint on an independent pose. Compare joint spacing before and after each change and check Undo.
+[Phase 161](PHASE-161.md) adds optional fixed-length pivots and ankle pins. The original drag behavior remains available in free mode.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

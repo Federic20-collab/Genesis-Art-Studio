@@ -46,6 +46,11 @@ private bool exchange(HANDLE sink, size_t length)
         else if (!pose.begin(editor.layers.page,session.guides.figures,session.guides.landmarks)) return false;
         w.add("toggled");
     }
+    else if (input[0..length] == "fixture-lock-pose\n")
+    {
+        if (!pose.configure(true,1)) return false;
+        w.add("locked");
+    }
     else saved = session.request(input[0..length],w,project.ptr,baseline,editor,false,&review.show);
     if (saved && length >= 12 && input[0..12] == "resolve-edit")
     {

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: 0BSD
 module studio.pose;
 
+import core.math : sqrt;
+import studio.curves : minus, plus, times, dot, length;
 import studio.view : Page, Point, View, FigureGuides, Landmarks;
 
 // Left and right refer to the displayed page. Parent slots always precede
@@ -98,22 +100,128 @@ struct Pose
         return p;
     }
 
-    // Reject the whole request if even one dependent point leaves the page.
-    bool place(int joint, Page page, Point target, bool single)
+    private bool put(int index, Page page, Point p)
     {
-        if (!present || joint < 0 || joint >= jointCount || !page.valid() ||
+        if (!(p.x >= 0 && p.x <= page.width && p.y >= 0 && p.y <= page.height)) return false;
+        joints[index] = JointPoint.fromPage(page,p);
+        return true;
+    }
+
+    private Point segment(int joint, Page page) const
+    {
+        return minus(joints[joint].pixels(page),joints[parentJoint[joint]].pixels(page));
+    }
+}
+
+bool pivotJoint(int index) nothrow
+{
+    return index >= Joint.leftElbow && index < jointCount && (index-Joint.leftShoulder)%3 != 0;
+}
+
+uint legPin(int index) nothrow
+{
+    return index >= Joint.rightHip ? 2 : index >= Joint.leftHip ? 1 : 0;
+}
+
+// Measure in page pixels. Keep a reference for each limb across successive
+// constrained edits so that rounding the guide coordinates cannot shorten it.
+private struct PoseStep
+{
+    Pose pose, basis;
+
+    private bool pivot(int joint, Page page, Point target)
+    {
+        const center = pose.joints[parentJoint[joint]].pixels(page);
+        const dir = minus(target,center);
+        const radius = length(basis.segment(joint,page)), reach = length(dir);
+        if (!radius || !reach) return false;
+        const tip = plus(center,times(dir,radius/reach));
+        // A projected target can already match the stored joint. Rotating
+        // its child again from rounded coordinates would introduce drift.
+        if (tip.x >= 0 && tip.x <= page.width && tip.y >= 0 && tip.y <= page.height &&
+            JointPoint.fromPage(page,tip) == pose.joints[joint]) return true;
+        // Rotating the upper segment carries its child through the same
+        // angle. Grabbing a wrist or ankle rotates the lower segment alone.
+        if (joint == Joint.leftElbow || joint == Joint.rightElbow ||
+            joint == Joint.leftKnee || joint == Joint.rightKnee)
+        {
+            const upper = pose.segment(joint,page), lower = pose.segment(joint+1,page);
+            const scale = length(upper)*reach;
+            const size = length(basis.segment(joint+1,page));
+            if (!scale || !size || !length(lower)) return false;
+            const c = dot(upper,dir)/scale, s = (upper.x*dir.y-upper.y*dir.x)/scale;
+            const rotated = Point(c*lower.x-s*lower.y,s*lower.x+c*lower.y);
+            if (!pose.put(joint+1,page,plus(tip,times(rotated,size/length(lower))))) return false;
+        }
+        return pose.put(joint,page,tip);
+    }
+
+    // The knee is the intersection of two circles centered on the moving
+    // hip and stationary ankle. Retain the current bend side across a drag.
+    private bool plant(int hip, Page page, JointPoint dest)
+    {
+        const start = dest.pixels(page);
+        const end = pose.joints[hip+2].pixels(page);
+        const axis = minus(end,start);
+        const d = length(axis);
+        const a = length(basis.segment(hip+1,page)), b = length(basis.segment(hip+2,page));
+        if (!a || !b || !d || d > a+b+1e-9 || d < a-b-1e-9 || d < b-a-1e-9) return false;
+        const along = (a*a-b*b+d*d)/(2*d);
+        const height2 = a*a-along*along;
+        // Use the stored integers for an exact tie on a straight leg.
+        const h = pose.joints[hip], k = pose.joints[hip+1], f = pose.joints[hip+2];
+        const cross = cast(long)(f.x-h.x)*(k.y-h.y)-cast(long)(f.y-h.y)*(k.x-h.x);
+        const sign = cross < 0 ? -1 : cross > 0 ? 1 : hip == Joint.leftHip ? 1 : -1;
+        const offset = sign*sqrt(height2 > 0 ? height2 : 0.0);
+        const knee = plus(start,Point((axis.x*along-axis.y*offset)/d,(axis.y*along+axis.x*offset)/d));
+        if (!pose.put(hip+1,page,knee)) return false;
+        pose.joints[hip] = dest;
+        return true;
+    }
+
+    // Only operate on a temporary step. Commit after both legs, all
+    // descendants and every page boundary have been checked.
+    bool change(int joint, Page page, Point target, bool single, bool pivots, uint pins)
+    {
+        if (!pose.present || joint < 0 || joint >= jointCount || !page.valid() ||
             !(target.x >= 0 && target.x <= page.width && target.y >= 0 && target.y <= page.height)) return false;
-        const pt = JointPoint.fromPage(page,target);
-        const dx = pt.x-joints[joint].x, dy = pt.y-joints[joint].y;
-        auto next = this;
-        foreach (i, ref p; next.joints)
+        const dest = JointPoint.fromPage(page,target);
+        const dx = dest.x-pose.joints[joint].x, dy = dest.y-pose.joints[joint].y;
+        if (!dx && !dy) return true;
+        if (pins & legPin(joint))
+        {
+            if (single || (joint != Joint.leftHip && joint != Joint.rightHip)) return false;
+            return plant(joint,page,dest);
+        }
+        if (pivots && joint >= Joint.leftShoulder)
+        {
+            if (single) return false;
+            if (pivotJoint(joint)) return pivot(joint,page,target);
+        }
+        if (pins && joint == Joint.pelvis && single) return false;
+        foreach (i, ref p; pose.joints)
         {
             if (i != joint && (single || !follows(cast(int)i,joint))) continue;
+            if (pins & legPin(cast(int)i))
+            {
+                if (i == Joint.leftHip || i == Joint.rightHip)
+                {
+                    const hip = JointPoint(p.x+dx,p.y+dy);
+                    if (!hip.valid() || !plant(cast(int)i,page,hip)) return false;
+                }
+                continue;
+            }
             p.x += dx;
             p.y += dy;
             if (!p.valid()) return false;
         }
-        this = next;
+        // Free edits that reshape a limb establish new reference lengths.
+        // Rigid translations and edits to other limbs leave them alone.
+        if (joint >= Joint.leftShoulder && (single || pivotJoint(joint)))
+        {
+            const first = joint-(joint-Joint.leftShoulder)%3;
+            basis.joints[first..first+3] = pose.joints[first..first+3];
+        }
         return true;
     }
 }
@@ -125,7 +233,23 @@ struct PoseEditor
     bool editing, visible;
     int selected = Joint.pelvis;
     uint revision = 1;
-    private Pose[limit+1] steps;
+    private PoseStep[limit+1] steps;
+    private PoseStep trial;
+    private Page measured;
+    private bool rotate;
+    private uint planted;
+
+    bool pivots() const { return rotate; }
+    uint pins() const { return planted; }
+
+    bool configure(bool pivoting, uint feet)
+    {
+        if (!editing || dragging || feet > 3 || (rotate == pivoting && planted == feet)) return false;
+        rotate = pivoting;
+        planted = feet;
+        advance();
+        return true;
+    }
     private int cursor, last;
     private Point grab;
     private bool single;
@@ -143,7 +267,10 @@ struct PoseEditor
         editing = dragging = rejected = false;
         cursor = last = 0;
         selected = Joint.pelvis;
-        steps[0] = pose;
+        steps[0] = PoseStep(pose,pose);
+        rotate = false;
+        planted = 0;
+        measured = Page.init;
         advance();
     }
 
@@ -156,6 +283,11 @@ struct PoseEditor
             if (!initial.present) return false;
             load(initial);
         }
+        // Changing aspect ratio stretches saved guides. Rebase all
+        // retained steps in the new space before another constrained move.
+        if (measured.width*page.height != measured.height*page.width)
+            foreach (i; 0 .. last+1) steps[i].basis = steps[i].pose;
+        measured = page;
         editing = visible = true;
         advance();
         return true;
@@ -169,9 +301,9 @@ struct PoseEditor
         advance();
     }
 
-    private bool commit(ref const Pose next)
+    private bool commit(ref const PoseStep next)
     {
-        if (next == steps[cursor]) return false;
+        if (next.pose == steps[cursor].pose) return false;
         if (cursor == limit)
         {
             foreach (i; 0 .. limit) steps[i] = steps[i+1];
@@ -179,7 +311,7 @@ struct PoseEditor
         }
         steps[++cursor] = next;
         last = cursor;
-        pose = next;
+        pose = next.pose;
         advance();
         return true;
     }
@@ -188,25 +320,28 @@ struct PoseEditor
     {
         if (!editing || dragging) return false;
         const next = Pose.standing(page,g,marks);
-        return next.present && commit(next);
+        const initial = PoseStep(next,next);
+        return next.present && commit(initial);
     }
 
     bool history(bool redo)
     {
         if (!editing || dragging || (redo ? !redoCount() : !undoCount())) return false;
         cursor += redo ? 1 : -1;
-        pose = steps[cursor];
+        pose = steps[cursor].pose;
         rejected = false;
         advance();
         return true;
     }
 
-    bool move(int index, Page page, Point target, bool only)
+    bool move(int index, Page page, Point target, bool only, bool pivotOnce = false, uint pinOnce = 0)
     {
-        if (!editing || dragging) return false;
-        auto next = pose;
-        if (!next.place(index,page,target,only)) return false;
-        if (next == pose) return true;
+        if (!editing || dragging || page != measured || pinOnce > 3 ||
+            (pivotOnce && !pivotJoint(index)) || (pinOnce && index != Joint.pelvis) ||
+            (only && (pivotOnce || pinOnce))) return false;
+        auto next = steps[cursor];
+        if (!next.change(index,page,target,only,rotate || pivotOnce,planted | pinOnce)) return false;
+        if (next.pose == pose) return true;
         selected = index;
         rejected = false;
         commit(next);
@@ -236,6 +371,7 @@ struct PoseEditor
         const index = hit(view,p);
         if (dragging || index < 0) return false;
         selected = index;
+        trial = steps[cursor];
         grab = p;
         single = only;
         rejected = false;
@@ -246,19 +382,19 @@ struct PoseEditor
     void slide(ref const View view, Point p)
     {
         if (!dragging) return;
-        auto next = steps[cursor];
-        const from = next.joints[selected].pixels(view.page);
+        trial = steps[cursor];
+        const from = trial.pose.joints[selected].pixels(view.page);
         const to = Point(from.x+(p.x-grab.x)/view.scale(),from.y+(p.y-grab.y)/view.scale());
-        rejected = !next.place(selected,view.page,to,single);
-        if (!rejected) pose = next;
+        rejected = view.page != measured || !trial.change(selected,view.page,to,single,rotate,planted);
+        if (!rejected) pose = trial.pose;
     }
 
     void finish(bool cancel)
     {
         if (!dragging) return;
         dragging = false;
-        if (cancel || rejected) pose = steps[cursor];
-        else { const next = pose; commit(next); }
+        if (cancel || rejected) pose = steps[cursor].pose;
+        else commit(trial);
         rejected = false;
     }
 }

@@ -241,7 +241,7 @@ struct LandmarkLayout
     }
 }
 
-enum PoseAction { none, undo, redo, reset, fit, save, trace, hide }
+enum PoseAction { none, undo, redo, reset, fit, pivot, pins, save, trace, hide }
 
 struct Workspace
 {
@@ -291,8 +291,9 @@ struct Workspace
 
     Box poseButton(PoseAction a) const
     {
-        const unit = cast(float)clamp((windowWidth-176)/7,60,98);
-        const x = cast(float)windowWidth-12-unit*(8-cast(int)a);
+        enum count = cast(int)PoseAction.max;
+        const unit = cast(float)clamp((windowWidth-148)/count,52,84);
+        const x = cast(float)windowWidth-8-unit*(count+1-cast(int)a);
         return Box(x+2,14,x+unit-2,50);
     }
 
@@ -3206,7 +3207,13 @@ struct Renderer
             const on = !trace && i == model.selected;
             const r = trace ? 3f : on ? 7f : i == over ? 6f : 5f;
             const mark = Oval(points[i],r,r);
-            target.fillEllipse(&mark,ink(trace ? 0x227e90 : on ? 0xffbe88 : 0xf6fafb,trace ? 0.55f : 1f));
+            const pinned = !trace && (i == Joint.leftAnkle || i == Joint.rightAnkle) && (model.pins & legPin(i));
+            if (pinned)
+            {
+                const p = points[i];
+                target.line(XY(p.x-10,p.y+10),XY(p.x+10,p.y+10),ink(0x146e62),3,null);
+            }
+            target.fillEllipse(&mark,ink(trace ? 0x227e90 : on ? 0xffbe88 : pinned ? 0x67d9b4 : 0xf6fafb,trace ? 0.55f : 1f));
             if (!trace) target.ellipse(&mark,ink(0x182737),2,null);
             if (on || i == over)
             {
@@ -3218,11 +3225,17 @@ struct Renderer
 
     private void poseTools(ref const Workspace ui)
     {
-        static immutable wstring[7] tools = ["Undo"w,"Redo"w,"Reset"w,"Fit"w,"Save"w,"Trace"w,"Hide"w];
-        static immutable wstring[7] tips = [
+        static immutable wstring[4] pinNames = ["Pins"w,"Pin L"w,"Pin R"w,"Both"w];
+        static immutable wstring[PoseAction.max] tools = [
+            "Undo"w,"Redo"w,"Reset"w,"Fit"w,"Pivot"w,"Pins"w,"Save"w,"Trace"w,"Hide"w
+        ];
+        static immutable wstring[PoseAction.max] tips = [
             "Undo the last pose change   /   Ctrl + Z"w, "Redo a pose change   /   Ctrl + Y"w,
             "Reset to a standing pose using the current landmark levels   /   R"w,
-            "Fit the whole page   /   F"w, "Save this pose in a guide layout   /   Ctrl + F8"w,
+            "Fit the whole page   /   F"w,
+            "Pivot elbows, wrists, knees and ankles at fixed length   /   P"w,
+            "Keep ankles in place   /   A cycles left, right, both, off"w,
+            "Save this pose in a guide layout   /   Ctrl + F8"w,
             "Draw over a faint guide   /   Enter"w, "Hide the pose and return to drawing   /   Esc"w
         ];
         const w = cast(float)ui.windowWidth;
@@ -3232,8 +3245,9 @@ struct Renderer
         rect(Box(0,ExportRegion.top-1,w,ExportRegion.top),border);
         rect(Box(0,h,w,h+ExportRegion.bottom),chrome);
         const left = ui.poseButton(PoseAction.undo).left;
-        label(ui.linked ? "POSE   ·   LIVE"w : "POSE GUIDE"w,keyFont,Box(4,4,144,27),ui.linked ? 0x67d9b4 : accent);
-        label(jointNames[ui.pose.selected],buttonFont,Box(4,24,144,57),light);
+        const titleEnd = left > 146 ? 144f : left-2;
+        label(ui.linked ? "POSE   ·   LIVE"w : "POSE GUIDE"w,keyFont,Box(4,4,titleEnd,27),ui.linked ? 0x67d9b4 : accent);
+        label(jointNames[ui.pose.selected],buttonFont,Box(4,24,titleEnd,57),light);
         if (left > 302)
         {
             const p = ui.pose.pose.joints[ui.pose.selected].pixels(ui.view.page);
@@ -3249,13 +3263,18 @@ struct Renderer
             const enabled = ui.canPose(a);
             const hot = enabled && a == over;
             const main = a == PoseAction.trace;
-            panel(b,6,main ? (hot ? 0xffb792 : accent) : hot ? 0x494c59 : 0x333640);
+            const active = (a == PoseAction.pivot && ui.pose.pivots) || (a == PoseAction.pins && ui.pose.pins);
+            const captionText = a == PoseAction.pins ? pinNames[ui.pose.pins] : name;
+            panel(b,6,main ? (hot ? 0xffb792 : accent) : active ? (hot ? 0x93ebce : 0x67d9b4) :
+                  hot ? 0x494c59 : 0x333640);
             if (ui.posePressed == a) panel(b,6,0xffd0ac,true);
-            label(name,buttonFont,b,main ? pad : enabled ? light : 0x868995);
+            label(captionText,b.right-b.left < 58 ? keyFont : buttonFont,b,main || active ? pad : enabled ? light : 0x868995);
         }
-        const hint = ui.pose.rejected ? "Move would leave the page. Release to cancel."w :
+        const hint = ui.pose.rejected ? "Check reach, pins or page edges. Release to cancel."w :
             ui.report.length ? ui.report :
             over ? tips[over-1] :
+            ui.pose.pins ? "Drag the pelvis or a hip to bend the pinned leg   /   A changes pins"w :
+            ui.pose.pivots ? "Aim a limb with a drag   /   P returns to free movement"w :
             w >= 900 ? "Drag a joint with its branch    /    Shift-drag for one joint    /    Tab selects    /    Arrows move    /    Drag paper to pan"w :
                        "Drag joints   /   Shift-drag one   /   Tab selects   /   Arrows move"w;
         label(hint,keyFont,Box(8,h,w-8,h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
