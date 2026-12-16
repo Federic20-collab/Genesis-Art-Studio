@@ -891,7 +891,7 @@ function Test-StudioFiles([string]$exe, [string]$target) {
         'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png','Gradient.genart','Gradient.svg','Gradient.png',
         'Prism.genart','Prism.svg','Prism.png','Amber-Orbit.genart'
     } elseif ($target -eq 'live_tests') { 'live-test.genart' }
-      elseif ($target -eq 'preset_tests') { 'personal.gaspalette','sheet.gasguides' }
+      elseif ($target -eq 'preset_tests') { 'personal.gaspalette','sheet.gasguides','expression.gaslook' }
       elseif ($target -eq 'brush_tests') { 'test.gasbrushes' } else { @() }
     Push-Location -LiteralPath $fixture
     try {
@@ -903,6 +903,10 @@ function Test-StudioFiles([string]$exe, [string]$target) {
                 throw 'Guide layout did not preserve the expected proportions.'
             }
             Write-Host 'PASS  Portable figure layout, independent landmarks, invalid data and unchanged destination'
+            $stored = Get-Content -LiteralPath 'expression.gaslook' -Encoding UTF8
+            $expected = 'GenesisArtStudioVariants 1 choices 2 base 2 "Eyes" "Blink softly" base 3 "Mouth" "Sourire ' + [char]0xe9 + '"'
+            if (($stored -join ' ') -cne $expected) { throw 'Incorrect saved expression.' }
+            Write-Host 'PASS  Saved expression, UTF-8 names, layer identity, lock checks and one-step Undo'
         }
         if ($target -eq 'eye_tests') {
             foreach ($file in $files) {

@@ -218,6 +218,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 098](PHASE-098.md) checks two simultaneous folder choices, an untouched third folder, malformed input, conflicting choices, stale and locked requests, exact serialized state and one-step Undo. The assistant suite covers 49 tools, including the new writing tool, and keeps 11 tools in read-only mode.
 
+[Phase 099](PHASE-099.md) checks exact `.gaslook` bytes, UTF-8 names, selective capture, stable IDs across reordering, renamed layers and folders, invalid files, stale saves, locked choices and one-step Undo and Redo. PowerShell independently reads the expression from the temporary test folder.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

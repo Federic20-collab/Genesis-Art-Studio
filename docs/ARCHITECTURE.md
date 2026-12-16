@@ -150,6 +150,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 098](PHASE-098.md) uses the same validation for one or several variant folders. All IDs, folder boundaries, dependencies and locks are checked before changing the first layer eye. One history entry holds the result. Unlisted folders are untouched. The assistant sends a single revision-checked Live command.
 
+[Phase 099](PHASE-099.md) stores a separate `.gaslook` file of up to eight choices in 4 KiB of UTF-8 text. Capture uses the same visibility and lock checks as Combine variants. Recall matches each base ID, folder name and layer name before passing all choices to `Editor.setVariants` in one call. The Windows picker has its own path. It leaves the drawing path, Live session and `.genart` format unchanged.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

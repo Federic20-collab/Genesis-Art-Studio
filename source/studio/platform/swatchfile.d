@@ -9,8 +9,81 @@ import studio.brushes;
 import studio.pencil : Stabilizer;
 import studio.view : Point, FigureGuides, Landmarks, FaceGuides;
 import studio.presets;
+import studio.layers : LayerStack, Placement, maxVariantFolders;
 import studio.platform.files;
 import studio.document : Reader, Writer, profiles;
+
+// A named combination is a list of explicit layer choices. Save only
+// folders that are shown, eligible and already displaying one alternative.
+enum variantFileLimit = 4096;
+struct VariantPreset
+{
+    uint[maxVariantFolders] ids;
+    int count;
+    const(uint)[] choices() const { return ids[0..count]; }
+
+    static VariantPreset capture(ref const LayerStack stack, const(Stroke)[] items)
+    {
+        VariantPreset result;
+        foreach (ref row; stack.rows[0..stack.count])
+            if (stack.variantStatus(row.id,items) == Placement.unchanged)
+                result.ids[result.count++] = row.id;
+        return result;
+    }
+
+    bool save(const(wchar)* path, ref const LayerStack stack, const(Stroke)[] items) const
+    {
+        if (count < 1 || count > maxVariantFolders || this != capture(stack,items)) return false;
+        char[variantFileLimit] text;
+        auto w = Writer(text[]);
+        w.add("GenesisArtStudioVariants 1\nchoices "); w.number(count); w.put('\n');
+        foreach (id; choices())
+        {
+            const row = &stack.rows[stack.find(id)];
+            w.add("base "); w.number(id);
+            w.add(" \""); w.name(row.folderLabel());
+            w.add("\" \""); w.name(row.label()); w.add("\"\n");
+        }
+        return !w.failed && writeFile(path,text[0..w.used]);
+    }
+
+    // IDs survive reordering. Both names must still match, since another
+    // drawing or a replacement layer could reuse the same numeric ID.
+    bool parse(const(char)[] bytes, ref const LayerStack stack)
+    {
+        if (bytes.length > variantFileLimit) return false;
+        auto r = Reader(bytes);
+        if (!r.take("GenesisArtStudioVariants") || !r.take("1") || !r.take("choices")) return false;
+        VariantPreset next;
+        next.count = r.number(maxVariantFolders);
+        if (r.failed || !next.count) return false;
+        foreach (i; 0 .. next.count)
+        {
+            if (!r.take("base")) return false;
+            const id = r.number(uint.max-1);
+            const rank = stack.find(id);
+            ObjectName folder = 0, name = 0;
+            if (r.failed || rank < 0 || !r.name(folder) || !r.name(name)) return false;
+            const row = &stack.rows[rank];
+            if (row.clipped || row.folder != folder || row.name != name) return false;
+            foreach (prior; next.ids[0..i])
+                if (stack.rows[stack.find(prior)].folder == folder) return false;
+            next.ids[i] = id;
+        }
+        r.skip();
+        if (r.failed || r.pos != bytes.length) return false;
+        this = next;
+        return true;
+    }
+
+    bool load(const(wchar)* path, ref const LayerStack stack)
+    {
+        Block data;
+        if (!readProject(path,data)) return false;
+        scope(exit) data.free();
+        return parse(data.bytes,stack);
+    }
+}
 
 // A named layout is portable across canvases. No page size, drawing data,
 // computer-specific path or current zoom is part of the preset.

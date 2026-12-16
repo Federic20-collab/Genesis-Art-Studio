@@ -160,9 +160,97 @@ private int layouts()
     return 0;
 }
 
+private int expressions()
+{
+    import studio.layers : Layer, LayerStack, Placement, layerName;
+    enum path = "expression.gaslook"w;
+    if (GetFileAttributesW(path.ptr) != uint.max) return 50;
+    LayerStack stack;
+    stack.count = 8;
+    static __gshared Stroke[8] paths;
+    foreach (i,label; ["Open"w,"Blink softly"w,"Sourire \u00e9"w,"Rest"w,"Blue"w,"Grey"w,"Short"w,"Long"w])
+    {
+        const id = cast(uint)(i+1);
+        auto row = Layer(id,layerName(label));
+        row.folder = layerName(i < 2 ? "Eyes"w : i < 4 ? "Mouth"w : i < 6 ? "Colors"w : "Hair"w);
+        row.hidden = i == 0 || i == 3 || i == 7;
+        row.collapsed = i < 2;
+        row.folderHidden = i >= 6;
+        stack.rows[i] = row;
+        auto s = &paths[i];
+        *s = Stroke.init;
+        s.id = id;
+        s.defaultName();
+        s.span(Point(20,50+i*15),Point(120,50+i*15));
+        stack.bind(cast(int)i,*s);
+    }
+    if (!stack.valid() || !stack.ordered(paths[])) return 51;
+    // The collapsed folder counts. Colors shows two bases and Hair is hidden.
+    const saved = VariantPreset.capture(stack,paths[]);
+    VariantPreset loaded;
+    if (saved.count != 2 || saved.ids[0] != 2 || saved.ids[1] != 3 ||
+        loaded.load(path.ptr,stack) || !saved.save(path.ptr,stack,paths[])) return 52;
+    Block bytes;
+    scope(exit) bytes.free();
+    enum head = "GenesisArtStudioVariants 1\nchoices ";
+    enum eyes = "base 2 \"Eyes\" \"Blink softly\"\n";
+    enum mouth = "base 3 \"Mouth\" \"Sourire \u00e9\"\n";
+    enum expected = head~"2\n"~eyes~mouth;
+    if (!readProject(path.ptr,bytes) || bytes.bytes != expected) return 53;
+
+    e.load(paths[],stack);
+    const uint[2] alternate = [1,4];
+    if (e.setVariants(alternate[]) != Placement.ready || saved.save(path.ptr,e.layers,e.scene()) ||
+        loaded.save(path.ptr,e.layers,e.scene()) || !unchanged(path.ptr,bytes)) return 54;
+    auto before = e.layers;
+    e.markSaved();
+    if (!loaded.load(path.ptr,e.layers) || loaded != saved || e.dirty() ||
+        e.setVariants(loaded.choices()) != Placement.ready || e.layers != stack ||
+        e.scene() != paths[] || !e.dirty()) return 55;
+    const rev = e.revision();
+    if (e.setVariants(loaded.choices()) != Placement.unchanged || e.revision() != rev) return 56;
+    e.undo();
+    if (e.layers != before || e.dirty()) return 57;
+    e.redo();
+    if (e.layers != stack || e.scene() != paths[]) return 58;
+
+    foreach (bad; ["", "GenesisArtStudioVariants 2\nchoices 1\n"~eyes,head~"0\n",head~"9\n",
+                   head~"2\n"~eyes,head~"2\n"~eyes~eyes,head~"2\n"~eyes~"base 1 \"Eyes\" \"Open\"\n",
+                   head~"1\nbase 99 \"Eyes\" \"Blink softly\"\n",head~"1\nbase 2 \"Eyes\" \"\xff\"\n",
+                   expected~"extra",expected~"\0"])
+        if (loaded.parse(bad,stack) || loaded != saved) return 59;
+    char[variantFileLimit+1] excess = ' ';
+    excess[0..expected.length] = expected[];
+    if (loaded.parse(excess[],stack) || loaded != saved) return 60;
+    // A row move keeps its identity. Reusing an ID or a name alone is insufficient.
+    auto moved = stack;
+    moved.rows[0] = stack.rows[1];
+    moved.rows[1] = stack.rows[0];
+    if (!loaded.parse(bytes.bytes,moved) || loaded != saved) return 61;
+    foreach (kind; 0 .. 4)
+    {
+        auto changed = stack;
+        if (kind == 0) changed.rows[2].name = layerName("Smile"w);
+        if (kind == 1) changed.rows[2].folder = layerName("mouth"w);
+        if (kind == 2) changed.rows[2].id = 17;
+        if (kind == 3) changed.rows[1].clipped = true;
+        if (loaded.parse(bytes.bytes,changed) || loaded != saved) return 62;
+    }
+    // A lock in the second folder blocks the entire recall, including Eyes.
+    auto locked = before;
+    locked.rows[3].locked = true;
+    foreach (i, ref s; paths) locked.bind(cast(int)i,s);
+    e.load(paths[],locked);
+    if (VariantPreset.capture(locked,paths[]).count != 1 || !loaded.load(path.ptr,locked) ||
+        e.setVariants(loaded.choices()) != Placement.locked || e.layers != locked ||
+        e.scene() != paths[] || e.canUndo() || e.dirty()) return 63;
+    return 0;
+}
+
 extern(C) void presetTestEntry()
 {
     int code = transfer();
     if (!code) code = storage();
-    ExitProcess(code ? code : layouts());
+    if (!code) code = layouts();
+    ExitProcess(code ? code : expressions());
 }

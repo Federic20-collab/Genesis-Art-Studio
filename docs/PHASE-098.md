@@ -27,6 +27,6 @@ On 16 December 2026 a hidden Windows dialog initialized eight drop-down lists, l
 
 ## Next check
 
-An expression can be assembled in one step but the choices must be entered again after switching to another combination. Test saving and recalling a named combination, with strict matching of the original folders and layers so an unrelated drawing cannot silently receive the wrong choices.
+An expression can be assembled in one step but the choices must be entered again after switching to another combination. Test saving and recalling a named combination, with strict matching of the original folders and layers so an unrelated drawing cannot silently receive the wrong choices. [Phase 099](PHASE-099.md) adds named expression files and verifies every recorded choice before applying them together.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

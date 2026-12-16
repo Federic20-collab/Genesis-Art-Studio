@@ -141,6 +141,8 @@ For expressions or alternate colors, put the alternatives in one folder on separ
 
 Use **Ctrl+Shift+M** to [combine variants](docs/PHASE-098.md) across folders. For example, choose an eye and a mouth together, leave colors alone and undo the whole expression with **Ctrl+Z**.
 
+To [save an expression](docs/PHASE-099.md), open **Layers** with **Shift+F3** and choose **Folders → Save shown variants as…**. Name the `.gaslook` file, then use **Ctrl+M** to recall it. Each eligible folder with one visible base contributes a choice.
+
 ### Fade a sketch for tracing
 
 Open **Layers** with **Shift+F3**, select the sketch and drag [Layer opacity](docs/PHASE-032.md) to 30%. Lock the sketch and choose **+ New** to draw over it. One **Ctrl+Z** reverses an entire slider drag. Files with faded layers require Phase 032 or later.

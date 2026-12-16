@@ -18,14 +18,14 @@ import studio.contour : maxNodes;
 import studio.document;
 import studio.svg;
 import studio.platform.files;
-import studio.platform.swatchfile : GuideLayout, loadLayout, saveLayout;
+import studio.platform.swatchfile : GuideLayout, loadLayout, saveLayout, VariantPreset;
 import studio.platform.png;
 import studio.platform.viewset : saveViewSet, PlaneScale;
 import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook }
 
 bool newCanvas(Command cmd)
 {
@@ -1319,10 +1319,11 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
 {
     const recovery = cmd == Command.recover;
     const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
-    const open = cmd == Command.open || recovery || cmd == Command.loadGuides || cmd == Command.compareDrawing;
+    const look = cmd == Command.loadLook || cmd == Command.saveLook;
+    const open = cmd == Command.open || recovery || cmd == Command.loadGuides || cmd == Command.loadLook || cmd == Command.compareDrawing;
     const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion;
     const set = cmd == Command.viewSet || cmd == Command.planeSet;
-    const ext = set ? "zip"w : layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
+    const ext = look ? "gaslook"w : set ? "zip"w : layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
     const copy = cmd == Command.saveCopy;
     if (copy)
     {
@@ -1334,7 +1335,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     {
         const n = length(current);
         size_t end = n;
-        if (svg || png || layout || set)
+        if (svg || png || layout || look || set)
         {
             while (end && current[end-1] != '.') --end;
             if (end) --end;
@@ -1353,7 +1354,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
         const setName = cmd == Command.planeSet ? " - 3D References"w : " - Views"w;
         if (set && end+setName.length+ext.length+2 < path.length)
             foreach (c; setName) path[end++] = c;
-        if ((svg || png || layout || set) && end+ext.length+2 < path.length)
+        if ((svg || png || layout || look || set) && end+ext.length+2 < path.length)
         {
             path[end++] = '.';
             foreach (c; ext) path[end++] = c;
@@ -1373,7 +1374,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
         documentsFolder(initial);
         if (initial[0]) dialog.lpstrInitialDir = initial.ptr;
     }
-    dialog.lpstrFilter = set ? "Figure views (*.zip)\0*.zip\0"w.ptr :
+    dialog.lpstrFilter = look ? "Studio expressions (*.gaslook)\0*.gaslook\0"w.ptr :
+                         set ? "Figure views (*.zip)\0*.zip\0"w.ptr :
                          layout ? "Figure guide layouts (*.gasguides)\0*.gasguides\0"w.ptr :
                          recovery ? "Studio recovery copies (*.gasdraft)\0Draft-*.gasdraft\0"w.ptr :
                          svg ? "Scalable Vector Graphics (*.svg)\0*.svg\0"w.ptr :
@@ -1384,7 +1386,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     dialog.lpstrFile = path.ptr;
     dialog.nMaxFile = path.length;
     dialog.lpstrDefExt = ext.ptr;
-    dialog.lpstrTitle = cmd == Command.planeSet ? "Export 3D reference planes to a new ZIP"w.ptr :
+    dialog.lpstrTitle = look ? (open ? "Apply saved expression"w.ptr : "Save shown variants as an expression"w.ptr) :
+                         cmd == Command.planeSet ? "Export 3D reference planes to a new ZIP"w.ptr :
                          set ? "Export all figure views to a new ZIP"w.ptr :
                          cmd == Command.compareDrawing ? "Compare a saved drawing"w.ptr :
                          copy ? "Save a copy under a new name"w.ptr :
@@ -1404,7 +1407,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     bool ok = n > ext.length+1 && path[n-ext.length-1] == '.';
     if (ok) foreach (i,c; ext)
         if ((path[n-ext.length+i] | 32) != c) ok = false;
-    if (!ok) error(owner,set ? "Choose a .zip filename for the figure views."w : layout ? "Choose a .gasguides file for a figure layout."w : recovery ? "Choose a Studio recovery copy."w : svg ? "Use a .svg filename."w : png ? "Use a .png filename."w :
+    if (!ok) error(owner,look ? "Choose a .gaslook filename for an expression."w : set ? "Choose a .zip filename for the figure views."w : layout ? "Choose a .gasguides file for a figure layout."w : recovery ? "Choose a Studio recovery copy."w : svg ? "Use a .svg filename."w : png ? "Use a .png filename."w :
                    "Use a .genart filename for an editable drawing."w);
     if (ok && png && mode)
     {
@@ -1412,6 +1415,27 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
         *mode = cast(PngMode)dialog.nFilterIndex;
     }
     return ok;
+}
+
+const(wchar)[] variantFile(HWND owner, bool save, const(wchar)* drawing, ref Editor e)
+{
+    VariantPreset preset;
+    if (save)
+    {
+        preset = VariantPreset.capture(e.layers,e.scene());
+        if (!preset.count) return "Show one variant in an unlocked folder before saving"w;
+    }
+    FilePath path = 0;
+    if (!choose(owner,save ? Command.saveLook : Command.loadLook,path,drawing,true)) return null;
+    if (save)
+        return preset.save(path.ptr,e.layers,e.scene()) ? "Expression saved   /   Ctrl + M to apply"w :
+                                                          "Could not save this expression"w;
+    if (!preset.load(path.ptr,e.layers)) return "Cannot match this expression to the drawing"w;
+    const status = e.setVariants(preset.choices());
+    if (status == Placement.ready) return "Expression applied   /   Ctrl + Z to undo"w;
+    if (status == Placement.unchanged) return "This expression is already visible"w;
+    if (status == Placement.locked) return "Unlock the expression layers and masks first"w;
+    return "Could not apply expression   /   Check the variant folders"w;
 }
 
 // The layout has its own file picker and never replaces the drawing path,
@@ -1624,7 +1648,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 098\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 099\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

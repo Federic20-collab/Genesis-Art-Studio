@@ -202,6 +202,16 @@ private struct Studio
 
     bool namingGroup, namingLayer, namingFolder;
 
+    void expressionFile(bool save)
+    {
+        if (occupied() || ui.editor.busy() || ui.editor.plotting() || ui.region.active || ui.preview || ui.picking())
+            return;
+        choosingFolder = true;
+        scope(exit) choosingFolder = false;
+        ui.report = variantFile(window,save,projects.path.ptr,ui.editor);
+        ui.list.reset();
+    }
+
     void mixExpression()
     {
         if (occupied() || ui.editor.busy() || ui.editor.plotting() || ui.region.active || ui.preview || ui.picking())
@@ -217,7 +227,7 @@ private struct Studio
         auto menu = CreatePopupMenu();
         if (!menu) return;
         scope(exit) DestroyMenu(menu);
-        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve, eye, raise, lower, duplicateFolder, showOnly, previousVariant, nextVariant, combine }
+        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve, eye, raise, lower, duplicateFolder, showOnly, previousVariant, nextVariant, combine, saveLook, loadLook }
         const rank = ui.editor.folderOwner();
         const owner = &ui.editor.layers.rows[rank];
         const id = owner.id;
@@ -253,6 +263,8 @@ private struct Studio
         }
         AppendMenuW(menu,MF_SEPARATOR,0,null);
         AppendMenuW(menu,0,Choice.combine,"Combine variants…\tCtrl+Shift+M"w.ptr);
+        AppendMenuW(menu,0,Choice.saveLook,"Save shown variants as…"w.ptr);
+        AppendMenuW(menu,0,Choice.loadLook,"Apply saved expression…\tCtrl+M"w.ptr);
         const b = ui.button(Action.folders);
         auto p = POINT(cast(int)(b.right*dpi/96),cast(int)((b.bottom+4)*dpi/96));
         ClientToScreen(window,&p);
@@ -266,6 +278,7 @@ private struct Studio
             case Choice.above: case Choice.below: ui.editor.includeNeighbor(choice == Choice.above); break;
             case Choice.eye: ui.editor.toggleFolderEye(rank); break;
             case Choice.combine: mixExpression(); return;
+            case Choice.saveLook: case Choice.loadLook: expressionFile(choice == Choice.saveLook); return;
             case Choice.previousVariant: case Choice.nextVariant:
                 ui.stepVariant(choice == Choice.previousVariant);
                 return;
@@ -1410,8 +1423,8 @@ private struct Studio
             switch (code)
             {
                 case 'M':
-                    if (!shift) return false;
-                    mixExpression();
+                    if (shift) mixExpression();
+                    else expressionFile(false);
                     refresh();
                     return true;
                 case VK_PRIOR: case VK_NEXT:
