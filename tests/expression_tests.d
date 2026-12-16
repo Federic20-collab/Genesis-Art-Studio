@@ -247,12 +247,12 @@ private int sizeControls()
 
 private int anchorControls()
 {
-    import studio.platform.dialogs : AnchorDialog;
+    import studio.platform.dialogs : PointDialog;
     import studio.document : Document, loadProject;
     import studio.platform.files : Block, unchanged;
     import studio.editor : Tool;
     import studio.view : Point, View;
-    alias D = AnchorDialog;
+    alias D = PointDialog;
     enum source = "../../art/eye-001/Lagoon-A.genart"w;
     enum goal = "../../art/eye-001/Lagoon-B.genart"w;
     static __gshared Document a, b;
@@ -266,9 +266,9 @@ private int anchorControls()
     v.resize(900,600,90,1.5);
     v.center = Point(1468,324);
     v.zoom = 2;
-    const target = model.targetAnchor(v,v.screen(v.center));
+    const target = model.targetPoint(v,v.screen(v.center));
     Point start;
-    if (!target.vertex || target.index != 3 || !model.beginAnchorPreview(target.index,start) || start != v.center)
+    if (!target.vertex || target.index != 3 || !model.beginPointPreview(target.index,start) || start != v.center)
         return 62;
     auto d = D(null,&model,start);
     auto layout = D.build();
@@ -294,7 +294,7 @@ private int anchorControls()
     SetDlgItemInt(window,D.yEdit,234,false);
     if (!IsWindowEnabled(apply) || !d.valid || model.scene() != b.content() ||
         model.canUndo() || model.dirty() || model.revision() != rev) return 68;
-    if (!model.finishAnchorPreview(true) || !model.dirty() || model.scene() != b.content()) return 69;
+    if (!model.finishPointPreview(true) || !model.dirty() || model.scene() != b.content()) return 69;
     model.undo();
     if (model.scene() != a.content() || model.dirty() || model.canUndo()) return 70;
     model.redo();
@@ -303,7 +303,7 @@ private int anchorControls()
     // A coordinate can have more precision than the six displayed decimals.
     model.undo();
     model.strokes[model.selected].loop.nodes[3].anchor.x = 1468.123456789;
-    if (!model.beginAnchorPreview(3,start)) return 72;
+    if (!model.beginPointPreview(3,start)) return 72;
     auto second = D(null,&model,start);
     auto fine = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
                                             null,&D.respond,cast(LPARAM)&second);
@@ -311,7 +311,62 @@ private int anchorControls()
     scope(exit) DestroyWindow(fine);
     SetDlgItemInt(fine,D.yEdit,250,false);
     if (!second.valid || model.scene()[model.selected].loop.nodes[3].anchor.x != start.x) return 74;
-    if (D.value(fine,D.xEdit) != 1468.123457 || model.finishAnchorPreview(false) || model.dirty()) return 75;
+    if (D.value(fine,D.xEdit) != 1468.123457 || model.finishPointPreview(false) || model.dirty()) return 75;
+    return 0;
+}
+
+private int handleControls()
+{
+    import studio.platform.dialogs : PointDialog;
+    import studio.editor : Tool;
+    import studio.nodes : PointKind;
+    import studio.view : Point;
+    import studio.curves : Stroke;
+    alias D = PointDialog;
+    static __gshared Stroke[1] shape;
+    shape[0].id = 1;
+    shape[0].defaultName();
+    shape[0].loop.box(Point(200,200),Point(400,400),false);
+    auto n = &shape[0].loop.nodes[0];
+    n.incoming = Point(160,200);
+    n.outgoing = Point(245,200);
+    model.load(shape[]);
+    model.use(Tool.edit);
+    Point start;
+    if (!model.selectId(1) || !model.beginPointPreview(0,start,PointKind.outgoing)) return 80;
+    auto d = D(null,&model,start,PointKind.outgoing,true);
+    auto layout = D.build(PointKind.outgoing,true);
+    auto window = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+                                              null,&D.respond,cast(LPARAM)&d);
+    if (!window) return 81;
+    scope(exit) DestroyWindow(window);
+    auto apply = GetDlgItem(window,IDOK);
+    if (!apply || IsWindowVisible(window) || IsWindowEnabled(apply) ||
+        IsDlgButtonChecked(window,D.independent) != BST_CHECKED) return 82;
+    SetDlgItemInt(window,D.xEdit,200,false);
+    SetDlgItemTextW(window,D.yEdit,"-19.75"w.ptr);
+    SendMessageW(window,WM_COMMAND,D.up,0);
+    if (D.value(window,D.yEdit) != -20.75 || !IsWindowEnabled(apply)) return 83;
+    auto expected = shape[0];
+    auto node = &expected.loop.nodes[0];
+    node.outgoing = Point(200,-20.75);
+    if (model.scene()[0] != expected) return 84;
+    foreach (control; [D.mirrored,D.aligned,D.independent,D.mirrored])
+    {
+        SendDlgItemMessageW(window,control,BM_CLICK,0,0);
+        node.incoming = control == D.mirrored ? Point(200,420.75) :
+                        control == D.aligned ? Point(200,240) : n.incoming;
+        if (IsDlgButtonChecked(window,control) != BST_CHECKED || !IsWindowEnabled(apply) ||
+            model.scene()[0] != expected || model.dirty() || model.canUndo()) return 85;
+    }
+    SetDlgItemTextW(window,D.yEdit,"-100000000"w.ptr);
+    if (IsWindowEnabled(apply) || model.scene() != shape[]) return 86;
+    SetDlgItemTextW(window,D.yEdit,"-20.75"w.ptr);
+    if (!IsWindowEnabled(apply) || !model.finishPointPreview(true) || model.scene()[0] != expected) return 87;
+    model.undo();
+    if (model.scene() != shape[] || model.canUndo() || model.dirty()) return 88;
+    D.display(window,D.xEdit,-99999999.123456);
+    if (D.value(window,D.xEdit) != -99999999.123456) return 89;
     return 0;
 }
 
@@ -319,6 +374,8 @@ extern(C) void dialogCheckEntry()
 {
     const code = dialogControls();
     if (code) ExitProcess(code);
+    const bend = handleControls();
+    if (bend) ExitProcess(bend);
     const positioned = anchorControls();
     if (positioned) ExitProcess(positioned);
     const sized = sizeControls();

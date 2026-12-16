@@ -165,24 +165,24 @@ private int endpointChecks()
     foreach (i; 0 .. 2)
     {
         const original = i == 0 ? sample.a : sample.b;
-        const hit = e.targetAnchor(v,v.screen(original));
+        const hit = e.targetPoint(v,v.screen(original));
         Point start;
         if (!hit.vertex || hit.index != i || e.targetNode(v,v.screen(original)).index >= 0 ||
-            e.beginAnchorPreview(2,start) || !e.beginAnchorPreview(i,start) ||
+            e.beginPointPreview(2,start) || !e.beginPointPreview(i,start) ||
             start != original || !e.busy() || e.beginSizePreview()) return 40;
-        if (e.previewAnchor(start) != AlignResult.unchanged ||
-            e.previewAnchor(Point(270,150)) != AlignResult.moved ||
-            e.previewAnchor(Point(99,-1)) != AlignResult.outside ||
+        if (e.previewPoint(start) != AlignResult.unchanged ||
+            e.previewPoint(Point(270,150)) != AlignResult.moved ||
+            e.previewPoint(Point(99,-1)) != AlignResult.outside ||
             e.scene()[0] != sample || e.dirty() || e.canUndo()) return 41;
         const target = Point(original.x,original.y-30);
         auto expected = sample;
         if (i == 0) { expected.a = target; expected.h1.y -= 30; }
         else { expected.b = target; expected.h2.y -= 30; }
-        if (e.previewAnchor(target) != AlignResult.moved || e.scene()[0] != expected ||
-            e.strokes[0] != sample || e.finishAnchorPreview(false) ||
+        if (e.previewPoint(target) != AlignResult.moved || e.scene()[0] != expected ||
+            e.strokes[0] != sample || e.finishPointPreview(false) ||
             e.scene()[0] != sample || e.dirty() || e.busy()) return 42;
-        if (!e.beginAnchorPreview(i,start) || e.previewAnchor(target) != AlignResult.moved ||
-            !e.finishAnchorPreview(true) || e.scene()[0] != expected || !e.dirty()) return 43;
+        if (!e.beginPointPreview(i,start) || e.previewPoint(target) != AlignResult.moved ||
+            !e.finishPointPreview(true) || e.scene()[0] != expected || !e.dirty()) return 43;
         e.undo();
         if (e.scene()[0] != sample || e.dirty() || e.canUndo()) return 44;
         e.redo();
@@ -191,10 +191,10 @@ private int endpointChecks()
     }
     Point start;
     e.strokes[0].locked = true;
-    if (e.beginAnchorPreview(0,start) || e.targetAnchor(v,v.screen(sample.a)).index >= 0) return 46;
+    if (e.beginPointPreview(0,start) || e.targetPoint(v,v.screen(sample.a)).index >= 0) return 46;
     e.strokes[0] = sample;
     e.use(Tool.transformBox);
-    if (e.beginAnchorPreview(1,start)) return 47;
+    if (e.beginPointPreview(1,start)) return 47;
     sample.h1.x = 1e8;
     auto bad = sample;
     if (positionAnchor(bad,0,Point(181,220),Page.init) || bad != sample) return 48;
@@ -205,11 +205,74 @@ private int endpointChecks()
     return 0;
 }
 
+private int bendChecks()
+{
+    import studio.transform : AlignResult;
+    alias K = PointKind;
+    alias L = HandleLink;
+    sample = Stroke.init;
+    sample.id = 1;
+    sample.defaultName();
+    sample.span(Point(180,220),Point(820,250));
+    e.load((&sample)[0..1]);
+    e.selectId(1);
+    e.use(Tool.edit);
+    View v;
+    v.resize(980,670,90,1.5);
+    v.center = Point(500,250);
+    v.zoom = 1;
+    Point start;
+    foreach (i; 0 .. 2)
+    {
+        const kind = i ? K.incoming : K.outgoing;
+        const handle = i ? sample.h2 : sample.h1;
+        const hit = e.targetPoint(v,v.screen(handle));
+        if (hit.index != i || hit.kind != kind || hit.vertex ||
+            e.beginPointPreview(i,start,i ? K.outgoing : K.incoming) ||
+            !e.beginPointPreview(i,start,kind) || start != handle) return 50;
+        const target = Point(-75.5,1450.125);
+        if (e.previewPoint(target,L.mirrored) != AlignResult.outside || e.scene()[0] != sample ||
+            e.previewPoint(target) != AlignResult.moved || e.dirty()) return 51;
+        auto expected = sample;
+        if (i) expected.h2 = target;
+        else expected.h1 = target;
+        if (e.scene()[0] != expected || !e.finishPointPreview(true) || e.strokes[0] != expected) return 52;
+        e.undo();
+        if (e.scene()[0] != sample || e.dirty() || e.canUndo()) return 53;
+    }
+    sample.loop.box(Point(200,100),Point(800,650),false);
+    auto n = &sample.loop.nodes[0];
+    n.incoming = Point(170,140);
+    n.outgoing = Point(300,100);
+    e.load((&sample)[0..1]);
+    e.selectId(1);
+    v.center = n.anchor;
+    const hit = e.targetPoint(v,v.screen(n.incoming));
+    const other = e.targetPoint(v,v.screen(n.outgoing));
+    if (hit.index != 0 || hit.kind != K.incoming || other.index != 0 || other.kind != K.outgoing ||
+        !e.beginPointPreview(0,start,hit.kind) || start != n.incoming) return 54;
+    const target = Point(200,-100);
+    auto expected = sample;
+    expected.loop.nodes[0].incoming = target;
+    if (e.previewPoint(target) != AlignResult.moved || e.scene()[0] != expected) return 55;
+    expected.loop.nodes[0].outgoing = Point(200,200);
+    if (e.previewPoint(target,L.aligned) != AlignResult.moved || e.scene()[0] != expected) return 56;
+    expected.loop.nodes[0].outgoing = Point(200,300);
+    if (e.previewPoint(target,L.mirrored) != AlignResult.moved || e.scene()[0] != expected ||
+        e.previewPoint(n.anchor,L.aligned) != AlignResult.outside || e.scene()[0] != sample ||
+        e.previewPoint(Point(-1e8,100),L.mirrored) != AlignResult.outside || e.scene()[0] != sample ||
+        e.previewPoint(Point(1e8+1,100)) != AlignResult.outside || e.scene()[0] != sample) return 57;
+    if (e.previewPoint(target,L.mirrored) != AlignResult.moved || e.finishPointPreview(false) ||
+        e.scene()[0] != sample || e.canUndo()) return 58;
+    return 0;
+}
+
 extern(C) void nodeTestEntry()
 {
     auto code = split();
     if (!code) code = nearby();
     if (!code) code = editing();
     if (!code) code = endpointChecks();
+    if (!code) code = bendChecks();
     ExitProcess(code);
 }

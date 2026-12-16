@@ -4762,8 +4762,8 @@ struct Renderer
                  ui.editor.symmetryGuide().sectors ? "Radial symmetry   /   Shift + Y for settings"w :
                  "Drawing both sides   /   Shift + Y to move the axis"w) :
             ui.editor.tool == Tool.pencil ? "Pencil   /   W pressure   /   S steady   /   Shift detail"w :
-            ui.editor.refining() ? "Right-click an edge or anchor to refine the path"w :
-            ui.editor.canPositionAnchor() ? "Right-click a square to position an endpoint"w :
+            ui.editor.refining() ? "Right-click an edge, square or round handle"w :
+            ui.editor.canPositionPoint() ? "Right-click a square or circle for coordinates"w :
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
             ui.editor.tool == Tool.edit ? "Click, Shift-click or drag a selection box"w :
             "Drag to draw a curve, then pull the round handles"w;

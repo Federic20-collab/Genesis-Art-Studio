@@ -6,15 +6,18 @@ import studio.curves;
 import studio.view;
 
 enum NodeOp { none, split, smooth, corner, straighten, remove }
+enum PointKind { anchor, incoming, outgoing }
+enum HandleLink { independent, aligned, mirrored }
 
 struct NodeHit
 {
     int index = -1;
     double t = 0;
     bool vertex;
+    PointKind kind;
 }
 
-private bool fitsControl(Point p) nothrow
+private bool validControl(Point p) nothrow
 {
     return p.x >= -1e8 && p.x <= 1e8 && p.y >= -1e8 && p.y <= 1e8;
 }
@@ -30,7 +33,7 @@ bool positionAnchor(ref Stroke s, int index, Point target, Page page) nothrow
         auto n = &s.loop.nodes[index];
         const delta = minus(target,n.anchor);
         const first = plus(n.incoming,delta), last = plus(n.outgoing,delta);
-        if (!fitsControl(first) || !fitsControl(last)) return false;
+        if (!validControl(first) || !validControl(last)) return false;
         n.anchor = target;
         n.incoming = first;
         n.outgoing = last;
@@ -40,7 +43,7 @@ bool positionAnchor(ref Stroke s, int index, Point target, Page page) nothrow
         auto anchor = index ? &s.b : &s.a;
         auto handle = index ? &s.h2 : &s.h1;
         const next = plus(*handle,minus(target,*anchor));
-        if (!fitsControl(next)) return false;
+        if (!validControl(next)) return false;
         *anchor = target;
         *handle = next;
     }
@@ -191,11 +194,6 @@ private bool near(Point a, Point b)
     return dot(v,v) <= 1e-12;
 }
 
-private bool validControl(Point p)
-{
-    return p.x >= -1e8 && p.x <= 1e8 && p.y >= -1e8 && p.y <= 1e8;
-}
-
 // If these two edges still describe the same subdivided cubic, recover
 // its outer controls. Otherwise just connect the neighbors with their
 // current tangents. Undo always restores the full original contour.
@@ -256,8 +254,29 @@ bool refine(ref Contour path, NodeOp op, int i, double t = 0, Page page = Page.i
     return true;
 }
 
-// Coupling lasts for one drag. No implicit constraints enter the file.
-bool couple(ref Node n, bool outgoing, bool mirror)
+// Check the partner on a copy before accepting either handle.
+bool positionHandle(ref Stroke s, int index, PointKind kind, Point target, HandleLink link) nothrow
+{
+    if (!validControl(target) || index < 0 || index >= (s.closed() ? s.loop.count : 2) ||
+        (kind != PointKind.incoming && kind != PointKind.outgoing) || link > HandleLink.max) return false;
+    const outgoing = kind == PointKind.outgoing;
+    if (!s.closed())
+    {
+        if (link != HandleLink.independent || outgoing != (index == 0)) return false;
+        if (outgoing) s.h1 = target;
+        else s.h2 = target;
+        return true;
+    }
+    auto n = s.loop.nodes[index];
+    if (outgoing) n.outgoing = target;
+    else n.incoming = target;
+    if (link != HandleLink.independent && !couple(n,outgoing,link == HandleLink.mirrored)) return false;
+    s.loop.nodes[index] = n;
+    return true;
+}
+
+// Coupling lasts for one edit. No implicit constraints enter the file.
+bool couple(ref Node n, bool outgoing, bool mirror) nothrow
 {
     auto fixedHandle = outgoing ? &n.incoming : &n.outgoing;
     const v = minus(outgoing ? n.outgoing : n.incoming,n.anchor);

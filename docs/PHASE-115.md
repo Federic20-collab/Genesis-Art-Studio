@@ -32,6 +32,6 @@ Hidden controls exercised the 90-pixel lift, fractional coordinates, one-pixel s
 
 ## Next check
 
-An anchor moves its attached handles together. Changing the bend independently still requires dragging a circle or issuing an assistant command. Test precise handle entry with independent, aligned and mirrored partner movement, including a handle outside the page.
+An anchor moves its attached handles together. Changing the bend independently still requires dragging a circle or issuing an assistant command. Test precise handle entry with independent, aligned and mirrored partner movement, including a handle outside the page. [Phase 116](PHASE-116.md) adds handle positioning and partner controls.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

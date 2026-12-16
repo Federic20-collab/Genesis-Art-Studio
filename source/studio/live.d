@@ -899,26 +899,20 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         {
             if (!positionAnchor(*s,i,point,next.layers.page)) return false;
         }
-        else if (equal(op,"in"))
+        else
         {
-            if (s.closed()) s.loop.nodes[i].incoming = point;
-            else if (i == 1) s.h2 = point;
-            else return false;
-        }
-        else if (equal(op,"out"))
-        {
-            if (s.closed()) s.loop.nodes[i].outgoing = point;
-            else if (!i) s.h1 = point;
-            else return false;
-        }
-        else return false;
-        r.skip();
-        if (r.pos < r.text.length)
-        {
-            if (!s.closed() || equal(op,"anchor")) return false;
-            const mode = r.token();
-            if (!equal(mode,"link") && !equal(mode,"mirror")) return false;
-            if (!couple(s.loop.nodes[i],equal(op,"out"),equal(mode,"mirror"))) return false;
+            const kind = equal(op,"in") ? PointKind.incoming : equal(op,"out") ? PointKind.outgoing : PointKind.anchor;
+            if (kind == PointKind.anchor) return false;
+            HandleLink link;
+            r.skip();
+            if (r.pos < r.text.length)
+            {
+                const mode = r.token();
+                if (equal(mode,"link")) link = HandleLink.aligned;
+                else if (equal(mode,"mirror")) link = HandleLink.mirrored;
+                else return false;
+            }
+            if (!positionHandle(*s,i,kind,point,link)) return false;
         }
     }
     return complete(r);

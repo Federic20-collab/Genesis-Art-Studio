@@ -283,8 +283,9 @@ struct Editor
     private Stroke[maxCurves] staged;
     private bool paintOpen, paintReady;
     private bool sizing, sizeReady;
-    private int anchorIndex = -1;
-    private bool anchorReady;
+    private int pointIndex = -1;
+    private PointKind pointKind;
+    private bool pointReady;
     private Bounds originalBounds;
     private Eraser cuts;
     private Point lastErase;
@@ -306,7 +307,7 @@ struct Editor
 
     const(Stroke)[] scene() const
     {
-        if ((sizeReady && sizing) || anchorReady) return staged[0..count];
+        if ((sizeReady && sizing) || pointReady) return staged[0..count];
         if (paintOpen || part == Part.layerOpacity) return staged[0..count];
         if (part == Part.eraser && cuts.changed && cuts.error == EraseError.none)
             return staged[0..cuts.count()];
@@ -781,7 +782,7 @@ struct Editor
         return result;
     }
 
-    bool previewingGeometry() const { return sizing || anchorIndex >= 0; }
+    bool previewingGeometry() const { return sizing || pointIndex >= 0; }
 
     bool beginSizePreview()
     {
@@ -1221,53 +1222,76 @@ struct Editor
         return result;
     }
 
-    bool canPositionAnchor() const
+    bool canPositionPoint() const
     {
         return selected >= 0 && !editingGradient() && !multiple() && tool == Tool.edit &&
             !protectedSelection() && !busy() && !plotting();
     }
 
-    bool refining() const { return canPositionAnchor() && closedSelection(); }
+    bool refining() const { return canPositionPoint() && closedSelection(); }
 
-    NodeHit targetAnchor(ref const View view, Point p) const
+    NodeHit targetPoint(ref const View view, Point p) const
     {
-        if (!canPositionAnchor() || !view.contains(p)) return NodeHit.init;
-        if (closedSelection()) return targetNode(view,p);
+        if (!canPositionPoint() || !view.contains(p)) return NodeHit.init;
+        if (closedSelection())
+        {
+            int index;
+            const part = nodeGrip(view,p,false,index);
+            if (part == Part.incoming || part == Part.outgoing)
+                return NodeHit(index,0,false,part == Part.incoming ? PointKind.incoming : PointKind.outgoing);
+            return targetNode(view,p);
+        }
         const hit = grip(view,p);
+        if (hit == Part.first) return NodeHit(0,0,false,PointKind.outgoing);
+        if (hit == Part.second) return NodeHit(1,0,false,PointKind.incoming);
         if (hit == Part.start || hit == Part.end) return NodeHit(hit == Part.end ? 1 : 0,0,true);
         return NodeHit.init;
     }
 
-    bool beginAnchorPreview(int index, out Point originalPoint)
+    bool beginPointPreview(int index, out Point originalPoint, PointKind kind = PointKind.anchor)
     {
-        if (!canPositionAnchor()) return false;
+        if (!canPositionPoint()) return false;
         const s = &strokes[selected];
         if (index < 0 || index >= (s.closed() ? s.loop.count : 2)) return false;
-        originalPoint = s.closed() ? s.loop.nodes[index].anchor : index ? s.b : s.a;
+        if (kind == PointKind.anchor) originalPoint = s.closed() ? s.loop.nodes[index].anchor : index ? s.b : s.a;
+        else
+        {
+            if (kind != PointKind.incoming && kind != PointKind.outgoing) return false;
+            const outgoing = kind == PointKind.outgoing;
+            if (s.closed()) originalPoint = outgoing ? s.loop.nodes[index].outgoing : s.loop.nodes[index].incoming;
+            else if (outgoing == (index == 0)) originalPoint = outgoing ? s.h1 : s.h2;
+            else return false;
+        }
+        pointKind = kind;
         snapshot();
-        anchorIndex = index;
-        anchorReady = false;
+        pointIndex = index;
+        pointReady = false;
         return true;
     }
 
-    AlignResult previewAnchor(Point target) nothrow
+    AlignResult previewPoint(Point target, HandleLink link = HandleLink.independent) nothrow
     {
-        if (anchorIndex < 0) return AlignResult.invalid;
-        anchorReady = false;
+        if (pointIndex < 0) return AlignResult.invalid;
+        pointReady = false;
         const i = chosen.primary;
         staged[i] = strokes[i];
-        if (!positionAnchor(staged[i],anchorIndex,target,layers.page)) return AlignResult.outside;
+        if (pointKind == PointKind.anchor)
+        {
+            if (link != HandleLink.independent || !positionAnchor(staged[i],pointIndex,target,layers.page))
+                return AlignResult.outside;
+        }
+        else if (!positionHandle(staged[i],pointIndex,pointKind,target,link)) return AlignResult.outside;
         if (staged[i] == strokes[i]) return AlignResult.unchanged;
-        anchorReady = true;
+        pointReady = true;
         return AlignResult.moved;
     }
 
-    bool finishAnchorPreview(bool accept)
+    bool finishPointPreview(bool accept)
     {
-        if (anchorIndex < 0) return false;
-        const changed = accept && anchorReady;
-        anchorIndex = -1;
-        anchorReady = false;
+        if (pointIndex < 0) return false;
+        const changed = accept && pointReady;
+        pointIndex = -1;
+        pointReady = false;
         if (!changed) return false;
         const before = strokes[selected];
         strokes[selected] = staged[selected];

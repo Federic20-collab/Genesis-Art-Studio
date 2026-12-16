@@ -51,7 +51,7 @@ struct Style
 
 Point plus(Point a, Point b) nothrow { return Point(a.x+b.x, a.y+b.y); }
 Point minus(Point a, Point b) nothrow { return Point(a.x-b.x, a.y-b.y); }
-Point times(Point a, double s) { return Point(a.x*s, a.y*s); }
+Point times(Point a, double s) nothrow { return Point(a.x*s, a.y*s); }
 double dot(Point a, Point b) nothrow { return a.x*b.x + a.y*b.y; }
 double length(Point a) nothrow { return sqrt(dot(a,a)); }
 double clamp(double n, double lo, double hi) nothrow { return n < lo ? lo : (n > hi ? hi : n); }

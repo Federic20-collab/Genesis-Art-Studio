@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 115** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 116** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -250,6 +250,8 @@ Press **V** and Shift-click visible parts or drag from empty space around a set.
 ## Refining an outline
 
 Select one path with **Edit** (**V**). Right-click a square and choose [**Position anchor…**](PHASE-115.md). Enter X and Y in drawing pixels or use the one-pixel buttons. Smaller Y moves the point up. Its handles follow it. **Apply** creates one Undo step. **Cancel** restores the original.
+
+Right-click a round handle to [position it precisely](PHASE-116.md). A square’s menu can also reach the incoming or outgoing handle. On a closed path, move the opposite handle with **Align** or **Mirror**, or leave it in place. The anchor stays fixed.
 
 On a closed shape, right-click a curved edge to insert a point without changing the curve. Right-click a square to smooth it, make a corner or remove the anchor. **Ctrl** while dragging a round handle aligns its partner. Add **Shift** to mirror the length. See [Phase 012](PHASE-012.md).
 

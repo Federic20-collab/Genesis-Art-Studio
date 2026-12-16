@@ -1004,12 +1004,12 @@ private struct Studio
         }
         if (occupied() || ui.isPan() || !ui.view.contains(p) || ui.navigator().contains(p) || ui.landmarkAt(p) >= 0) return;
         finishSearch();
-        const target = insert ? ui.editor.targetNode(ui.view,p) : ui.editor.targetAnchor(ui.view,p);
+        const target = insert ? ui.editor.targetNode(ui.view,p) : ui.editor.targetPoint(ui.view,p);
         ui.report = null;
         if (target.index < 0)
         {
             ui.report = ui.editor.refining() ? "Point to an anchor or edge of the selection"w :
-                ui.editor.canPositionAnchor() && !insert ? "Point to an endpoint of the selected curve"w :
+                ui.editor.canPositionPoint() && !insert ? "Point to a square or a round handle"w :
                 "Choose Edit and select an unlocked shape"w;
             refresh();
             return;
@@ -1019,10 +1019,12 @@ private struct Studio
         if (!insert)
         {
             choosingNode = true;
-            bool position;
-            op = nodeMenu(window,cast(int)(p.x*ui.view.pixelRatio),cast(int)(p.y*ui.view.pixelRatio),
-                          target.vertex,count,position);
-            if (position) ui.report = editAnchorPosition(window,ui.editor,target.index);
+            PointKind kind = target.kind;
+            bool position = kind != PointKind.anchor;
+            if (position) op = NodeOp.none;
+            else op = nodeMenu(window,cast(int)(p.x*ui.view.pixelRatio),cast(int)(p.y*ui.view.pixelRatio),
+                               target.vertex,count,target.index,position,kind);
+            if (position) ui.report = editPointPosition(window,ui.editor,target.index,kind);
             choosingNode = false;
         }
         if (op != NodeOp.none && !ui.editor.editNode(target,op))

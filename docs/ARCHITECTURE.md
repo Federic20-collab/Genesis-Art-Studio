@@ -186,6 +186,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 115](PHASE-115.md) shares the same anchor translation and handle validation between the native dialog and Live. The preview copies the original point on each edit. Apply records one path and Cancel releases the preview.
 
+[Phase 116](PHASE-116.md) extends point editing to signed handle coordinates. The editor and Live validate both handles together. The original node supplies the opposite length on every preview.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

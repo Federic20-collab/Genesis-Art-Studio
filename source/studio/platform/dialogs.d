@@ -268,13 +268,18 @@ int columnMenu(HWND owner, int x, int y, int count, int current, bool copying = 
     return cast(int)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null)-1;
 }
 
-NodeOp nodeMenu(HWND owner, int x, int y, bool vertex, int count, out bool position)
+NodeOp nodeMenu(HWND owner, int x, int y, bool vertex, int count, int index, out bool position, out PointKind kind)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return NodeOp.none;
     scope(exit) DestroyMenu(menu);
-    enum coordinates = NodeOp.max+1;
-    if (vertex) AppendMenuW(menu,0,coordinates,"&Position anchor…"w.ptr);
+    enum coordinates = NodeOp.max+1, inHandle = coordinates+1, outHandle = inHandle+1;
+    if (vertex)
+    {
+        AppendMenuW(menu,0,coordinates,"&Position anchor…"w.ptr);
+        if (count || index == 1) AppendMenuW(menu,0,inHandle,"Position incoming &handle…"w.ptr);
+        if (count || !index) AppendMenuW(menu,0,outHandle,"Position &outgoing handle…"w.ptr);
+    }
     if (count)
     {
         if (vertex) AppendMenuW(menu,MF_SEPARATOR,0,null);
@@ -294,7 +299,8 @@ NodeOp nodeMenu(HWND owner, int x, int y, bool vertex, int count, out bool posit
     ClientToScreen(owner,&p);
     const result = TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
                                   p.x,p.y,0,owner,null);
-    position = result == coordinates;
+    position = result >= coordinates && result <= outHandle;
+    kind = result == inHandle ? PointKind.incoming : result == outHandle ? PointKind.outgoing : PointKind.anchor;
     return position ? NodeOp.none : cast(NodeOp)result;
 }
 
@@ -1280,21 +1286,24 @@ bool chooseFigures(HWND owner, ref FigureGuides guides)
     return true;
 }
 
-// Keep the most recently edited side exact. Updating its partner also emits
-// EN_CHANGE, so guard the write to avoid rounding the chosen side a second time.
-package struct AnchorDialog
+package struct PointDialog
 {
     enum xEdit = 620, yEdit = 621, hint = 622, left = 623, right = 624, up = 625, down = 626;
+    enum independent = 627, aligned = 628, mirrored = 629;
     HWND owner;
     Editor* editor;
     Point original;
+    PointKind kind;
+    bool partners;
     bool valid, updating;
     Point current;
 
-    static CanvasDialog build()
+    static CanvasDialog build(PointKind kind = PointKind.anchor, bool partners = false)
     {
         CanvasDialog d;
-        d.begin("Position anchor"w,145);
+        const bottom = partners ? 201 : 145;
+        d.begin(kind == PointKind.anchor ? "Position anchor"w :
+                kind == PointKind.incoming ? "Position incoming handle"w : "Position outgoing handle"w,bottom);
         d.control(d.label,0xffff,SS_LEFT,12,10,207,14,"Drawing pixels from the top left of the page."w);
         d.control(d.label,0xffff,SS_LEFT,12,30,98,12,"&X (horizontal)"w);
         d.control(d.edit,xEdit,WS_TABSTOP | ES_AUTOHSCROLL,12,44,98,17,""w);
@@ -1304,9 +1313,15 @@ package struct AnchorDialog
         d.control(d.button,right,WS_TABSTOP,63,66,47,18,"&Right 1"w);
         d.control(d.button,up,WS_TABSTOP,121,66,47,18,"&Up 1"w);
         d.control(d.button,down,WS_TABSTOP,172,66,47,18,"&Down 1"w);
-        d.control(d.label,hint,SS_LEFT,12,95,207,41,""w);
-        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,145,62,18,"&Apply"w);
-        d.control(d.button,IDCANCEL,WS_TABSTOP,157,145,62,18,"Cancel"w);
+        if (partners)
+        {
+            d.control(d.button,independent,WS_GROUP | WS_TABSTOP | BS_AUTORADIOBUTTON,12,93,207,14,"Leave the &other handle in place"w);
+            d.control(d.button,aligned,BS_AUTORADIOBUTTON,12,111,207,14,"Align and &keep the other length"w);
+            d.control(d.button,mirrored,BS_AUTORADIOBUTTON,12,129,207,14,"&Mirror direction and length"w);
+        }
+        d.control(d.label,hint,WS_GROUP | SS_LEFT,12,bottom-50,207,41,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,bottom,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,157,bottom,62,18,"Cancel"w);
         return d;
     }
 
@@ -1314,15 +1329,15 @@ package struct AnchorDialog
     // when the other axis is edited or the artist nudges by one pixel.
     static void display(HWND window, int id, double value) nothrow
     {
-        static assert(maxPageEdge*1_000_000L < uint.max);
-        auto n = cast(uint)(value*1_000_000+0.5);
-        wchar[16] buf = 0;
-        int pos = 15;
+        const negative = value < 0;
+        auto n = cast(long)((negative ? -value : value)*1_000_000+0.5);
+        wchar[24] buf = 0;
+        int pos = 23;
         if (n%1_000_000)
         {
             foreach (i; 0 .. 6)
             {
-                if (pos != 15 || n%10) buf[--pos] = cast(wchar)('0'+n%10);
+                if (pos != 23 || n%10) buf[--pos] = cast(wchar)('0'+n%10);
                 n /= 10;
             }
             buf[--pos] = '.';
@@ -1333,6 +1348,7 @@ package struct AnchorDialog
             buf[--pos] = cast(wchar)('0'+n%10);
             n /= 10;
         } while (n);
+        if (negative) buf[--pos] = '-';
         SetDlgItemTextW(window,id,buf.ptr+pos);
     }
 
@@ -1341,19 +1357,20 @@ package struct AnchorDialog
         wchar[24] buf = void;
         const n = GetDlgItemTextW(window,id,buf.ptr,buf.length);
         if (!n || n >= buf.length-1) return double.nan;
+        const negative = buf[0] == '-';
         bool dot, seen;
         long digits;
         int unit = 1;
-        foreach (c; buf[0..n])
+        foreach (c; buf[negative ? 1 : 0 .. n])
         {
             if (c == '.' && !dot) { dot = true; continue; }
             if (c < '0' || c > '9' || unit >= 1_000_000) return double.nan;
             if (dot) unit *= 10;
             digits = digits*10+(c-'0');
-            if (digits > maxPageEdge*cast(long)unit) return double.nan;
+            if (digits > 100_000_000L*unit) return double.nan;
             seen = true;
         }
-        return seen ? cast(double)digits/unit : double.nan;
+        return seen ? cast(double)(negative ? -digits : digits)/unit : double.nan;
     }
 
     void update(HWND window, int id) nothrow
@@ -1362,6 +1379,10 @@ package struct AnchorDialog
         updating = true;
         scope(exit) updating = false;
         const page = editor.layers.page;
+        const handle = kind != PointKind.anchor;
+        const low = handle ? -1e8 : 0.0;
+        const highX = handle ? 1e8 : page.width;
+        const highY = handle ? 1e8 : page.height;
         if (id == xEdit) current.x = value(window,xEdit);
         if (id == yEdit) current.y = value(window,yEdit);
         if (id >= left && id <= down)
@@ -1369,19 +1390,25 @@ package struct AnchorDialog
             const horizontal = id == left || id == right;
             auto p = horizontal ? &current.x : &current.y;
             const next = *p + (id == left || id == up ? -1 : 1);
-            if (!(next >= 0 && next <= (horizontal ? page.width : page.height))) return;
+            if (!(next >= low && next <= (horizontal ? highX : highY))) return;
             *p = next;
             display(window,horizontal ? xEdit : yEdit,next);
         }
-        const status = editor.previewAnchor(current);
+        const link = !partners ? HandleLink.independent :
+            IsDlgButtonChecked(window,aligned) == BST_CHECKED ? HandleLink.aligned :
+            IsDlgButtonChecked(window,mirrored) == BST_CHECKED ? HandleLink.mirrored : HandleLink.independent;
+        const status = editor.previewPoint(current,link);
         valid = status == AlignResult.moved;
         EnableWindow(GetDlgItem(window,IDOK),valid);
-        EnableWindow(GetDlgItem(window,left),current.x >= 1 && current.x <= page.width);
-        EnableWindow(GetDlgItem(window,right),current.x >= 0 && current.x <= page.width-1);
-        EnableWindow(GetDlgItem(window,up),current.y >= 1 && current.y <= page.height);
-        EnableWindow(GetDlgItem(window,down),current.y >= 0 && current.y <= page.height-1);
-        const info = valid ? "Previewing the anchor and its handles. Apply creates one Undo step."w :
+        EnableWindow(GetDlgItem(window,left),current.x >= low+1 && current.x <= highX);
+        EnableWindow(GetDlgItem(window,right),current.x >= low && current.x <= highX-1);
+        EnableWindow(GetDlgItem(window,up),current.y >= low+1 && current.y <= highY);
+        EnableWindow(GetDlgItem(window,down),current.y >= low && current.y <= highY-1);
+        const info = valid ? (handle ? "Previewing the bend. The anchor stays fixed. Apply creates one Undo step."w :
+            "Previewing the anchor and its handles. Apply creates one Undo step."w) :
             status == AlignResult.unchanged ? "Type a coordinate or move one pixel at a time. Smaller Y moves the anchor up."w :
+            handle && link == HandleLink.aligned ? "Check both coordinates. Alignment needs a handle away from its anchor."w :
+            handle ? "Check both handle positions. Use up to six decimal places. Negative values are allowed."w :
             "Use page coordinates with up to six decimal places. Keep both handles within limits."w;
         SetDlgItemTextW(window,hint,info.ptr);
         if (owner)
@@ -1396,9 +1423,10 @@ package struct AnchorDialog
         const id = cast(int)(wp & 0xffff);
         if (msg == WM_INITDIALOG)
         {
-            auto d = cast(AnchorDialog*)lp;
+            auto d = cast(PointDialog*)lp;
             if (d.owner) ToneDialog.place(window,d.owner);
             d.current = d.original;
+            if (d.partners) CheckRadioButton(window,independent,mirrored,independent);
             display(window,xEdit,d.current.x);
             display(window,yEdit,d.current.y);
             SetWindowLongPtrW(window,GWLP_USERDATA,lp);
@@ -1413,26 +1441,34 @@ package struct AnchorDialog
             return 1;
         }
         if (msg != WM_COMMAND) return 0;
-        auto d = cast(AnchorDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        auto d = cast(PointDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
         if (!d || d.updating) return 0;
         if (((id == xEdit || id == yEdit) && (wp >> 16) == EN_CHANGE) ||
-            (id >= left && id <= down && (wp >> 16) == BN_CLICKED)) d.update(window,id);
+            (id >= left && id <= mirrored && (wp >> 16) == BN_CLICKED)) d.update(window,id);
         else if (id == IDOK && d.valid) EndDialog(window,IDOK);
         else return 0;
         return 1;
     }
 }
 
-wstring editAnchorPosition(HWND owner, ref Editor editor, int index)
+wstring editPointPosition(HWND owner, ref Editor editor, int index, PointKind kind)
 {
     Point start;
-    if (!editor.beginAnchorPreview(index,start)) return "Choose one editable anchor"w;
-    static immutable layout = AnchorDialog.build();
-    auto draft = AnchorDialog(owner,&editor,start);
+    if (!editor.beginPointPreview(index,start,kind)) return "Choose one editable point"w;
+    static immutable anchorLayout = PointDialog.build();
+    static immutable inLayout = PointDialog.build(PointKind.incoming);
+    static immutable outLayout = PointDialog.build(PointKind.outgoing);
+    static immutable pairedIn = PointDialog.build(PointKind.incoming,true);
+    static immutable pairedOut = PointDialog.build(PointKind.outgoing,true);
+    const partners = kind != PointKind.anchor && editor.strokes[editor.selected].closed();
+    const layout = kind == PointKind.anchor ? &anchorLayout :
+        kind == PointKind.incoming ? (partners ? &pairedIn : &inLayout) : (partners ? &pairedOut : &outLayout);
+    auto draft = PointDialog(owner,&editor,start,kind,partners);
     const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
-        cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&AnchorDialog.respond,cast(LPARAM)&draft);
-    if (editor.finishAnchorPreview(result == IDOK && draft.valid)) return "Anchor moved   /   Ctrl + Z to undo"w;
-    return result == -1 ? "Windows could not open the anchor dialog"w : "Anchor unchanged"w;
+        cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&PointDialog.respond,cast(LPARAM)&draft);
+    if (editor.finishPointPreview(result == IDOK && draft.valid))
+        return kind == PointKind.anchor ? "Anchor moved   /   Ctrl + Z to undo"w : "Handle moved   /   Ctrl + Z to undo"w;
+    return result == -1 ? "Windows could not open the position dialog"w : "Point unchanged"w;
 }
 
 package struct SizeDialog
@@ -1552,6 +1588,8 @@ wstring sizeSelection(HWND owner, ref Editor editor)
     return result == IDOK ? "Cannot resize this selection"w : "Size unchanged"w;
 }
 
+// Keep the most recently edited side exact. Updating its partner also emits
+// EN_CHANGE, so guard the write to avoid rounding the chosen side a second time.
 private struct RegionSizeDialog
 {
     enum widthEdit = 301, heightEdit = 302, hint = 303;
@@ -2141,7 +2179,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 115\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 116\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

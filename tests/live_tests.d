@@ -284,7 +284,8 @@ private int runTests()
     foreach (cmd; ["65 node 75 0 split 0\n","65 node 75 1 split 1\n","65 node 75 1 split\n",
             "65 node 75 0 split 0.5 extra\n","65 node 75 2 split 0.5\n","65 node 75 0 remove\n",
             "65 node 75 1 smooth 0.4\n","65 node 75 0 other\n","65 anchor 75 0 25 25 mirror\n",
-            "65 in 75 1 25 25 bad\n","65 out 10 0 40 40 link\n","65 in 75 0 100 100 link\n"])
+            "65 in 75 1 25 25 bad\n","65 in 75 0 -100000000 100 mirror\n",
+            "65 out 75 0 -100000001 100\n","65 out 10 0 40 40 link\n","65 in 75 0 100 100 link\n"])
         if (!expect(cmd,"invalid 65") || !unchanged(project.ptr,baseline)) return 47;
     const initial = e.strokes[1];
     if (!expect("65 node 75 1 split 0.5\n","ok 66 saved",true) || e.strokes[1].loop.count != 3 ||
