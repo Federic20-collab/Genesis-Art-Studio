@@ -18,7 +18,7 @@ Choose **File → Figure guides → Set landmark heights…** or **Shift+F8** fo
 
 The top guide is 0% and the ground line is 100%. On a 1000-pixel-high canvas with 10% margins the figure spans Y 100 to 900. Changing Waist from 38% to 44% moves only that line from Y 404 to Y 452.
 
-**F8** hides the landmarks while leaving the head measurements available. **F7** hides the whole sheet and brings it back with your previous choices. The labels stay out of Clean view, mirror placement, color picking, PNG framing and the Navigator. All guide positions are session settings. No artwork moves, and no Undo step, drawing data or exported pixel changes.
+**F8** hides the landmarks while leaving the head measurements available. **F7** hides the whole sheet and brings it back with your previous choices. The labels stay out of Clean view, mirror placement, color picking, PNG framing and the Navigator. Guide positions are session settings. In Phase 058 or newer, [save a layout](PHASE-058.md) to use it in another session. No artwork moves, and no Undo step, drawing data or exported pixel changes.
 
 ## Windows verification
 

@@ -7,10 +7,74 @@ import core.sys.windows.winnt;
 import studio.curves;
 import studio.brushes;
 import studio.pencil : Stabilizer;
-import studio.view : Point;
+import studio.view : Point, FigureGuides, Landmarks;
 import studio.presets;
 import studio.platform.files;
 import studio.document : Reader, Writer, profiles;
+
+// A named layout is portable across canvases. No page size, drawing data,
+// computer-specific path or current zoom is part of the preset.
+struct GuideLayout
+{
+    FigureGuides figures;
+    Landmarks landmarks;
+    bool showMarks;
+
+    bool valid() const { return figures.valid() && landmarks.valid(); }
+}
+
+bool saveLayout(const(wchar)* path, ref const GuideLayout layout)
+{
+    if (!layout.valid()) return false;
+    char[512] text;
+    auto w = Writer(text[]);
+    w.add("GenesisArtStudioGuides 1\ncolumns "); w.number(layout.figures.columns);
+    w.add("\nhalfHeads "); w.number(layout.figures.halves);
+    w.add("\nmargin "); w.number(layout.figures.margin);
+    w.add("\ndivisions "); w.number(layout.figures.subdivisions);
+    w.add("\nlandmarks "); w.number(layout.showMarks);
+    w.add("\nshoulders "); w.number(layout.landmarks.percent[0]);
+    w.add("\nwaist "); w.number(layout.landmarks.percent[1]);
+    w.add("\nhips "); w.number(layout.landmarks.percent[2]);
+    w.add("\nknees "); w.number(layout.landmarks.percent[3]);
+    w.put('\n');
+    return !w.failed && writeFile(path,text[0..w.used]);
+}
+
+bool parseLayout(const(char)[] bytes, ref GuideLayout result)
+{
+    if (bytes.length > 512) return false;
+    auto r = Reader(bytes);
+    if (!r.take("GenesisArtStudioGuides") || !r.take("1")) return false;
+    GuideLayout next;
+    if (!r.take("columns")) return false;
+    next.figures.columns = r.number(4);
+    if (!r.take("halfHeads")) return false;
+    next.figures.halves = r.number(24);
+    if (!r.take("margin")) return false;
+    next.figures.margin = r.number(25);
+    if (!r.take("divisions")) return false;
+    next.figures.subdivisions = r.number(1) != 0;
+    if (!r.take("landmarks")) return false;
+    next.showMarks = r.number(1) != 0;
+    foreach (i,name; ["shoulders","waist","hips","knees"])
+    {
+        if (!r.take(name)) return false;
+        next.landmarks.percent[i] = r.number(99);
+    }
+    r.skip();
+    if (r.failed || r.pos != bytes.length || !next.valid()) return false;
+    result = next;
+    return true;
+}
+
+bool loadLayout(const(wchar)* path, ref GuideLayout result)
+{
+    Block data;
+    if (!readProject(path,data)) return false;
+    scope(exit) data.free();
+    return parseLayout(data.bytes,result);
+}
 
 // The same bounded payload is used for local persistence and Live inspection.
 void writePalette(ref Writer w, ref const PalettePage page)

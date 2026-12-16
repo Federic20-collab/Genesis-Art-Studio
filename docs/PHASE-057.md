@@ -36,6 +36,6 @@ On 16 December 2026 the standalone editor opened a copy of Lagoon Prism with onl
 
 ## Next check
 
-An artist currently has to enter proportions and landmarks again after closing Studio. Save and reopen a named layout independently of the drawing so the same settings can be used on pages of different sizes. Reject malformed files without changing the active layout or artwork.
+An artist currently has to enter proportions and landmarks again after closing Studio. Save and reopen a named layout independently of the drawing so the same settings can be used on pages of different sizes. Reject malformed files without changing the active layout or artwork. [Phase 058](PHASE-058.md) adds reusable layout files.
 
 [Back to the guide](../README.md) · [Verification](TOOLCHAIN.md)

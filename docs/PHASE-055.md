@@ -20,7 +20,7 @@ The stronger horizontal lines mark the top and the ground. Numbered marks count 
 
 Zoom or pan as usual. The lines stay at drawing coordinates. Labels and subdivisions disappear when there is too little room for them. The guides follow the current page size. They never move or snap objects. Changing proportions repositions only the guides.
 
-Artwork covers the guides. Use **F4** to review the drawing by itself. The [Navigator](PHASE-054.md), eyedropper, PNG framing, Live previews and exported files omit the guides. These settings last for this editor session and apply across pages. Reopening the app starts with the guides hidden.
+Artwork covers the guides. Use **F4** to review the drawing by itself. The [Navigator](PHASE-054.md), eyedropper, PNG framing, Live previews and exported files omit the guides. These settings last for this editor session and apply across pages. Reopening the app starts with the guides hidden. From Phase 058, [save the layout](PHASE-058.md) with **Ctrl+F8** and reopen it with **Ctrl+F7**.
 
 ## Windows verification
 

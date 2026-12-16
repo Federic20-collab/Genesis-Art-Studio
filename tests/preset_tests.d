@@ -83,8 +83,45 @@ private int storage()
     return 0;
 }
 
+private int layouts()
+{
+    enum path = "sheet.gasguides"w;
+    if (GetFileAttributesW(path.ptr) != uint.max) return 31;
+    const sheet = GuideLayout(FigureGuides(4,16,10,false),Landmarks([18,44,51,75]),true);
+    GuideLayout loaded;
+    if (loadLayout(path.ptr,loaded) || !saveLayout(path.ptr,loaded) ||
+        !saveLayout(path.ptr,sheet) || !loadLayout(path.ptr,loaded) || loaded != sheet) return 32;
+    if (loaded.landmarks.level(Page.init,loaded.figures,1) != 452 ||
+        loaded.landmarks.level(Page(900,2000),loaded.figures,1) != 904) return 33;
+    Block bytes;
+    scope(exit) bytes.free();
+    if (!readProject(path.ptr,bytes)) return 34;
+    auto broken = loaded;
+    broken.landmarks.percent[2] = 44;
+    if (saveLayout(path.ptr,broken) || !unchanged(path.ptr,bytes)) return 35;
+    broken = GuideLayout.init;
+    broken.figures.columns = 0;
+    if (saveLayout(path.ptr,broken) || !unchanged(path.ptr,bytes)) return 36;
+    enum head = "GenesisArtStudioGuides 1 columns 4 halfHeads 16 margin 10 divisions 0 landmarks 1 ";
+    enum tail = "shoulders 14 waist 41 hips 57 knees 80";
+    foreach (bad; ["GenesisArtStudioGuides 2","GenesisArtStudio 18",head,head~tail~" unknown",
+                   head~"shoulders 14 waist 41 hips 40 knees 80",head~"shoulders 14 waist 41 hips 57 knees 100",
+                   head~"waist 41 shoulders 14 hips 57 knees 80",
+                   "GenesisArtStudioGuides 1 columns 1 halfHeads 24 margin 26 divisions 0 landmarks 1 "~tail,
+                   "GenesisArtStudioGuides 1 columns 1 halfHeads 24 margin 25 divisions 2 landmarks 1 "~tail])
+        if (parseLayout(bad,loaded) || loaded != sheet) return 37;
+    char[513] excess = ' ';
+    excess[0..head.length] = head[];
+    excess[head.length..head.length+tail.length] = tail[];
+    if (parseLayout(excess[],loaded) || loaded != sheet ||
+        parseLayout(bytes.bytes[0..$-3],loaded) || loaded != sheet) return 38;
+    if (!parseLayout(head~tail,loaded) || loaded.landmarks.percent != [14,41,57,80]) return 39;
+    return 0;
+}
+
 extern(C) void presetTestEntry()
 {
-    const code = transfer();
-    ExitProcess(code ? code : storage());
+    int code = transfer();
+    if (!code) code = storage();
+    ExitProcess(code ? code : layouts());
 }

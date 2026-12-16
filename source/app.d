@@ -8,7 +8,7 @@ import core.sys.windows.commdlg : ChooseColorW, CHOOSECOLORW, CC_FULLOPEN, CC_RG
 import studio.palette;
 import studio.platform.pen;
 import studio.presets;
-import studio.platform.swatchfile : SwatchFile, BrushFile;
+import studio.platform.swatchfile : SwatchFile, BrushFile, GuideLayout;
 import studio.brushes;
 import studio.curves : ObjectName, nameLimit;
 import studio.platform.dialogs;
@@ -352,6 +352,22 @@ private struct Studio
         else if (op == Command.levels)
         {
             if (chooseLandmarks(window,ui.landmarks)) ui.displayLandmarks(true);
+        }
+        else if (op == Command.loadGuides || op == Command.saveGuides)
+        {
+            auto layout = GuideLayout(ui.figures,ui.landmarks,ui.landmarksVisible);
+            if (chooseLayout(window,op,projects.path.ptr,layout))
+            {
+                if (op == Command.loadGuides)
+                {
+                    ui.figures = layout.figures;
+                    ui.landmarks = layout.landmarks;
+                    ui.landmarksVisible = layout.showMarks;
+                    ui.showFigures(true);
+                    ui.report = "Figure layout loaded   /   F7 to hide"w;
+                }
+                else ui.report = "Figure layout saved   /   Ctrl + F7 to open"w;
+            }
         }
         else if (op == Command.proportions)
         {
@@ -1038,6 +1054,12 @@ private struct Studio
         }
         if (ui.region.active) return regionKey(code);
         if (ui.mirroring) return mirrorKey(code);
+        if ((code == VK_F7 || code == VK_F8) && GetKeyState(VK_CONTROL) < 0)
+        {
+            if (!held && !ui.preview && !ui.picking() && GetKeyState(VK_SHIFT) >= 0)
+                command(code == VK_F7 ? Command.loadGuides : Command.saveGuides);
+            return true;
+        }
         if (code == VK_F8 && GetKeyState(VK_CONTROL) >= 0)
         {
             if (!held && !ui.preview && !ui.picking())

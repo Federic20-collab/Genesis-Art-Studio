@@ -702,12 +702,19 @@ function Test-StudioFiles([string]$exe, [string]$target) {
         'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png','Gradient.genart','Gradient.svg','Gradient.png',
         'Prism.genart','Prism.svg','Prism.png','Amber-Orbit.genart'
     } elseif ($target -eq 'live_tests') { 'live-test.genart' }
-      elseif ($target -eq 'preset_tests') { 'personal.gaspalette' }
+      elseif ($target -eq 'preset_tests') { 'personal.gaspalette','sheet.gasguides' }
       elseif ($target -eq 'brush_tests') { 'test.gasbrushes' } else { @() }
     Push-Location -LiteralPath $fixture
     try {
         & $exe
         if ($LASTEXITCODE) { throw "$target failed with exit code $LASTEXITCODE. See tests/$target.d." }
+        if ($target -eq 'preset_tests') {
+            $lines = Get-Content -LiteralPath 'sheet.gasguides' -Encoding UTF8
+            if (($lines -join ' ') -cne 'GenesisArtStudioGuides 1 columns 4 halfHeads 16 margin 10 divisions 0 landmarks 1 shoulders 18 waist 44 hips 51 knees 75') {
+                throw 'Guide layout did not preserve the expected proportions.'
+            }
+            Write-Host 'PASS  Portable figure layout, independent landmarks, invalid data and unchanged destination'
+        }
         if ($target -eq 'eye_tests') {
             foreach ($file in $files) {
                 $saved = if ($file -ceq 'Amber-Orbit.genart') { Join-Path $PSScriptRoot "art/orbit-001/$file" }

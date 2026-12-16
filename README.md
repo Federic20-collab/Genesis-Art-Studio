@@ -49,6 +49,8 @@ In Phase 055 or newer, press **F7** to line up front, side and back views. Press
 
 In Phase 056 or newer, press **F8** to show [landmark lines](docs/PHASE-056.md). Drag the Shoulders, Waist, Hips or Knees label to adjust its height in all views. **Shift+F8** accepts exact percentages.
 
+In Phase 058 or newer, press **Ctrl+F8** to [save a guide layout](docs/PHASE-058.md) as a `.gasguides` file. Press **Ctrl+F7** to apply one to the current page. Your drawing remains open.
+
 ## Recovering unfinished work
 
 Studio keeps a local recovery copy of unsaved edits after each completed gesture, including individual Path anchors. The star in the title means the drawing itself still needs **Ctrl+S**. After an interruption use **File → Recover draft** or **Ctrl+Shift+R**. The restored drawing opens as an unsaved copy with Live off. See [Phase 007](docs/PHASE-007.md) for what is preserved and when Studio removes drafts.

@@ -68,6 +68,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 057](PHASE-057.md) captures the editor's guide settings on the window thread before processing a Live request. The read-only guides response uses the current document page and revision. It includes every layout value in one record. The assistant bridge validates the counts, ordering and coordinates against the same geometry functions before returning JSON. Visibility changes and adjustments never advance the drawing revision.
 
+[Phase 058](PHASE-058.md) adds a small, versioned GuideLayout record alongside the palette and brush readers. It stores proportions and the landmark preference independently of page size. Parsing validates every field and the end of the record before replacing the workspace options. Saving uses the same flushed sibling file and final rename as other local saves. Neither operation changes the drawing path, history, file baseline or Live session.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

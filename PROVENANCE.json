@@ -167,7 +167,8 @@
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 058 reusable guide layouts and independent file validation"
       ]
     },
     {
@@ -237,7 +238,8 @@
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 058 reusable guide layouts and independent file validation"
       ]
     },
     {
@@ -313,7 +315,8 @@
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 058 reusable guide layouts and independent file validation"
       ]
     },
     {
@@ -413,7 +416,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 058 reusable guide layouts and independent file validation"
       ]
     },
     {
@@ -596,7 +600,8 @@
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 058 reusable guide layouts and independent file validation"
       ]
     },
     {
@@ -965,7 +970,8 @@
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 058 reusable guide layouts and independent file validation"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1526,7 +1532,8 @@
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 058 reusable guide layouts and independent file validation"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2158,7 +2165,8 @@
         "source/studio/presets.d",
         "source/studio/document.d",
         "source/studio/platform/files.d",
-        "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing"
+        "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
+        "Phase 058 reusable guide layouts and independent file validation"
       ]
     },
     {
@@ -2170,7 +2178,8 @@
       "inputs": [
         "source/studio/editor.d",
         "source/studio/presets.d",
-        "source/studio/platform/swatchfile.d"
+        "source/studio/platform/swatchfile.d",
+        "Phase 058 reusable guide layouts and independent file validation"
       ]
     },
     {
@@ -3329,7 +3338,8 @@
         "tests/view_tests.d",
         "tests/workspace_tests.d",
         "source/studio/platform/png.d",
-        "Phase 056 adjustable figure landmarks shared across views"
+        "Phase 056 adjustable figure landmarks shared across views",
+        "Phase 058 reusable guide layouts and independent file validation"
       ]
     },
     {
@@ -3351,7 +3361,8 @@
         "tests/workspace_tests.d",
         "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 058 reusable guide layouts and independent file validation"
       ]
     },
     {
@@ -3379,6 +3390,33 @@
         "source/studio/workspace.d",
         "source/studio/document.d",
         "tests/bridge_fixture.d",
+        "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 058 reusable guide layouts and independent file validation"
+      ]
+    },
+    {
+      "path": "docs/PHASE-058.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Save and reopen a .gasguides layout with proportions, subdivisions and named landmarks. Verify page-independent positions, rejected data and safe replacement.",
+      "inputs": [
+        "assistant/server.d",
+        "check.ps1",
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-055.md",
+        "docs/PHASE-056.md",
+        "docs/PHASE-057.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/preset_tests.d",
+        "source/studio/view.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/files.d",
+        "source/studio/document.d",
         "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
@@ -3724,7 +3762,8 @@
             "tests/preset_tests.d",
             "tests/mcp_tests.d"
           ],
-          "source": "Local development builds and isolated test palettes",
+          "source": "Local development builds and isolated test palettes. The 2026-12-16 preset test also writes the CC0 layout fixture sheet.gasguides from tests/preset_tests.d.",
+          "updated": "2026-12-16",
           "spdx": "CC0-1.0"
         },
         {
@@ -4429,6 +4468,32 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 056 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase058-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/server.d",
+            "check.ps1",
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-055.md",
+            "docs/PHASE-056.md",
+            "docs/PHASE-057.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/platform/swatchfile.d",
+            "tests/preset_tests.d",
+            "source/studio/view.d",
+            "source/studio/workspace.d",
+            "source/studio/platform/files.d",
+            "source/studio/document.d",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 057 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

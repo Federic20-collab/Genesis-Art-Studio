@@ -14,12 +14,13 @@ import studio.contour : maxNodes;
 import studio.document;
 import studio.svg;
 import studio.platform.files;
+import studio.platform.swatchfile : GuideLayout, loadLayout, saveLayout;
 import studio.platform.png;
 import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides }
 
 bool newCanvas(Command cmd)
 {
@@ -74,6 +75,9 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
         AppendMenuW(guides,MF_SEPARATOR,0,null);
         AppendMenuW(guides,landmarks ? MF_CHECKED : 0,Command.landmarks,"Show &landmarks\tF8"w.ptr);
         AppendMenuW(guides,0,Command.levels,"Set landmark &heights…\tShift+F8"w.ptr);
+        AppendMenuW(guides,MF_SEPARATOR,0,null);
+        AppendMenuW(guides,0,Command.loadGuides,"&Open layout…\tCtrl+F7"w.ptr);
+        AppendMenuW(guides,0,Command.saveGuides,"S&ave layout as…\tCtrl+F8"w.ptr);
         if (!AppendMenuW(menu,MF_POPUP,cast(UINT_PTR)guides,"Figure guides"w.ptr))
             DestroyMenu(guides);
     }
@@ -734,14 +738,15 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
                     bool afterRecovery = false, PngMode* mode = null, RegionScale scale = RegionScale.init)
 {
     const recovery = cmd == Command.recover;
-    const open = cmd == Command.open || recovery;
+    const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
+    const open = cmd == Command.open || recovery || cmd == Command.loadGuides;
     const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion;
-    const ext = recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
+    const ext = layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
     if (!open && current[0])
     {
         const n = length(current);
         size_t end = n;
-        if (svg || png)
+        if (svg || png || layout)
         {
             while (end && current[end-1] != '.') --end;
             if (end) --end;
@@ -752,7 +757,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
                        scale.value == 400 ? " - Region 4x"w : scale.value == 200 ? " - Region 2x"w : " - Region"w;
         if (cmd == Command.pngRegion && end+suffix.length+ext.length+2 < path.length)
             foreach (c; suffix) path[end++] = c;
-        if ((svg || png) && end+ext.length+2 < path.length)
+        if ((svg || png || layout) && end+ext.length+2 < path.length)
         {
             path[end++] = '.';
             foreach (c; ext) path[end++] = c;
@@ -772,7 +777,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
         documentsFolder(initial);
         if (initial[0]) dialog.lpstrInitialDir = initial.ptr;
     }
-    dialog.lpstrFilter = recovery ? "Studio recovery copies (*.gasdraft)\0Draft-*.gasdraft\0"w.ptr :
+    dialog.lpstrFilter = layout ? "Figure guide layouts (*.gasguides)\0*.gasguides\0"w.ptr :
+                         recovery ? "Studio recovery copies (*.gasdraft)\0Draft-*.gasdraft\0"w.ptr :
                          svg ? "Scalable Vector Graphics (*.svg)\0*.svg\0"w.ptr :
                          png ? "Transparent PNG (*.png)\0*.png\0PNG on white (*.png)\0*.png\0Trimmed transparent PNG (*.png)\0*.png\0"w.ptr :
                          "Genesis Art Studio (*.genart)\0*.genart\0"w.ptr;
@@ -781,7 +787,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     dialog.lpstrFile = path.ptr;
     dialog.nMaxFile = path.length;
     dialog.lpstrDefExt = ext.ptr;
-    dialog.lpstrTitle = recovery ? "Recover draft as an unsaved copy"w.ptr : open ? "Open drawing"w.ptr : svg ? "Export SVG"w.ptr :
+    dialog.lpstrTitle = layout ? (open ? "Open figure guide layout"w.ptr : "Save figure guide layout"w.ptr) :
+                         recovery ? "Recover draft as an unsaved copy"w.ptr : open ? "Open drawing"w.ptr : svg ? "Export SVG"w.ptr :
                          cmd == Command.pngRegion ? "Export PNG region"w.ptr :
                          png ? "Export PNG"w.ptr : "Save drawing"w.ptr;
     enum OFN_DONTADDTORECENT = 0x02000000; // Windows SDK CommDlg.h
@@ -796,7 +803,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     bool ok = n > ext.length+1 && path[n-ext.length-1] == '.';
     if (ok) foreach (i,c; ext)
         if ((path[n-ext.length+i] | 32) != c) ok = false;
-    if (!ok) error(owner,recovery ? "Choose a Studio recovery copy."w : svg ? "Use a .svg filename."w : png ? "Use a .png filename."w :
+    if (!ok) error(owner,layout ? "Choose a .gasguides file for a figure layout."w : recovery ? "Choose a Studio recovery copy."w : svg ? "Use a .svg filename."w : png ? "Use a .png filename."w :
                    "Use a .genart filename for an editable drawing."w);
     if (ok && png && mode)
     {
@@ -804,6 +811,26 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
         *mode = cast(PngMode)dialog.nFilterIndex;
     }
     return ok;
+}
+
+// The layout has its own file picker and never replaces the drawing path,
+// its file baseline, recovery state or Live connection.
+bool chooseLayout(HWND owner, Command cmd, const(wchar)* drawing, ref GuideLayout layout)
+{
+    if (cmd != Command.loadGuides && cmd != Command.saveGuides) return false;
+    FilePath path = 0;
+    if (!choose(owner,cmd,path,drawing,true)) return false;
+    if (cmd == Command.loadGuides)
+    {
+        if (loadLayout(path.ptr,layout)) return true;
+        error(owner,"Cannot read this figure layout. Check the file and version. The current guides are unchanged."w);
+    }
+    else
+    {
+        if (saveLayout(path.ptr,layout)) return true;
+        error(owner,"Cannot save the figure layout. Check the destination or choose a different name."w);
+    }
+    return false;
 }
 
 struct Projects
@@ -944,7 +971,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 057\r\nWindows x64   ·   Version 0.57.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 058\r\nWindows x64   ·   Version 0.58.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
