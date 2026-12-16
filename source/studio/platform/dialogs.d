@@ -15,6 +15,7 @@ import studio.document;
 import studio.svg;
 import studio.platform.files;
 import studio.platform.png;
+import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
@@ -104,7 +105,7 @@ private void error(HWND owner, wstring message)
 private struct CanvasDialog
 {
     enum widthEdit = 101, heightEdit = 102, swapButton = 103, fitCheck = 104;
-    enum transparentButton = 120, whiteButton = 121;
+    enum transparentButton = 120, whiteButton = 121, trimCheck = 122;
     enum button = 0x80, edit = 0x81, label = 0x82;
     enum firstAnchor = 110, lastAnchor = firstAnchor + ResizeAnchor.max;
     struct Request
@@ -113,9 +114,9 @@ private struct CanvasDialog
         Command operation = Command.custom;
         ResizeAnchor anchor = ResizeAnchor.center;
         bool fit;
-        bool paper;
+        PngMode png = PngMode.transparent;
     }
-    align(4) ushort[640] words;
+    align(4) ushort[720] words;
     size_t used;
 
     void word(uint n) { words[used++] = cast(ushort)n; }
@@ -142,7 +143,7 @@ private struct CanvasDialog
         d.dword(WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT);
         d.dword(0);
         d.word(0); // Control count, incremented in control().
-        const bottom = resizing ? 220 : exporting ? 218 : 81;
+        const bottom = resizing ? 220 : exporting ? 239 : 81;
         d.word(0); d.word(0); d.word(231); d.word(bottom+29);
         d.word(0); d.word(0);
         d.text(resizing ? "Resize canvas"w : exporting ? "Export PNG at size"w : "New custom canvas"w);
@@ -175,8 +176,10 @@ private struct CanvasDialog
             d.control(button,transparentButton,WS_GROUP | WS_TABSTOP | BS_AUTORADIOBUTTON,
                       77,167,80,15,"&Transparent"w);
             d.control(button,whiteButton,BS_AUTORADIOBUTTON,162,167,57,15,"Wh&ite"w);
-            d.control(label,0xffff,SS_LEFT,12,188,208,26,
-                "The page fits without stretching. The background fills the margins too. Your drawing stays unchanged."w);
+            d.control(button,trimCheck,WS_GROUP | WS_TABSTOP | BS_AUTOCHECKBOX,
+                      12,186,208,15,"Trim transparent &margins"w);
+            d.control(label,0xffff,SS_LEFT,12,205,208,30,
+                "The page fits without stretching. Trimming removes empty borders after scaling, so the PNG can be smaller than the size above."w);
         }
         else if (resizing)
         {
@@ -215,7 +218,12 @@ private struct CanvasDialog
             if (start.operation != Command.custom)
                 CheckRadioButton(window,firstAnchor,lastAnchor,firstAnchor+start.anchor);
             if (start.operation == Command.pngSize)
-                CheckRadioButton(window,transparentButton,whiteButton,start.paper ? whiteButton : transparentButton);
+            {
+                const white = start.png == PngMode.white;
+                CheckRadioButton(window,transparentButton,whiteButton,white ? whiteButton : transparentButton);
+                CheckDlgButton(window,trimCheck,start.png == PngMode.trimmed ? BST_CHECKED : BST_UNCHECKED);
+                EnableWindow(GetDlgItem(window,trimCheck),!white);
+            }
             if (start.operation == Command.resize)
                 CheckDlgButton(window,fitCheck,start.fit ? BST_CHECKED : BST_UNCHECKED);
             foreach (id; [widthEdit,heightEdit])
@@ -237,6 +245,12 @@ private struct CanvasDialog
             EnableWindow(GetDlgItem(window,swapButton),p.valid());
             return 1;
         }
+        if ((id == transparentButton || id == whiteButton) && (wp >> 16) == BN_CLICKED)
+        {
+            if (id == whiteButton) CheckDlgButton(window,trimCheck,BST_UNCHECKED);
+            EnableWindow(GetDlgItem(window,trimCheck),id == transparentButton);
+            return 1;
+        }
         if (id != IDOK && id != swapButton) return 0;
         if (p.valid())
         {
@@ -247,7 +261,9 @@ private struct CanvasDialog
                 if (!request) return 0;
                 request.page = p;
                 if (request.operation == Command.pngSize)
-                    request.paper = IsDlgButtonChecked(window,whiteButton) == BST_CHECKED;
+                    request.png = IsDlgButtonChecked(window,whiteButton) == BST_CHECKED ? PngMode.white :
+                                  IsDlgButtonChecked(window,trimCheck) == BST_CHECKED ? PngMode.trimmed :
+                                  PngMode.transparent;
                 if (request.operation == Command.resize)
                     request.fit = IsDlgButtonChecked(window,fitCheck) == BST_CHECKED;
                 if (request.operation != Command.custom)
@@ -330,7 +346,7 @@ private void documentsFolder(ref FilePath folder)
 }
 
 private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* current,
-                    bool afterRecovery = false, bool* paper = null)
+                    bool afterRecovery = false, PngMode* mode = null)
 {
     const recovery = cmd == Command.recover;
     const open = cmd == Command.open || recovery;
@@ -369,10 +385,10 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     }
     dialog.lpstrFilter = recovery ? "Studio recovery copies (*.gasdraft)\0Draft-*.gasdraft\0"w.ptr :
                          svg ? "Scalable Vector Graphics (*.svg)\0*.svg\0"w.ptr :
-                         png ? "Transparent PNG (*.png)\0*.png\0PNG on white (*.png)\0*.png\0"w.ptr :
+                         png ? "Transparent PNG (*.png)\0*.png\0PNG on white (*.png)\0*.png\0Trimmed transparent PNG (*.png)\0*.png\0"w.ptr :
                          "Genesis Art Studio (*.genart)\0*.genart\0"w.ptr;
-    // Ctrl+E defaults to transparent. The size dialog can preselect white.
-    dialog.nFilterIndex = png && paper && *paper ? 2 : 1;
+    // PNG filter order follows PngMode. A new Ctrl+E keeps the whole page.
+    dialog.nFilterIndex = png && mode ? cast(uint)*mode : 1;
     dialog.lpstrFile = path.ptr;
     dialog.nMaxFile = path.length;
     dialog.lpstrDefExt = ext.ptr;
@@ -392,7 +408,11 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
         if ((path[n-ext.length+i] | 32) != c) ok = false;
     if (!ok) error(owner,recovery ? "Choose a Studio recovery copy."w : svg ? "Use a .svg filename."w : png ? "Use a .png filename."w :
                    "Use a .genart filename for an editable drawing."w);
-    if (ok && png && paper) *paper = dialog.nFilterIndex == 2;
+    if (ok && png && mode)
+    {
+        if (dialog.nFilterIndex < PngMode.min || dialog.nFilterIndex > PngMode.max) return false;
+        *mode = cast(PngMode)dialog.nFilterIndex;
+    }
     return ok;
 }
 
@@ -514,11 +534,26 @@ struct Projects
         return true;
     }
 
-    bool execute(HWND owner, ref Editor e, Command cmd, out bool whitePng)
+    private wchar[40] lastExport;
+
+    private const(wchar)[] trimmedReport(PngResult size)
+    {
+        char[40] text = void;
+        auto w = Writer(text[]);
+        w.add("Trimmed PNG exported   ");
+        w.number(size.width);
+        w.add(" x ");
+        w.number(size.height);
+        w.add(" px");
+        foreach (i,c; text[0..w.used]) lastExport[i] = c;
+        return lastExport[0..w.used];
+    }
+
+    bool execute(HWND owner, ref Editor e, Command cmd, out const(wchar)[] pngReport)
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 047\r\nWindows x64   ·   Version 0.47.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 048\r\nWindows x64   ·   Version 0.48.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
@@ -564,13 +599,18 @@ struct Projects
         auto output = CanvasDialog.Request(e.layers.page,Command.pngSize);
         if (cmd == Command.pngSize && !CanvasDialog.chooseSize(owner,output)) return false;
         const format = cmd == Command.pngSize ? Command.png : cmd;
-        if (!choose(owner,format,target,path.ptr,afterRecovery,&output.paper)) return false;
+        if (!choose(owner,format,target,path.ptr,afterRecovery,&output.png)) return false;
         const items = e.strokes[0..e.count];
-        whitePng = format == Command.png && output.paper;
+        PngResult size;
         const ok = format == Command.png ?
-            writePngAtSize(target.ptr,items,e.layers.page,output.page,output.anchor,whitePng) :
+            writePngAtSize(target.ptr,items,e.layers.page,output.page,output.anchor,output.png,&size) :
             writeSvg(target.ptr,items,e.layers.page);
-        if (!ok) error(owner,"Could not export. Check the output folder and available space."w);
+        if (size.empty)
+            error(owner,"No visible pixels to trim at this size. Show some artwork, increase the size or choose Transparent PNG. No file was written."w);
+        else if (!ok) error(owner,"Could not export. Check the output folder and available space."w);
+        else if (format == Command.png)
+            pngReport = output.png == PngMode.trimmed ? trimmedReport(size) :
+                        output.png == PngMode.white ? "PNG exported on white"w : "Transparent PNG exported"w;
         return ok;
     }
 

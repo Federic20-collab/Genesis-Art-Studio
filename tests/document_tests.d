@@ -3,7 +3,7 @@ module document_tests;
 
 import studio.curves;
 import studio.view;
-import studio.preview : RasterFrame, PixelMap, Pixel;
+import studio.preview : RasterFrame, PixelMap, Pixel, PngResult;
 import studio.editor;
 import studio.layers;
 import studio.document;
@@ -26,8 +26,21 @@ private bool whiteExport(const(wchar)* path, Page pixels)
     frame.paper = true;
     Block preview;
     scope(exit) preview.free();
-    return writePngAtSize(path,e.scene(),e.layers.page,pixels,ResizeAnchor.center,true) &&
+    return writePngAtSize(path,e.scene(),e.layers.page,pixels,ResizeAnchor.center,PngMode.white) &&
            renderPng(preview,e.scene(),frame) && unchanged(path,preview);
+}
+
+private bool trimExport(const(wchar)* path, Page pixels)
+{
+    RasterFrame frame;
+    if (!frame.fitPage(e.layers.page,pixels,ResizeAnchor.center)) return false;
+    frame.trim = true;
+    PngResult disk, live;
+    Block preview;
+    scope(exit) preview.free();
+    return writePngAtSize(path,e.scene(),e.layers.page,pixels,ResizeAnchor.center,PngMode.trimmed,&disk) &&
+           renderPng(preview,e.scene(),frame,&live) && disk == live && !disk.empty && disk.width && disk.height &&
+           disk.width <= pixels.width && disk.height <= pixels.height && unchanged(path,preview);
 }
 
 private int decimals()
@@ -691,7 +704,9 @@ private int blendModes()
     Block preview;
     scope(exit) preview.free();
     // Both layers have partial opacity. Paper must sit outside the blend.
-    if (!whiteExport("phase046-blends.png"w.ptr,e.layers.page) || !e.dirty() ||
+    if (!writePngAtSize("phase048-blends.png"w.ptr,e.scene(),e.layers.page,Page(160,100),ResizeAnchor.center) ||
+        !trimExport("phase048-blends-trim.png"w.ptr,Page(160,100)) ||
+        !whiteExport("phase046-blends.png"w.ptr,e.layers.page) || !e.dirty() ||
         !e.canUndo() || !e.layers.blended()) return 294;
     auto area = RasterFrame(200,200,400,700,2,true);
     if (!renderPng(preview,e.scene(),area) || !writeFile(crop.ptr,preview.bytes,false)) return 141;
@@ -1277,6 +1292,7 @@ private int resizeArt()
     // A fitted export retains the mask, the active layer and the source geometry.
     if (!writePngAtSize("phase045-mask.png"w.ptr,e.scene(),stack.page,Page(800,800),ResizeAnchor.center) ||
         !whiteExport("phase046-mask.png"w.ptr,Page(800,800)) ||
+        !trimExport("phase048-mask.png"w.ptr,Page(800,800)) ||
         e.canUndo() || e.dirty() || !e.onMask() || e.activeLayer != 2 || e.selected != 0 ||
         e.layers != stack || e.scene() != doc.content()) return 285;
     // The mask extends beyond the artwork. A late failure must not move any earlier object.
@@ -1397,6 +1413,7 @@ private int sizedPng()
     Block preview;
     scope(exit) preview.free();
     if (!whiteExport("phase046-square.png"w.ptr,Page(80,80)) ||
+        !trimExport("phase048-square.png"w.ptr,Page(80,80)) ||
         !frame.fitPage(stack.page,Page(80,80),ResizeAnchor.center) || frame.paper ||
         !renderPng(preview,e.scene(),frame) || !unchanged(square.ptr,preview) ||
         writePngAtSize(square.ptr,e.scene(),stack.page,Page(3201,1),ResizeAnchor.top) ||
@@ -1409,6 +1426,51 @@ private int sizedPng()
     if (!e.dirty() || !e.canUndo() || e.canRedo() ||
         !writePngAtSize(wide.ptr,e.scene(),stack.page,Page(400,200),ResizeAnchor.right) ||
         !e.dirty() || !e.canUndo() || e.layers != stack) return 293;
+    return 0;
+}
+
+private int trimCases()
+{
+    LayerStack stack;
+    stack.page = Page(64,48);
+    auto shapes = doc.items[0..4];
+    foreach (i, ref s; shapes)
+    {
+        s = Stroke.init;
+        s.id = cast(uint)i+1;
+        s.defaultName();
+        s.style.paint.outline = false;
+        s.style.paint.solid = true;
+        s.style.paint.fill = i ? 0x184b92 : 0xffffff;
+    }
+    shapes[0].loop.box(Point(21,11),Point(29,19),false);
+    // Quarter-pixel coverage at 1% opacity yields a single alpha step.
+    shapes[1].loop.box(Point(8.75,6),Point(9,7),false);
+    shapes[1].style.paint.fillOpacity = 1;
+    shapes[2].loop.box(Point(51,36),Point(52,37),false);
+    shapes[3].loop.box(Point(0,0),Point(64,48),false);
+    shapes[3].hidden = true;
+    e.load(shapes,stack);
+    enum full = "phase048-full.png"w;
+    enum trimmed = "phase048-trim.png"w;
+    if (!writePng(full.ptr,e.scene(),stack.page) || !trimExport(trimmed.ptr,stack.page)) return 296;
+    PngResult size;
+    if (!writePngAtSize("phase048-one.png"w.ptr,shapes[2..3],stack.page,stack.page,
+                        ResizeAnchor.center,PngMode.trimmed,&size) || size != PngResult(1,1)) return 297;
+
+    // Empty and invisible drawings must not replace an existing destination.
+    Block baseline;
+    scope(exit) baseline.free();
+    if (!readProject(trimmed.ptr,baseline)) return 298;
+    shapes[2].style.paint.fillOpacity = 0;
+    foreach (first; 2 .. 5)
+    {
+        if (writePngAtSize(trimmed.ptr,shapes[first..4],stack.page,stack.page,ResizeAnchor.center,
+                           PngMode.trimmed,&size) || !size.empty || !unchanged(trimmed.ptr,baseline)) return 299;
+    }
+    shapes[3].hidden = false;
+    if (!writePngAtSize("phase048-full-bleed.png"w.ptr,shapes[3..4],stack.page,stack.page,
+                        ResizeAnchor.center,PngMode.trimmed,&size) || size != PngResult(64,48)) return 300;
     return 0;
 }
 
@@ -1434,5 +1496,6 @@ extern(C) void documentTestEntry()
     if (!status) status = customSizes();
     if (!status) status = resizeArt();
     if (!status) status = sizedPng();
+    if (!status) status = trimCases();
     ExitProcess(status);
 }

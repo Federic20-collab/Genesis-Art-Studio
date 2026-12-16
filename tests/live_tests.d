@@ -2,7 +2,7 @@
 module live_tests;
 
 import studio.live;
-import studio.preview : RasterFrame;
+import studio.preview : RasterFrame, PngResult;
 import studio.curves;
 import studio.editor;
 import studio.mirror : MirrorAxis;
@@ -27,7 +27,7 @@ private bool expect(const(char)[] line, string reply, bool change = false, bool 
     return true;
 }
 
-private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const RasterFrame frame)
+private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const RasterFrame frame, PngResult* info)
 {
     if (frame.width != 800 || frame.x || frame.y || frame.zoom != 0.5 ||
         frame.page != Page.init || items.length != 1) return false;
@@ -37,6 +37,7 @@ private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const Raster
         if (frame.height != 800 || frame.offset != Point(0,frame.paper ? 150 : 300)) return false;
     }
     else if (frame.height != 500 || !frame.paper || frame.offset != Point.init) return false;
+    *info = frame.trim ? PngResult(21,37) : PngResult(frame.width,frame.height);
     if (!pixels.allocate(6001)) return false;
     pixels.bytes[] = 'a';
     return true;
@@ -160,7 +161,12 @@ private int runTests()
         !expect("preview fit 800 800 bottom transparent\n","ok 61 png 800 800 6001 0 YWFh") ||
         !expect("preview-next 61 6000\n","ok 61 png 800 800 6001 6000 YQ==") ||
         session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 217;
-    foreach (bad; ["preview fit 0 800 bottom transparent\n","preview fit 800 3201 center white\n",
+    if (!expect("preview fit 800 800 bottom transparent trim\n","ok 61 png 21 37 6001 0 YWFh") ||
+        !expect("preview-next 61 6000\n","ok 61 png 21 37 6001 6000 YQ==") ||
+        session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 219;
+    foreach (bad; ["preview fit 800 800 center white trim\n","preview fit 800 800 center transparent trim trim\n",
+                   "preview 0 0 1600 1000 50 white trim\n","preview 0 0 1600 1000 50 transparent trim extra\n",
+                   "preview fit 0 800 bottom transparent\n","preview fit 800 3201 center white\n",
                    "preview fit 800 800 unknown white\n","preview fit 800 800 bottom\n",
                    "preview fit 800 800 center other\n","preview fit 800 800 bottom transparent extra\n"])
         if (!expect(bad,"invalid 61")) return 218;

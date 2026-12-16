@@ -9,6 +9,8 @@ Choose **Transparent** to use the drawing over a photo or another color. Choose 
 2. In **Save as type**, choose **Transparent PNG** or **PNG on white**.
 3. Enter a filename and choose **Save**.
 
+In Phase 048 or newer, a third choice, [Trimmed transparent PNG](PHASE-048.md), removes clear outer margins while preserving soft edges. The two original choices keep the full dimensions.
+
 ## Export at another size
 
 Choose **File → Export PNG at size…**. Enter the [dimensions and alignment](PHASE-045.md), then pick **Transparent** or **White** under **Background**. Choose **Next…**. The file dialog starts with that choice in **Save as type**. You can change it there before saving.

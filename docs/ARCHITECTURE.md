@@ -48,6 +48,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 046](PHASE-046.md) passes a per-export background choice to the same RasterFrame used by Live. The native file dialog returns the chosen PNG type. The size dialog can preselect that type. No setting is stored in the drawing. For ordinary artwork, Direct2D clears the target to white or transparent before painting. For masks, clipping and blend modes, Studio composites on transparent pixels first and then fills any remaining coverage with white. This keeps paper outside the blend calculations.
 
+[Phase 048](PHASE-048.md) can trim the transparent raster after fitting, clipping and compositing. A read lock supplies the byte stride of the premultiplied BGRA bitmap. Scanning each row from both ends finds the smallest rectangle covering all nonzero alpha values. The renderer releases the lock and passes the rectangle and its dimensions to the Windows Imaging Component PNG encoder. This preserves coordinates within the raster, including partially covered edge pixels. An empty scan returns before any file operation. Live retains the encoded dimensions for later chunks and the assistant bridge checks them against the requested bounds and PNG header.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

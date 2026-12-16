@@ -112,7 +112,9 @@ J[] catalog(bool readOnly)
         "document coordinates to magnify a detail. In Studio 0.45.0+ use output alone for an exact " ~
         "PNG size. It fits the page proportionally and centers it by default. Set background to " ~
         "transparent (default for output) or white to match the editor's PNG export options. " ~
-        "Choose output or crop/scale. No writes. Maximum encoded PNG size is 8 MiB.",
+        "Choose output or crop/scale. In Studio 0.48.0+ set trim to true to remove fully transparent " ~
+        "outer rows and columns after rendering. This implies transparent, rejects white or empty " ~
+        "images and returns the final dimensions in pixels. No writes. Maximum encoded PNG size is 8 MiB.",
         obj("output", obj("type", "object", "properties", obj(
             "width",integer(1,3200,"PNG width in pixels."), "height",integer(1,3200,"PNG height in pixels."),
             "anchor",choices(resizeNames[])), "required",["width","height"], "additionalProperties",false),
@@ -123,6 +125,7 @@ J[] catalog(bool readOnly)
         "required", ["x", "y", "width", "height"], "additionalProperties", false),
             "scale", obj("type", "integer", "minimum", 50, "maximum", 400, "enum", [50,100,200,400],
         "description", "Percent. Output must fit within the current page dimensions."),
+            "trim", obj("type","boolean","description","Trim transparent margins. Defaults to false."),
             "background", choices("white", "transparent")),
         []);
 

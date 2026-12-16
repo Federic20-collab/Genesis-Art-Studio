@@ -7,6 +7,8 @@ Choose **File → Export PNG at size…** to make a smaller or larger image whil
 2. Choose where the page should sit inside the PNG. **Center** distributes extra space evenly. The other eight buttons align the page to an edge or corner.
 3. In Phase 046 or newer, choose a [PNG background](PHASE-046.md) or keep **Transparent** selected. Choose **Next…**, pick a filename and save. **Esc** cancels either dialog.
 
+In Phase 048 or newer, leave [Trim transparent margins](PHASE-048.md) off to keep the exact size you entered. If enabled, Studio fits the page first, then removes clear outer rows and columns.
+
 The whole page fits without stretching. By default any extra space is transparent. The export uses the visible artwork inside the original page, including masks, gradients and layer effects. Even a wide stroke at the edge stays inside the page. Zoom, guides, selection handles and the white workspace stay out of the image.
 
 ## Try it with Lagoon Prism

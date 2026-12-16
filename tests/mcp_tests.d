@@ -182,7 +182,21 @@ private void runTests()
         auto start = sends;
         auto text = call("preview", args);
         assert(text["revision"].integer == revision && !text.has("image"));
-        if (args.has("output"))
+        if (args.field("trim",J(false)).boolean)
+        {
+            assert(text["trim"].boolean && text["background"].str == "transparent");
+            const pixels = text["pixels"].array;
+            assert(pixels.length == 2 && pixels[0].integer > 0 && pixels[1].integer > 0 &&
+                   pixels[0].integer <= width && pixels[1].integer <= height);
+            if (args.has("output"))
+            {
+                assert(text["output"]["width"].integer == width && text["output"]["height"].integer == height);
+                assert(pixels[0].integer < width && pixels[1].integer < height);
+            }
+            width = cast(uint)pixels[0].integer;
+            height = cast(uint)pixels[1].integer;
+        }
+        else if (args.has("output"))
         {
             assert(!text.has("scale") && !text.has("crop") && text["output"]["width"].integer == width &&
                    text["output"]["height"].integer == height &&
@@ -202,6 +216,7 @@ private void runTests()
     auto initial = call("status");
     assert(initial["revision"].integer == revision && initial["objects"].integer == 0);
     assert(initial["canvas"]["width"].integer == 1600);
+    assert(call("preview",obj("trim",true),true).str.canFind("No visible pixels to trim"));
     reject("canvas",obj("width",1600,"height",0));
     reject("canvas",obj("width",3201,"height",1100));
     reject("canvas",obj("width",2.5,"height",1000));
@@ -247,12 +262,18 @@ private void runTests()
     const clearPng = render(obj("output",obj("width",1137,"height",701)),1137,701);
     const whitePng = render(obj("output",obj("width",1137,"height",701),"background","white"),1137,701);
     assert(clearPng != whitePng);
+    assert(clearPng != render(obj("output",obj("width",1137,"height",701),"trim",true),1137,701));
+    render(obj("crop",obj("x",930,"y",1400,"width",1,"height",1),"scale",100,"trim",true),1,1);
+    assert(call("preview",obj("crop",obj("x",0,"y",0,"width",4,"height",4),"trim",true),true)
+           .str.canFind("No visible pixels to trim"));
     assert(clearPng == render(obj("output",obj("width",1137,"height",701)),1137,701));
     render(obj("output",obj("width",101,"height",301,"anchor","bottom-left"),"background","white"),101,301);
     render(obj("output",obj("width",1,"height",1)),1,1);
     render(obj(),500,800);
     assert(drawing() == savedPortrait && call("status")["canvas"] == portrait["canvas"]);
     auto beforeFit = sends;
+    call("preview",obj("background","white","trim",true),true);
+    call("preview",obj("trim","yes"),true);
     reject("preview",obj("output",obj("width",800,"height",800),"background","none"));
     reject("preview",obj("output",obj("width",0,"height",800)));
     reject("preview",obj("output",obj("width",100,"height",3201)));
@@ -381,6 +402,7 @@ private void runTests()
     assert(call("objects", obj("query","#2"))["matches"][0]["index"].integer == 0);
     render(obj(), 800, 500);
     render(obj("scale",100,"background","transparent"), 1600, 1000);
+    render(obj("scale",100,"trim",true),1600,1000);
     render(obj("crop",obj("x",100,"y",160,"width",240,"height",150),"scale",400), 960, 600);
     call("preview", obj("scale",400), true);
     call("preview", obj("scale",72), true);

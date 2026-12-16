@@ -27,6 +27,6 @@ Turn on the checkerboard and enter Clean view to watch gaps change while an assi
 
 ## Next check
 
-An icon can still have a wide transparent border after export. A useful next step is an option to trim transparent PNG margins. Test the smallest rectangle that keeps every pixel with nonzero alpha, including faint edges, and handle an empty page without changing the editable canvas.
+[Phase 048](PHASE-048.md) can trim clear borders around an icon on PNG export. Use **F5** to check where the paint ends before exporting.
 
 [Back to the guide](../README.md) · [PNG backgrounds](PHASE-046.md) · [Verification](TOOLCHAIN.md)

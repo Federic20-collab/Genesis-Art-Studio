@@ -157,7 +157,8 @@
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ]
     },
     {
@@ -217,7 +218,8 @@
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ]
     },
     {
@@ -283,7 +285,8 @@
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ]
     },
     {
@@ -379,7 +382,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ]
     },
     {
@@ -477,7 +481,8 @@
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 report final dimensions for a trimmed PNG in the editor"
       ]
     },
     {
@@ -537,7 +542,8 @@
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ]
     },
     {
@@ -856,7 +862,8 @@
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -889,7 +896,8 @@
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -928,7 +936,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1187,7 +1196,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1241,7 +1251,8 @@
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1421,7 +1432,8 @@
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1458,7 +1470,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1507,7 +1520,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1567,7 +1581,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1633,7 +1648,8 @@
         "Original PNG renderer",
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews"
+        "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1645,7 +1661,8 @@
       "inputs": [
         "Phase 010 source and local checks",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2897,7 +2914,8 @@
         "tests/document_tests.d",
         "tests/live_tests.d",
         "tests/mcp_tests.d",
-        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks"
+        "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ]
     },
     {
@@ -2922,7 +2940,8 @@
         "tests/document_tests.d",
         "tests/live_tests.d",
         "tests/mcp_tests.d",
-        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks"
+        "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
       ]
     },
     {
@@ -2948,7 +2967,39 @@
         "source/studio/platform/direct2d.d",
         "source/studio/platform/png.d",
         "source/studio/workspace.d",
-        "tests/workspace_tests.d"
+        "tests/workspace_tests.d",
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
+      ]
+    },
+    {
+      "path": "docs/PHASE-048.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Trim fully transparent outer rows and columns after rendering PNGs at the requested scale. Preserve every covered pixel and reject empty exports without writing.",
+      "inputs": [
+        "docs/PHASE-047.md",
+        "docs/PHASE-045.md",
+        "docs/PHASE-046.md",
+        "source/studio/view.d",
+        "source/studio/ink.d",
+        "source/studio/live.d",
+        "source/studio/platform/files.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "art/eye-001/Lagoon-Prism.png",
+        "Windows Imaging Component WICRect and IWICBitmapFrameEncode ABI (reference only)",
+        "assistant/catalog.d",
+        "assistant/server.d",
+        "assistant/tools.d",
+        "check.ps1",
+        "source/app.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/platform/png.d",
+        "source/studio/preview.d",
+        "source/studio/workspace.d",
+        "tests/document_tests.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d"
       ]
     }
   ],
@@ -3717,6 +3768,37 @@
             "tests/workspace_tests.d"
           ],
           "source": "Local editor backup under 0BSD. Private drawing copies and grid checks with project data under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase048-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-047.md",
+            "docs/PHASE-045.md",
+            "docs/PHASE-046.md",
+            "source/studio/view.d",
+            "source/studio/ink.d",
+            "source/studio/live.d",
+            "source/studio/platform/files.d",
+            "art/eye-001/Lagoon-Prism.genart",
+            "art/eye-001/Lagoon-Prism.png",
+            "Windows Imaging Component WICRect and IWICBitmapFrameEncode ABI (reference only)",
+            "assistant/catalog.d",
+            "assistant/server.d",
+            "assistant/tools.d",
+            "check.ps1",
+            "source/app.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/platform/png.d",
+            "source/studio/preview.d",
+            "source/studio/workspace.d",
+            "tests/document_tests.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d"
+          ],
+          "source": "Local editor backup under 0BSD. Private drawing copies, PNG export and trimming checks with project data under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

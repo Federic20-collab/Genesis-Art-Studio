@@ -539,6 +539,51 @@ function Test-DocumentExports([string]$exe) {
             }
         } finally { $white.Dispose() }
         Write-Host 'PASS  PNG on white, all 6400 comparison pixels, mask margins, Multiply and Screen'
+        # Derive the smallest covered rectangle independently from the decoded PNG.
+        function Test-TrimmedPng([string]$original, [string]$trimmed) {
+            $source = [Drawing.Bitmap]::FromFile((Join-Path $fixture $original))
+            $crop = [Drawing.Bitmap]::FromFile((Join-Path $fixture $trimmed))
+            try {
+                $left = $source.Width
+                $top = $source.Height
+                $right = $bottom = -1
+                for ($y=0; $y -lt $source.Height; ++$y) {
+                    for ($x=0; $x -lt $source.Width; ++$x) {
+                        if (!$source.GetPixel($x,$y).A) { continue }
+                        if ($x -lt $left) { $left = $x }
+                        if ($x -gt $right) { $right = $x }
+                        if ($y -lt $top) { $top = $y }
+                        $bottom = $y
+                    }
+                }
+                if ($crop.Width -ne $right-$left+1 -or $crop.Height -ne $bottom-$top+1) {
+                    throw "Incorrect transparent trim bounds in $trimmed."
+                }
+                for ($y=0; $y -lt $crop.Height; ++$y) {
+                    for ($x=0; $x -lt $crop.Width; ++$x) {
+                        if ($crop.GetPixel($x,$y).ToArgb() -ne $source.GetPixel($x+$left,$y+$top).ToArgb()) {
+                            throw "Trim changed a pixel at $x, $y in $trimmed."
+                        }
+                    }
+                }
+                if ($trimmed -eq 'phase048-trim.png' -and
+                    ($crop.GetPixel(0,0).A -ne 1 -or $crop.GetPixel(13,5).ToArgb() -ne [Drawing.Color]::White.ToArgb() -or
+                     $crop.GetPixel(38,23).A)) { throw 'Trim lost a faint edge, opaque white or an interior gap.' }
+            } finally { $crop.Dispose(); $source.Dispose() }
+        }
+        Test-TrimmedPng 'phase048-full.png' 'phase048-trim.png'
+        Test-TrimmedPng 'phase045-square.png' 'phase048-square.png'
+        Test-TrimmedPng 'phase045-mask.png' 'phase048-mask.png'
+        Test-TrimmedPng 'phase048-blends.png' 'phase048-blends-trim.png'
+        $single = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase048-one.png'))
+        $bleed = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase048-full-bleed.png'))
+        try {
+            if ($single.Width -ne 1 -or $single.Height -ne 1 -or $single.GetPixel(0,0).A -ne 255 -or
+                $bleed.Width -ne 64 -or $bleed.Height -ne 48 -or $bleed.GetPixel(63,47).A -ne 255) {
+                throw 'Trimming lost a single pixel or cropped a fully covered page.'
+            }
+        } finally { $bleed.Dispose(); $single.Dispose() }
+        Write-Host 'PASS  Trimmed PNG pixels, alpha 1, white paint, single pixel, full page, masks and blends'
         Write-Host 'PASS  Drawing formats 1 to 18, custom sizes, canvas presets, folder visibility and movement, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
     } finally {
         Pop-Location
@@ -553,7 +598,9 @@ function Test-DocumentExports([string]$exe) {
                           'phase041-portrait.svg','phase041-portrait.png',
                           'phase042-edge.svg','phase042-edge.png',
                           'phase045-square.png','phase045-wide.png','phase045-mask.png',
-                          'phase046-square.png','phase046-mask.png','phase046-blends.png') {
+                          'phase046-square.png','phase046-mask.png','phase046-blends.png',
+                          'phase048-full.png','phase048-trim.png','phase048-square.png','phase048-mask.png',
+                          'phase048-blends.png','phase048-blends-trim.png','phase048-one.png','phase048-full-bleed.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

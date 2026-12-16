@@ -188,6 +188,8 @@ In Phase 045 or newer, choose **File → Export PNG at size…** to fit the whol
 
 In Phase 046 or newer, [choose a PNG background](docs/PHASE-046.md). **Ctrl+E** opens the file dialog with **Transparent PNG** selected. Switch **Save as type** to **PNG on white** for an opaque image. **Export PNG at size…** also offers both backgrounds alongside the dimensions.
 
+In Phase 048 or newer, [trim transparent margins](docs/PHASE-048.md) by pressing **Ctrl+E** and choosing **Trimmed transparent PNG** under **Save as type**. Studio keeps every pixel with visible paint. **File → Export PNG at size…** also offers a trim checkbox. The saved PNG can be smaller than the size you enter.
+
 **Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit hidden objects, grid and selection. SVG keeps a transparent background. Manual drawing edits still need Ctrl+S. Live commands save their own changes.
 
 For personal drawings, choose a folder outside the source repository and its temporary `build` folder. See the [file format and collaboration guide](docs/PHASE-004.md) before adding work to this project.

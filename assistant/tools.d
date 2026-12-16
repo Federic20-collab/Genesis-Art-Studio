@@ -32,6 +32,7 @@ private string reason(string code)
         case "out-of-range": return "A handle or gradient would exceed drawing limits. Try top-left or a smaller change.";
         case "invalid": return "Check the object ID, geometry, paint and object count. Studio rejected the operation.";
         case "empty": return "That pixel is empty. Choose painted artwork or use the white background.";
+        case "empty-preview": return "No visible pixels to trim. Try a larger rendering, a different crop or trim set to false.";
         case "render-failed": return "Studio could not render the drawing. Inspect the document and try again.";
         case "write-failed": return "Studio could not save. Check the drawing and destination before trying again.";
         default: return "Studio rejected the request.";
@@ -568,11 +569,13 @@ private struct Client
         const fit = a.has("output");
         check(!fit || !(a.has("scale") || a.has("crop")),
               "Choose output dimensions or a scaled crop.");
+        const trim = a.field("trim",J(false)).boolean;
+        auto background = a.field("background", J(fit || trim ? "transparent" : "white")).str;
+        check(!trim || background == "transparent","Trimming requires a transparent background.");
         auto current = status();
         const revision = asUint(current["revision"]);
         auto canvas = current["canvas"];
         auto fullWidth = asUint(canvas["width"]), fullHeight = asUint(canvas["height"]);
-        auto background = a.field("background", J(fit ? "transparent" : "white")).str;
         uint w, h;
         string command;
         auto result = obj("revision",revision, "background",background);
@@ -599,12 +602,25 @@ private struct Client
             result["crop"] = crop;
             result["scale"] = scale;
         }
+        if (trim)
+        {
+            command ~= " trim";
+            result["trim"] = true;
+        }
         auto r = request(command,revision);
         uint size;
         ubyte[] png;
         for (;;)
         {
-            check(take(r.body) == "png" && number(r.body) == w && number(r.body) == h);
+            check(take(r.body) == "png");
+            const width = number(r.body), height = number(r.body);
+            if (trim && !size)
+            {
+                check(width && height && width <= w && height <= h);
+                w = width;
+                h = height;
+            }
+            check(width == w && height == h);
             uint total = number(r.body);
             if (!size) size = total;
             check(size > 32 && size <= 8*1024*1024 && size == total && number(r.body) == png.length);

@@ -11,7 +11,9 @@ import core.sys.windows.winbase : GlobalLock, GlobalUnlock;
 import studio.curves;
 import studio.ink;
 import studio.view;
-import studio.preview : RasterFrame;
+import studio.preview : RasterFrame, PngResult;
+
+enum PngMode { transparent = 1, white, trimmed }
 import studio.platform.files;
 import studio.platform.direct2d;
 
@@ -367,7 +369,36 @@ struct BlendCanvas
     }
 }
 
-private bool encode(Imaging factory, Converter pixels, IStream stream, uint width, uint height)
+// WICRect names the source region in the final raster. No vector bounds,
+// color thresholds or second render can change an antialiased edge.
+private struct Region { int x, y, width, height; }
+static assert(Region.sizeof == 16);
+
+private bool trimMargins(Bitmap bitmap, uint width, uint height, out Region region)
+{
+    Access pixels;
+    scope(exit) release(pixels.handle);
+    if (!pixels.open(bitmap,1,width,height)) return false;
+    uint left = width, top = height, right, bottom;
+    foreach (y; 0 .. height)
+    {
+        const row = pixels.data + y*pixels.stride;
+        uint first;
+        while (first < width && !row[4*first+3]) ++first;
+        if (first == width) continue;
+        uint last = width;
+        while (last > first+1 && !row[4*(last-1)+3]) --last;
+        if (first < left) left = first;
+        if (last > right) right = last;
+        if (top == height) top = y;
+        bottom = y+1;
+    }
+    if (right) region = Region(left,top,right-left,bottom-top);
+    return true;
+}
+
+private bool encode(Imaging factory, Converter pixels, IStream stream, uint width, uint height,
+                    const(Region)* region)
 {
     Encoder encoder;
     if (factory.encoder(&png,null,&encoder) < 0) return false;
@@ -379,12 +410,14 @@ private bool encode(Imaging factory, Converter pixels, IStream stream, uint widt
     GUID format = bgra;
     return frame.initialize(null) >= 0 && frame.size(width,height) >= 0 &&
            frame.resolution(96,96) >= 0 && frame.format(&format) >= 0 && format == bgra &&
-           frame.source(pixels,null) >= 0 && frame.commit() >= 0 && encoder.commit() >= 0;
+           frame.source(pixels,region) >= 0 && frame.commit() >= 0 && encoder.commit() >= 0;
 }
 
 private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, ref const RasterFrame area,
-                     bool raw = false)
+                     bool raw = false, PngResult* result = null)
 {
+    if (result) *result = PngResult.init;
+    if (area.trim && (raw || area.paper)) return false;
     if (CoInitializeEx(null,2) < 0) return false;
     scope(exit) CoUninitialize();
     Imaging factory;
@@ -408,6 +441,16 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
                     cast(float)(area.offset.x+area.page.width*area.zoom),
                     cast(float)(area.offset.y+area.page.height*area.zoom));
     if (!compose(factory,drawing,bitmap,ink,page,items,area.paper,area.clipPage ? &clip : null)) return false;
+    Region region;
+    if (area.trim)
+    {
+        if (!trimMargins(bitmap,area.width,area.height,region)) return false;
+        if (!region.width)
+        {
+            if (result) result.empty = true;
+            return false; // Leave any existing destination untouched.
+        }
+    }
     // The eyedropper and the PNG encoder read the same straight-alpha pixels.
     Converter pixels;
     if (factory.converter(&pixels) < 0) return false;
@@ -425,7 +468,9 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     IStream stream;
     if (CreateStreamOnHGlobal(null,1,&stream) < 0) return false;
     scope(exit) release(stream);
-    if (!encode(factory,pixels,stream,area.width,area.height)) return false;
+    const width = area.trim ? cast(uint)region.width : area.width;
+    const height = area.trim ? cast(uint)region.height : area.height;
+    if (!encode(factory,pixels,stream,width,height,area.trim ? &region : null)) return false;
     ULARGE_INTEGER end;
     HGLOBAL data;
     if (stream.Seek(LARGE_INTEGER.init,2,&end) < 0 || !end.QuadPart ||
@@ -433,9 +478,16 @@ private bool produce(const(wchar)* path, Block* memory, const(Stroke)[] items, r
     auto first = cast(const(ubyte)*)GlobalLock(data);
     if (!first) return false;
     scope(exit) GlobalUnlock(data);
-    if (!memory) return writeFile(path,first[0..end.QuadPart]);
-    if (end.QuadPart > 8*1024*1024 || !memory.allocate(end.QuadPart)) return false;
-    memory.bytes[] = (cast(const(char)*)first)[0..end.QuadPart];
+    if (!memory)
+    {
+        if (!writeFile(path,first[0..end.QuadPart])) return false;
+    }
+    else
+    {
+        if (end.QuadPart > 8*1024*1024 || !memory.allocate(end.QuadPart)) return false;
+        memory.bytes[] = (cast(const(char)*)first)[0..end.QuadPart];
+    }
+    if (result) *result = PngResult(width,height);
     return true;
 }
 
@@ -449,19 +501,21 @@ bool renderPixels(ref Block result, const(Stroke)[] items, bool paper, Page canv
     return produce(null,&result,items,area,true);
 }
 
-bool renderPng(ref Block result, const(Stroke)[] items, ref const RasterFrame area)
+bool renderPng(ref Block result, const(Stroke)[] items, ref const RasterFrame area, PngResult* info = null)
 {
-    return produce(null,&result,items,area);
+    return produce(null,&result,items,area,false,info);
 }
 
 // Render from the original vectors. No editable widths or document state change.
 bool writePngAtSize(const(wchar)* path, const(Stroke)[] items, Page canvas, Page pixels,
-                    ResizeAnchor anchor, bool paper = false)
+                    ResizeAnchor anchor, PngMode mode = PngMode.transparent, PngResult* result = null)
 {
+    if (result) *result = PngResult.init;
     RasterFrame area;
     if (!area.fitPage(canvas,pixels,anchor)) return false;
-    area.paper = paper;
-    return produce(path,null,items,area);
+    area.paper = mode == PngMode.white;
+    area.trim = mode == PngMode.trimmed;
+    return produce(path,null,items,area,false,result);
 }
 
 // The original paired Lagoon proof uses a wide proof surface.

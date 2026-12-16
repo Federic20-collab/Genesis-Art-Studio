@@ -103,7 +103,7 @@ struct Workspace
     private uint channelObject;
     Point pointer;
     bool inside, grid, transparency, dragging, space, named;
-    wstring report;
+    const(wchar)[] report;
     bool linked, paused, hasDraft, backupFailed, protectedDraft;
     uint changes;
     Action pressed, focus;

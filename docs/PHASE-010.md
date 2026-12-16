@@ -27,6 +27,8 @@ This returns 720 × 800 pixels. The scale is a percentage. Choose 50, 100, 200 o
 
 For [exact PNG dimensions](PHASE-045.md) in Studio 0.45.0 or newer, send an `output` object with `width`, `height` and an optional `anchor`. Omit `crop` and `scale`. This mode defaults to a transparent background and centers the whole page. The Live command is `preview fit WIDTH HEIGHT ANCHOR BACKGROUND`. Both modes use the same response and transfer limits.
 
+In Studio 0.48.0 or newer, add `"trim": true` to [remove transparent margins](PHASE-048.md) after rendering. This works for a fitted page or a scaled crop. Trimming defaults to transparent and requires it. Read the actual dimensions from `pixels`. An empty region returns an error.
+
 ## Local wire protocol
 
 Use the [Live connection](LIVE.md) for the entire transfer. The bridge does this automatically. An initial request is `preview X Y WIDTH HEIGHT SCALE BACKGROUND`. A successful reply has the form `ok REV png PIXEL_WIDTH PIXEL_HEIGHT TOTAL OFFSET DATA`. TOTAL and OFFSET count bytes of the PNG before base64 encoding. Decode DATA and append its bytes. Each block contains 6,000 bytes except possibly the last.

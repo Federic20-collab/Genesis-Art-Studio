@@ -15,6 +15,7 @@ struct RasterFrame
     Page page;
     Point offset; // Page origin in output pixels for a proportional export.
     bool clipPage;
+    bool trim; // Remove transparent margins at the rendered resolution.
 
     bool fitPage(Page source, Page output, ResizeAnchor anchor)
     {
@@ -25,7 +26,13 @@ struct RasterFrame
     }
 }
 
-alias Rasterizer = bool function(ref Block, const(Stroke)[], ref const RasterFrame);
+struct PngResult
+{
+    uint width, height; // Encoded image dimensions, possibly smaller than the frame.
+    bool empty; // No nonzero alpha at this resolution.
+}
+
+alias Rasterizer = bool function(ref Block, const(Stroke)[], ref const RasterFrame, PngResult*);
 
 alias PixelRenderer = bool function(ref Block, const(Stroke)[], bool, Page);
 
@@ -82,7 +89,9 @@ private bool background(ref Reader r, ref RasterFrame area)
     const saved = r.pos;
     area.paper = r.take("white");
     if (!area.paper) { r.pos = saved; if (!r.take("transparent")) return false; }
-    return finished(r);
+    if (finished(r)) return true;
+    area.trim = !area.paper && r.take("trim");
+    return area.trim && finished(r);
 }
 
 private bool parseArea(ref Reader r, ref RasterFrame area)
@@ -138,7 +147,7 @@ struct Preview
 {
     Rasterizer render;
     private Block image;
-    private RasterFrame area;
+    private PngResult output;
     private uint offset;
 
     void clear()
@@ -167,21 +176,24 @@ struct Preview
         else
         {
             clear();
-            area = RasterFrame.init;
+            RasterFrame area;
+            output = PngResult.init;
             area.page = page;
             if (!parseArea(r,area)) { answer(w,"invalid",revision); return; }
-            if (!render || !render(image,items,area) || !image.bytes.length || image.bytes.length > 8*1024*1024)
+            if (!render || !render(image,items,area,&output) || !image.bytes.length || image.bytes.length > 8*1024*1024 ||
+                !output.width || !output.height || output.width > area.width || output.height > area.height ||
+                (!area.trim && (output.width != area.width || output.height != area.height)))
             {
                 clear();
-                answer(w,"render-failed",revision);
+                answer(w,area.trim && output.empty ? "empty-preview" : "render-failed",revision);
                 return;
             }
         }
         const total = cast(uint)image.bytes.length;
         const end = total-offset > 6000 ? offset+6000 : total;
         answer(w,"ok",revision);
-        w.add(" png "); w.number(area.width);
-        w.put(' '); w.number(area.height);
+        w.add(" png "); w.number(output.width);
+        w.put(' '); w.number(output.height);
         w.put(' '); w.number(total);
         w.put(' '); w.number(offset);
         w.put(' ');
