@@ -386,6 +386,7 @@ private struct Studio
         else if (op == Command.preview) ui.togglePreview();
         else if (op == Command.transparency) ui.toggleTransparency();
         else if (op == Command.navigator) ui.toggleNavigator();
+        else if (op == Command.compareViews) ui.toggleReference();
         else if (op == Command.nextView || op == Command.previousView)
             ui.visitColumn(-1,op == Command.previousView);
         else if (op == Command.copyView)
@@ -431,6 +432,7 @@ private struct Studio
                 if (op == Command.loadGuides)
                 {
                     ui.figures = layout.figures;
+                    ui.syncReference();
                     ui.landmarks = layout.landmarks;
                     ui.landmarksVisible = layout.showMarks;
                     ui.showFigures(true);
@@ -441,7 +443,11 @@ private struct Studio
         }
         else if (op == Command.proportions)
         {
-            if (chooseFigures(window,ui.figures)) ui.showFigures(true);
+            if (chooseFigures(window,ui.figures))
+            {
+                ui.syncReference();
+                ui.showFigures(true);
+            }
         }
         else if (op == Command.retry)
         {
@@ -596,7 +602,7 @@ private struct Studio
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
                              ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,
                              recovery.failed,ui.editor.multiple(),ui.transparency,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.matching(),
-                             ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following));
+                             ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following,ui.comparing));
         }
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
@@ -1152,6 +1158,11 @@ private struct Studio
                 command(GetKeyState(VK_SHIFT) < 0 ? Command.copyView : Command.alignGuide);
             return true;
         }
+        if (code == VK_F11 && GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_SHIFT) >= 0)
+        {
+            if (!held && !ui.preview && !ui.picking()) command(Command.compareViews);
+            return true;
+        }
         if (code == VK_F9)
         {
             if (!held && !ui.preview && !ui.picking())
@@ -1657,7 +1668,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == 'A' ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == 'A' ||
                 ((wp == 'B' || wp == 'R' || wp == 'D' || wp == 'C') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X' || wp == 'J') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;

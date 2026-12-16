@@ -251,6 +251,71 @@ struct Workspace
     private double startY = 0;
     private int startPercent;
 
+    bool comparing;
+
+    // The Objects panel always stays at the right window edge. Preserve room
+    // for the active view when a narrow window also has its panel open.
+    double panelLeft() const
+    {
+        return windowWidth - (list.opened ? ObjectList.width : 0);
+    }
+
+    bool split() const
+    {
+        return comparing && figures.columns > 1 && panelLeft() >= 500;
+    }
+
+    bool showReference() const
+    {
+        return split() && !preview && !region.active;
+    }
+
+    void syncReference()
+    {
+        if (figures.columns < 2) comparing = false;
+        view.resize(canvasWidth(),view.height,header,view.pixelRatio);
+    }
+
+    void toggleReference()
+    {
+        if (preview || region.active || mirroring || picking() || dragging || editor.busy()) return;
+        if (!comparing && figures.columns < 2)
+        {
+            report = "Choose two or more columns with Shift + F7"w;
+            return;
+        }
+        if (!comparing && panelLeft() < 500)
+        {
+            report = "Widen the window or hide Objects with F3"w;
+            return;
+        }
+        comparing = !comparing;
+        syncReference();
+        if (comparing && view.fitted)
+        {
+            const edge = cast(double)view.page.width/figures.columns;
+            Bounds(0,edge,0,view.page.height).frame(view,0);
+        }
+        report = comparing ? "Compare columns   /   F9 next   /   F11 to close"w : "Reference closed"w;
+    }
+
+    int workingColumn() const
+    {
+        const col = figures.columnAt(view.page,view.center.x);
+        return col >= 0 ? col : view.center.x < 0 ? 0 : figures.columns-1;
+    }
+
+    int referenceColumn() const { return (workingColumn()+1)%figures.columns; }
+
+    View referenceView() const
+    {
+        View other = view;
+        other.width = panelLeft()-view.width;
+        other.center.x += figures.axis(view.page,referenceColumn())-figures.axis(view.page,workingColumn());
+        other.fitted = false;
+        return other;
+    }
+
     bool matching() const
     {
         return linkedPointers && showFigureGuides() && !mirroring && figures.columns > 1;
@@ -775,7 +840,7 @@ struct Workspace
 
     private double canvasWidth() const
     {
-        return windowWidth - (list.opened ? ObjectList.width : 0);
+        return split() ? panelLeft()/2 : panelLeft();
     }
 
     void showList(bool show)
@@ -788,7 +853,7 @@ struct Workspace
 
     bool inList(Point p) const
     {
-        return !preview && !region.active && list.opened && p.x >= view.width && p.x < windowWidth &&
+        return !preview && !region.active && list.opened && p.x >= panelLeft() && p.x < windowWidth &&
                p.y >= header && p.y < header+view.height;
     }
 
@@ -1103,7 +1168,7 @@ struct Workspace
             if ((action >= Action.blendNormal && action <= Action.cycleBlend && mask) ||
                 (action >= Action.maskHide && action <= Action.releaseMask && !mask) ||
                 (action == Action.layerClip && mask)) return Box(0,0,0,0);
-            const left = cast(float)view.width+14;
+            const left = cast(float)panelLeft()+14;
             const bottom = cast(float)(view.height+header);
             if (list.tight(view.height))
             {
@@ -1746,7 +1811,7 @@ struct Renderer
     private Pixels size;
     private InkCache paths;
     private BlendCanvas blended;
-    private BlendCanvas overview;
+    private BlendCanvas overview, referenceBlend;
     private InkCache overviewInk;
 
     bool initialize()
@@ -1765,6 +1830,7 @@ struct Renderer
         paths.trim(0);
         paths.clearTips();
         blended.clear();
+        referenceBlend.clear();
         discardOverview();
         release(checks);
         release(brush);
@@ -1837,13 +1903,15 @@ struct Renderer
             auto background = color(pad);
             target.clear(&background);
             const drawn = canvas(ui);
+            if (ui.showReference()) referencePane(ui);
+            else referenceBlend.clear();
             if (ui.region.active) regionTools(ui);
             else if (!ui.preview)
             {
                 if (ui.list.opened)
                 {
                     objectPanel(ui);
-                    if (ui.mirroring) rect(Box(cast(float)ui.view.width,header,cast(float)ui.windowWidth,
+                    if (ui.mirroring) rect(Box(cast(float)ui.panelLeft(),header,cast(float)ui.windowWidth,
                                               ui.paintTop()-ui.extra()),pad,0.42f);
                 }
                 toolbar(ui);
@@ -2039,6 +2107,94 @@ struct Renderer
         return ok;
     }
 
+    private void referencePane(ref const Workspace ui)
+    {
+        const local = ui.referenceView();
+        const x = cast(float)ui.view.width;
+        const top = cast(float)local.top, bottom = cast(float)(local.top+local.height);
+        auto clip = Box(x,top,cast(float)ui.panelLeft(),bottom);
+        target.pushClip(&clip,1);
+        scope(exit) target.popClip();
+        rect(clip,0x1e2228);
+
+        // Workspace furniture and vector paths use absolute client coordinates.
+        // The blend bitmap has its own local origin and is translated once.
+        View v = local;
+        v.center.x -= x/v.scale();
+        const col = ui.referenceColumn();
+        const span = cast(double)v.page.width/ui.figures.columns;
+        const a = v.screen(Point(span*col,0));
+        const b = v.screen(Point(span*(col+1),v.page.height));
+        const page = Box(cast(float)a.x,cast(float)a.y,cast(float)b.x,cast(float)b.y);
+        if (page.left < clip.right && page.right > clip.left && page.top < bottom && page.bottom > top)
+        {
+            target.pushClip(&page,1);
+            if (ui.transparency) transparencyGrid(page,clip);
+            else rect(page,0xffffff);
+            if (ui.showFigureGuides())
+            {
+                const left = cast(float)v.screen(Point()).x;
+                const right = cast(float)v.screen(Point(v.page.width,0)).x;
+                figureGuides(v,ui.figures,Box(left,page.top,right,page.bottom),clip);
+            }
+            if (ui.showLandmarks())
+                foreach (i; 0 .. Landmarks.count)
+                {
+                    const y = cast(float)v.screen(Point(0,ui.landmarks.level(v.page,ui.figures,i))).y;
+                    line(x,y,clip.right,y,i == ui.movingLandmark ? 0xb73d18 : 0xe19978,1.4f);
+                }
+            const scene = ui.editor.scene();
+            bool ok;
+            if (needsBlend(scene))
+            {
+                const shift = Matrix(1,0,0,1,x,0);
+                target.transform(&shift);
+                ok = referenceBlend.draw(factory,target,paths,local,scene);
+                const identity = Matrix.init;
+                target.transform(&identity);
+            }
+            else
+            {
+                referenceBlend.clear();
+                ok = paths.draw(factory,target,ink(0x1b1b25),v,scene);
+            }
+            if (ok && ui.showMatches())
+            {
+                const p = ui.view.document(ui.pointer);
+                if (ui.figures.columnAt(v.page,p.x) == ui.workingColumn())
+                    crosshair(v.screen(ui.figures.corresponding(v.page,p,col)));
+            }
+            target.popClip();
+            if (!ok)
+            {
+                rect(clip,pad);
+                label("Reference unavailable"w,keyFont,clip,muted);
+            }
+        }
+        rect(Box(x,top,x+2,bottom),0x474e59);
+        static immutable wstring[4] names = ["Front"w,"Side"w,"Back"w,"Three-quarter"w];
+        Label tag;
+        tag.add(names[ui.workingColumn()]);
+        tag.add("   →   "w);
+        tag.add(names[col]);
+        const end = clip.right-10;
+        panel(Box(end-222,top+10,end,top+38),6,chrome);
+        label(tag.text(),keyFont,Box(end-222,top+10,end-48,top+38),0xa2e9df);
+        label("F11"w,keyFont,Box(end-47,top+10,end-4,top+38),light);
+    }
+
+    private void crosshair(Point q)
+    {
+        const x = cast(float)q.x, y = cast(float)q.y;
+        const ring = Oval(XY(x,y),6,6);
+        target.ellipse(&ring,ink(0xffffff),3.5f,null);
+        target.ellipse(&ring,ink(0x075c66),1.6f,null);
+        line(x-10,y,x+10,y,0xffffff,3);
+        line(x,y-10,x,y+10,0xffffff,3);
+        line(x-10,y,x+10,y,0x087d82,1.5f);
+        line(x,y-10,x,y+10,0x087d82,1.5f);
+    }
+
     private void matchingPointers(ref const Workspace ui, Box page)
     {
         const view = ui.view;
@@ -2050,14 +2206,7 @@ struct Renderer
             if (i == source) continue;
             const q = view.screen(ui.figures.corresponding(view.page,p,i));
             if (!view.contains(q)) continue;
-            const x = cast(float)q.x, y = cast(float)q.y;
-            const ring = Oval(XY(x,y),6,6);
-            target.ellipse(&ring,ink(0xffffff),3.5f,null);
-            target.ellipse(&ring,ink(0x075c66),1.6f,null);
-            line(x-10,y,x+10,y,0xffffff,3);
-            line(x,y-10,x,y+10,0xffffff,3);
-            line(x-10,y,x+10,y,0x087d82,1.5f);
-            line(x,y-10,x,y+10,0x087d82,1.5f);
+            crosshair(q);
         }
         target.popClip();
     }
@@ -3093,7 +3242,7 @@ struct Renderer
     private void objectPanel(ref const Workspace ui)
     {
         const list = &ui.list;
-        const x = cast(float)ui.view.width, w = cast(float)ui.windowWidth;
+        const x = cast(float)ui.panelLeft(), w = cast(float)ui.windowWidth;
         const bottom = cast(float)(ui.view.height+header);
         const hover = ui.inside ? ui.hit(ui.pointer) : Action.none;
         const hoveredRow = ui.inside ? ui.rowAt(ui.pointer) : -1;

@@ -61,6 +61,8 @@ In Phase 059 or newer, press **Ctrl+R** and choose **Column** to [export an indi
 
 In Phase 060 or newer, press **F9** or **Shift+F9** to [compare corresponding details](docs/PHASE-060.md) in the next or previous column. **Ctrl+F9** shows matching pointers in the other views.
 
+In Phase 071 or newer, **F11** opens the [next column beside the canvas](docs/PHASE-071.md). Work on the left. The reference on the right follows the same height, zoom and horizontal offset. Press **F11** again to close it.
+
 In Phase 061 or newer, select one or more objects and press **A** to [align them to a guide](docs/PHASE-061.md). A column sets the horizontal center. A landmark sets the vertical center. Crown and ground use the top and bottom edges.
 
 An assistant can [align several objects in one Live edit](docs/PHASE-062.md) with `studio_align_guide`. The editor checks the target position and drawing revision before saving.

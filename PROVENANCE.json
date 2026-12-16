@@ -180,7 +180,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
-        "Phase 070 follow Live edits in the editor"
+        "Phase 070 follow Live edits in the editor",
+        "Phase 071 compare two reference columns at the same scale"
       ]
     },
     {
@@ -263,7 +264,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
-        "Phase 070 follow Live edits in the editor"
+        "Phase 070 follow Live edits in the editor",
+        "Phase 071 compare two reference columns at the same scale"
       ]
     },
     {
@@ -352,7 +354,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
-        "Phase 070 follow Live edits in the editor"
+        "Phase 070 follow Live edits in the editor",
+        "Phase 071 compare two reference columns at the same scale"
       ]
     },
     {
@@ -577,7 +580,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 070 follow Live edits in the editor"
+        "Phase 070 follow Live edits in the editor",
+        "Phase 071 compare two reference columns at the same scale"
       ]
     },
     {
@@ -657,7 +661,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
-        "Phase 070 follow Live edits in the editor"
+        "Phase 070 follow Live edits in the editor",
+        "Phase 071 compare two reference columns at the same scale"
       ]
     },
     {
@@ -1045,7 +1050,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
-        "Phase 070 follow Live edits in the editor"
+        "Phase 070 follow Live edits in the editor",
+        "Phase 071 compare two reference columns at the same scale"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1644,7 +1650,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 069 frame the last saved Live edit without changing the selection",
-        "Phase 070 follow Live edits in the editor"
+        "Phase 070 follow Live edits in the editor",
+        "Phase 071 compare two reference columns at the same scale"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2702,7 +2709,8 @@
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 061 align a selection to figure guides in one undoable move",
-        "Phase 064 copy an editable selection to another view on a reference sheet"
+        "Phase 064 copy an editable selection to another view on a reference sheet",
+        "Phase 071 compare two reference columns at the same scale"
       ]
     },
     {
@@ -3949,6 +3957,35 @@
         "source/studio/transform.d",
         "source/studio/platform/link.d",
         "source/studio/objects.d",
+        "live.ps1",
+        "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 071 compare two reference columns at the same scale"
+      ]
+    },
+    {
+      "path": "docs/PHASE-071.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Show an optional read-only reference column beside the working canvas. Use the same editor scene and synchronized height, zoom and offset during navigation and Live edits. Keep the Objects panel, export and Clean view independent.",
+      "inputs": [
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-070.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "source/studio/editor.d",
+        "source/studio/curves.d",
+        "source/studio/view.d",
+        "source/studio/ink.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/objects.d",
+        "source/studio/preview.d",
+        "docs/PHASE-060.md",
         "live.ps1",
         "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
@@ -5394,6 +5431,34 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 069 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase071-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-070.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/workspace.d",
+            "source/studio/platform/dialogs.d",
+            "tests/workspace_tests.d",
+            "source/studio/editor.d",
+            "source/studio/curves.d",
+            "source/studio/view.d",
+            "source/studio/ink.d",
+            "source/studio/platform/direct2d.d",
+            "source/studio/objects.d",
+            "source/studio/preview.d",
+            "docs/PHASE-060.md",
+            "live.ps1",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 070 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

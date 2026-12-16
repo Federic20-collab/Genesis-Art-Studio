@@ -94,6 +94,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 070](PHASE-070.md) uses the same change bounds on the window thread for optional camera tracking. The first change gets a contextual frame. Later changes use a 24 DIP inset and preserve zoom when they fit. This runs before repaint and acknowledgement without another assistant request.
 
+[Phase 071](PHASE-071.md) splits the editing area before the Objects panel. The read-only column uses the current scene and a camera translated by the exact spacing between column axes. It shares the main vector geometry cache and has a separate blend bitmap. Clean view and region export use the full window.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

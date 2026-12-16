@@ -16,6 +16,6 @@ On 16 December 2026 a standalone Windows session opened an isolated Lagoon Prism
 
 ## Next check
 
-When comparing reference columns at close range, switching back and forth can hide a subtle difference in height. Test a read-only second view beside the working area. It should track the same zoom and height during pan and Live edits, and leave the drawing and exports unchanged.
+When comparing reference columns at close range, switching back and forth can hide a subtle difference in height. Test a read-only second view beside the working area. It should track the same zoom and height during pan and Live edits, and leave the drawing and exports unchanged. [Phase 071](PHASE-071.md) adds a synchronized read-only pane with scene and export checks.
 
 [Live editing](LIVE.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

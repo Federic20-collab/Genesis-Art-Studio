@@ -21,7 +21,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews }
 
 bool newCanvas(Command cmd)
 {
@@ -30,7 +30,7 @@ bool newCanvas(Command cmd)
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi,
-                 bool transparency, bool navigator, bool figures, bool landmarks, bool matching, bool gradients, bool lastEdit, bool following)
+                 bool transparency, bool navigator, bool figures, bool landmarks, bool matching, bool gradients, bool lastEdit, bool following, bool comparing)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
@@ -84,6 +84,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
         AppendMenuW(guides,0,Command.nextView,"&Next view\tF9"w.ptr);
         AppendMenuW(guides,0,Command.previousView,"P&revious view\tShift+F9"w.ptr);
         AppendMenuW(guides,matching ? MF_CHECKED : 0,Command.matchPointers,"&Matching pointers\tCtrl+F9"w.ptr);
+        AppendMenuW(guides,comparing ? MF_CHECKED : 0,Command.compareViews,"Compare &columns\tF11"w.ptr);
         AppendMenuW(guides,MF_SEPARATOR,0,null);
         AppendMenuW(guides,selected ? 0 : MF_GRAYED,Command.alignGuide,"Align selection to &guide…\tA"w.ptr);
         AppendMenuW(guides,selected ? 0 : MF_GRAYED,Command.copyView,"&Copy selection to view…\tShift+A"w.ptr);
@@ -1027,7 +1028,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 070\r\nWindows x64   ·   Version 0.70.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 071\r\nWindows x64   ·   Version 0.71.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

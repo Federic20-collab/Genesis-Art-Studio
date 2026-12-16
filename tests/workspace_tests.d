@@ -774,6 +774,104 @@ private int matchedViewChecks()
     return 0;
 }
 
+private int comparisonChecks()
+{
+    import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+    import studio.platform.direct2d : Pixels;
+    import studio.platform.png : CanvasProbe, renderPng;
+    import studio.curves : Stroke;
+    import studio.preview : RasterFrame;
+    import studio.platform.files : Block;
+    if (CoInitializeEx(null,2) < 0) return 300;
+    scope(exit) CoUninitialize();
+    static __gshared Stroke[2] items;
+    foreach (i, ref s; items)
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        s.style.width = 44;
+        s.span(Point(140+400*i,500),Point(260+400*i,500));
+    }
+    items[0].style.paint.stroke = 0xc36a27;
+    ui.figures = FigureGuides(4);
+    ui.showFigures(false);
+    ui.showList(false);
+    ui.inside = false;
+    ui.transparency = false;
+    foreach (uint dpi; [96u,144u,192u])
+    {
+        CanvasProbe probe;
+        scope(exit) { renderer.discard(); probe.close(); }
+        const size = Pixels(960*dpi/96,688*dpi/96);
+        items[1].style.paint.stroke = 0x1268a0;
+        ui.editor.load(items[]);
+        ui.syncPage();
+        ui.resize(size.w,size.h,dpi);
+        ui.view.fit();
+        const rev = ui.editor.revision();
+        RasterFrame frame;
+        Block before, after;
+        scope(exit) { before.free(); after.free(); }
+        if (!frame.fitPage(ui.view.page,Page(160,100),ResizeAnchor.center) ||
+            !renderPng(before,ui.editor.scene(),frame)) return 301;
+        ui.toggleReference();
+        if (!ui.showReference() || ui.view.width != 480 || ui.view.center != Point(200,500) ||
+            ui.referenceView().center != Point(600,500) || ui.referenceColumn() != 1) return 302;
+        uint sample(bool right)
+        {
+            auto p = ui.view.screen(Point(200,500));
+            if (right) p.x += ui.view.width;
+            return probe.rgb(cast(uint)(p.x*dpi/96),cast(uint)(p.y*dpi/96));
+        }
+        if (!renderer.attachProbe(probe,size) || !renderer.paint(null,size,ui) ||
+            sample(false) != 0xc36a27 || sample(true) != 0x1268a0) return 303;
+        ui.view.zoomAt(ui.view.midpoint(),2*ui.view.pixelRatio);
+        ui.view.pan(-32,14);
+        const other = ui.referenceView();
+        if (other.zoom != ui.view.zoom || other.center != Point(616,493) ||
+            !renderer.paint(null,size,ui) || sample(true) != 0x1268a0) return 304;
+        ui.visitColumn(3);
+        if (ui.referenceColumn() || ui.referenceView().center.x != 200) return 305;
+        ui.visitColumn(0);
+        ui.showList(true);
+        const refPoint = Point(470,350);
+        if (ui.view.width != 312 || ui.panelLeft() != 624 || ui.view.contains(refPoint) ||
+            ui.inList(refPoint) || ui.rowAt(refPoint) != -1 || ui.hit(refPoint) != Action.none ||
+            !ui.inList(Point(710,350)) || !reachable(Action.objectTab)) return 306;
+        ui.resize(720*dpi/96,size.h,dpi);
+        if (ui.showReference() || ui.view.width != 384) return 307;
+        ui.resize(size.w,size.h,dpi);
+        ui.showList(false);
+        const editing = ui.view;
+        ui.togglePreview();
+        if (ui.showReference() || ui.view.width != 960) return 308;
+        ui.togglePreview();
+        ui.beginRegion();
+        if (ui.showReference() || ui.view.width != 960) return 309;
+        ui.endRegion();
+        if (!ui.showReference() || ui.view != editing || ui.editor.revision() != rev ||
+            ui.editor.dirty() || ui.editor.canUndo() || !renderPng(after,ui.editor.scene(),frame) ||
+            before.bytes != after.bytes) return 310;
+        // A Live replacement invalidates the displayed scene, including blends.
+        items[1].style.paint.stroke = 0x087d82;
+        ui.editor.accept(items[]);
+        if (!renderer.paint(null,size,ui) || sample(true) != 0x087d82) return 311;
+        auto layers = ui.editor.layers;
+        layers.rows[0].blend = Blend.multiply;
+        foreach (ref s; items) s.layerBlend = Blend.multiply;
+        ui.editor.accept(items[],false,&layers);
+        if (!renderer.paint(null,size,ui) || sample(false) != 0xc36a27 ||
+            sample(true) != 0x087d82) return 312;
+        foreach (ref s; items) s.layerBlend = Blend.normal;
+        ui.figures.columns = 1;
+        ui.syncReference();
+        ui.toggleReference();
+        if (ui.comparing || ui.view.width != 960) return 313;
+        ui.figures.columns = 4;
+    }
+    return 0;
+}
+
 private int runTests()
 {
     scope(exit) renderer.close();
@@ -1182,6 +1280,7 @@ private int runTests()
     if (const result = figureChecks()) return result;
     if (const result = columnChecks()) return result;
     if (const result = matchedViewChecks()) return result;
+    if (const result = comparisonChecks()) return result;
     return alignmentChecks();
 }
 
