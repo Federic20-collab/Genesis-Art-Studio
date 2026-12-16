@@ -465,6 +465,90 @@ private int navigatorChecks()
     return ui.navigator().visible() ? 210 : 0;
 }
 
+private int figureChecks()
+{
+    import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+    import studio.platform.direct2d : Pixels;
+    import studio.platform.png : CanvasProbe, renderPng;
+    import studio.preview : RasterFrame;
+    import studio.platform.files : Block;
+    import studio.document : Writer, serialize, matchesDocument;
+
+    if (CoInitializeEx(null,2) < 0) return 212;
+    scope(exit) CoUninitialize();
+    if (ui.showFigureGuides()) return 213;
+    ui.showList(false);
+    ui.editor.load(null);
+    ui.syncPage();
+    ui.view.fit();
+    ui.editor.pen.paint.stroke = 0x673393;
+    ui.editor.pen.width = 32;
+    if (!ui.editor.begin(ui.view,ui.view.screen(Point(100,500)),false,true)) return 214;
+    ui.editor.move(ui.view,ui.view.screen(Point(1500,500)));
+    ui.editor.finish();
+    ui.editor.use(Tool.pan);
+    ui.editor.markSaved();
+    const rev = ui.editor.revision();
+    char[8192] data;
+    auto saved = Writer(data);
+    RasterFrame frame;
+    Block before, after;
+    scope(exit) { before.free(); after.free(); }
+    if (!serialize(saved,ui.editor.scene(),ui.editor.layers) ||
+        !frame.fitPage(ui.view.page,Page(160,100),ResizeAnchor.center) ||
+        !renderPng(before,ui.editor.scene(),frame)) return 215;
+    ui.figures = FigureGuides(4,16,10,true);
+    ui.showFigures(true);
+    foreach (uint dpi; [96u,144u,192u])
+    {
+        CanvasProbe probe;
+        scope(exit) { renderer.discard(); probe.close(); }
+        const size = Pixels(960*dpi/96,688*dpi/96);
+        ui.resize(size.w,size.h,dpi);
+        ui.view.fit();
+        uint at(double x, double y)
+        {
+            const p = ui.view.screen(Point(x,y));
+            return probe.rgb(cast(uint)(p.x*dpi/96),cast(uint)(p.y*dpi/96));
+        }
+        bool guide(double x, double y)
+        {
+            const rgb = at(x,y);
+            return (rgb >> 16) < (rgb & 255) && ((rgb >> 8) & 255) < (rgb & 255);
+        }
+        if (!renderer.attachProbe(probe,size) || !ui.showFigureGuides() ||
+            !renderer.paint(null,size,ui)) return 216;
+        foreach (x; [200,600,1000,1400])
+        {
+            if (!guide(x,375) || !guide(x+88,400) || !guide(x+88,450) ||
+                at(x+88,375) != 0xffffff || at(x,500) != 0x673393) return 217;
+        }
+        ui.figures.subdivisions = false;
+        if (!renderer.paint(null,size,ui) || !guide(688,400) || at(688,450) != 0xffffff) return 218;
+        ui.figures.subdivisions = true;
+        ui.view.zoomAt(ui.view.midpoint(),1.25*ui.view.pixelRatio);
+        ui.view.pan(-7,13);
+        const editing = ui.view;
+        if (!renderer.paint(null,size,ui) || !guide(600,375) || !guide(688,400) ||
+            at(600,500) != 0x673393) return 219;
+        ui.togglePreview();
+        if (ui.showFigureGuides() || !renderer.paint(null,size,ui) || at(600,375) != 0xffffff) return 220;
+        ui.togglePreview();
+        ui.beginRegion();
+        if (ui.showFigureGuides() || !renderer.paint(null,size,ui) || at(688,400) != 0xffffff) return 221;
+        ui.endRegion();
+        ui.showFigures(false);
+        if (!renderer.paint(null,size,ui) || at(600,375) != 0xffffff || editing != ui.view) return 222;
+        ui.showFigures(true);
+    }
+    if (!ui.dropper.prepare(&renderPixels,ui.editor.scene(),false) || ui.showFigureGuides()) return 223;
+    ui.dropper.clear();
+    if (!ui.showFigureGuides() || ui.editor.dirty() || ui.editor.revision() != rev ||
+        !matchesDocument(data[0..saved.used],ui.editor.scene(),ui.editor.layers) ||
+        !renderPng(after,ui.editor.scene(),frame) || before.bytes != after.bytes) return 224;
+    return 0;
+}
+
 private int runTests()
 {
     scope(exit) renderer.close();
@@ -869,7 +953,8 @@ private int runTests()
     ui.nudgeGuide(-1,true);
     if (ui.radialCenter != Point(768.5,454.5)) return 77;
     ui.activate(Action.cancelMirror);
-    return navigatorChecks();
+    if (const result = navigatorChecks()) return result;
+    return figureChecks();
 }
 
 extern(C) void workspaceTestEntry()

@@ -18,6 +18,6 @@ On 16 December 2026 the standalone editor launched with only Windows directories
 
 ## Next check
 
-An overview locates a detail but gives no shared height reference for separate views of a figure. Try a temporary construction sheet with aligned columns and adjustable head units. Check that the guides line up at different zoom levels and never become artwork.
+An overview locates a detail but gives no shared height reference for separate views of a figure. Try a temporary construction sheet with aligned columns and adjustable head units. Check that the guides line up at different zoom levels and never become artwork. [Phase 055](PHASE-055.md) adds aligned figure guides.
 
 [Back to the guide](../README.md) · [Clean view](PHASE-010.md) · [Verification](TOOLCHAIN.md)

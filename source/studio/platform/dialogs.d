@@ -7,7 +7,7 @@ import core.sys.windows.commdlg;
 import core.sys.windows.winbase : GetEnvironmentVariableW, GetFileAttributesW, GetModuleHandleW;
 import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
-import studio.view : Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
+import studio.view : FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
 import studio.editor;
 import studio.nodes;
 import studio.contour : maxNodes;
@@ -19,7 +19,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions }
 
 bool newCanvas(Command cmd)
 {
@@ -28,7 +28,7 @@ bool newCanvas(Command cmd)
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi,
-                 bool transparency, bool navigator)
+                 bool transparency, bool navigator, bool figures)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
@@ -66,6 +66,14 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,0,Command.preview,"&Clean view\tF4"w.ptr);
     AppendMenuW(menu,transparency ? MF_CHECKED : 0,Command.transparency,"Transparency &grid\tF5"w.ptr);
     AppendMenuW(menu,navigator ? MF_CHECKED : 0,Command.navigator,"Navigator\tF6"w.ptr);
+    auto guides = CreatePopupMenu();
+    if (guides)
+    {
+        AppendMenuW(guides,figures ? MF_CHECKED : 0,Command.figures,"&Show figure guides\tF7"w.ptr);
+        AppendMenuW(guides,0,Command.proportions,"Set &proportions…\tShift+F7"w.ptr);
+        if (!AppendMenuW(menu,MF_POPUP,cast(UINT_PTR)guides,"Figure guides"w.ptr))
+            DestroyMenu(guides);
+    }
     AppendMenuW(menu,objects ? MF_CHECKED : 0,Command.objects,"O&bjects\tF3"w.ptr);
     AppendMenuW(menu,0,Command.search,"&Find object…\tCtrl+F"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
@@ -429,6 +437,94 @@ bool chooseRegionBounds(HWND owner, Page page, ref PageRegion frame)
     return true;
 }
 
+private struct FigureDialog
+{
+    enum columns = 401, heads = 402, margin = 403, subdivisions = 404, hint = 405;
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("Figure guides"w,163);
+        d.control(d.label,0xffff,SS_LEFT,12,10,208,24,
+            "Line up drawings on the same page. Each column uses the same height marks."w);
+        enum fields = ["View &columns"w,"Height in &heads"w,"Top and bottom &margin (%)"w];
+        foreach (i,name; fields)
+        {
+            const y = 39+cast(uint)i*22;
+            d.control(d.label,0xffff,SS_LEFT,12,y+2,130,13,name);
+            d.control(d.edit,columns+cast(uint)i,WS_TABSTOP | ES_AUTOHSCROLL,148,y,71,16,""w);
+        }
+        d.control(d.button,subdivisions,WS_TABSTOP | BS_AUTOCHECKBOX,12,106,208,14,
+            "Show half-head &divisions"w);
+        d.control(d.label,hint,SS_LEFT,12,128,208,31,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,91,163,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,157,163,62,18,"Cancel"w);
+        return d;
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        const id = wp & 0xffff;
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        const apply = msg == WM_COMMAND && id == IDOK;
+        if (msg == WM_INITDIALOG)
+        {
+            const g = cast(const(FigureGuides)*)lp;
+            SetDlgItemInt(window,columns,g.columns,false);
+            SetDlgItemInt(window,margin,g.margin,false);
+            wchar[6] text;
+            int k;
+            const whole = g.halves/2;
+            if (whole >= 10) text[k++] = '1';
+            text[k++] = cast(wchar)('0'+whole%10);
+            if (g.halves%2) { text[k++] = '.'; text[k++] = '5'; }
+            text[k] = 0;
+            SetDlgItemTextW(window,heads,text.ptr);
+            CheckDlgButton(window,subdivisions,g.subdivisions ? BST_CHECKED : BST_UNCHECKED);
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+        }
+        else if (!apply && !(msg == WM_COMMAND && id >= columns && id <= margin && (wp >> 16) == EN_CHANGE))
+            return 0;
+        auto draft = cast(FigureGuides*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!draft) return 0;
+        wchar[16] input = void;
+        const n = GetDlgItemTextW(window,heads,input.ptr,input.length);
+        const g = FigureGuides(BoundsDialog.value(window,columns),
+            n == input.length-1 ? 0 : FigureGuides.readHeight(input[0..n]),
+            BoundsDialog.value(window,margin),IsDlgButtonChecked(window,subdivisions) == BST_CHECKED);
+        if (apply && g.valid())
+        {
+            *draft = g;
+            EndDialog(window,IDOK);
+        }
+        else
+        {
+            EnableWindow(GetDlgItem(window,IDOK),g.valid());
+            const message = g.columns < 1 || g.columns > 4 ? "Enter 1 to 4 columns for front, side, back and three-quarter views."w :
+                !g.halves ? "Use 2 to 12 heads in whole or half steps, such as 7.5."w :
+                !g.valid() ? "Enter a whole percentage from 0 to 25 for each margin."w :
+                "Choose 1–4 views, 2–12 heads in half steps and 0–25% margins. F7 hides the guides."w;
+            SetDlgItemTextW(window,hint,message.ptr);
+        }
+        return 1;
+    }
+}
+
+bool chooseFigures(HWND owner, ref FigureGuides guides)
+{
+    static immutable layout = FigureDialog.build();
+    auto draft = guides;
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
+        cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&FigureDialog.respond,cast(LPARAM)&draft);
+    if (result == -1) error(owner,"Windows could not open Figure guides."w);
+    if (result != IDOK || !draft.valid()) return false;
+    guides = draft;
+    return true;
+}
+
 // Keep the most recently edited side exact. Updating its partner also emits
 // EN_CHANGE, so guard the write to avoid rounding the chosen side a second time.
 private struct RegionSizeDialog
@@ -767,7 +863,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 054\r\nWindows x64   ·   Version 0.54.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 055\r\nWindows x64   ·   Version 0.55.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

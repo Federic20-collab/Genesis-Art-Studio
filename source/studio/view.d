@@ -136,6 +136,46 @@ immutable Page[6] pagePresets = [Page.init, Page(1000,1600), Page(1600,1600), Pa
                     Page(3200,2000), Page(2000,3200)];
 enum maxPageEdge = 3200;
 
+// A head unit is an artist's measuring stick. Every column shares the same
+// vertical scale. Store half units as integers so the final line is exact.
+struct FigureGuides
+{
+    int columns = 3;
+    int halves = 15;
+    int margin = 6;
+    bool subdivisions = true;
+
+    bool valid() const nothrow
+    {
+        return columns >= 1 && columns <= 4 && halves >= 4 && halves <= 24 &&
+               margin >= 0 && margin <= 25;
+    }
+
+    static int readHeight(const(wchar)[] s) nothrow
+    {
+        int half;
+        if (s.length >= 3 && (s[$-2] == '.' || s[$-2] == ','))
+        {
+            if (s[$-1] != '0' && s[$-1] != '5') return 0;
+            half = s[$-1] == '5';
+            s = s[0..$-2];
+        }
+        const whole = pageNumber(s);
+        const value = whole*2+half;
+        return value >= 4 && value <= 24 ? value : 0;
+    }
+
+    double axis(Page page, int column) const
+    {
+        return page.width*(column+0.5)/columns;
+    }
+
+    double level(Page page, int half) const
+    {
+        return page.height*(margin*halves+(100-2*margin)*half)/(100.0*halves);
+    }
+}
+
 struct View
 {
     Page page;

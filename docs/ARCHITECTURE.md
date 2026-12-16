@@ -62,6 +62,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 054](PHASE-054.md) adds a Navigator to the editing workspace. A second View fits the page into a fixed area in display units. Drawing and pointer input share that transform. A dedicated BlendCanvas and InkCache keep the thumbnail independent of the main view. The normal scene comparison catches temporary edits and Live replacements even when the object count stays the same. The viewport outline is clipped to the page and redrawn on top. Pointer capture restores the previous view on cancellation.
 
+[Phase 055](PHASE-055.md) adds FigureGuides to the editing workspace. It stores a column count, an integer count of half heads, equal top and bottom margins as a percentage and a subdivision switch. Each vertical axis is the midpoint of its column. Horizontal levels divide the remaining height evenly. The renderer maps each line through the current View before drawing the artwork. The settings never enter the editor history or export scene.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -226,6 +226,20 @@ struct Workspace
     private View editing;
     bool preview;
     bool navigatorOpen, navigating;
+    FigureGuides figures;
+    bool figuresVisible;
+
+    bool showFigureGuides() const
+    {
+        return figuresVisible && !preview && !region.active && !picking();
+    }
+
+    void showFigures(bool visible)
+    {
+        figuresVisible = visible;
+        report = visible ? "Figure guides   /   Shift + F7 for proportions   /   F7 to hide"w :
+                           "Figure guides hidden   /   F7 to show"w;
+    }
     ExportRegion region;
     private PageRegion lastRegion;
     Editor editor;
@@ -1685,6 +1699,7 @@ struct Renderer
         else rect(page, 0xffffff);
         if (ui.grid && !ui.preview && !ui.region.active && !ui.picking()) drawGrid(ui.view, page, clip);
         target.pushClip(&page,1);
+        if (ui.showFigureGuides()) figureGuides(ui.view,ui.figures,page,clip);
         // Draw the working guide below ink. It never enters exports or Live previews.
         const paired = ui.showSymmetry() && ui.editor.symmetryOn() && !ui.picking();
         const layout = ui.editor.symmetryGuide();
@@ -2676,6 +2691,54 @@ struct Renderer
                 auto dot = Oval(XY(x,y),radius,radius);
                 target.fillEllipse(&dot,ink(fill));
                 target.ellipse(&dot,ink(rim),2,null);
+            }
+        }
+    }
+
+    // These are construction lines below the artwork. They follow document
+    // coordinates but use a fixed screen pen for legibility while zooming.
+    private void figureGuides(ref const View v, ref const FigureGuides g, Box page, Box clip)
+    {
+        if (!g.valid() || page.right <= clip.left || page.left >= clip.right ||
+            page.bottom <= clip.top || page.top >= clip.bottom) return;
+        const top = cast(float)v.screen(Point(0,g.level(v.page,0))).y;
+        const bottom = cast(float)v.screen(Point(0,g.level(v.page,g.halves))).y;
+        const half = (bottom-top)/g.halves;
+        const column = (page.right-page.left)/g.columns;
+        const stroke = cast(float)(1/v.pixelRatio);
+        static immutable wstring[4] names = ["Front"w,"Side"w,"Back"w,"Three-quarter"w];
+        const left = page.left < clip.left ? clip.left : page.left;
+        const right = page.right > clip.right ? clip.right : page.right;
+        foreach (i; 0 .. g.columns)
+        {
+            const x = cast(float)v.screen(Point(g.axis(v.page,i),0)).x;
+            if (i && column >= 32)
+            {
+                const edge = x-column/2;
+                line(edge,top,edge,bottom,0xd4e1eb,stroke);
+            }
+            if (column < 10) continue;
+            line(x,top,x,bottom,0x68b4c9,1);
+            if (column >= 105 && top-page.top >= 19 && top >= clip.top && top < clip.bottom+20)
+                label(names[i],keyFont,Box(x-51,top-20,x+51,top-1),0x22677d);
+        }
+        foreach (i; 0 .. g.halves+1)
+        {
+            const limit = i == 0 || i == g.halves;
+            const minor = i%2 && !limit;
+            if (!limit && (half < 4 || (minor && (!g.subdivisions || half < 12)))) continue;
+            const y = cast(float)v.screen(Point(0,g.level(v.page,i))).y;
+            if (y < clip.top || y > clip.bottom) continue;
+            const tone = limit ? 0x4595af : minor ? 0xd4e8ef : 0x8bc4d5;
+            line(left,y,right,y,tone,limit ? 1.4f : minor ? stroke : 1);
+            if (!minor && half >= 10 && column >= 84 && y-page.top >= 10 && page.bottom-y >= 10 &&
+                (i != g.halves-1 || half >= 22))
+            {
+                Label count;
+                count.guidePosition(i/2.0);
+                const tag = Box(page.left+4,y-8,page.left+34,y+8);
+                panel(tag,4,0xe8f5f8);
+                label(count.text(),keyFont,tag,0x22677d);
             }
         }
     }

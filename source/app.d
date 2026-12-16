@@ -346,6 +346,11 @@ private struct Studio
         else if (op == Command.preview) ui.togglePreview();
         else if (op == Command.transparency) ui.toggleTransparency();
         else if (op == Command.navigator) ui.toggleNavigator();
+        else if (op == Command.figures) ui.showFigures(!ui.figuresVisible);
+        else if (op == Command.proportions)
+        {
+            if (chooseFigures(window,ui.figures)) ui.showFigures(true);
+        }
         else if (op == Command.retry)
         {
             recovery.sync(ui.editor,projects.path.ptr,true);
@@ -485,7 +490,7 @@ private struct Studio
             const b = ui.button(action);
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
                              ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,
-                             recovery.failed,ui.editor.multiple(),ui.transparency,ui.navigatorOpen));
+                             recovery.failed,ui.editor.multiple(),ui.transparency,ui.navigatorOpen,ui.figuresVisible));
         }
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
@@ -1023,6 +1028,12 @@ private struct Studio
         }
         if (ui.region.active) return regionKey(code);
         if (ui.mirroring) return mirrorKey(code);
+        if (code == VK_F7 && GetKeyState(VK_CONTROL) >= 0)
+        {
+            if (!held && !ui.preview && !ui.picking())
+                command(GetKeyState(VK_SHIFT) < 0 ? Command.proportions : Command.figures);
+            return true;
+        }
         if (code == VK_F6 && GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_SHIFT) >= 0)
         {
             if (!held && !ui.preview && !ui.picking())
@@ -1482,7 +1493,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 ||
                 ((wp == 'B' || wp == 'R' || wp == 'D') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;

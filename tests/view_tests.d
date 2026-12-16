@@ -83,6 +83,26 @@ private int test()
         custom.wheel(mark,120);
         if (!same(custom.document(mark),pixel)) return 31;
     }
+    if (FigureGuides.readHeight("7.5"w) != 15 || FigureGuides.readHeight("6,5"w) != 13 ||
+        FigureGuides.readHeight("12.0"w) != 24 || FigureGuides.readHeight("2"w) != 4) return 35;
+    foreach (bad; [""w,"3,7"w,"8.55"w,".5"w,"-3"w,"1.5"w,"12.5"w,"8."w,"7 px"w])
+        if (FigureGuides.readHeight(bad)) return 36;
+    foreach (invalid; [FigureGuides(0),FigureGuides(5),FigureGuides(1,3),FigureGuides(2,25),
+                      FigureGuides(2,12,-1),FigureGuides(2,12,26)])
+        if (invalid.valid()) return 37;
+    foreach (page; [Page.init,Page(1001,1599),Page(1,1),Page(3200,3200)])
+    foreach (n; 1 .. 5)
+    foreach (h; 4 .. 25)
+    foreach (m; [0,6,25])
+    {
+        const g = FigureGuides(n,h,m);
+        if (!g.valid() || !near(g.level(page,0),page.height*m/100.0) ||
+            !near(g.level(page,h),page.height*(100-m)/100.0)) return 38;
+        foreach (i; 0 .. n)
+            if (!near(g.axis(page,i)+g.axis(page,n-1-i),page.width)) return 39;
+        foreach (i; 0 .. h)
+            if (!near(g.level(page,i+1)-g.level(page,i),page.height*(100-2*m)/(100.0*h))) return 40;
+    }
     foreach (page; pagePresets)
     {
         View canvas;

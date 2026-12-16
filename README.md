@@ -41,6 +41,10 @@ In Phase 047 or newer, press **F5** or choose **File → [Transparency grid](doc
 
 In Phase 054 or newer, press **F6** for the [Navigator](docs/PHASE-054.md). It shows the whole drawing while you work on a detail. Drag across the thumbnail to move around the page at the current zoom. Scroll over a detail to center it and zoom.
 
+## Drawing a reference sheet
+
+In Phase 055 or newer, press **F7** to line up front, side and back views. Press **Shift+F7** for [Figure guides](docs/PHASE-055.md). Choose up to four columns, set the height in head units and adjust the margins. The guides sit behind the artwork and stay out of exports.
+
 ## Recovering unfinished work
 
 Studio keeps a local recovery copy of unsaved edits after each completed gesture, including individual Path anchors. The star in the title means the drawing itself still needs **Ctrl+S**. After an interruption use **File → Recover draft** or **Ctrl+Shift+R**. The restored drawing opens as an unsaved copy with Live off. See [Phase 007](docs/PHASE-007.md) for what is preserved and when Studio removes drafts.
