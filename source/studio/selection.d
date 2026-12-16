@@ -315,7 +315,46 @@ struct HueShift
     bool apply(ref Stroke s) const nothrow { return adjustPaint(this,s); }
 }
 
-// Tone and hue affect exactly the same active paint channels.
+struct Saturation
+{
+    int percent;
+    bool stroke, fill;
+
+    bool valid() const nothrow
+    {
+        return percent >= -100 && percent <= 100 && percent != 0 && (stroke || fill);
+    }
+
+    private uint mix(uint rgb) const nothrow
+    {
+        // At fixed HSL lightness, the widest possible channel range touches
+        // either 0 or 255. Interpolate to that range or to gray and round once.
+        int low = 255, high = 0;
+        foreach (shift; 0 .. 3)
+        {
+            const c = cast(int)(rgb >> (shift*8) & 255);
+            if (c < low) low = c;
+            if (c > high) high = c;
+        }
+        const span = high-low, sum = low+high;
+        if (!span) return rgb;
+        const limit = sum <= 255 ? sum : 510-sum;
+        const scaled = percent < 0 ? span*(100+percent) : span*100+(limit-span)*percent;
+        const half = span*100;
+        uint result;
+        foreach (shift; 0 .. 3)
+        {
+            const c = cast(int)(rgb >> (shift*8) & 255);
+            const value = (sum*half+(2*c-sum)*scaled+half)/(2*half);
+            result |= cast(uint)value << (shift*8);
+        }
+        return result;
+    }
+
+    bool apply(ref Stroke s) const nothrow { return adjustPaint(this,s); }
+}
+
+// Apply every adjustment to the same active paint channels.
 private bool adjustPaint(T)(ref const T settings, ref Stroke s) nothrow
 {
     if (!settings.valid()) return false;

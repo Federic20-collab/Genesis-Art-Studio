@@ -29,6 +29,6 @@ The native tests checked stale, paused, locked, masked, malformed and all-neutra
 
 ## Next check
 
-Hue rotation preserves the strength of the colors. Test a separate saturation control for muting a palette or restoring color intensity while preserving neutral grays, opacity and gradient geometry.
+Hue rotation preserves the strength of the colors. Test a separate saturation control for muting a palette or restoring color intensity while preserving neutral grays, opacity and gradient geometry. [Phase 109](PHASE-109.md) adds saturation to Studio and Live.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

@@ -169,7 +169,7 @@ private int reverseSetChecks()
 
 private int toneChecks()
 {
-    import studio.selection : Tone, HueShift;
+    import studio.selection : Tone, HueShift, Saturation;
     static __gshared Stroke[4] set;
     foreach (i, ref s; set)
     {
@@ -191,6 +191,29 @@ private int toneChecks()
     }
     e.load(set[]);
     if (e.beginPaintPreview() || !e.selectAll() || !e.beginPaintPreview() || !e.busy()) return 60;
+    const satRev = e.revision();
+    if (!e.previewSaturation(Saturation(100,true,true)) || e.dirty() || e.canUndo()) return 112;
+    foreach (i, ref s; e.scene())
+    {
+        auto expected = set[i];
+        if (i != 2) expected.style.paint.stroke = 0x004080;
+        if (i != 3) expected.style.paint.fill = 0xc06000;
+        if (i < 2) expected.gradient.endColor = 0x002244;
+        if (expected != s) return 113;
+    }
+    if (!e.previewSaturation(Saturation(-50,true,false)) || e.scene()[0].style.paint.stroke != 0x304050 ||
+        e.scene()[0].style.paint.fill != 0xa06020 || e.scene()[2] != set[2]) return 114;
+    foreach (bad; [Saturation(0,true,false),Saturation(101,true,false),Saturation(-101,true,true),Saturation(20,false,false)])
+        if (e.previewSaturation(bad) || e.scene() != set[]) return 115;
+    if (!e.previewSaturation(Saturation(-100,false,true)) ||
+        e.scene()[1].style.paint.fill != 0x606060 || e.scene()[1].gradient.middle[0] != ColorStop(30,0x555555,82) ||
+        e.finishPaintPreview(false) || e.scene() != set[] || e.dirty() || e.revision() != satRev) return 116;
+    if (!e.beginPaintPreview() || !e.previewSaturation(Saturation(50,false,true)) ||
+        !e.finishPaintPreview(true) || e.scene()[0].style.paint.fill != 0xb06010 || e.selectionCount()!=4) return 117;
+    e.undo();
+    if (e.scene() != set[] || e.canUndo() || e.dirty()) return 118;
+    e.load(set[]);
+    if (!e.selectAll() || !e.beginPaintPreview()) return 119;
     const hueRev = e.revision();
     if (!e.previewHue(HueShift(120,true,true)) || e.dirty() || e.canUndo() ||
         e.strokes[0..4] != set[]) return 101;
@@ -365,7 +388,7 @@ private int replacementChecks()
 
 private int hueChecks()
 {
-    import studio.selection : HueShift;
+    import studio.selection : HueShift, Saturation;
     foreach (i, shift; [30,60,90,120,150,180,-150,-120,-90,-60,-30])
     {
         static immutable uint[11] expected = [0xff8000,0xffff00,0x80ff00,0x00ff00,0x00ff80,0x00ffff,
@@ -380,7 +403,9 @@ private int hueChecks()
         Stroke s;
         s.style.paint = Paint(n*0x010101,0x123456,true,true,15,40);
         auto copy = s;
-        if (!HueShift(-47,true,false).apply(s) || s != copy) return 111;
+        if (!HueShift(-47,true,false).apply(s) || s != copy ||
+            !Saturation(100,true,false).apply(s) || s != copy ||
+            !Saturation(-100,true,false).apply(s) || s != copy) return 111;
     }
     return 0;
 }

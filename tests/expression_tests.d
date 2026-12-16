@@ -150,7 +150,7 @@ private int exportCheck()
 
 private int hueDialog()
 {
-    import studio.platform.dialogs : ToneDialog;
+    import studio.platform.dialogs : ToneDialog, Command;
     import studio.curves : Stroke;
     import studio.view : Point;
     alias D = ToneDialog;
@@ -161,9 +161,9 @@ private int hueDialog()
     line[0].style.paint.stroke = 0xff0000;
     model.load(line[]);
     if (!model.selectAll()) return 30;
-    auto draft = D.Draft(null,&model,model.availableTone(),true);
+    auto draft = D.Draft(null,&model,model.availableTone(),Command.hue);
     if (!model.beginPaintPreview()) return 31;
-    auto layout = D.build(true);
+    auto layout = D.build(Command.hue);
     auto window = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
                                               null,&D.respond,cast(LPARAM)&draft);
     if (!window) return 32;
@@ -179,6 +179,25 @@ private int hueDialog()
     SendMessageW(window,WM_COMMAND,D.darker,0);
     if (model.scene()[0].style.paint.stroke != 0x0000ff ||
         model.finishPaintPreview(false) || model.scene() != line[] || model.canUndo() || model.dirty()) return 36;
+    line[0].style.paint.stroke = 0x204060;
+    model.load(line[]);
+    if (!model.selectAll()) return 37;
+    auto color = D.Draft(null,&model,model.availableTone(),Command.saturation);
+    if (!model.beginPaintPreview()) return 38;
+    auto strength = D.build(Command.saturation);
+    auto sat = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)strength.words.ptr,
+                                           null,&D.respond,cast(LPARAM)&color);
+    if (!sat) return 39;
+    scope(exit) DestroyWindow(sat);
+    SetDlgItemInt(sat,D.amount,101,false);
+    if (IsWindowVisible(sat) || IsWindowEnabled(GetDlgItem(sat,IDOK)) || model.scene() != line[]) return 40;
+    SetDlgItemInt(sat,D.amount,100,false);
+    if (!IsWindowEnabled(GetDlgItem(sat,IDOK)) || model.scene()[0].style.paint.stroke != 0x004080) return 41;
+    CheckRadioButton(sat,D.lighter,D.darker,D.darker);
+    SendMessageW(sat,WM_COMMAND,D.darker,0);
+    if (model.scene()[0].style.paint.stroke != 0x404040 || !model.finishPaintPreview(true)) return 42;
+    model.undo();
+    if (model.scene() != line[] || model.canUndo() || model.dirty()) return 43;
     return 0;
 }
 

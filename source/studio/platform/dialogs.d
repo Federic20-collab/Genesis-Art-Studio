@@ -10,7 +10,7 @@ import studio.curves;
 import studio.view : FaceGuides, Landmarks, FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
 import studio.editor;
 import studio.layers : maxLayers, maxVariantFolders, Placement;
-import studio.selection : Tone, HueShift, ColorReplacement;
+import studio.selection : Tone, HueShift, Saturation, ColorReplacement;
 import studio.palette : Channel, colorCode, parseColorCode, swapRedBlue;
 import studio.nodes;
 import studio.transform : FigureTarget;
@@ -25,7 +25,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation }
 
 bool newCanvas(Command cmd)
 {
@@ -78,6 +78,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.replaceColor,"Replace color in selection…\tCtrl+Shift+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.tone,"Lighten or darken selection…\tShift+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.hue,"Shift hue of selection…\tShift+U"w.ptr);
+    AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.saturation,"Adjust saturation…\tCtrl+U"w.ptr);
     AppendMenuW(menu,gradients ? 0 : MF_GRAYED,Command.reverseShading,"Reverse &gradients\tShift+X"w.ptr);
     AppendMenuW(menu,multi && gradients ? 0 : MF_GRAYED,Command.matchShading,"Match gradient sto&ps\tShift+J"w.ptr);
     AppendMenuW(menu,0,Command.preview,"&Clean view\tF4"w.ptr);
@@ -555,19 +556,26 @@ package struct ToneDialog
 {
     enum amount = 510, lighter = 511, darker = 512, lines = 513, fills = 514,
          decrease = 515, increase = 516, hint = 517;
-    struct Draft { HWND owner; Editor* editor; Tone channels; bool hue; }
+    struct Draft { HWND owner; Editor* editor; Tone channels; Command adjustment; }
 
-    static CanvasDialog build(bool hue = false)
+    static CanvasDialog build(Command adjustment)
     {
         CanvasDialog d;
-        d.begin(hue ? "Shift hue of selection"w : "Lighten or darken selection"w,145);
-        d.control(d.label,0xffff,SS_LEFT,12,10,208,13,hue ? "Rotate colors together. Grays stay neutral."w : "Mix selected colors toward white or black."w);
+        const hue = adjustment == Command.hue;
+        const saturation = adjustment == Command.saturation;
+        d.begin(hue ? "Shift hue of selection"w : saturation ? "Adjust saturation"w : "Lighten or darken selection"w,145);
+        d.control(d.label,0xffff,SS_LEFT,12,10,208,13,
+            hue ? "Rotate colors together. Grays stay neutral."w :
+            saturation ? "Intensify colors or mute them toward gray."w :
+                         "Mix selected colors toward white or black."w);
         d.control(d.label,0xffff,SS_LEFT,12,33,65,13,hue ? "A&ngle (°)"w : "A&mount (%)"w);
         d.control(d.edit,amount,WS_TABSTOP | ES_AUTOHSCROLL,80,30,51,17,""w);
         d.control(d.button,decrease,WS_TABSTOP,138,30,38,17,"− 5"w);
         d.control(d.button,increase,WS_TABSTOP,181,30,38,17,"+ 5"w);
-        d.control(d.button,lighter,WS_GROUP | WS_TABSTOP | BS_AUTORADIOBUTTON,12,56,94,15,hue ? "&Positive (+)"w : "&Lighten"w);
-        d.control(d.button,darker,BS_AUTORADIOBUTTON,119,56,98,15,hue ? "N&egative (−)"w : "&Darken"w);
+        d.control(d.button,lighter,WS_GROUP | WS_TABSTOP | BS_AUTORADIOBUTTON,12,56,94,15,
+                  hue ? "&Positive (+)"w : saturation ? "&Increase"w : "&Lighten"w);
+        d.control(d.button,darker,BS_AUTORADIOBUTTON,119,56,98,15,
+                  hue ? "N&egative (−)"w : saturation ? "&Decrease"w : "&Darken"w);
         d.control(d.button,lines,WS_GROUP | WS_TABSTOP | BS_AUTOCHECKBOX,12,79,94,15,"&Stroke"w);
         d.control(d.button,fills,WS_TABSTOP | BS_AUTOCHECKBOX,119,79,98,15,"&Fill and stops"w);
         d.control(d.label,hint,SS_LEFT,12,103,208,33,""w);
@@ -608,7 +616,7 @@ package struct ToneDialog
         {
             auto initial = cast(Draft*)lp;
             if (initial.owner) place(window,initial.owner);
-            SetDlgItemInt(window,amount,initial.hue ? 30 : 10,false);
+            SetDlgItemInt(window,amount,initial.adjustment == Command.hue ? 30 : 10,false);
             CheckRadioButton(window,lighter,darker,lighter);
             CheckDlgButton(window,lines,initial.channels.stroke ? BST_CHECKED : BST_UNCHECKED);
             CheckDlgButton(window,fills,initial.channels.fill ? BST_CHECKED : BST_UNCHECKED);
@@ -622,7 +630,8 @@ package struct ToneDialog
         auto draft = cast(Draft*)GetWindowLongPtrW(window,GWLP_USERDATA);
         if (!draft) return 0;
         const value = BoundsDialog.value(window,amount);
-        const limit = draft.hue ? 180 : 100;
+        const hue = draft.adjustment == Command.hue;
+        const limit = hue ? 180 : 100;
         if (msg == WM_COMMAND && (id == decrease || id == increase))
         {
             const step = value+(id == decrease ? -5 : 5);
@@ -633,13 +642,14 @@ package struct ToneDialog
         const change = IsDlgButtonChecked(window,darker) == BST_CHECKED ? -magnitude : magnitude;
         const stroke = IsDlgButtonChecked(window,lines) == BST_CHECKED;
         const fill = IsDlgButtonChecked(window,fills) == BST_CHECKED;
-        const valid = draft.hue ? draft.editor.previewHue(HueShift(change,stroke,fill)) :
-                                  draft.editor.previewTone(Tone(change,stroke,fill));
+        const valid = hue ? draft.editor.previewHue(HueShift(change,stroke,fill)) :
+            draft.adjustment == Command.saturation ? draft.editor.previewSaturation(Saturation(change,stroke,fill)) :
+            draft.editor.previewTone(Tone(change,stroke,fill));
         if (apply && valid) EndDialog(window,IDOK);
         else
         {
             EnableWindow(GetDlgItem(window,IDOK),valid);
-            const message = !magnitude ? (draft.hue ? "Enter a whole angle from 1 to 180 degrees."w :
+            const message = !magnitude ? (hue ? "Enter a whole angle from 1 to 180 degrees."w :
                                                     "Enter a whole percentage from 1 to 100."w) :
                 !valid ? "Select at least one paint channel."w :
                 "Previewing on the canvas. Opacity stays the same. Apply creates one Undo step."w;
@@ -654,12 +664,14 @@ package struct ToneDialog
     }
 }
 
-bool adjustTone(HWND owner, ref Editor editor, bool hue = false)
+bool adjustColors(HWND owner, ref Editor editor, Command adjustment)
 {
-    static immutable toneLayout = ToneDialog.build();
-    static immutable hueLayout = ToneDialog.build(true);
-    const layout = hue ? hueLayout.words.ptr : toneLayout.words.ptr;
-    auto draft = ToneDialog.Draft(owner,&editor,editor.availableTone(),hue);
+    static immutable toneLayout = ToneDialog.build(Command.tone);
+    static immutable hueLayout = ToneDialog.build(Command.hue);
+    static immutable saturationLayout = ToneDialog.build(Command.saturation);
+    const layout = adjustment == Command.hue ? hueLayout.words.ptr :
+                   adjustment == Command.saturation ? saturationLayout.words.ptr : toneLayout.words.ptr;
+    auto draft = ToneDialog.Draft(owner,&editor,editor.availableTone(),adjustment);
     if (!editor.beginPaintPreview()) return false;
     const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
         cast(const(DLGTEMPLATE)*)layout,owner,&ToneDialog.respond,cast(LPARAM)&draft);
@@ -1781,7 +1793,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 108\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 109\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

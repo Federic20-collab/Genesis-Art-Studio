@@ -1164,6 +1164,32 @@ private int runTests()
     if (!e.dirty() || e.strokes[2] != hueA || e.strokes[3] != hueB) return 327;
     e.redo();
     if (e.dirty() || !unchanged(project.ptr,baseline)) return 328;
+    const beforeSaturation = e.strokes[2], secondColor = e.strokes[3];
+    enum mute = "adjust-saturation 2 1001 1002 decrease 100 fill";
+    if (!expect("189 " ~ mute,"stale 190") || !expect("190 " ~ mute,"paused 190",false,true) ||
+        !expect("190 adjust-saturation 2 1001 1001 increase 15 both","invalid 190") ||
+        !expect("190 adjust-saturation 1 1001 decrease 0 fill","invalid 190") ||
+        !expect("190 adjust-saturation 1 1001 increase 101 fill","invalid 190") ||
+        !expect("190 adjust-saturation 1 1001 negative 50 stroke","invalid 190") ||
+        !expect("190 adjust-saturation 1 1001 decrease 10 outline","invalid 190")) return 329;
+    e.strokes[3].locked = true;
+    if (!expect("190 " ~ mute,"locked 190")) return 330;
+    e.strokes[3] = secondColor;
+    if (!unchanged(project.ptr,baseline) || e.strokes[2] != beforeSaturation ||
+        !expect("190 " ~ mute,"ok 191 saved",true) ||
+        !expect("191 adjust-saturation 2 1001 1002 increase 100 fill","ok 191 unchanged") ||
+        !loadProject(project.ptr,doc) || e.dirty()) return 331;
+    foreach (i; 2 .. 4)
+    {
+        Stroke muted = i == 2 ? beforeSaturation : secondColor;
+        muted.style.paint.fill = muted.gradient.endColor = 0x343434;
+        foreach (ref stop; muted.gradient.middle[0..muted.gradient.interior]) stop.rgb = 0x343434;
+        if (e.strokes[i] != muted || !doc.items[i].equivalent(muted)) return 332;
+    }
+    e.undo();
+    if (!e.dirty() || e.strokes[2] != beforeSaturation || e.strokes[3] != secondColor) return 333;
+    e.redo();
+    if (e.dirty() || !unchanged(project.ptr,baseline)) return 334;
     return areaTests();
 }
 

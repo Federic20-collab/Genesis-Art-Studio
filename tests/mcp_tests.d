@@ -180,7 +180,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 51);
+    assert(tools.length == 52);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1252,8 +1252,20 @@ private void runTests()
     edit("layer",obj("action","folder","layer",13,"name","Mouth"));
     edit("layer",obj("action","add","layer",14,"name","Rest"));
     edit("layer",obj("action","folder","layer",14,"name","Mouth"));
-    edit("create_curve",obj("name","Rest line","layer",14,"start",[120,310],"outgoing",[240,40],
-        "incoming",[600,150],"end",[750,250],"stroke","#CC3366","width",12));
+    const restId = cast(int)edit("create_curve",obj("name","Rest line","layer",14,"start",[120,310],"outgoing",[240,40],
+        "incoming",[600,150],"end",[750,250],"stroke","#CC3366","width",12))["id"].integer;
+    const beforeSaturation = drawing();
+    reject("adjust_saturation",obj("ids",[restId,restId],"mode","increase","percent",45,"channel","both"));
+    reject("adjust_saturation",obj("ids",[restId],"mode","decrease","percent",101,"channel","both"));
+    reject("adjust_saturation",obj("ids",[restId],"mode","decrease","percent",45,"channel","fill"));
+    reject("adjust_saturation",obj("ids",[restId],"mode","decrease","percent",45,"channel","stroke","revision",1));
+    assert(drawing() == beforeSaturation);
+    const saturateAt = sends;
+    auto saturated = edit("adjust_saturation",obj("ids",[restId],"mode","increase","percent",100,"channel","stroke"));
+    assert(sends == saturateAt+1 && saturated["ids"] == J([restId]));
+    assert(get(restId)["stroke"]["color"].str == "#FF0055");
+    edit("adjust_saturation",obj("ids",[restId],"mode","decrease","percent",40,"channel","both"));
+    assert(drawing() == beforeSaturation);
     const beforeSet = drawing();
     auto beforeLayers = call("layers")["layers"];
     auto thumb = obj("width",640,"height",400);

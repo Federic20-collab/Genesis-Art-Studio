@@ -10,7 +10,7 @@ import studio.mirror;
 import studio.pencil;
 import studio.eraser;
 import studio.selection : Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis,
-                          Tone, HueShift, toneChannels, matchingPaint, usesColor, ColorReplacement;
+                          Tone, HueShift, Saturation, toneChannels, matchingPaint, usesColor, ColorReplacement;
 import studio.palette : Channel;
 import studio.presets;
 import studio.brushes;
@@ -535,17 +535,18 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
             if (parts.has(cast(int)i) && !change.apply(s)) return false;
         return true;
     }
-    if (equal(op,"adjust-tone") || equal(op,"shift-hue"))
+    if (equal(op,"adjust-tone") || equal(op,"shift-hue") || equal(op,"adjust-saturation"))
     {
         Members parts;
         if (!readSet(r,e,parts,locked)) return false;
         const mode = r.token();
         const hue = equal(op,"shift-hue");
+        const saturation = equal(op,"adjust-saturation");
         const amount = cast(int)r.number(hue ? 180 : 100);
         const channel = r.token();
         const both = equal(channel,"both");
-        const positive = hue ? equal(mode,"positive") : equal(mode,"lighten");
-        const negative = hue ? equal(mode,"negative") : equal(mode,"darken");
+        const positive = hue ? equal(mode,"positive") : saturation ? equal(mode,"increase") : equal(mode,"lighten");
+        const negative = hue ? equal(mode,"negative") : saturation ? equal(mode,"decrease") : equal(mode,"darken");
         const line = both || equal(channel,"stroke"), fill = both || equal(channel,"fill");
         if (!complete(r) || (!positive && !negative) || !amount || (!line && !fill)) return false;
         const change = positive ? amount : -amount;
@@ -559,6 +560,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         foreach (i, ref s; items) if (parts.has(cast(int)i))
         {
             if (hue) HueShift(change,line,fill).apply(s);
+            else if (saturation) Saturation(change,line,fill).apply(s);
             else Tone(change,line,fill).apply(s);
         }
         return true;

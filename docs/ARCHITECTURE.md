@@ -172,6 +172,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 108](PHASE-108.md) uses the same `HueShift` operation for the manual preview and the Live command. The D bridge validates unique object IDs and submits the entire set with the inspected revision.
 
+[Phase 109](PHASE-109.md) uses integer interpolation at fixed HSL lightness to move toward zero or maximum saturation. Each preview uses the committed paint. The writable bridge invokes the same operation on a validated set of IDs.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

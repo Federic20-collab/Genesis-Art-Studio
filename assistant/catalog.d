@@ -354,6 +354,15 @@ J[] catalog(bool readOnly)
             "channel",choices("stroke","fill"), "source",rgb, "target",rgb),
         ["revision","ids","channel","source","target"],true);
 
+    add("adjust_saturation", "Adjust color saturation",
+        "Increase saturation toward its maximum or decrease it toward gray at fixed HSL lightness. " ~
+        "A 100 percent decrease removes color. Neutral grays stay unchanged. Includes active gradient stops, " ~
+        "preserves opacity and uses one saved edit. Requires Studio 0.109.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of visible unlocked artwork outside masks."),
+            "mode",choices("increase","decrease"), "percent",integer(1,100,"Percent of the distance to the chosen extreme."),
+            "channel",choices("stroke","fill","both")),
+        ["revision","ids","mode","percent","channel"],true);
+
     add("shift_hue", "Shift the hue of selected colors",
         "Rotate enabled stroke or fill colors including all gradient stops. Positive 120 degrees changes red to " ~
         "green, negative 120 changes red to blue. Grays, geometry and opacity stay unchanged. Choose visible " ~

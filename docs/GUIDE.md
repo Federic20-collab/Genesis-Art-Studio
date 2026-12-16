@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 108** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 109** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -165,7 +165,9 @@ Select one or more objects and press **Shift+K** to [lighten or darken their col
 
 Use **Shift+U** to [shift hue](PHASE-107.md) across the same channels. Choose 1 to 180 degrees and a direction. A positive 120° shift turns red into green. The preview keeps neutral grays, opacity and gradient positions intact. Cancel to leave the drawing untouched.
 
-A writable assistant can [adjust tone](PHASE-077.md) or [shift hue](PHASE-108.md) across multiple objects in one Live save. Both commands preserve opacity.
+Press **Ctrl+U** to [adjust saturation](PHASE-109.md). Decrease mutes colors toward gray. Increase strengthens colors while keeping neutral grays unchanged. Preview strokes, fills and stops separately or together.
+
+A writable assistant can [adjust tone](PHASE-077.md), [shift hue](PHASE-108.md) or [change saturation](PHASE-109.md) across multiple objects in one Live save. All three commands preserve opacity.
 
 ### Paint inside a shape
 
