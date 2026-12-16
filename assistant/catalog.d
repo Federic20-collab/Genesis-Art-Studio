@@ -93,8 +93,8 @@ J[] catalog(bool readOnly)
         "description", "Object name, up to 48 UTF-16 units. No double quotes, controls or leading or trailing spaces.");
 
     auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked artwork layer. Specify mask IDs explicitly.");
-    auto pixelX = integer(0, 3199, "Horizontal pixel from the left edge of the document.");
-    auto pixelY = integer(0, 3199, "Vertical pixel from the top edge of the document.");
+    auto pixelX = integer(0, 8191, "Horizontal pixel from the left edge of the document.");
+    auto pixelY = integer(0, 8191, "Vertical pixel from the top edge of the document.");
     auto backdrop = choices("transparent", "white");
     add("sample", "Read a drawing pixel",
         "Inspect visible artwork at native resolution. Returns RGB and 8-bit alpha. " ~
@@ -114,7 +114,7 @@ J[] catalog(bool readOnly)
         "The default is a half-size white page. Crop in " ~
         "document coordinates to magnify a detail. To match Export PNG region use crop with the " ~
         "displayed x, y, width and height, the same scale (100, 200 or 400) and background transparent or white. " ~
-        "Studio 0.52.0+ allows scaled output up to 3200 pixels per side, even beyond the page size. " ~
+        "Studio 0.151.0+ allows scaled output up to 8192 pixels per side, even beyond the page size. " ~
         "In Studio 0.45.0+ use output alone for an exact " ~
         "PNG size. It fits the page proportionally and centers it by default. Set background to " ~
         "transparent (default for output) or white to match the editor's PNG export options. " ~
@@ -125,19 +125,19 @@ J[] catalog(bool readOnly)
         "In Studio 0.48.0+ set trim to true to remove fully transparent " ~
         "outer rows and columns after rendering. This implies transparent, rejects white or empty " ~
         "images and returns the final dimensions in pixels. No writes. Maximum encoded PNG size is 8 MiB.",
-        obj("revision",revision, "variants",arrayOf(layerId,1,8,"Base IDs from distinct variant folders. Requires revision."),
+        obj("revision",revision, "variants",arrayOf(layerId,1,32,"Base IDs from distinct variant folders. Requires revision."),
             "output", obj("type", "object", "properties", obj(
-            "width",integer(1,3200,"PNG width in pixels."), "height",integer(1,3200,"PNG height in pixels."),
+            "width",integer(1,8192,"PNG width in pixels."), "height",integer(1,8192,"PNG height in pixels."),
             "anchor",choices(resizeNames[])), "required",["width","height"], "additionalProperties",false),
-            "crop", obj("type", "object", "properties", obj("x", integer(0, 3199, "Left edge."),
-            "y", integer(0, 3199, "Top edge."),
-            "width", integer(1, 3200, "Crop width."),
-            "height", integer(1, 3200, "Crop height.")),
+            "crop", obj("type", "object", "properties", obj("x", integer(0, 8191, "Left edge."),
+            "y", integer(0, 8191, "Top edge."),
+            "width", integer(1, 8192, "Crop width."),
+            "height", integer(1, 8192, "Crop height.")),
         "required", ["x", "y", "width", "height"], "additionalProperties", false),
-            "pixelWidth", integer(1,3200,"Exact crop output width. Height rounds to the nearest pixel."),
-            "pixelHeight", integer(1,3200,"Exact crop output height. Width rounds to the nearest pixel."),
+            "pixelWidth", integer(1,8192,"Exact crop output width. Height rounds to the nearest pixel."),
+            "pixelHeight", integer(1,8192,"Exact crop output height. Width rounds to the nearest pixel."),
             "scale", obj("type", "integer", "minimum", 50, "maximum", 400, "enum", [50,100,200,400],
-        "description", "Percent. Keep the crop on the page and each scaled side within 3200 pixels."),
+        "description", "Percent. Keep the crop on the page and each scaled side within 8192 pixels."),
             "grayscale", obj("type","boolean","description","Return a grayscale preview with the same alpha. Defaults to false."),
             "trim", obj("type","boolean","description","Trim transparent margins. Defaults to false."),
             "background", choices("white", "transparent")),
@@ -160,10 +160,10 @@ J[] catalog(bool readOnly)
                 "Include face levels and both front eye X positions, from the viewer's left. Requires Studio 0.95.0+.")), []);
 
     add("canvas", "Choose a size for an empty canvas",
-        "Choose whole pixel dimensions before drawing. Each side can be 1 to 3200 pixels. " ~
+        "Choose whole pixel dimensions before drawing. Each side can be 1 to 8192 pixels. " ~
         "Requires no objects or locked layers. Saves immediately. Custom sizes need Studio 0.42.0 or newer.",
-        obj("revision", revision, "width", integer(1, 3200, "Canvas width in pixels."),
-            "height", integer(1, 3200, "Canvas height in pixels.")),
+        obj("revision", revision, "width", integer(1, 8192, "Canvas width in pixels."),
+            "height", integer(1, 8192, "Canvas height in pixels.")),
         ["revision", "width", "height"], true, true);
 
     add("resize_canvas", "Resize the page and optionally scale artwork to fit",
@@ -171,8 +171,8 @@ J[] catalog(bool readOnly)
         "Set fit to true in Studio 0.44.0+ to scale the whole page proportionally, including margins, " ~
         "hidden paths and masks. Outline widths round to whole pixels with a minimum of 1. " ~
         "Locks, cropping or widths above 96 block the edit. Saves immediately. Inspect positions again.",
-        obj("revision",revision, "width",integer(1,3200,"New width in pixels."),
-            "height",integer(1,3200,"New height in pixels."), "anchor",choices(resizeNames[]),
+        obj("revision",revision, "width",integer(1,8192,"New width in pixels."),
+            "height",integer(1,8192,"New height in pixels."), "anchor",choices(resizeNames[]),
             "fit",obj("type","boolean","default",false)),
         ["revision","width","height","anchor"],true,true);
 
@@ -184,14 +184,14 @@ J[] catalog(bool readOnly)
         "distinct variant folders from studio_layers. Leaves the current drawing and file unchanged. " ~
         "The artist can apply it from File or close it. Never replaces an open comparison. " ~
         "Use studio_preview for a private PNG. Requires Studio 0.102.0 or newer.",
-        obj("revision",revision, "layers",arrayOf(layerId,1,8,"Base layer IDs from distinct folders.")),
+        obj("revision",revision, "layers",arrayOf(layerId,1,32,"Base layer IDs from distinct folders.")),
         ["revision","layers"],true);
     add("set_variants", "Combine layer variants",
         "Use studio_layers first. Select one independent base ID per included variant folder. " ~
         "Each folder must contain at least two bases and its complete clipping stacks. Unlock its contents first. " ~
         "Shows the chosen bases and hides their sibling bases together. Unlisted folders stay untouched. " ~
         "One save and one Undo. Requires Studio 0.98.0 or newer.",
-        obj("revision",revision, "layers",arrayOf(layerId,1,8,"Base layer IDs from distinct folders.")),
+        obj("revision",revision, "layers",arrayOf(layerId,1,32,"Base layer IDs from distinct folders.")),
         ["revision","layers"],true);
     add("layer", "Edit a drawing layer",
         "Add a top layer using nextId and a unique name, rename a layer, show, hide, raise, lower, lock, " ~
@@ -213,7 +213,7 @@ J[] catalog(bool readOnly)
         "For direct ordering use above, below, folder-above or folder-below with target set to an artwork ID. " ~
         "A base carries clipped followers. Masks follow artwork. A folder moves as a unit. Membership stays fixed. " ~
         "Use blend to set normal, multiply or screen. Supply mode only for blend. " ~
-        "Use opacity to fade the entire layer once. Supply percent only for opacity, name only for add, rename, folder or rename-folder, ids only for assign. Limit 16 layers.",
+        "Use opacity to fade the entire layer once. Supply percent only for opacity, name only for add, rename, folder or rename-folder, ids only for assign. Limit 64 layers.",
         obj("revision",revision,"layer",layerId,"action",choices("add","rename","hide","show","raise","lower","lock","remove","assign","opacity","blend","clip","unclip",
             "mask","conceal","reveal","release","folder","unfile","rename-folder","collapse","expand","dissolve",
             "hide-folder","show-folder","show-only","previous-variant","next-variant","raise-folder","lower-folder","above","below","folder-above","folder-below","duplicate","duplicate-folder"),
@@ -339,7 +339,7 @@ J[] catalog(bool readOnly)
     auto symmetry = choices("vertical", "horizontal", "radial", "kaleidoscope");
     auto sectors = integer(2, 16, "Includes the original. Radial uses 2–16 (default 6). Kaleidoscope uses even counts 4–16 (default 8).");
     auto center = arrayOf(delta, 2, 2, "Radial or kaleidoscope. Pivot [x,y] on the page. Defaults to page center.");
-    auto axisPosition = integer(0, 3200, "Mirror only. X for vertical or Y for horizontal. Defaults to page center.");
+    auto axisPosition = integer(0, 8192, "Mirror only. X for vertical or Y for horizontal. Defaults to page center.");
     enum symmetryHelp = " Optional symmetry reflects across a vertical or horizontal axis, or rotates around " ~
         "a center. Use position for a mirror, sectors and center for radial or kaleidoscope. " ~
         "Kaleidoscope mirrors alternating sectors. Start just clockwise from the upward ray. " ~
@@ -391,8 +391,8 @@ J[] catalog(bool readOnly)
         "Supply width or height to keep proportions, both to scale independently. Outline thickness stays fixed. " ~
         "Unique visible unlocked artwork outside masks only. One saved edit. Requires Studio 0.114.0 or newer.",
         obj("revision",revision, "ids",arrayOf(id,1,maxCurves,"Unique object IDs."),
-            "width",integer(1,3200,"Target width in drawing pixels."),
-            "height",integer(1,3200,"Target height in drawing pixels.")),
+            "width",integer(1,8192,"Target width in drawing pixels."),
+            "height",integer(1,8192,"Target height in drawing pixels.")),
         ["revision","ids"],true);
 
     add("match_size", "Match path sizes to a fixed object",
@@ -501,7 +501,7 @@ J[] catalog(bool readOnly)
         "Returns source and copy IDs in drawing order. The whole selection must fit on the page.",
         obj("revision", revision, "ids", arrayOf(id, 1, 256, "Unique IDs to copy together."),
             "axis", choices("vertical", "horizontal"),
-            "position", integer(0, 3200, "Guide coordinate in pixels. X or Y within the current page.")),
+            "position", integer(0, 8192, "Guide coordinate in pixels. X or Y within the current page.")),
         ["revision", "ids", "axis"], true);
 
     add("align_guide", "Align objects to a figure guide",
@@ -512,7 +512,7 @@ J[] catalog(bool readOnly)
         "Crown aligns the top edge and ground the bottom. Supply the original target " ~
         "coordinate to detect guide changes. One save and one Undo. Requires Studio 0.62.0 or newer.",
         obj("revision",revision, "ids",arrayOf(id,1,maxCurves,"Unique object IDs to align together."),
-            "guide",choices(guideNames), "position",obj("type","number","minimum",0,"maximum",3200,
+            "guide",choices(guideNames), "position",obj("type","number","minimum",0,"maximum",8192,
             "description","Use centerX, leftX, rightX, a landmark or face y, or the first or last level y in page pixels.")),
         ["revision","ids","guide","position"],true);
 

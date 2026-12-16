@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 150** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 151** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -61,9 +61,9 @@ With editing enabled, [`studio_replace_color`](PHASE-081.md) can change one exac
 
 ## Choosing a canvas size
 
-Choose **File → New canvas size → Custom…** to start a new drawing with a width and height from 1 to 3200 pixels each. **Swap** exchanges the two numbers. **Ctrl+N** keeps the original 1600 × 1000 page.
+Choose **File → New canvas size → Custom…** to start a new drawing with a width and height from 1 to 8192 pixels each. **Swap** exchanges the two numbers. **Ctrl+N** keeps the original 1600 × 1000 page.
 
-[Custom dimensions](PHASE-042.md) use drawing format 18 and need Phase 042 or newer. The five additional [presets](PHASE-041.md) use format 17 and need Phase 041 or newer. Check **File → About Genesis Art Studio** to see which version you have.
+[Custom dimensions](PHASE-042.md) use drawing format 18. Use **Phase 151 or later** for a side over 3200 pixels or a drawing with more than 16 layers. The five additional [presets](PHASE-041.md) use format 17 and need Phase 041 or newer. Check **File → About Genesis Art Studio** to see which version you have.
 
 To change the page around existing artwork, choose **File → Resize canvas…**. Keep **Center** to split the change across opposite edges or choose **Top left** to keep coordinates fixed. By default the drawing keeps its size and Studio blocks a [canvas resize](PHASE-043.md) that could crop artwork.
 
@@ -155,6 +155,8 @@ Choose **Pencil** (`N`), press **Shift+Y**, then **R** for [Radial](PHASE-029.md
 
 ### Organize a drawing with layers
 
+[Phase 151](PHASE-151.md) allows **64 layers including masks**. The empty search box in the full Layers panel shows how many slots are in use. A folder groups existing layers. Each mask takes one slot. If a copy would exceed the limit, the existing drawing and history stay intact.
+
 Press **Shift+F3** to open [Layers](PHASE-031.md). Choose **+ New**, name it with **F2** and start drawing. Use the eye to hide a layer or the lock to protect it. To move existing artwork, select it, choose a destination layer and click **Move selection here**. [Drag a layer name or folder header](PHASE-038.md) to the mint line and release to change the stacking order. **Ctrl+Z** reverses the entire move. Use **Raise** or **Lower** for one step.
 
 To try a variation, [duplicate a layer](PHASE-039.md) with **Ctrl+Shift+D** in Layers. Its mask and any attached clipped layers come with it. For a complete folder, choose **Folders → Duplicate folder**. Switch the folder eyes to compare the versions.
@@ -165,7 +167,7 @@ Select a layer and choose **Folders → New folder from layer…**. Name it, the
 
 For expressions or alternate colors, put the alternatives in one folder on separate base layers. Choose **Folders → [Show only this variant](PHASE-096.md)** to switch the visible choice. Each variant keeps its masks and clipped shading. Press **Ctrl+Page Down** or **Ctrl+Page Up** to [step through variants](PHASE-097.md), even with the folder collapsed.
 
-Use **Ctrl+Shift+M** to [combine variants](PHASE-098.md) across folders. For example, choose an eye and a mouth together, leave colors alone and undo the whole expression with **Ctrl+Z**.
+Use **Ctrl+Shift+M** to [combine variants](PHASE-098.md) across up to 32 folders. Use **Previous** and **Next** to see eight folders at a time. Choices on other pages are kept until you apply or cancel. For example, choose an eye and a mouth together, leave colors alone and undo the whole expression with **Ctrl+Z**.
 
 Choose [Compare](PHASE-105.md) in that dialog to see **New expression** beside your drawing. **Keep current** leaves a folder out of the proposal. Use **Apply** to adopt the choices or **Close** to dismiss them. If Compare is unavailable, close any open comparison and make room for both panes.
 
@@ -379,7 +381,7 @@ Use **File** to start a new page, reopen a drawing, save an editable copy or exp
 
 Choose **File → Export right pane as PNG…** while comparing an expression or saved drawing. It renders the pinned artwork with its own page size and colors. **Ctrl+E** continues to export the working drawing.
 
-Choose **File → Export PNG at size…** to fit the whole drawing into an image from 1 to 3200 pixels on each side. The page keeps its proportions. Pick one of nine positions for the extra space. The editable page and Undo history stay unchanged.
+Choose **File → Export PNG at size…** to fit the whole drawing into an image from 1 to 8192 pixels on each side. The page keeps its proportions. Pick one of nine positions for the extra space. The editable page and Undo history stay unchanged.
 
 [Choose a PNG background](PHASE-046.md). **Ctrl+E** opens the file dialog with **Transparent PNG** selected. Switch **Save as type** to **PNG on white** for an opaque image. **Export PNG at size…** also offers both backgrounds alongside the dimensions.
 
@@ -391,7 +393,7 @@ Press **Ctrl+R**, then **B**, to [set exact bounds](PHASE-050.md). Enter X, Y, w
 
 Press **Ctrl+R**, release Ctrl, then press **R** to [reuse the last region](PHASE-051.md). The rectangle follows the last successful region export. Opening another drawing or changing the page dimensions clears it.
 
-[Export a region at 1×, 2× or 4×](PHASE-052.md). Choose the PNG scale in the footer or press **S** while framing. A 640 × 640 detail at 2× renders directly from the vectors at 1280 × 1280. Each output side can be up to 3200 pixels before trimming.
+[Export a region at 1×, 2× or 4×](PHASE-052.md). Choose the PNG scale in the footer or press **S** while framing. A 640 × 640 detail at 2× renders directly from the vectors at 1280 × 1280. Each output side can be up to 8192 pixels before trimming.
 
 Press **D** while framing to [choose the exact PNG width or height](PHASE-053.md). Studio keeps the other side proportional. Use **B** to change the rectangle on the page.
 

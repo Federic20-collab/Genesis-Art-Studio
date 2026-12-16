@@ -134,7 +134,7 @@ int pageEdge(const(wchar)[] input) nothrow
 
 immutable Page[6] pagePresets = [Page.init, Page(1000,1600), Page(1600,1600), Page(1920,1080),
                     Page(3200,2000), Page(2000,3200)];
-enum maxPageEdge = 3200;
+enum maxPageEdge = 8192;
 
 enum guideNames = ["front","side","back","three-quarter","crown","shoulders","waist","hips","knees","ground",
                    "eyes","nose","mouth","left-eye","right-eye"];
@@ -278,7 +278,7 @@ struct Landmarks
 struct View
 {
     Page page;
-    enum minZoom = 0.05;
+    enum minZoom = 0.01;
     enum maxZoom = 32.0;
     enum margin = 36.0;
 

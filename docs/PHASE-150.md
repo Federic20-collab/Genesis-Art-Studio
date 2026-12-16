@@ -34,6 +34,6 @@ The drawing limit remains 1,024 objects across all layers. Repeats and insertion
 
 ## Next check
 
-Check pen lift and menu placement on a physical tablet across displays with different scaling. Synthetic contacts and coordinate tests cannot measure driver latency or show whether a menu covers the tip. Compare isolated paths with a real masked drawing before extending insertion to layered files.
+Check pen lift and menu placement on a physical tablet across displays with different scaling. Synthetic contacts and coordinate tests cannot measure driver latency or show whether a menu covers the tip. Compare isolated paths with a real masked drawing before extending insertion to layered files. [Phase 151](PHASE-151.md) adds room for a separate shadow layer, a mask and a taller page.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

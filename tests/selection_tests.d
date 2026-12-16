@@ -433,7 +433,7 @@ private int dimensionChecks()
     if (e.previewSize(D(0,175)) != AlignResult.moved || e.scene()[1].b != Point(475,287.5) ||
         e.scene()[0].gradient.start != Point(142.5,138.75) || e.revision() != rev) return 162;
     if (e.previewSize(D(400,200)) != AlignResult.unchanged || e.scene() != initial[0..3] ||
-        e.previewSize(D(0,0)) != AlignResult.invalid || e.previewSize(D(3201,100)) != AlignResult.invalid ||
+        e.previewSize(D(0,0)) != AlignResult.invalid || e.previewSize(D(8193,100)) != AlignResult.invalid ||
         e.previewSize(D(900,200)) != AlignResult.outside || e.scene() != initial[0..3] ||
         e.finishSizePreview(true) || e.busy() || !sameInitial(3)) return 163;
     if (!e.beginSizePreview() || e.previewSize(D(200,160)) != AlignResult.moved ||

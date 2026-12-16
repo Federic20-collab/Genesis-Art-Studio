@@ -297,10 +297,14 @@ private int regionChecks()
         ui.activate(Action.region4x);
         if (ui.region.scale != RegionScale(400) || ui.region.bounds != iris || ui.view != framing ||
             !ui.enabled(Action.exportRegion) || !renderer.paint(null,size,ui)) return 182;
+        // A 4x crop above the old 3200 edge is now valid. At a fixed height
+        // of 8192 only the extra pixel of width puts it over budget.
         ui.applyBounds(page,PageRegion(0,0,801,800));
+        if (!ui.enabled(Action.exportRegion)) return 183;
+        ui.region.scale = RegionScale(8192,RegionScale.Unit.height);
         if (ui.enabled(Action.exportRegion) || !renderer.paint(null,size,ui)) return 183;
         ui.region.nudge(page,-1,0,true);
-        if (!ui.enabled(Action.exportRegion) || ui.region.scale != RegionScale(400)) return 184;
+        if (!ui.enabled(Action.exportRegion) || ui.region.scale != RegionScale(8192,RegionScale.Unit.height)) return 184;
         ui.applyBounds(page,iris);
         ui.activate(Action.region2x);
         if (!ui.enabled(Action.exportRegion) || ui.region.scale != RegionScale(200) ||

@@ -476,7 +476,7 @@ private string editCommand(string tool, J a)
             return "resize" ~ values("width height anchor") ~ (a.field("fit",J(false)).boolean ? " fit" : "");
         case "canvas":
             check(Page(cast(int)asUint(a["width"]),cast(int)asUint(a["height"])).valid(),
-                  "Choose a width and height of 1 to 3200 pixels each.");
+                  "Choose a width and height of 1 to 8192 pixels each.");
             return "canvas" ~ values("width height");
         case "set_variants":
             return "variants " ~ a["layers"].array.length.to!string ~ " " ~ val("layers");
@@ -824,7 +824,7 @@ private struct Client
             const region = PageRegion(x,y,width,height);
             check(region.valid(page),"Keep the crop inside the current page.");
             const pixels = region.pixels(page,scale);
-            check(pixels.valid(),"Keep each output dimension at or below 3200 pixels before trimming.");
+            check(pixels.valid(),"Keep each output dimension at or below 8192 pixels before trimming.");
             w = pixels.width;
             h = pixels.height;
             const prefix = byWidth ? "width " : byHeight ? "height " : "";

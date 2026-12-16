@@ -34,10 +34,12 @@ function Get-ProjectChecksums {
             if ($digest -cne $record.sha256) { throw 'The 0BSD license text changed.' }
         } elseif ($path -ceq 'LICENSE-CC0') {
             if ($digest -ne $record.upstream_sha256) { throw 'The CC0 legal text changed.' }
-        } elseif ($path -cmatch '^docs/Studio-(018|019|020|040(?:-Brushes)?|099-(?:Variants|Values|Review))\.jpg$') {
+        } elseif ($path -cmatch '^docs/Studio-(018|019|020|040(?:-Brushes)?|099-(?:Variants|Values|Review)|151-(?:Mira|Portrait))\.jpg$') {
             $drawing = if ($path -clike 'docs/Studio-040*' -or $path -ceq 'docs/Studio-099-Values.jpg') {
                 'art/orbit-001/Amber-Orbit.genart'
             } elseif ($path -clike 'docs/Studio-099-*') { 'art/eye-001/Lagoon-Variants.genart' }
+            elseif ($path -ceq 'docs/Studio-151-Mira.jpg') { 'art/mira-001/Mira.genart' }
+            elseif ($path -ceq 'docs/Studio-151-Portrait.jpg') { 'art/mira-001/Mira-Portrait.genart' }
             else { 'art/eye-001/Lagoon-Prism.genart' }
             if ($record.format -cne 'jpg' -or $record.inputs[0] -cne $drawing) {
                 throw 'Incorrect Studio screenshot record.'
@@ -50,6 +52,11 @@ function Get-ProjectChecksums {
                     throw 'Studio screenshot format or dimensions changed.'
                 }
             } finally { $capture.Dispose() }
+        } elseif ($path -cmatch '^art/mira-001/Mira(?:-Portrait)?\.genart$') {
+            if ($record.format -cne 'genart' -or
+                (Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8) -cne 'GenesisArtStudio 18') {
+                throw 'Expected an editable format 18 Mira drawing.'
+            }
         } elseif ($path -ceq 'art/eye-001/Lagoon-Variants.genart') {
             if ($record.format -cne 'genart' -or
                 (Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8) -cne 'GenesisArtStudio 15') {
@@ -908,9 +915,9 @@ function Test-StudioFiles([string]$exe, [string]$target) {
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
     $files = if ($target -eq 'eye_tests') {
         'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png','Gradient.genart','Gradient.svg','Gradient.png',
-        'Prism.genart','Prism.svg','Prism.png','Amber-Orbit.genart'
+        'Prism.genart','Prism.svg','Prism.png','Amber-Orbit.genart','Extended.genart'
     } elseif ($target -eq 'live_tests') { 'live-test.genart' }
-      elseif ($target -eq 'preset_tests') { 'personal.gaspalette','sheet.gasguides','expression.gaslook','proposal.gaslook' }
+      elseif ($target -eq 'preset_tests') { 'personal.gaspalette','sheet.gasguides','expression.gaslook','proposal.gaslook','Full.gaslook' }
       elseif ($target -eq 'expression_tests') { 'compared.png','applied.png','selection.genart','selected.png','selected.svg','expected.png','expected.svg' }
       elseif ($target -eq 'brush_tests') { 'test.gasbrushes' } else { @() }
     Push-Location -LiteralPath $fixture
@@ -939,7 +946,9 @@ function Test-StudioFiles([string]$exe, [string]$target) {
             Write-Host 'PASS  Partial expression recall preserves both relaxed and lifted wings'
         }
         if ($target -eq 'eye_tests') {
+            Write-Host 'PASS  Mira, 559 objects, sleeve mask, Undo, Redo and reopen at 64 layers and 2400 x 8192'
             foreach ($file in $files) {
+                if ($file -ceq 'Extended.genart') { continue }
                 $saved = if ($file -ceq 'Amber-Orbit.genart') { Join-Path $PSScriptRoot "art/orbit-001/$file" }
                          else { Join-Path $PSScriptRoot "art/eye-001/Lagoon-$file" }
                 if ((Get-FileHash -LiteralPath $saved).Hash -cne (Get-FileHash -LiteralPath $file).Hash) {

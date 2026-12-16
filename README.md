@@ -5,19 +5,29 @@ Draw with a pressure-sensitive pencil, reshape Bézier curves and try different 
 
 [**Download the Windows editor**](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest/download/Genesis-Art-Studio.exe) · [Release notes and SHA-256](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest) · [User guide](docs/GUIDE.md) · [Build from source](#build-and-check)
 
-![Lagoon Variants in Genesis Art Studio. The Layers panel shows the visible Lagoon blue and Relaxed layers in the Iris and Wing folders.](docs/Studio-099-Variants.jpg)
+![Mira holding a letter in Genesis Art Studio. The Layers panel shows a sleeve mask and 18 of 64 slots in use.](docs/Studio-151-Mira.jpg)
 
 ## Get started
 
-Run `Genesis-Art-Studio.exe` directly. The standalone download is unsigned and needs no installer or compiler. Check **File → About Genesis Art Studio** for the version. These screenshots show **0.99.0 · Phase 099**.
+Run `Genesis-Art-Studio.exe` directly. The standalone download is unsigned and needs no installer or compiler. Check **File → About Genesis Art Studio** for the version. The Mira screenshots show **0.151.0 · Phase 151**. The Lagoon and Amber Orbit examples below show Phase 099.
 
 Press **N** to sketch, **Shift+B** to choose a brush or **V** to edit a path. Scroll to zoom, hold **Space** and drag to pan, then press **F** to fit the page. [Draw your first shape](docs/GUIDE.md#draw-and-edit).
 
 In **Phase 130** and later, press **F1** on the page for [Drawing actions and shortcuts](docs/PHASE-130.md). Copy a detail, paste it at the pointer or step through overlapping paths. The shortcut guide works offline.
 
-In **Phase 150**, try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
+Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phase 150](docs/PHASE-150.md)
+[Latest development notes · Phase 151](docs/PHASE-151.md)
+
+## Draw with Mira
+
+[**Download Mira**](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/mira-001/Mira.genart) · [**Download the portrait**](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/mira-001/Mira-Portrait.genart) · [Drawing tests and known limits](docs/MIRA.md)
+
+Open `Mira.genart` with **Ctrl+O** and save a copy with **Ctrl+Shift+S**. Press **Shift+F3** to see the 16 original layers. Add a layer for coat shadows, then select **Raised sleeve** and click **+ Mask** to reproduce the 18-layer example above.
+
+Open the portrait and press **Ctrl+F11** to study the light and shadows side by side.
+
+![Mira portrait in Studio's color and grayscale comparison view.](docs/Studio-151-Portrait.jpg)
 
 ## Try a saved expression
 
@@ -35,7 +45,9 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 
 | Task | Try it in Studio |
 | --- | --- |
-| [Switch expressions](docs/PHASE-096.md) | Select a layer in a variant folder and use **Ctrl+Page Up** or **Ctrl+Page Down**. [Combine up to eight folders](docs/PHASE-098.md) in one edit. |
+| [Make room for a full figure](docs/PHASE-151.md) | Work with **64 layers including masks** and canvases up to **8192 × 8192 px**. Choose **File → Resize canvas…** and anchor the drawing at the top to add room below. |
+| [Reuse a detail](docs/PHASE-150.md) | Press **F1** to save selected paths, insert a saved detail or export the selection as PNG or SVG. |
+| [Switch expressions](docs/PHASE-096.md) | Select a layer in a variant folder and use **Ctrl+Page Up** or **Ctrl+Page Down**. [Combine up to 32 folders](docs/PHASE-151.md) in one edit. |
 | [Check a saved version](docs/PHASE-083.md) | Save a copy with **Ctrl+Shift+V**. During a comparison, use **F12** to review a change and **Ctrl+F12** to select it. [Restore selected paths](docs/PHASE-085.md) from a related version. |
 | [Draw a larger scene](docs/PHASE-118.md) | Studio 0.118.0 holds up to **1,024 objects** across all layers. Use this version or later to open drawings above the previous 512-object limit. [Phase 119](docs/PHASE-119.md) reduces rendering storage and [Phase 120](docs/PHASE-120.md) speeds up zoomed redraws. |
 | [Select behind a shape](docs/PHASE-122.md) | In **Edit**, point at overlapping objects. Press **Q** to step through them or **Shift+Q** to go back. [Hollow outlines](docs/PHASE-121.md) let you click through. |

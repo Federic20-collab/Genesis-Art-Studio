@@ -287,8 +287,11 @@ private void runTests()
     assert(sends == beforeGuides+1);
     assert(call("preview",obj("trim",true),true).str.canFind("No visible pixels to trim"));
     reject("canvas",obj("width",1600,"height",0));
-    reject("canvas",obj("width",3201,"height",1100));
+    reject("canvas",obj("width",8193,"height",1100));
     reject("canvas",obj("width",2.5,"height",1000));
+    edit("canvas",obj("width",8192,"height",8192));
+    assert(call("status")["canvas"] == obj("width",8192,"height",8192));
+    render(obj("crop",obj("x",8191,"y",8191,"width",1,"height",1),"scale",100),1,1);
     edit("canvas",obj("width",1,"height",1));
     render(obj(),1,1);
     auto tiny = call("guides");
@@ -431,7 +434,7 @@ private void runTests()
     call("preview",obj("grayscale",1),true);
     reject("preview",obj("output",obj("width",800,"height",800),"background","none"));
     reject("preview",obj("output",obj("width",0,"height",800)));
-    reject("preview",obj("output",obj("width",100,"height",3201)));
+    reject("preview",obj("output",obj("width",100,"height",8193)));
     reject("preview",obj("output",obj("width",400,"height",100,"anchor","middle")));
     reject("preview",obj("output",obj("width",400)));
     reject("preview",obj("output",obj("width",100,"height",100,"file","copy.png")));
@@ -716,15 +719,15 @@ private void runTests()
     render(obj("crop",obj("x",417,"y",185,"width",640,"height",640),
                "scale",200,"background","transparent"),1280,1280);
     render(obj("crop",obj("x",0,"y",0,"width",800,"height",4),"scale",400),3200,16);
-    call("preview",obj("crop",obj("x",0,"y",0,"width",801,"height",4),"scale",400,"trim",true),true);
+    render(obj("crop",obj("x",0,"y",0,"width",1600,"height",4),"scale",400),6400,16);
     auto exact = obj("x",37,"y",13,"width",91,"height",61);
     render(obj("crop",exact,"pixelWidth",137,"background","transparent"),137,92);
     render(obj("crop",exact,"pixelHeight",101,"background","white"),151,101);
-    call("preview",obj("crop",exact,"pixelHeight",3200),true);
+    call("preview",obj("crop",exact,"pixelHeight",8192),true);
     call("preview",obj("crop",exact,"pixelWidth",100,"pixelHeight",100),true);
     call("preview",obj("crop",exact,"pixelWidth",100,"scale",100),true);
     call("preview",obj("output",obj("width",100,"height",100),"pixelHeight",100),true);
-    call("preview", obj("scale",400), true);
+    render(obj("output",obj("width",8192,"height",8)),8192,8);
     call("preview", obj("scale",72), true);
     call("preview", obj("crop",obj("x",1560,"y",0,"width",50,"height",80)), true);
 
@@ -1292,7 +1295,7 @@ private void runTests()
     reject("preview",obj("variants",[13,99]));
     reject("preview",obj("variants",[13,9]));
     reject("preview",obj("variants",[7,7]));
-    reject("preview",obj("variants",[1,2,3,4,5,6,7,8,9]));
+    reject("preview",obj("variants",[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33]));
     assert(render(viewArgs,640,400) == originalView && call("layers")["layers"] == beforeLayers);
     assert(drawing() == beforeSet);
     server.finish();
@@ -1425,7 +1428,7 @@ private void runTests()
     const exactFile = drawing();
     reject("resize_objects",obj("ids",gapIds));
     reject("resize_objects",obj("ids",gapIds,"width",130,"revision",1));
-    reject("resize_objects",obj("ids",gapIds,"width",3201));
+    reject("resize_objects",obj("ids",gapIds,"width",8193));
     reject("resize_objects",obj("ids",gapIds,"width",130,"height",0));
     reject("resize_objects",obj("ids",pairIds,"height",10));
     reject("resize_objects",obj("ids",gapIds,"width",260,"height",562));

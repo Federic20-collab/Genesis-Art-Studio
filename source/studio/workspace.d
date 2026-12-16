@@ -1940,7 +1940,7 @@ struct Workspace
             case CopyStatus.invalid: return "Finish the current edit first"w;
             case CopyStatus.locked: return "Unlock the layers, masks and objects to copy"w;
             case CopyStatus.clipping: return "Keep the clipping base and its followers in the same folder"w;
-            case CopyStatus.layersFull: return "The copy would exceed 16 layers, including masks"w;
+            case CopyStatus.layersFull: return "The copy would exceed 64 layers, including masks"w;
             case CopyStatus.objectsFull: return "The copy would exceed 1024 objects"w;
             case CopyStatus.ready:
                 if (folder) return "Duplicate the whole folder   /   Ctrl + Shift + D"w;
@@ -3152,7 +3152,7 @@ struct Renderer
         else if (right-left >= 170)
         {
             const wide = right-left >= 550;
-            const hint = tooLarge ? (wide ? "Reduce the frame or scale to fit 3200 px per side"w : "Reduce frame or scale"w) :
+            const hint = tooLarge ? (wide ? "Reduce the frame or scale to fit 8192 px per side"w : "Reduce frame or scale"w) :
                 wide ? (ui.region.ready() ?
                     "B for bounds   /   D for size   /   S for scale   /   Enter to export   /   Esc to cancel"w :
                     "Space + drag to pan   /   B for bounds   /   S for scale   /   Ctrl + A for the whole page"w) :
@@ -3173,7 +3173,7 @@ struct Renderer
         panel(output,5,over == Action.regionSize && ui.region.ready() ? 0x484953 :
               custom ? 0x603e34 : 0x35363f);
         if (!ui.region.ready()) label("No frame"w,buttonFont,output,muted);
-        else if (tooLarge) label("Max 3200 px"w,buttonFont,output,0xff9689);
+        else if (tooLarge) label("Max 8192 px"w,buttonFont,output,0xff9689);
         else
         {
             Label outputSize;
@@ -4072,8 +4072,16 @@ struct Renderer
         auto glass = Oval(XY(sx,sy),5.5f,5.5f);
         target.ellipse(&glass,ink(muted),1.5f,null);
         line(sx+4,sy+4,sx+9,sy+9,muted);
+        Label capacity;
+        if (list.layers && !list.size && !tight)
+        {
+            capacity.add("Find   "w);
+            capacity.number(ui.editor.layers.count);
+            capacity.add("/"w);
+            capacity.number(maxLayers);
+        }
         if (!list.typing)
-            label(list.size ? list.query() : tight ? "Find"w : list.layers ? "Search layers"w : list.groups ? "Search groups"w : "Search name, group or #ID"w,caption,
+            label(list.size ? list.query() : tight ? "Find"w : list.layers ? capacity.text() : list.groups ? "Search groups"w : "Search name, group or #ID"w,caption,
                   Box(x+51,field.top,field.right-5,field.bottom),list.size ? light : muted);
         foreach (action; [Action.closeObjects,Action.clearQuery])
         {
@@ -4993,7 +5001,7 @@ struct Renderer
             ui.editor.part == Part.layerOpacity || hit == Action.layerOpacity ?
                 (ui.enabled(Action.layerOpacity) ? "Layer opacity   /   Drag, scroll or use arrow keys"w :
                  ui.editor.plotting() ? "Finish the path to adjust this layer"w : "Unlock this layer to adjust opacity"w) :
-            hit == Action.layerAdd ? "Add an empty layer on top   /   Up to 16 layers"w :
+            hit == Action.layerAdd ? "Add an empty layer on top   /   Up to 64 layers"w :
             hit == Action.layerDuplicate ? ui.duplicateHint() :
             hit == Action.layerRename ? "Rename the active layer   /   F2"w :
             hit == Action.layerRemove ? "Delete an empty, unlocked layer"w :

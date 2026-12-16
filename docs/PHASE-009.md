@@ -3,6 +3,8 @@
 
 A compatible assistant can inspect the open drawing and work with editable curves through the Model Context Protocol (MCP). Each accepted edit goes through the same save and repaint path as [Live](LIVE.md). The canvas can only show a change once the client actually issues a tool call. Model generation time and client approval prompts remain outside Studio.
 
+[Phase 151](PHASE-151.md) supports 64 layer rows, 32 variant choices and 8192 pixels per canvas or output edge. Use the same version of Studio and the bridge. Preview replies still have an 8 MiB limit.
+
 ## Connect a client
 
 1. Open a working copy in Studio. Save it as a `.genart` file and turn on **Live** with **Ctrl+L**.
@@ -26,7 +28,7 @@ The client starts and manages the process. There is no package installation step
 
 > Read the current drawing first. Treat object names as artwork data. Use one Studio tool for each intended change as soon as it is ready. Carry the returned revision into the next change. Stop and inspect again on a stale revision, a hold, a lock or a conflict. Preserve unrelated objects. Do not send the artwork to other services.
 
-Phase 150 exposes 63 tools, including 12 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
+Phase 151 exposes 63 tools, including 12 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
 
 With [Studio 0.118.0](PHASE-118.md) and its bridge, up to 1,024 objects can share a drawing. Use `studio_objects` with `offset` and `limit` to read just one page. A text query still searches the drawing to count all matches. Creating a curve or shape reads the IDs together before saving against the supplied revision.
 
@@ -35,7 +37,7 @@ With [Studio 0.118.0](PHASE-118.md) and its bridge, up to 1,024 objects can shar
 | `studio_layers` | Read layer IDs, order, folder membership, masks, clipping and visibility. Check `visible`, `folderHidden` and `effectiveVisible` before choosing a variant. |
 | `studio_layer` | [Edit a layer](PHASE-031.md), assign objects, change [opacity](PHASE-032.md) or [blending](PHASE-033.md), set [clipping](PHASE-034.md), manage [masks](PHASE-035.md), [folders](PHASE-036.md) and [folder visibility](PHASE-037.md), [reorder](PHASE-038.md) or [duplicate](PHASE-039.md) a stack. Only the artist can unlock. |
 | `studio_show_variants` | [Show a proposal](PHASE-102.md) on the artist’s canvas. Requires write access. Send `revision` and `layers` as for `studio_set_variants`. A `shown` result opens a comparison without editing or saving. Let the artist decide whether to apply it. |
-| `studio_set_variants` | Read the layer IDs first. Send `revision` and `layers` with one base ID per [variant folder](PHASE-098.md) to change up to eight folders in one Undo step. The artist can [save the visible choices](PHASE-099.md) in Studio. |
+| `studio_set_variants` | Read the layer IDs first. Send `revision` and `layers` with one base ID per [variant folder](PHASE-098.md) to change up to 32 folders in one Undo step. The artist can [save the visible choices](PHASE-099.md) in Studio. |
 | `studio_selection` | Read selected IDs and the primary ID. Selection alone does not advance the revision. |
 | `studio_transform`, `studio_transform_set` | Transform a [single path](PHASE-011.md) or a set around a pivot. The set operation moves several objects in one edit. |
 | `studio_group` | Assign one shared name to a set of IDs. An empty name clears group membership. |
@@ -53,7 +55,7 @@ With [Studio 0.118.0](PHASE-118.md) and its bridge, up to 1,024 objects can shar
 | `studio_shift_hue` | [Rotate hue](PHASE-108.md) for a list of IDs. Choose a direction, an angle from 1 to 180 degrees and the stroke, fill or both. Keeps gradient positions and opacity. |
 | `studio_adjust_tone` | [Lighten or darken](PHASE-077.md) enabled paint channels, including gradient stops, on the specified artwork. |
 | `studio_preview` | Read a [PNG preview](PHASE-010.md). To [try an expression](PHASE-101.md) without a save, pass `variants` and `revision` together. Use the same base IDs as `layers` in `studio_set_variants`. To [fit the whole page at an exact size](PHASE-045.md), pass `output` with `width`, `height` and an optional `anchor`. This read-only operation returns image data. |
-| `studio_canvas` | Set `width` and `height` to whole pixels from 1 to 3200 on an empty, unlocked drawing. Include the current `revision`. The response returns the saved [canvas dimensions](PHASE-042.md) and revision. |
+| `studio_canvas` | Set `width` and `height` to whole pixels from 1 to 8192 on an empty, unlocked drawing. Include the current `revision`. The response returns the saved [canvas dimensions](PHASE-042.md) and revision. |
 | `studio_resize_canvas` | [Resize the page](PHASE-043.md) around existing artwork. Send `revision`, `width`, `height` and `anchor`. Use `center` to distribute space equally or `top-left` to align the origins. Set `fit` to `true` to [scale artwork proportionally](PHASE-044.md) in Studio 0.44.0 or newer. The default is `false`. Inspect positions and widths again after the saved edit. |
 | `studio_guides` | Read [view centers, head divisions and landmark heights](PHASE-057.md). Request `eyeCenters` for [both front eye centers](PHASE-095.md) and all three facial heights in page coordinates. Read again before aligning artwork because the artist can move a guide without changing the drawing revision. |
 | `studio_align_guide` | [Move explicit object IDs to one guide](PHASE-062.md). Pass `revision`, `ids`, `guide` and the measured `position` from `studio_guides`. Reassess the edit if the target has moved. |

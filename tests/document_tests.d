@@ -657,14 +657,14 @@ private int layered()
         !e.selectedAt(1) || !e.selectedAt(3)) return 104;
     e.undo();
     if (!e.changeLayer(LayerOp.rename,1,"Paper"w)) return 105;
-    for (uint id = 9; id < 23; ++id)
+    for (uint id = 9; id < 9 + maxLayers - 2; ++id)
     {
-        wchar[2] name = ['L',cast(wchar)('A'+id)];
+        wchar[2] name = ['L',cast(wchar)(0x410+id)];
         if (!e.changeLayer(LayerOp.add,id,name[])) return 106;
     }
-    if (e.layers.count != maxLayers || e.changeLayer(LayerOp.add,52,"Extra"w)) return 107;
+    if (e.layers.count != maxLayers || e.changeLayer(LayerOp.add,99,"Extra"w)) return 107;
     enum head = "GenesisArtStudio 10 canvas 1600 1000 objects 0 layers ";
-    static foreach (bad; ["0 end","17 end","1 layer 0 visible editable \"X\" end",
+    static foreach (bad; ["0 end","65 end","1 layer 0 visible editable \"X\" end",
         "2 layer 1 visible editable \"A\" layer 1 hidden locked \"B\" end",
         "2 layer 1 visible editable \"A\" layer 2 hidden locked \"A\" end"])
         if (parse(head ~ bad,doc)) return 108;
@@ -1173,8 +1173,17 @@ private int copyLimits()
         e.layers.rows[2].label() != "123456789012345678901234567890123456789012 copy"w) return 244;
     while (e.layers.count < maxLayers)
         if (!e.chooseLayer(1) || !e.duplicateLayer(false)) return 245;
+    if (e.layers.rows[1].label() != "1234567890123456789012345678901234567890 copy 63"w) return 245;
     e.markSaved();
     if (e.copyStatus(false) != CopyStatus.layersFull || e.duplicateLayer(false) || e.dirty()) return 246;
+    e.load(null);
+    foreach (i; 1 .. 33)
+    {
+        wchar[1] label = [cast(wchar)(0x410+i)];
+        if (i > 1 && !e.changeLayer(LayerOp.add,e.layers.freeId(),label[])) return 246;
+        if (!e.changeLayer(LayerOp.mask,e.activeLayer)) return 246;
+    }
+    if (e.layers.rows[63].label() != "Mask 32"w) return 246;
     e.load(null);
     if (!e.changeLayer(LayerOp.add,2,"Top"w) || !e.changeLayer(LayerOp.clip,2) ||
         !e.changeLayer(LayerOp.folder,2,"Top only"w) || e.duplicateLayer(true) ||
@@ -1256,7 +1265,7 @@ private int canvasSizes()
 
 private int customSizes()
 {
-    foreach (size; [Page(1,1),Page(1,3200),Page(3200,1),Page(3200,3200),Page(1537,911)])
+    foreach (size; [Page(1,1),Page(1,8192),Page(8192,1),Page(8192,8192),Page(3200,3200),Page(1537,911)])
     {
         LayerStack stack;
         stack.page = size;
@@ -1446,7 +1455,7 @@ private int sizedPng()
         frame.zoom != 1.0/3200 || frame.clipPage ||
         !frame.fitPage(Page(1,1),Page(3200,3200),ResizeAnchor.center) || frame.zoom != 3200 ||
         frame.fitPage(stack.page,Page(0,10),ResizeAnchor.center) ||
-        frame.fitPage(stack.page,Page(10,3201),ResizeAnchor.center) ||
+        frame.fitPage(stack.page,Page(10,8193),ResizeAnchor.center) ||
         frame.fitPage(stack.page,Page(10,10),cast(ResizeAnchor)9)) return 289;
 
     enum square = "phase045-square.png"w;
@@ -1460,7 +1469,7 @@ private int sizedPng()
         !trimExport("phase048-square.png"w.ptr,Page(80,80)) ||
         !frame.fitPage(stack.page,Page(80,80),ResizeAnchor.center) || frame.paper ||
         !renderPng(preview,e.scene(),frame) || !unchanged(square.ptr,preview) ||
-        writePngAtSize(square.ptr,e.scene(),stack.page,Page(3201,1),ResizeAnchor.top) ||
+        writePngAtSize(square.ptr,e.scene(),stack.page,Page(8193,1),ResizeAnchor.top) ||
         !unchanged(square.ptr,preview)) return 291;
     const box = PageRegion(37,13,91,61);
     if (!regionExport("phase049-crop.png"w.ptr,box,PngMode.transparent) ||
@@ -1481,8 +1490,8 @@ private int sizedPng()
     if (PageRegion(0,0,2,3).pixels(stack.page,RegionScale(3,RegionScale.Unit.width)) != Page(3,5) ||
         PageRegion(0,0,1,100).pixels(stack.page,RegionScale(1,RegionScale.Unit.height)) != Page(1,1) ||
         PageRegion(0,0,3,2).pixels(stack.page,RegionScale(5,RegionScale.Unit.width)) != Page(5,3)) return 309;
-    foreach (invalidSize; [RegionScale(0,RegionScale.Unit.width),RegionScale(3201,RegionScale.Unit.width),
-                           RegionScale(3200,RegionScale.Unit.height),RegionScale(uint.max,RegionScale.Unit.height)])
+    foreach (invalidSize; [RegionScale(0,RegionScale.Unit.width),RegionScale(8193,RegionScale.Unit.width),
+                           RegionScale(8192,RegionScale.Unit.height),RegionScale(uint.max,RegionScale.Unit.height)])
         if (frame.crop(stack.page,box,invalidSize) ||
             writePngRegion(square.ptr,e.scene(),stack.page,box,PngMode.transparent,null,invalidSize) ||
             !unchanged(square.ptr,preview)) return 310;
@@ -1491,7 +1500,7 @@ private int sizedPng()
     if (!frame.crop(large,PageRegion(2400,2400,800,800),RegionScale(400)) || frame.width != 3200 ||
         frame.height != 3200 || frame.zoom != 4 ||
         !frame.crop(stack.page,box,RegionScale(50)) || frame.width != 46 || frame.height != 31) return 305;
-    foreach (tooBig; [PageRegion(0,0,801,1),PageRegion(0,0,1,801)])
+    foreach (tooBig; [PageRegion(0,0,2049,1),PageRegion(0,0,1,2049)])
         if (frame.crop(large,tooBig,RegionScale(400)) ||
             writePngRegion(square.ptr,e.scene(),large,tooBig,PngMode.trimmed,null,RegionScale(400)) ||
             !unchanged(square.ptr,preview)) return 306;

@@ -512,8 +512,8 @@ private struct CanvasDialog
         CanvasDialog d;
         const bottom = resizing ? 220 : exporting ? 239 : 81;
         d.begin(resizing ? "Resize canvas"w : exporting ? "Export PNG at size"w : "New custom canvas"w,bottom);
-        static assert(maxPageEdge == 3200);
-        d.control(label,0xffff,SS_LEFT,12,10,208,14,"Enter whole numbers from 1 to 3200 pixels."w);
+        static assert(maxPageEdge == 8192);
+        d.control(label,0xffff,SS_LEFT,12,10,208,14,"Enter whole numbers from 1 to 8192 pixels."w);
         d.control(label,0xffff,SS_LEFT,12,31,64,12,"&Width (px)"w);
         d.control(edit,widthEdit,WS_TABSTOP | ES_AUTOHSCROLL,77,28,69,16,""w);
         d.control(label,0xffff,SS_LEFT,12,54,64,12,"&Height (px)"w);
@@ -1125,6 +1125,9 @@ package struct ExpressionDialog
 {
     enum first = 580;
     enum compare = first + 2*maxVariantFolders;
+    enum previous = compare+1, next = compare+2, pageLabel = compare+3;
+    enum pageSize = 8;
+    static assert(maxVariantFolders <= 9*pageSize);
     bool allowCompare;
 
     const(wchar)[] finish(INT_PTR result, ref Editor e, out VariantPreset proposal) const
@@ -1146,18 +1149,20 @@ package struct ExpressionDialog
     struct Row
     {
         ObjectName title;
-        ObjectName[maxLayers] names;
-        uint[maxLayers] ids;
-        int count;
+        int start, count, pick;
     }
 
+    // Each base belongs to a single folder. Share one pool across all pages.
+    ObjectName[maxLayers] names;
+    uint[maxLayers] ids;
     Row[maxVariantFolders] rows;
-    int count, selected;
+    int count, selected, offset;
     uint[maxVariantFolders] choices;
 
     void collect(ref const Editor e)
     {
-        count = selected = 0;
+        count = selected = offset = 0;
+        int used;
         const stack = &e.layers;
         foreach_reverse (i; 0 .. stack.count)
         {
@@ -1165,13 +1170,13 @@ package struct ExpressionDialog
             const status = stack.variantStatus(stack.rows[i].id,e.strokes[0..e.count]);
             if (status != Placement.ready && status != Placement.unchanged) continue;
             auto row = &rows[count++];
-            row.title = stack.rows[i].folder;
-            row.count = 0;
+            *row = Row(stack.rows[i].folder,used);
             foreach_reverse (j; i .. stack.folderTop(i)+1)
             {
                 if (stack.rows[j].clipped || stack.rows[j].mask != Mask.none) continue;
-                row.ids[row.count] = stack.rows[j].id;
-                row.names[row.count++] = stack.rows[j].name;
+                ids[used] = stack.rows[j].id;
+                names[used++] = stack.rows[j].name;
+                ++row.count;
             }
         }
     }
@@ -1179,7 +1184,9 @@ package struct ExpressionDialog
     static CanvasDialog build(int n, bool canCompare)
     {
         CanvasDialog d;
-        const bottom = cast(uint)(46+24*n);
+        const paged = n > pageSize;
+        if (paged) n = pageSize;
+        const bottom = cast(uint)(46+24*n+(paged ? 24 : 0));
         d.begin("Combine variants"w,bottom,326);
         d.control(d.label,0xffff,SS_LEFT,12,10,302,24,
             canCompare ? "Choose one layer per folder. Keep current leaves a folder out. Compare shows the result beside your drawing."w :
@@ -1191,6 +1198,12 @@ package struct ExpressionDialog
                       12,y+2,126,14,""w);
             d.control(0x85,first+i,WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST | CBS_HASSTRINGS,
                       144,y,170,115,""w);
+        }
+        if (paged)
+        {
+            d.control(d.button,previous,WS_TABSTOP,12,bottom-26,68,18,"&Previous"w);
+            d.control(d.label,pageLabel,SS_CENTER,88,bottom-23,150,14,""w);
+            d.control(d.button,next,WS_TABSTOP,246,bottom-26,68,18,"&Next"w);
         }
         d.control(d.button,compare,WS_TABSTOP,120,bottom,62,18,"&Compare"w);
         d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,186,bottom,62,18,"&Apply"w);
@@ -1208,17 +1221,51 @@ package struct ExpressionDialog
         }
         const apply = msg == WM_COMMAND && id == IDOK;
         const review = msg == WM_COMMAND && id == compare;
-        if (msg == WM_INITDIALOG)
+        const turn = msg == WM_COMMAND && (id == previous || id == next);
+        if (msg == WM_INITDIALOG) SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+        else if (!apply && !review && !turn && !(msg == WM_COMMAND && (wp >> 16) == CBN_SELCHANGE)) return 0;
+        auto draft = cast(ExpressionDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!draft) return 0;
+        if (msg != WM_INITDIALOG)
         {
-            auto draft = cast(ExpressionDialog*)lp;
-            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
-            foreach (i; 0 .. draft.count)
+            foreach (i; 0 .. pageSize)
             {
-                auto row = &draft.rows[i];
-                SetDlgItemTextW(window,first+maxVariantFolders+i,row.title.ptr);
+                if (draft.offset+i >= draft.count) break;
+                auto row = &draft.rows[draft.offset+i];
+                const k = SendDlgItemMessageW(window,first+i,CB_GETCURSEL,0,0);
+                row.pick = k > 0 && k <= row.count ? cast(int)k : 0;
+            }
+        }
+        if (turn)
+        {
+            const target = draft.offset + (id == next ? pageSize : -pageSize);
+            if (target < 0 || target >= draft.count) return 1;
+            draft.offset = target;
+        }
+        if (msg == WM_INITDIALOG || turn)
+        {
+            if (draft.count > pageSize)
+            {
+                wchar[12] caption = "Page 1 of 1\0"w;
+                caption[5] += draft.offset/pageSize;
+                caption[10] += (draft.count-1)/pageSize;
+                SetDlgItemTextW(window,pageLabel,caption.ptr);
+                EnableWindow(GetDlgItem(window,previous),draft.offset > 0);
+                EnableWindow(GetDlgItem(window,next),draft.offset+pageSize < draft.count);
+            }
+            foreach (i; 0 .. pageSize)
+            {
                 auto box = GetDlgItem(window,first+i);
+                if (!box) break;
+                const visible = draft.offset+i < draft.count;
+                ShowWindow(GetDlgItem(window,first+maxVariantFolders+i),visible ? SW_SHOWNA : SW_HIDE);
+                ShowWindow(box,visible ? SW_SHOWNA : SW_HIDE);
+                SendMessageW(box,CB_RESETCONTENT,0,0);
+                if (!visible) continue;
+                auto row = &draft.rows[draft.offset+i];
+                SetDlgItemTextW(window,first+maxVariantFolders+i,row.title.ptr);
                 SendMessageW(box,CB_ADDSTRING,0,cast(LPARAM)"Keep current"w.ptr);
-                foreach (ref name; row.names[0..row.count])
+                foreach (ref name; draft.names[row.start..row.start+row.count])
                     SendMessageW(box,CB_ADDSTRING,0,cast(LPARAM)name.ptr);
                 if (SendMessageW(box,CB_GETCOUNT,0,0) != row.count+1)
                 {
@@ -1226,19 +1273,13 @@ package struct ExpressionDialog
                     return 1;
                 }
                 SendMessageW(box,CB_SETDROPPEDWIDTH,440,0);
-                SendMessageW(box,CB_SETCURSEL,0,0);
+                SendMessageW(box,CB_SETCURSEL,row.pick,0);
             }
+            if (turn) SendMessageW(window,WM_NEXTDLGCTL,cast(WPARAM)GetDlgItem(window,first),1);
         }
-        else if (!apply && !review && !(msg == WM_COMMAND && (wp >> 16) == CBN_SELCHANGE)) return 0;
-        auto draft = cast(ExpressionDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
-        if (!draft) return 0;
         draft.selected = 0;
-        foreach (i; 0 .. draft.count)
-        {
-            const k = SendDlgItemMessageW(window,first+i,CB_GETCURSEL,0,0);
-            if (k > 0 && k <= draft.rows[i].count)
-                draft.choices[draft.selected++] = draft.rows[i].ids[k-1];
-        }
+        foreach (ref row; draft.rows[0..draft.count])
+            if (row.pick) draft.choices[draft.selected++] = draft.ids[row.start+row.pick-1];
         EnableWindow(GetDlgItem(window,IDOK),draft.selected != 0);
         EnableWindow(GetDlgItem(window,compare),draft.allowCompare && draft.selected != 0);
         if (draft.selected && (apply || (review && draft.allowCompare))) EndDialog(window,id);
@@ -1868,7 +1909,7 @@ package struct SizeDialog
         EnableWindow(GetDlgItem(window,IDOK),valid);
         const info = status == AlignResult.outside ? "Cannot fit this size. Check the canvas edges and scale limits."w :
             status == AlignResult.unchanged ? "The selection already has this size."w :
-            !valid ? "Enter whole pixels from 1 to 3200. The original drawing is shown."w :
+            !valid ? "Enter whole pixels from 1 to 8192. The original drawing is shown."w :
             linked ? "Previewing the exact proportion. The other field is rounded for display only."w :
                      "Previewing both dimensions. Outline thickness stays the same."w;
         SetDlgItemTextW(window,hint,info.ptr);
@@ -1976,7 +2017,7 @@ private struct RegionSizeDialog
             else SetDlgItemTextW(window,heightEdit,""w.ptr);
         }
         EnableWindow(GetDlgItem(window,IDOK),valid);
-        SetDlgItemTextW(window,hint,!valid ? "Use whole pixels. Both sides must fit within 1 to 3200 pixels before trimming."w.ptr :
+        SetDlgItemTextW(window,hint,!valid ? "Use whole pixels. Both sides must fit within 1 to 8192 pixels before trimming."w.ptr :
             scale.unit == RegionScale.Unit.height ? "Height stays fixed. Width follows the frame and rounds to the nearest pixel."w.ptr :
             "Width stays fixed. Height follows the frame and rounds to the nearest pixel."w.ptr);
     }
@@ -2607,7 +2648,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 150\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 151\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

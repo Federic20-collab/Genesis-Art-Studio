@@ -15,7 +15,7 @@ import studio.document : Reader, Writer, profiles;
 
 // A named combination is a list of explicit layer choices. Save only
 // folders that are shown, eligible and already displaying one alternative.
-enum variantFileLimit = 4096;
+enum variantFileLimit = 512 * maxVariantFolders;
 struct VariantPreset
 {
     uint[maxVariantFolders] ids;

@@ -244,6 +244,22 @@ private int expressions()
     if (VariantPreset.capture(locked,paths[]).count != 1 || !loaded.load(path.ptr,locked) ||
         e.setVariants(loaded.choices()) != Placement.locked || e.layers != locked ||
         e.scene() != paths[] || e.canUndo() || e.dirty()) return 63;
+    // Long UTF-8 names in all 32 folders exceed the previous 4 KiB file budget.
+    import studio.layers : maxLayers;
+    LayerStack full;
+    full.count = maxLayers;
+    foreach (i; 0 .. full.count)
+    {
+        wchar[48] label = 0x4e00;
+        label[0] += i;
+        full.rows[i] = Layer(i+1,layerName(label[]));
+        full.rows[i].hidden = !!(i%2);
+        label[0] = cast(wchar)(0x5200+i/2);
+        full.rows[i].folder = layerName(label[]);
+    }
+    const all = VariantPreset.capture(full,null);
+    if (!full.valid() || all.count != 32 || !all.save("Full.gaslook"w.ptr,full,null) ||
+        !loaded.load("Full.gaslook"w.ptr,full) || loaded != all) return 64;
     return 0;
 }
 

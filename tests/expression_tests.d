@@ -16,8 +16,8 @@ private int dialogControls()
 {
     import studio.layers : Layer, layerName, LayerStack;
     LayerStack stack;
-    stack.count = maxLayers;
-    foreach (i; 0 .. maxLayers)
+    stack.count = 16;
+    foreach (i; 0 .. stack.count)
     {
         wchar[2] name = ['A',cast(wchar)('a'+i)];
         wchar[2] folder = ['G',cast(wchar)('a'+i/2)];
@@ -45,7 +45,7 @@ private int dialogControls()
     {
         if (SendDlgItemMessageW(window,D.first+i,CB_GETCOUNT,0,0) != 3 ||
             SendDlgItemMessageW(window,D.first+i,CB_GETCURSEL,0,0) != 0 ||
-            draft.rows[i].ids[0] != 16-2*i || draft.rows[i].ids[1] != 15-2*i) return 5;
+            draft.ids[draft.rows[i].start] != 16-2*i || draft.ids[draft.rows[i].start+1] != 15-2*i) return 5;
     }
     SendDlgItemMessageW(window,D.first,CB_SETCURSEL,1,0);
     SendMessageW(window,WM_COMMAND,D.first | (CBN_SELCHANGE << 16),0);
@@ -72,19 +72,63 @@ private int dialogControls()
     SendMessageW(window,WM_COMMAND,D.first | (CBN_SELCHANGE << 16),0);
     if (draft.selected != 8 || !IsWindowEnabled(compare) || model.dirty() ||
         draft.finish(D.compare,model,proposal).length || proposal.count != 8 || model.canUndo() ||
-        proposal.choices() != draft.choices[] || !draft.finish(IDOK,model,proposal).length ||
+        proposal.choices() != draft.choices[0..draft.selected] || !draft.finish(IDOK,model,proposal).length ||
         proposal.count || !model.dirty()) return 8;
     foreach (i; 0 .. 8)
         if (model.layers.rows[15-2*i].hidden != !!(i%2) || model.layers.rows[14-2*i].hidden == !!(i%2)) return 9;
-    if (!project.proposedExpression(model,draft.choices[])) return 18;
+    if (!project.proposedExpression(model,draft.choices[0..draft.selected])) return 18;
     model.undo();
     if (model.layers != stack || model.dirty() || model.canUndo()) return 10;
     stack.rows[1].locked = true;
     model.load(null,stack);
     draft.collect(model);
-    if (draft.count != 7 || draft.rows[6].ids[1]!=3) return 11;
+    if (draft.count != 7 || draft.ids[draft.rows[6].start+1]!=3) return 11;
     return 0;
 }
+private int pagedControls()
+{
+    import studio.layers : Layer, layerName, LayerStack;
+    alias D = ExpressionDialog;
+    LayerStack stack;
+    stack.count = maxLayers;
+    foreach (i; 0 .. stack.count)
+    {
+        wchar[2] name = ['A',cast(wchar)(0x410+i)];
+        wchar[2] folder = ['G',cast(wchar)(0x410+i/2)];
+        stack.rows[i] = Layer(cast(uint)i+1,layerName(name[]));
+        stack.rows[i].folder = layerName(folder[]);
+    }
+    if (!stack.valid()) return 211;
+    model.load(null,stack);
+    D draft;
+    draft.collect(model);
+    draft.allowCompare = true;
+    if (draft.count != 32) return 212;
+    auto layout = D.build(draft.count,true);
+    auto window = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+                                              null,&D.respond,cast(LPARAM)&draft);
+    if (!window) return 213;
+    scope(exit) DestroyWindow(window);
+    foreach (page; 0 .. 4)
+    {
+        if (draft.offset != 8*page || !!IsWindowEnabled(GetDlgItem(window,D.next)) != (page < 3) ||
+            !!IsWindowEnabled(GetDlgItem(window,D.previous)) != (page > 0)) return 214;
+        foreach (i; 0 .. 8) SendDlgItemMessageW(window,D.first+i,CB_SETCURSEL,1+page%2,0);
+        SendMessageW(window,WM_COMMAND,D.first | (CBN_SELCHANGE << 16),0);
+        if (draft.selected != 8*(page+1)) return 215;
+        if (page < 3) SendMessageW(window,WM_COMMAND,D.next,0);
+    }
+    SendMessageW(window,WM_COMMAND,D.previous,0);
+    if (SendDlgItemMessageW(window,D.first,CB_GETCURSEL,0,0) != 1) return 216;
+    VariantPreset proposal;
+    if (draft.finish(D.compare,model,proposal).length || proposal.count != 32 || model.dirty() ||
+        !draft.finish(IDOK,model,proposal).length || !model.dirty()) return 217;
+    foreach (i; 0 .. 32)
+        if (model.layers.rows[63-2*i].hidden != !!((i/8)%2)) return 218;
+    model.undo();
+    return model.layers == stack && !model.dirty() ? 0 : 219;
+}
+
 private int exportCheck()
 {
     import studio.document : Document, loadProject;
@@ -581,6 +625,8 @@ extern(C) void dialogCheckEntry()
 {
     const menu = drawingMenuControls();
     if (menu) ExitProcess(menu);
+    const pages = pagedControls();
+    if (pages) ExitProcess(pages);
     const code = dialogControls();
     if (code) ExitProcess(code);
     const bend = handleControls();

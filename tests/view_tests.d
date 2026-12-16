@@ -20,7 +20,7 @@ private int test()
     View fixedView;
     fixedView.page = Page(443,329);
     fixedView.fixedGrid = 10;
-    foreach (zoom; [0.05,0.5,1.0,4.0,32.0])
+    foreach (zoom; [View.minZoom,0.05,0.5,1.0,4.0,32.0])
     {
         fixedView.zoom = zoom;
         if (fixedView.gridPoint(Point(143,126)) != Point(140,130) ||
@@ -28,6 +28,11 @@ private int test()
             fixedView.visibleGridSpacing()*fixedView.scale() < 8 ||
             cast(int)fixedView.visibleGridSpacing()%10) return 82;
     }
+    View small;
+    small.page = Page(8192,8192);
+    small.resize(360,300,0,1);
+    small.fit();
+    if (small.screen(Point()).y < 0 || small.screen(Point(8192,8192)).y > 300) return 83;
     View v;
     const cursor = Point(173.25, 392.625);
     const landmark = Point(1277.375, 50.625);
@@ -73,20 +78,20 @@ private int test()
         v.resize(0, 0, 0, 0);
         if (!near(v.width, 372) || !near(v.pixelRatio, 1)) return 25;
     }
-    if (pageEdge("1"w) != 1 || pageEdge("0032"w) != 32 || pageEdge("3200"w) != 3200 ||
-        pageEdge(""w) || pageEdge("0"w) || pageEdge("3201"w) || pageEdge("99999999999"w) ||
+    if (pageEdge("1"w) != 1 || pageEdge("0032"w) != 32 || pageEdge("8192"w) != 8192 ||
+        pageEdge(""w) || pageEdge("0"w) || pageEdge("8193"w) || pageEdge("99999999999"w) ||
         pageEdge("90.5"w) || pageEdge("8px"w) || pageEdge("-1"w) || pageEdge(" 24"w)) return 28;
     if (pageNumber("0"w) != 0 || pageNumber("0000"w) != 0 ||
-        pageNumber("0417"w) != 417 || pageNumber("3200"w) != 3200) return 32;
-    foreach (bad; [""w," "w,"-1"w,"+0"w,"1.5"w,"0px"w,"1 "w,"3201"w,"9999999999999"w])
+        pageNumber("0417"w) != 417 || pageNumber("8192"w) != 8192) return 32;
+    foreach (bad; [""w," "w,"-1"w,"+0"w,"1.5"w,"0px"w,"1 "w,"8193"w,"9999999999999"w])
         if (pageNumber(bad) >= 0) return 33;
     if (!PageRegion(0,0,1,1).valid(Page(1,1)) ||
-        !PageRegion(3199,3199,1,1).valid(Page(3200,3200)) ||
+        !PageRegion(8191,8191,1,1).valid(Page(8192,8192)) ||
         PageRegion(1,0,int.max,1).valid(Page.init) ||
         PageRegion(0,int.max,1,1).valid(Page.init)) return 34;
-    if (Page(0,200).valid() || Page(1,3201).valid() || Page(-1,500).valid() ||
-        !Page(1,1).valid() || !Page(3200,3200).valid() || Page(1537,911).preset()) return 29;
-    foreach (page; [Page(1,1),Page(1,3200),Page(3200,1),Page(1537,911),Page(3200,3200)])
+    if (Page(0,200).valid() || Page(1,8193).valid() || Page(-1,500).valid() ||
+        !Page(1,1).valid() || !Page(8192,8192).valid() || Page(1537,911).preset()) return 29;
+    foreach (page; [Page(1,1),Page(1,8192),Page(8192,1),Page(1537,911),Page(8192,8192)])
     {
         View custom;
         custom.page = page;
@@ -104,7 +109,7 @@ private int test()
     foreach (invalid; [FigureGuides(0),FigureGuides(5),FigureGuides(1,3),FigureGuides(2,25),
                       FigureGuides(2,12,-1),FigureGuides(2,12,26)])
         if (invalid.valid()) return 37;
-    foreach (page; [Page.init,Page(1001,1599),Page(1,1),Page(3200,3200)])
+    foreach (page; [Page.init,Page(1001,1599),Page(1,1),Page(8192,8192)])
     foreach (n; 1 .. 5)
     foreach (h; 4 .. 25)
     foreach (m; [0,6,25])

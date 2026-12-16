@@ -4,7 +4,8 @@ module studio.layers;
 import studio.curves;
 import studio.view : Page;
 
-enum maxLayers = 16;
+enum maxLayers = 64;
+static assert(maxLayers < 100); // Two-digit mask and copy suffixes.
 enum maxVariantFolders = maxLayers/2;
 
 ObjectName layerName(const(wchar)[] value)
@@ -336,7 +337,7 @@ struct LayerStack
         foreach (int i; 1 .. maxLayers+1)
         {
             auto name = layerName("Mask 0"w);
-            if (i >= 10) name[5] = '1';
+            if (i >= 10) name[5] = cast(wchar)('0'+i/10);
             name[i >= 10 ? 6 : 5] = cast(wchar)('0'+i%10);
             bool taken;
             foreach (ref row; rows[0..count]) if (row.name == name) { taken = true; break; }
@@ -415,7 +416,7 @@ struct LayerStack
 
     private ObjectName copyName(const(wchar)[] original, bool folder) const
     {
-        // At most 15 used names. Keep the suffix intact and never cut a surrogate pair.
+        // Keep the suffix intact and never cut a surrogate pair.
         foreach (int i; 1 .. maxLayers+1)
         {
             ObjectName name = 0;
@@ -428,7 +429,7 @@ struct LayerStack
             if (i > 1)
             {
                 name[n++] = ' ';
-                if (i >= 10) name[n++] = '1';
+                if (i >= 10) name[n++] = cast(wchar)('0'+i/10);
                 name[n++] = cast(wchar)('0'+i%10);
             }
             bool used;

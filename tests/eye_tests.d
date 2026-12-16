@@ -202,11 +202,49 @@ private int amberOrbit()
     return 0;
 }
 
+private int mira()
+{
+    import studio.layers : LayerOp, maxLayers;
+    if (!loadProject("../../art/mira-001/Mira-Portrait.genart"w.ptr,b) ||
+        b.count != 308 || b.layers.page != Page(1600,1920) ||
+        !loadProject("../../art/mira-001/Mira.genart"w.ptr,a) ||
+        a.count != 559 || a.layers.count != 16 || a.layers.page != Page(2400,3200)) return 42;
+    edit.load(a.content(),a.layers);
+    if (!edit.changeLayer(LayerOp.add,17,"Shadow"w) || !edit.changeLayer(LayerOp.mask,15) ||
+        edit.layers.count != 18 || edit.layers.maskFor(edit.layers.find(18)) != 15) return 43;
+    // Only the sleeve's mask binding may differ. Geometry, paint and order stay exact.
+    b.count = a.count;
+    foreach (i, ref path; a.content())
+    {
+        b.items[i] = path;
+        if (path.layer == 15) b.items[i].layerMask = Mask.hide;
+    }
+    if (edit.resizeCanvas(Page(2400,8192),ResizeAnchor.top) != ResizeResult.resized ||
+        edit.scene() != b.content()) return 44;
+    for (int i = 0; i < 3; ++i) edit.undo();
+    if (edit.dirty() || edit.layers != a.layers || edit.scene() != a.content()) return 45;
+    for (int i = 0; i < 3; ++i) edit.redo();
+    while (edit.layers.count < maxLayers)
+    {
+        const id = cast(uint)(edit.layers.count+1);
+        wchar[3] name = ['L',cast(wchar)('0'+id/10),cast(wchar)('0'+id%10)];
+        if (!edit.changeLayer(LayerOp.add,id,name[])) return 46;
+    }
+    const rev = edit.revision();
+    if (edit.changeLayer(LayerOp.add,65,"Extra"w) || edit.changeLayer(LayerOp.mask,16) ||
+        edit.resizeCanvas(Page(2400,8193),ResizeAnchor.top) != ResizeResult.invalid ||
+        edit.revision() != rev || edit.layers.page != Page(2400,8192) || edit.scene() != b.content()) return 47;
+    enum file = "Extended.genart"w;
+    if (!saveProject(file.ptr,edit.scene(),null,false,edit.layers) || !loadProject(file.ptr,copy) ||
+        copy.layers != edit.layers || copy.content() != b.content()) return 48;
+    return 0;
+}
+
 extern(C) void eyeTestEntry()
 {
     foreach (name; ["A.genart"w, "B.genart"w, "A.svg"w, "B.svg"w, "A.png"w, "B.png"w, "pair.png"w,
                    "Gradient.genart"w, "Gradient.svg"w, "Gradient.png"w,
-                   "Prism.genart"w, "Prism.svg"w, "Prism.png"w, "Amber-Orbit.genart"w])
+                   "Prism.genart"w, "Prism.svg"w, "Prism.png"w, "Amber-Orbit.genart"w, "Extended.genart"w])
         if (GetFileAttributesW(name.ptr) != uint.max) ExitProcess(19);
     int status = verify(a,"../../art/eye-001/Lagoon-A.genart"w,"A.genart"w,"A.svg"w,"A.png"w);
     if (!status) status = verify(b,"../../art/eye-001/Lagoon-B.genart"w,"B.genart"w,"B.svg"w,"B.png"w);
@@ -214,5 +252,6 @@ extern(C) void eyeTestEntry()
     if (!status) status = reflection();
     if (!status) status = prism();
     if (!status) status = amberOrbit();
+    if (!status) status = mira();
     ExitProcess(status);
 }

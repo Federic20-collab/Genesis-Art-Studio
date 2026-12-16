@@ -116,7 +116,7 @@ private int runTests()
     session.guides = GuideState.init;
     if (!expect("42 canvas 1600 1000\n","ok 42 unchanged") ||
         !expect("42 canvas 1600 0\n","invalid 42") ||
-        !expect("42 canvas 3201 1601\n","invalid 42") ||
+        !expect("42 canvas 8193 1601\n","invalid 42") ||
         !expect("42 canvas -1 10\n","invalid 42") ||
         !expect("42 canvas 2.5 10\n","invalid 42") ||
         !expect("42 canvas 3200 2000 extra\n","invalid 42") ||
@@ -245,7 +245,7 @@ private int runTests()
         session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 219;
     foreach (bad; ["preview fit 800 800 center white trim\n","preview fit 800 800 center transparent trim trim\n",
                    "preview 0 0 1600 1000 50 white trim\n","preview 0 0 1600 1000 50 transparent trim extra\n",
-                   "preview fit 0 800 bottom transparent\n","preview fit 800 3201 center white\n",
+                   "preview fit 0 800 bottom transparent\n","preview fit 800 8193 center white\n",
                    "preview fit 800 800 unknown white\n","preview fit 800 800 bottom\n",
                    "preview fit 800 800 center other\n","preview fit 800 800 bottom transparent extra\n"])
         if (!expect(bad,"invalid 61")) return 218;
@@ -254,8 +254,8 @@ private int runTests()
     if (!expect("preview 37 13 91 61 width 137 transparent\n","ok 61 png 137 92 3 0 YWFh") ||
         !expect("preview 37 13 91 61 height 101 transparent\n","ok 61 png 151 101 3 0 YWFh") ||
         session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 222;
-    foreach (bad; ["preview 37 13 91 61 width 0 white\n","preview 37 13 91 61 height 3200 transparent trim\n",
-                   "preview 37 13 91 61 width 3201 white\n","preview 37 13 91 61 width 137 height 101 white\n",
+    foreach (bad; ["preview 37 13 91 61 width 0 white\n","preview 37 13 91 61 height 8192 transparent trim\n",
+                   "preview 37 13 91 61 width 8193 white\n","preview 37 13 91 61 width 137 height 101 white\n",
                    "preview 37 13 91 61 height white\n","preview 37 13 91 61 size 137 white\n"])
         if (!expect(bad,"invalid 61")) return 223;
     // A standard crop after a fit must forget its offset and page clip.
@@ -265,7 +265,7 @@ private int runTests()
         !expect("preview-next 61 6000\n","invalid 61") || session.revision != 61) return 40;
     if (!expect("preview 0 0 1600 1000 200 white\n","ok 61 png 3200 2000 3 0 YWFh") ||
         session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 221;
-    foreach (bad; ["preview 0 0 801 1 400 white\n","preview 0 0 1 801 400 transparent trim\n",
+    foreach (bad; ["preview 0 0 1601 1 400 white\n","preview 0 0 1 1001 400 transparent trim\n",
         "preview 1000 0 900 400 100 white\n",
         "preview 0 0 0 1 50 white\n","preview -1 0 40 40 50 white\n",
         "preview 0 0 40 40 51 white\n","preview 0 0 400 500 100 path.png\n",
@@ -831,7 +831,7 @@ private int runTests()
         !expect("preview-variants 149 0 37 13 91 61 100 transparent\n","invalid 149") ||
         !expect("preview-variants 149 1 4\n","invalid 149") ||
         !expect("preview-variants 149 2 4 2 fit 400 250 center white\n","invalid 149") ||
-        !expect("preview-variants 149 9 4\n","invalid 149") ||
+        !expect("preview-variants 149 33 4\n","invalid 149") ||
         !expect("show-variants 149 1 4 extra\n","invalid 149") ||
         !expect("show-variants 149 2 4 2\n","invalid 149") ||
         !expect("show-variants 148 1 4\n","stale 149") ||
@@ -910,14 +910,14 @@ private int runTests()
 
     e.load(null);
     if (!saveProject(project.ptr,null,&baseline,true) ||
-        !expect("167 canvas 2000 3200\n","ok 168 saved",true) ||
-        !loadProject(project.ptr,doc) || doc.layers != e.layers || e.layers.page != Page(2000,3200) ||
-        e.symmetryAxis().position != 1000 || e.symmetryGuide().pivot != Point(1000,1600)) return 202;
+        !expect("167 canvas 2000 8192\n","ok 168 saved",true) ||
+        !loadProject(project.ptr,doc) || doc.layers != e.layers || e.layers.page != Page(2000,8192) ||
+        e.symmetryAxis().position != 1000 || e.symmetryGuide().pivot != Point(1000,4096)) return 202;
     e.undo();
     if (e.layers.page != Page.init || !e.dirty() || e.symmetryAxis().position != 800 ||
         !expect("168 canvas 1600 1600\n","paused 168")) return 203;
     e.redo();
-    if (e.layers.page != doc.layers.page || e.dirty() || e.symmetryGuide().pivot != Point(1000,1600) ||
+    if (e.layers.page != doc.layers.page || e.dirty() || e.symmetryGuide().pivot != Point(1000,4096) ||
         !expect("168 layer 1 lock\n","ok 169 saved",true) ||
         !expect("169 resize 1537 911 center\n","locked 169") ||
         !expect("169 resize 1537 911 center fit\n","locked 169") ||
@@ -1245,7 +1245,7 @@ private int runTests()
     enum exact = "resize-objects 2 1001 1002 width 60";
     foreach (bad; ["191 resize-objects 1 1001 both 1","191 resize-objects 1 1001 both 1 0",
                    "191 resize-objects 1 1001 both 0 1","191 resize-objects 1 1001 length 2",
-                   "191 resize-objects 1 1001 width 3201","191 resize-objects 1 1001 width 0",
+                   "191 resize-objects 1 1001 width 8193","191 resize-objects 1 1001 width 0",
                    "191 resize-objects 1 1001 height 4 5","191 resize-objects 2 1001 1001 height 40"])
         if (!expect(bad,"invalid 191")) return 345;
     if (!expect("191 " ~ exact,"paused 191",false,true) || !expect("190 " ~ exact,"stale 191")) return 346;
