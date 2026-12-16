@@ -38,7 +38,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 47 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 48 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
@@ -181,6 +181,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 079](PHASE-079.md) checks 512 ten-digit IDs in a single Live reply, duplicate gradient stops, the pause gate, invalid channels and color spelling. The bridge verifies empty and nonempty results, transparent stops, unchanged selection and validation before transport. Eleven tools are available in read-only mode.
 
 [Phase 080](PHASE-080.md) checks hex input, two channels, disabled paint, repeated stops, transparent stops, unchanged handles, the active search color and selection, preview pixels at multiple scales, cancellation, Undo and Redo. The Lagoon Prism regression replaces nine fills, compares every object and undoes the change.
+
+[Phase 081](PHASE-081.md) checks invalid, stale, paused, locked, masked, duplicate and mismatched targets, repeated gradient colors, unchanged opacities, one save, Undo and Redo. MCP changes a shared middle stop on two gradient kinds and checks nearby stops. The eleven read-only tools remain available separately.
 
 ## Windows downloads
 

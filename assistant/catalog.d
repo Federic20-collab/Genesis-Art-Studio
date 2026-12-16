@@ -322,6 +322,14 @@ J[] catalog(bool readOnly)
             "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);
 
+    add("replace_color", "Replace an exact paint color",
+        "Use studio_find_color first, then choose IDs from that revision. Every target must match the " ~
+        "source RGB in the specified channel. Replaces all matching stops, preserving opacity, handles " ~
+        "and all other colors. One save and one Undo. Requires Studio 0.81.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of matching editable artwork."),
+            "channel",choices("stroke","fill"), "source",rgb, "target",rgb),
+        ["revision","ids","channel","source","target"],true);
+
     add("adjust_tone", "Lighten or darken selected colors",
         "Mix enabled stroke or fill colors toward white or black by a percentage. Includes all gradient stops. " ~
         "Hidden objects, locked artwork and mask paths are ineligible. At least one target must have the " ~

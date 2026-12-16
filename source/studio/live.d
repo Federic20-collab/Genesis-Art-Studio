@@ -10,7 +10,7 @@ import studio.mirror;
 import studio.pencil;
 import studio.eraser;
 import studio.selection : Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis,
-                          Tone, toneChannels, matchingPaint;
+                          Tone, toneChannels, matchingPaint, usesColor, ColorReplacement;
 import studio.palette : Channel;
 import studio.presets;
 import studio.brushes;
@@ -492,6 +492,23 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     }
     if (equal(op,"align-guide")) return alignGuide(r,next,e,session.guides,locked,error);
     if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
+    if (equal(op,"replace-color"))
+    {
+        Members parts;
+        ColorReplacement change;
+        if (!readSet(r,e,parts,locked) || !readPaintColor(r,change.channel,change.source) ||
+            !r.rgb(change.target) || !complete(r) || !change.valid()) return false;
+        auto items = next.items[0..next.count];
+        foreach (i, ref s; items)
+            if (parts.has(cast(int)i) && !usesColor(s,change.channel,change.source))
+            {
+                error = "color-mismatch";
+                return false;
+            }
+        foreach (i, ref s; items)
+            if (parts.has(cast(int)i) && !change.apply(s)) return false;
+        return true;
+    }
     if (equal(op,"adjust-tone"))
     {
         Members parts;

@@ -114,6 +114,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 080](PHASE-080.md) uses the same staged scene for tone and exact replacement. The dialog validates both hex fields and reapplies the proposed change to the original objects on each edit. The preview is visible to the renderer. While it is open, Live pauses edits. Applying a valid change records a single group. A search remembers its color for the same selection, revision and channel so an interior stop can be used after selection expands.
 
+[Phase 081](PHASE-081.md) validates explicit object IDs against the same eligibility test as the read-only search. Every ID must match. Live applies the editor’s replacement operation to its private candidate, checks the file baseline, saves once and accepts one history change. The bridge sends one revision-checked request.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

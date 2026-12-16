@@ -1035,6 +1035,40 @@ private int runTests()
     if (!expect("187 adjust-tone 2 1001 1002 lighten 100 both","ok 188 saved",true) ||
         !expect("188 adjust-tone 2 1002 1001 lighten 100 both","ok 188 unchanged") ||
         e.strokes[2].style.paint.fill != 0xffffff || !unchanged(project.ptr,baseline)) return 295;
+    const beforeReplaceA = e.strokes[2], beforeReplaceB = e.strokes[3];
+    const accepted = session.updates;
+    enum replacement = "replace-color 2 1001 1002 fill #ffffff #123456";
+    foreach (bad; ["188 replace-color 2 1001 1001 fill #FFFFFF #000000",
+                   "188 replace-color 2 1001 99999 fill #FFFFFF #000000",
+                   "188 replace-color 1 1001 both #FFFFFF #000000",
+                   "188 replace-color 1 1001 fill #ffffff #FFFFFF",
+                   "188 replace-color 1 1001 fill #112233 #FFF",
+                   "188 replace-color 1 1001 fill #FFFFFF #000000 extra"])
+        if (!expect(bad,"invalid 188")) return 310;
+    if (!expect("187 " ~ replacement,"stale 188") ||
+        !expect("188 " ~ replacement,"paused 188",false,true) ||
+        !expect("188 replace-color 2 1001 10 fill #ffffff #123456","color-mismatch 188")) return 311;
+    e.strokes[3].locked = true;
+    if (!expect("188 " ~ replacement,"locked 188")) return 312;
+    e.strokes[3] = beforeReplaceB;
+    e.strokes[3].maskFor = 1;
+    if (!expect("188 " ~ replacement,"color-mismatch 188")) return 313;
+    e.strokes[3] = beforeReplaceB;
+    if (e.strokes[2] != beforeReplaceA || session.updates != accepted || !unchanged(project.ptr,baseline)) return 314;
+    if (!expect("188 " ~ replacement,"ok 189 saved",true) || session.updates != accepted+1 ||
+        !loadProject(project.ptr,doc) || e.dirty() || !expect("188 " ~ replacement,"stale 189") ||
+        !expect("189 " ~ replacement,"color-mismatch 189")) return 315;
+    foreach (i; 2 .. 4)
+    {
+        Stroke expected = i == 2 ? beforeReplaceA : beforeReplaceB;
+        expected.style.paint.fill = expected.gradient.endColor = 0x123456;
+        foreach (ref stop; expected.gradient.middle[0..expected.gradient.interior]) stop.rgb = 0x123456;
+        if (e.strokes[i] != expected || !doc.items[i].equivalent(expected)) return 316;
+    }
+    e.undo();
+    if (!e.dirty() || e.strokes[2] != beforeReplaceA || e.strokes[3] != beforeReplaceB) return 317;
+    e.redo();
+    if (e.dirty() || !expect("find-color fill #123456","ok 189 matches 2 1001 1002")) return 318;
     return areaTests();
 }
 

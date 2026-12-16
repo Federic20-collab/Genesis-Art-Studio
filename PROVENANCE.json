@@ -190,7 +190,8 @@
         "Phase 077 lighten or darken multiple objects through Live and MCP",
         "Phase 078 select editable artwork by exact paint color",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops"
+        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
+        "Phase 081 replace one exact RGB value through Live and MCP"
       ]
     },
     {
@@ -283,7 +284,8 @@
         "Phase 077 lighten or darken multiple objects through Live and MCP",
         "Phase 078 select editable artwork by exact paint color",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops"
+        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
+        "Phase 081 replace one exact RGB value through Live and MCP"
       ]
     },
     {
@@ -382,7 +384,8 @@
         "Phase 077 lighten or darken multiple objects through Live and MCP",
         "Phase 078 select editable artwork by exact paint color",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops"
+        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
+        "Phase 081 replace one exact RGB value through Live and MCP"
       ]
     },
     {
@@ -1105,7 +1108,8 @@
         "Phase 077 lighten or darken multiple objects through Live and MCP",
         "Phase 078 select editable artwork by exact paint color",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops"
+        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
+        "Phase 081 replace one exact RGB value through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1341,7 +1345,8 @@
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
-        "Phase 079 find matching paint through the read-only Live and MCP clients"
+        "Phase 079 find matching paint through the read-only Live and MCP clients",
+        "Phase 081 replace one exact RGB value through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1438,7 +1443,8 @@
         "Phase 070 follow Live edits in the editor",
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
-        "Phase 079 find matching paint through the read-only Live and MCP clients"
+        "Phase 079 find matching paint through the read-only Live and MCP clients",
+        "Phase 081 replace one exact RGB value through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1510,7 +1516,8 @@
         "Phase 070 follow Live edits in the editor",
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
-        "Phase 079 find matching paint through the read-only Live and MCP clients"
+        "Phase 079 find matching paint through the read-only Live and MCP clients",
+        "Phase 081 replace one exact RGB value through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1725,7 +1732,8 @@
         "Phase 077 lighten or darken multiple objects through Live and MCP",
         "Phase 078 select editable artwork by exact paint color",
         "Phase 079 find matching paint through the read-only Live and MCP clients",
-        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops"
+        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
+        "Phase 081 replace one exact RGB value through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1776,7 +1784,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
-        "Phase 079 find matching paint through the read-only Live and MCP clients"
+        "Phase 079 find matching paint through the read-only Live and MCP clients",
+        "Phase 081 replace one exact RGB value through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1838,7 +1847,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
-        "Phase 079 find matching paint through the read-only Live and MCP clients"
+        "Phase 079 find matching paint through the read-only Live and MCP clients",
+        "Phase 081 replace one exact RGB value through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1914,7 +1924,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 074 request grayscale through the read-only preview tools",
         "Phase 077 lighten or darken multiple objects through Live and MCP",
-        "Phase 079 find matching paint through the read-only Live and MCP clients"
+        "Phase 079 find matching paint through the read-only Live and MCP clients",
+        "Phase 081 replace one exact RGB value through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -4397,6 +4408,44 @@
         "source/studio/live.d",
         "check.ps1",
         "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 081 replace one exact RGB value through Live and MCP"
+      ]
+    },
+    {
+      "path": "docs/PHASE-081.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Use explicit IDs and a revision. Require an exact enabled stroke or fill match on every requested object. Validate the whole set before one save, then verify unchanged nonmatching stops and one Undo.",
+      "inputs": [
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/LIVE.md",
+        "docs/PHASE-080.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/live.d",
+        "source/studio/platform/dialogs.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "source/studio/selection.d",
+        "source/studio/transform.d",
+        "source/studio/editor.d",
+        "source/studio/curves.d",
+        "source/studio/platform/link.d",
+        "source/studio/workspace.d",
+        "source/studio/view.d",
+        "source/studio/document.d",
+        "tests/bridge_fixture.d",
+        "live.ps1",
+        "check.ps1",
+        "docs/PHASE-009.md",
+        "source/studio/palette.d",
+        "tests/eye_tests.d",
+        "docs/PHASE-079.md",
+        "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -6171,6 +6220,43 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 079 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase081-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/LIVE.md",
+            "docs/PHASE-080.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/live.d",
+            "source/studio/platform/dialogs.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "source/studio/selection.d",
+            "source/studio/transform.d",
+            "source/studio/editor.d",
+            "source/studio/curves.d",
+            "source/studio/platform/link.d",
+            "source/studio/workspace.d",
+            "source/studio/view.d",
+            "source/studio/document.d",
+            "tests/bridge_fixture.d",
+            "live.ps1",
+            "check.ps1",
+            "docs/PHASE-009.md",
+            "source/studio/palette.d",
+            "tests/eye_tests.d",
+            "docs/PHASE-079.md",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 080 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

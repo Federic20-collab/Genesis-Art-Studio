@@ -26,6 +26,6 @@ On 16 December 2026 a hidden Windows dialog test used the native controls with a
 
 ## Next check
 
-An assistant can find matching objects but cannot yet replace just the matching paint in a single edit. Test explicit IDs, stale revisions and an invalid target before enabling exact replacement through Live and MCP.
+An assistant can find matching objects but cannot yet replace just the matching paint in a single edit. Test explicit IDs, stale revisions and an invalid target before enabling exact replacement through Live and MCP. [Phase 081](PHASE-081.md) adds the revision-checked operation and tests both gradient kinds.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

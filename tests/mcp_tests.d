@@ -177,7 +177,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 47);
+    assert(tools.length == 48);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -551,6 +551,27 @@ private void runTests()
         assert(updated["fill"]["color"].str == "#006655" && detail["endColor"].str == "#805555" &&
                detail["stops"][1]["color"].str == "#566778" && detail["stops"][1]["opacity"].integer == 25 &&
                detail["stops"][1]["position"].integer == 45 && detail["end"] == axisShade["end"]);
+    }
+    auto recolor = obj("ids",[destId,2],"channel","fill","source","#566778","target","#ff00AB");
+    const initialData = drawing();
+    auto badColor = obj("revision",revision,"ids",[2,1],"channel","fill","source","#566778","target","#000000");
+    assert(call("replace_color",badColor,true).str.canFind("studio_find_color"));
+    reject("replace_color",obj("ids",[2],"channel","stroke","source","#566778","target","#000000"));
+    reject("replace_color",obj("ids",[2,2],"channel","fill","source","#566778","target","#000000"));
+    reject("replace_color",obj("ids",[2],"channel","fill","source","#ABC","target","#000000"));
+    reject("replace_color",obj("ids",[2],"channel","both","source","#566778","target","#000000"));
+    reject("replace_color",obj("ids",[2],"channel","fill","source","#566778","target","#566778"));
+    reject("replace_color",obj("ids",[2],"channel","fill","source","#566778","target","#000000","revision",1));
+    assert(drawing() == initialData);
+    const sentReplacement = sends;
+    auto recolored = edit("replace_color",recolor);
+    assert(recolored["ids"] == J([destId,2]) && sends == sentReplacement+1);
+    assert(call("find_color",obj("channel","fill","color","#FF00AB"))["ids"].array.length == 2);
+    foreach (which; [2,destId])
+    {
+        auto updatedStops = get(which)["gradient"]["stops"];
+        assert(updatedStops[0]["color"].str == "#006655" && updatedStops[2]["color"].str == "#805555" &&
+               updatedStops[1] == obj("position",45,"color","#FF00AB","opacity",25));
     }
     edit("stops",obj("id",2,"stops",stops));
     edit("gradient_axis",obj("ids",[2],"start",[175,200],"end",[265,290]));
