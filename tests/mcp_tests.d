@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 81);
+    assert(tools.length == 82);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -768,7 +768,33 @@ private void runTests()
         auto bentPair = call("pose_finger_bends",curl);
         assert(bentPair["palms"]["left"] == hooked["palms"]["left"] &&
                bentPair["palms"]["right"]["fingerBends"]["indexFar"].integer == -20);
-        auto remove = obj("revision",revision,"poseRevision",bentPair["poseRevision"],"action","remove");
+        server.finish();
+        server = new Server(false,execute,emit);
+        assert(bentPair["palms"]["left"]["thumb"].type == Kind.null_);
+        auto addThumbs = obj("revision",revision,"poseRevision",bentPair["poseRevision"],"action","add");
+        auto thumbs = call("pose_thumbs",addThumbs);
+        assert(thumbs == call("pose") && thumbs["palms"]["right"]["thumb"]["length"].integer == 105);
+        call("pose_thumbs",addThumbs,true);
+        auto oppose = obj("revision",revision,"poseRevision",thumbs["poseRevision"],"action","left",
+                          "root",85,"length",175,"angle",-75,"bend",28,"pinch",2);
+        call("pose_thumbs",oppose,true);
+        oppose["pinch"] = 1;
+        auto closed = call("pose_thumbs",oppose);
+        auto projection = closed["palms"]["left"]["projection"];
+        assert(projection["thumb"]["contact"].boolean && projection["thumb"]["tip"] == projection["tips"]["index"] &&
+               closed["palms"]["right"] == thumbs["palms"]["right"]);
+        oppose["poseRevision"] = closed["poseRevision"];
+        assert(call("pose_thumbs",oppose) == closed);
+        oppose["action"] = "right";
+        oppose["length"] = 40;
+        oppose["root"] = 10;
+        auto bothThumbs = call("pose_thumbs",oppose);
+        assert(bothThumbs["palms"]["left"] == closed["palms"]["left"] &&
+               !bothThumbs["palms"]["right"]["projection"]["thumb"]["contact"].boolean);
+        auto remove = obj("revision",revision,"poseRevision",bothThumbs["poseRevision"],"action","remove");
+        auto removed = call("pose_thumbs",remove);
+        assert(removed["palms"] == bentPair["palms"]);
+        remove["poseRevision"] = removed["poseRevision"];
         auto unbent = call("pose_finger_bends",remove);
         assert(unbent["palms"] == finalTips["palms"]);
         curl["poseRevision"] = unbent["poseRevision"];

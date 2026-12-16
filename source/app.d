@@ -1432,7 +1432,7 @@ private struct Studio
             case PoseAction.palmRight: case PoseAction.palmAngle: case PoseAction.palmWidth:
             case PoseAction.palmLength: case PoseAction.palmWrist: case PoseAction.palmLess:
             case PoseAction.palmValue: case PoseAction.palmMore: case PoseAction.palmBases:
-            case PoseAction.palmTips: case PoseAction.palmRemove: case PoseAction.palmBend:
+            case PoseAction.palmTips: case PoseAction.palmRemove: case PoseAction.palmDetail:
                 ui.palmAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.head: case PoseAction.front: case PoseAction.headTilt: case PoseAction.headTurn:
             case PoseAction.headPitch:
@@ -1477,7 +1477,7 @@ private struct Studio
                 ui.adjustingHead ? PoseAction.head : ui.adjustingView ? PoseAction.backForms :
                 ui.adjustingForms ? PoseAction.forms : PoseAction.hide); break;
             case 'W': poseAction(ui.adjustingView ? PoseAction.backForms : PoseAction.camera); break;
-            case 'H': poseAction(PoseAction.highView); break;
+            case 'H': poseAction(ui.adjustingPalms && !ui.adjustingTips ? PoseAction.palmDetail : PoseAction.highView); break;
             case 'E': poseAction(PoseAction.levelView); break;
             case 'V': poseAction(PoseAction.forms); break;
             case 'C': poseAction(ui.adjustingPalms ? (ui.palmSide ? PoseAction.palmLeft : PoseAction.palmRight) :
@@ -1487,7 +1487,7 @@ private struct Studio
             case 'R': poseAction(PoseAction.reset); break;
             case 'P': poseAction(PoseAction.pivot); break;
             case 'A': poseAction(PoseAction.pins); break;
-            case 'B': poseAction(ui.adjustingTips ? PoseAction.palmBend : PoseAction.side); break;
+            case 'B': poseAction(ui.adjustingTips ? PoseAction.palmDetail : PoseAction.side); break;
             case 'L': poseAction(ui.adjustingView ? PoseAction.lowView : PoseAction.cap); break;
             case 'X': poseAction(PoseAction.applyBend); break;
             case 'S': poseAction(PoseAction.dimension); break;

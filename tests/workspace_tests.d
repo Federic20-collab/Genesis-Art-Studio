@@ -2347,7 +2347,7 @@ private int poseWorkspace()
                     desk.poseHit(Point((b.left+b.right)/2,b.top+15)) != a) return 627;
                 last = b.right;
             }
-            if (!panel) desk.palmAction(PoseAction.palmBend,false);
+            if (!panel) desk.palmAction(PoseAction.palmDetail,false);
         }
         if (!desk.adjustingBends || desk.farField || desk.palmSetting ||
             desk.pose.undoCount() != beforeBends+1) return 628;
@@ -2384,7 +2384,7 @@ private int poseWorkspace()
         desk.view = fitHands;
         desk.palmAction(PoseAction.palmDone,false);
         if (!desk.adjustingTips || desk.adjustingBends || desk.pose.pose != articulated) return 633;
-        desk.palmAction(PoseAction.palmBend,false);
+        desk.palmAction(PoseAction.palmDetail,false);
         desk.palmAction(PoseAction.palmRemove,false);
         if (!desk.adjustingTips || desk.adjustingBends || desk.pose.pose != extended ||
             !desk.pose.history(false) || desk.pose.pose != articulated) return 634;
@@ -2393,6 +2393,46 @@ private int poseWorkspace()
         desk.view = fitHands;
         desk.palmAction(PoseAction.palmDone,false);
         if (!desk.adjustingBases || desk.adjustingTips || desk.pose.pose != extended) return 620;
+        const beforeThumb = desk.pose.undoCount();
+        const extra = desk.poseButton(PoseAction.palmDetail);
+        if (extra.right > desk.windowWidth || extra.left < desk.poseButton(PoseAction.palmRemove).right ||
+            desk.poseHit(Point((extra.left+extra.right)/2,extra.top+15)) != PoseAction.palmDetail) return 640;
+        desk.palmAction(PoseAction.palmDetail,false);
+        if (!desk.adjustingThumb || desk.palmSetting != 45) return 641;
+        desk.palmAction(PoseAction.palmLeft,false);
+        desk.palmAction(PoseAction.palmMore,true);
+        desk.palmAction(PoseAction.palmValue,false);
+        desk.palmAction(PoseAction.palmMore,true);
+        desk.palmAction(PoseAction.palmLength,false);
+        desk.palmAction(PoseAction.palmLess,true);
+        desk.palmAction(PoseAction.palmRight,false);
+        desk.palmAction(PoseAction.palmWrist,false);
+        desk.palmAction(PoseAction.palmMore,true);
+        const freeThumb = desk.pose.pose;
+        if (freeThumb.palms.bases.fingers.thumbs.settings[0] != [55,115,-65,30,0] ||
+            freeThumb.palms.bases.fingers.thumbs.settings[1] != [45,105,-55,40,0]) return 642;
+        foreach (side; 0 .. 2)
+        {
+            const hand = freeThumb.projectPalm(side,desk.view.page);
+            desk.view.center = hand.thumb.joint;
+            desk.view.fitted = false;
+            desk.view.zoom = 3*desk.view.pixelRatio;
+            if (!hand.thumb.present || !renderer.paint(null,size,desk) ||
+                pixel(desk.view.screen(hand.thumb.joint)) != 0x9b2861) return 643;
+        }
+        desk.view = fitHands;
+        desk.palmAction(PoseAction.palmTips,false);
+        if (desk.canPose(PoseAction.palmMore) || !desk.pose.pose.projectPalm(1,desk.view.page).thumb.pinching ||
+            !renderer.paint(null,size,desk)) return 644;
+        desk.palmAction(PoseAction.palmBases,false);
+        if (desk.pose.pose != freeThumb) return 645;
+        desk.palmAction(PoseAction.palmDone,false);
+        if (desk.adjustingThumb || !desk.adjustingBases) return 646;
+        desk.palmAction(PoseAction.palmDetail,false);
+        desk.palmAction(PoseAction.palmRemove,false);
+        if (desk.adjustingThumb || desk.pose.pose != extended || !desk.pose.history(false) || desk.pose.pose != freeThumb) return 647;
+        while (desk.pose.undoCount() > beforeThumb) if (!desk.pose.history(false)) return 648;
+        if (desk.pose.pose != extended) return 649;
         desk.palmAction(PoseAction.palmTips,false);
         desk.palmAction(PoseAction.palmRemove,false);
         if (desk.adjustingTips || !desk.adjustingBases || desk.pose.pose != spaced ||

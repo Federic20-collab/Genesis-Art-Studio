@@ -226,6 +226,7 @@ J[] catalog(bool readOnly)
         "Each hand reports bases and projection.bases for the four finger bases (0.171.0+). " ~
         "Read fingers and projection.tips on each hand for lengths, spread and tips (0.172.0+). " ~
         "Each palm reports fingerBends and projection.fingerJoints when enabled (0.173.0+). " ~
+        "Read thumb and projection.thumb on each hand for placement, gap and contact (0.174.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -327,6 +328,18 @@ J[] catalog(bool readOnly)
             "middleFar",integer(-65,65,"Middle far turn in degrees."),
             "ringFar",integer(-65,65,"Ring far turn in degrees."),
             "littleFar",integer(-65,65,"Little finger far turn in degrees.")),
+        ["revision","poseRevision","action"],true);
+    add("pose_thumbs", "Place thumbs and reach toward index tips",
+        "In the open Studio 0.174.0+ pose editor enable finger guides first. Add or remove thumbs on both hands " ~
+        "without settings. For left or right set one or more fields. Pinch aims at the index without stretching. " ~
+        "Free angles are retained while pinching. Read thumb and projection.thumb on each palm, including gap and contact.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "action",obj("type","string","enum",["add","remove","left","right"]),
+            "root",integer(10,85,"Percent along the index edge from wrist to knuckles."),
+            "length",integer(40,175,"Total length in percent of palm length."),
+            "angle",integer(-100,60,"Free angle from the palm axis toward the little finger in degrees."),
+            "bend",integer(-90,110,"Free second turn relative to the first in degrees."),
+            "pinch",integer(0,1,"0 uses free angles. 1 targets the index fingertip.")),
         ["revision","poseRevision","action"],true);
     add("pose_view", "Set the shared view of the torso forms",
         "In the open Studio 0.166.0+ pose editor enable forms first. Set pitch, perspective or both in one Undo step. " ~

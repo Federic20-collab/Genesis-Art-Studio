@@ -219,6 +219,81 @@ private mixin template FingerRows(string marker, alias low, alias high)
     }
 }
 
+immutable string[5] thumbFields = ["root","length","angle","bend","pinch"];
+immutable wstring[4] thumbNames = ["Root","Length","Angle","Bend"];
+immutable int[5] thumbMin = [10,40,-100,-90,0], thumbMax = [85,175,60,110,1];
+
+struct ThumbGuides
+{
+    bool present;
+    // Root along the index edge, length relative to palm length, then
+    // two free angles and the optional index-tip constraint.
+    int[5][2] settings = [[45,105,-55,30,0],[45,105,-55,30,0]];
+
+    bool valid() const
+    {
+        if (!present) return this == ThumbGuides.init;
+        foreach (row; settings)
+            foreach (i,n; row) if (n < thumbMin[i] || n > thumbMax[i]) return false;
+        return true;
+    }
+
+    mixin FingerRows!("thumbs",thumbMin,thumbMax);
+}
+
+struct ThumbProjection
+{
+    bool present, pinching, contact;
+    Point root, joint, tip;
+    double gap = 0;
+
+    void project(ref const int[5] row, bool reverse, Point start, Point edge,
+                 Point forward, double palmLength, Point target)
+    {
+        present = true;
+        pinching = row[4] != 0;
+        root = plus(start,times(minus(edge,start),row[0]/100.0));
+        const total = palmLength*row[1]/100.0;
+        const first = total*0.55, second = total-first;
+        const sign = reverse ? -1 : 1;
+        if (pinching)
+        {
+            // Intersect two circles at the joint. Pick the outside
+            // solution in hand space, clamping reach without stretching.
+            const v = minus(target,root);
+            const reach = length(v);
+            const axis = reach > 0 ? times(v,1/reach) : forward;
+            const minimum = first-second;
+            if (reach >= total || reach <= minimum)
+            {
+                joint = plus(root,times(axis,first));
+                tip = plus(root,times(axis,reach >= total ? total : minimum));
+            }
+            else
+            {
+                const x = (first*first-second*second+reach*reach)/(2*reach);
+                const y2 = first*first-x*x;
+                joint = plus(plus(root,times(axis,x)),times(Point(axis.y,-axis.x),sign*sqrt(y2 > 0 ? y2 : 0)));
+                tip = target;
+            }
+        }
+        else
+        {
+            Point segment(int degrees, double span)
+            {
+                const lateral = Point(-forward.y,forward.x);
+                return plus(times(forward,span*angleCos(degrees)),
+                            times(lateral,sign*span*(degrees ? angleCos(90-degrees) : 0)));
+            }
+            joint = plus(root,segment(row[2],first));
+            tip = plus(joint,segment(row[2]+row[3],second));
+        }
+        gap = length(minus(target,tip));
+        contact = gap < 1e-8;
+        if (contact) { gap = 0; tip = target; }
+    }
+}
+
 struct FingerBends
 {
     bool present;
@@ -261,6 +336,7 @@ struct FingerGuides
     // the little-finger side. Handedness is applied only at projection.
     int[8][2] settings = [[82,92,85,66,-7,-1,4,12],[82,92,85,66,-7,-1,4,12]];
     FingerBends bends;
+    ThumbGuides thumbs;
 
     private static Point segment(int angle, double span)
     {
@@ -318,7 +394,7 @@ struct FingerGuides
     bool valid() const
     {
         if (!present) return this == FingerGuides.init;
-        if (!bends.valid()) return false;
+        if (!bends.valid() || !thumbs.valid()) return false;
         foreach (row; settings)
             foreach (i,n; row) if (n < fingerMin[i] || n > fingerMax[i]) return false;
         return true;
@@ -478,6 +554,7 @@ struct PalmProjection
     Point[fingerCount] tips;
     bool hasBends;
     Point[fingerCount] nearJoint, farJoint;
+    ThumbProjection thumb;
 }
 
 enum HeadField : int { tilt, turn, pitch, eyeLevel, spacing }
@@ -898,6 +975,10 @@ struct Pose
                     else p.tips[i] = onPage(palms.bases.fingers.offset(side,cast(int)i,row[PalmField.length]));
                 }
             }
+            if (palms.bases.fingers.thumbs.present)
+                p.thumb.project(palms.bases.fingers.thumbs.settings[side],reverse,
+                    reverse ? p.wristB : p.wristA,reverse ? p.edgeB : p.edgeA,
+                    axis,row[PalmField.length]*unit,p.tips[0]);
         }
         p.present = true;
         return p;

@@ -1079,6 +1079,99 @@ private Point[6] palmPoints(PalmProjection p)
     return [p.wrist,p.knuckles,p.wristA,p.wristB,p.edgeA,p.edgeB];
 }
 
+private int thumbChecks(ref const GuideLayout layout, size_t step)
+{
+    const page = Page(1000,2000);
+    // Free root, joint and tip from independent polar coordinates on Weight Shift.
+    static immutable double[6][6] free = [
+        [392.13884,833.89547,451.09134,828.68623,494.99413,849.11207],
+        [694.83598,1027.03733,643.57968,1056.62321,619.36451,1098.55525],
+        [315.19426,878.16503,273.57277,927.8551,264.40895,980.09078],
+        [721.01176,1037.5806,692.82479,1086.39039,692.82009,1132.50639],
+        [346.56835,797.25462,344.08776,769.18201,353.81435,748.27591],
+        [643.04461,1055.81191,575.10496,1136.76249,493.84908,1166.32785]];
+    const prior = guide.pose;
+    const count = guide.undoCount();
+    const token = guide.revision;
+    PalmGuides palms = prior.palms;
+    palms.bases.fingers.thumbs.present = true;
+    if (!guide.setPalms(palms) || !guide.setPalms(palms) || guide.revision != token+1) return 380;
+    const manual = guide.pose;
+    foreach (side; 0 .. 2)
+    {
+        const hand = manual.projectPalm(side,page);
+        const t = hand.thumb;
+        const refRow = free[2*step+side];
+        if (!t.present || t.pinching || !(distance(t.root,Point(refRow[0],refRow[1])) < 0.001) ||
+            !(distance(t.joint,Point(refRow[2],refRow[3])) < 0.001) ||
+            !(distance(t.tip,Point(refRow[4],refRow[5])) < 0.001)) return 381;
+        const j = side ? Joint.rightWrist : Joint.leftWrist;
+        const wrist = prior.joints[j].pixels(page);
+        foreach (flip; 0 .. 2)
+            foreach (reach; 0 .. 2)
+            {
+                auto trial = palms;
+                trial.bases.settings[side][4] ^= flip;
+                trial.bases.fingers.thumbs.settings[side] = [reach ? 85 : 10,reach ? 175 : 40,-80,60,1];
+                if (!guide.setPalms(trial)) return 382;
+                foreach (move; 0 .. 2)
+                {
+                    if (move && !guide.move(j,page,Point(wrist.x+30,wrist.y+50),true)) return 383;
+                    const p = guide.pose.projectPalm(side,page);
+                    const small = guide.pose.projectPalm(side,Page(500,1000)).thumb;
+                    const q = p.thumb;
+                    const first = distance(q.root,q.joint), second = distance(q.joint,q.tip);
+                    const total = distance(p.wrist,p.knuckles)*(reach ? 1.75 : 0.40);
+                    const d = distance(q.root,p.tips[0]);
+                    const gap = d > total ? d-total : d < total*0.1 ? total*0.1-d : 0;
+                    bool near(double a, double b) { return a-b < 0.001 && a-b > -0.001; }
+                    if (!q.pinching || q.contact != (gap == 0) || !near(q.gap,gap) ||
+                        !near(first,total*0.55) || !near(second,total*0.45) ||
+                        !near(distance(q.tip,p.tips[0]),gap) || (q.contact && q.tip != p.tips[0]) ||
+                        !near(q.gap,2*small.gap) || !near(distance(q.joint,Point(2*small.joint.x,2*small.joint.y)),0) ||
+                        guide.pose.projectPalm(1-side,page) != manual.projectPalm(1-side,page)) return 384;
+                    if (step == 0 && q.contact != (reach != 0)) return 385;
+                }
+                if (!guide.history(false) || !guide.history(false) || guide.pose != manual) return 386;
+            }
+    }
+    palms.bases.fingers.thumbs.settings[1] = [85,175,-80,60,1];
+    if (!guide.setPalms(palms)) return 387;
+    GuideLayout state = layout, again;
+    state.pose = guide.pose;
+    if (!saveLayout(copy.ptr,state) || !loadLayout(copy.ptr,again) || again != state) return 388;
+    char[2048] bytes = void;
+    auto w = Writer(bytes[]);
+    enum at = "GenesisArtStudioGuides ".length;
+    if (!writeLayout(w,state) || bytes[at..at+2] != "15" ||
+        parseLayout(bytes[0..w.used-6],again) || again != state) return 389;
+    bytes[at+1] = '4';
+    if (parseLayout(bytes[0..w.used],again) || again != state) return 390;
+    bytes[at+1] = '5';
+    bytes[w.used-2] = '2';
+    if (parseLayout(bytes[0..w.used],again) || again != state || !guide.history(false)) return 391;
+    const saved = guide.revision;
+    foreach (i; 0 .. 5)
+    {
+        auto bad = palms;
+        bad.bases.fingers.thumbs.settings[0][i] = thumbMin[i]-1;
+        if (guide.setPalms(bad)) return 392;
+        bad = palms;
+        bad.bases.fingers.thumbs.settings[1][i] = thumbMax[i]+1;
+        if (guide.setPalms(bad) || guide.revision != saved) return 393;
+    }
+    if (!guide.history(true) || guide.pose != state.pose || !guide.setPalms(prior.palms) ||
+        guide.pose != prior) return 394;
+    char[2048] previous = void;
+    auto legacy = Writer(previous[]), back = Writer(bytes[]);
+    state.pose = guide.pose;
+    if (!writeLayout(legacy,layout) || !writeLayout(back,state) ||
+        bytes[0..back.used] != previous[0..legacy.used]) return 395;
+    while (guide.undoCount() > count) if (!guide.history(false)) return 396;
+    if (guide.pose != prior) return 397;
+    return 0;
+}
+
 private int fingerBendChecks(ref const GuideLayout layout, size_t step)
 {
     const page = Page(1000,2000);
@@ -1106,6 +1199,9 @@ private int fingerBendChecks(ref const GuideLayout layout, size_t step)
     if (!guide.setPalms(palms) || !guide.setPalms(palms) || guide.revision != token+2 ||
         guide.undoCount() != count+2) return 352;
     const bent = guide.pose;
+    GuideLayout bentState = layout;
+    bentState.pose = bent;
+    if (const failure = thumbChecks(bentState,step)) return failure;
     foreach (side; 0 .. 2)
     {
         const j = side ? Joint.rightWrist : Joint.leftWrist;
@@ -1237,6 +1333,7 @@ private int fingerChecks(ref const GuideLayout layout, size_t step)
     const extended = guide.pose;
     GuideLayout fingerState = layout;
     fingerState.pose = extended;
+    if (const failure = thumbChecks(fingerState,step)) return failure;
     if (const failure = fingerBendChecks(fingerState,step)) return failure;
     foreach (side; 0 .. 2)
     {
@@ -1798,19 +1895,44 @@ private int liveChecks(ref const GuideLayout layout)
         !expect("42 pose-fingers 81 remove","ok 42 pose 82 editing",true) ||
         guide.pose.palms.bases.fingers.present || !expect("42 pose-palms 82 remove","ok 42 pose 83 editing",true) ||
         guide.pose != noHead) return 374;
+    if (!expect("42 pose-thumbs 83 add","palms-off 42") ||
+        !expect("42 pose-palms 83 add","ok 42 pose 84 editing",true) ||
+        !expect("42 pose-thumbs 84 add","bases-off 42") ||
+        !expect("42 pose-bases 84 add","ok 42 pose 85 editing",true) ||
+        !expect("42 pose-thumbs 85 add","fingers-off 42") ||
+        !expect("42 pose-fingers 85 add","ok 42 pose 86 editing",true) ||
+        !expect("42 pose-thumbs 86 left pinch 1","thumbs-off 42") ||
+        !expect("42 pose-thumbs 86 add","ok 42 pose 87 editing",true) ||
+        !expect("41 pose-thumbs 87 remove","stale 42") ||
+        !expect("42 pose-thumbs 86 remove","pose-changed 42") ||
+        !expect("42 pose-thumbs 87 remove","paused 42",false,true)) return 398;
+    foreach (line; ["42 pose-thumbs 87 left root 9","42 pose-thumbs 87 left bend 111",
+                    "42 pose-thumbs 87 right pinch 2","42 pose-thumbs 87 right length 54.5",
+                    "42 pose-thumbs 87 right angle 5 angle 4","42 pose-thumbs 87 left",
+                    "42 pose-thumbs 87 add root 80","42 pose-thumbs 87 remove pinch 1"])
+        if (!expect(line,"invalid 42")) return 399;
+    if (!expect("42 pose-thumbs 87 left root 60 length 145 angle -42 bend 51 pinch 1","ok 42 pose 88 editing",true) ||
+        !expect("42 pose-thumbs 88 left pinch 1","ok 42 pose 88 editing") ||
+        !expect("42 pose-thumbs 88 right angle -25","ok 42 pose 89 editing",true) ||
+        guide.pose.palms.bases.fingers.thumbs.settings[0] != [60,145,-42,51,1] ||
+        guide.pose.palms.bases.fingers.thumbs.settings[1] != [45,105,-25,30,0] ||
+        !expect("42 pose-thumbs 89 remove","ok 42 pose 90 editing",true) ||
+        !guide.history(false) || !guide.pose.palms.bases.fingers.thumbs.present ||
+        !expect("42 pose-palms 91 remove","ok 42 pose 92 editing",true) || guide.pose != noHead) return 400;
     guide.close(true);
-    if (!expect("42 pose-finger-bends 84 add","pose-closed 42") ||
-        !expect("42 pose-fingers 84 add","pose-closed 42") ||
-        !expect("42 pose-bases 84 add","pose-closed 42") ||
-        !expect("42 pose-palms 84 add","pose-closed 42") ||
-        !expect("42 pose-face 84 add","pose-closed 42") ||
-        !expect("42 pose-head 84 set pitch 10","pose-closed 42") ||
-        !expect("42 pose-view 84 perspective 0","pose-closed 42") ||
-        !expect("42 pose-forms 84 add","pose-closed 42") ||
-        !expect("42 pose-proportions 84 hips 200","pose-closed 42") ||
-        !expect("42 pose-feet 84 lift-right","pose-closed 42") ||
-        !expect("42 pose-move 84 head 60 60 single","pose-closed 42") ||
-        !expect("pose","ok 42 pose 84 tracing") || !expect("status","ok 42 ready") ||
+    if (!expect("42 pose-thumbs 93 add","pose-closed 42") ||
+        !expect("42 pose-finger-bends 93 add","pose-closed 42") ||
+        !expect("42 pose-fingers 93 add","pose-closed 42") ||
+        !expect("42 pose-bases 93 add","pose-closed 42") ||
+        !expect("42 pose-palms 93 add","pose-closed 42") ||
+        !expect("42 pose-face 93 add","pose-closed 42") ||
+        !expect("42 pose-head 93 set pitch 10","pose-closed 42") ||
+        !expect("42 pose-view 93 perspective 0","pose-closed 42") ||
+        !expect("42 pose-forms 93 add","pose-closed 42") ||
+        !expect("42 pose-proportions 93 hips 200","pose-closed 42") ||
+        !expect("42 pose-feet 93 lift-right","pose-closed 42") ||
+        !expect("42 pose-move 93 head 60 60 single","pose-closed 42") ||
+        !expect("pose","ok 42 pose 93 tracing") || !expect("status","ok 42 ready") ||
         editor.revision() != before || editor.capacity() != counts || editor.dirty() ||
         session.updates || session.revision != 42 || !unchanged(drawing.ptr,baseline)) return 46;
     return 0;
@@ -1834,7 +1956,8 @@ private int run()
     if (const failed = pitchChecks(layout)) return failed;
     if (const failed = palmChecks(layout)) return failed;
     if (const failed = liveChecks(layout)) return failed;
-    enum report = "Finger bends hands=2 fingers=4 settings=3 layouts=7 points=1008 segments=1008 tolerance_px=0.001 scale=1/2 crossing=blocked undo=exact\n" ~
+    enum report = "Thumbs hands=2 fingers=straight+bent pinch_trials=96 scale=1/2 tolerance_px=0.001 guide=15 undo=exact\n" ~
+                  "Finger bends hands=2 fingers=4 settings=3 layouts=7 points=1008 segments=1008 tolerance_px=0.001 scale=1/2 crossing=blocked undo=exact\n" ~
                   "Fingers hands=2 tips=4 settings=3 layouts=7 points=336 tolerance_px=0.001 scale=1/2 crossing=blocked undo=exact\n" ~
                   "Bases hands=2 fingers=4 settings=3 layouts=7 points=336 tolerance_px=0.001 scale=1/2 minGap=10% flip=exact undo=exact\n" ~
                   "Palms hands=2 settings=3 bases=7 points=252 tolerance_px=0.001 scale=1/2 wrist=exact undo=exact layouts=4-11\n" ~

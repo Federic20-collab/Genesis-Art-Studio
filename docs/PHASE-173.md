@@ -41,4 +41,4 @@ Bends save in version 14 of the `.gasguides` format. **Remove** in Bend clears t
 
 These joints turn in the plane of the page. A clenched fist, fingers wrapping behind an object, thumb opposition, depth and foreshortening still require further work. Zoom in if adjacent markers look merged.
 
-[Previous · Finger lengths and spread](PHASE-172.md) · [Tests](TOOLCHAIN.md) · [User guide](GUIDE.md) · [Project page](../README.md)
+[Previous · Finger lengths and spread](PHASE-172.md) · [Next · Thumb placement and opposition](PHASE-174.md) · [Tests](TOOLCHAIN.md) · [User guide](GUIDE.md) · [Project page](../README.md)
