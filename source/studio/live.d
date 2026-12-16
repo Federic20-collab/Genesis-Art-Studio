@@ -57,6 +57,33 @@ private bool readSet(ref Reader r, ref const Editor e, out Members parts, out bo
     return true;
 }
 
+private bool alignGuide(ref Reader r, ref Document next, ref const Editor e, ref const GuideState guides,
+                        out bool locked, out string error)
+{
+    Members parts;
+    if (!guides.valid() || !readSet(r,e,parts,locked)) return false;
+    const name = r.token();
+    const expected = r.decimal();
+    if (!complete(r) || !(expected >= 0 && expected <= maxPageEdge)) return false;
+    FigureTarget target;
+    foreach (i,key; guideNames) if (equal(name,key)) target = cast(FigureTarget)(i+1);
+    if (!target) return false;
+    Mapping m;
+    m.page = next.layers.page;
+    // Guide changes do not advance the drawing revision. Check the actual
+    // requested axis, even when the overlay is hidden or the column went away.
+    const position = guideCoordinate(m.page,guides.figures,guides.landmarks,target);
+    if (position < 0 || expected < position-1e-8 || expected > position+1e-8)
+    {
+        error = "guide-changed";
+        return false;
+    }
+    const items = e.strokes[0..e.count];
+    foreach (i, ref s; items) if (parts.has(cast(int)i) && !s.editable()) return false;
+    if (!guideOffset(parts.bounds(items),m.page,guides.figures,guides.landmarks,target,m.offset)) return false;
+    return m.offset == Point.init || parts.apply(items,next.items[0..next.count],m);
+}
+
 private bool transformSet(ref Reader r, ref Document next, ref const Editor e, out bool locked)
 {
     Members parts;
@@ -424,6 +451,7 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         next.count += mirrored.count;
         return true;
     }
+    if (equal(op,"align-guide")) return alignGuide(r,next,e,session.guides,locked,error);
     if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
     if (equal(op,"coat"))
     {

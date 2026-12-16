@@ -24,6 +24,7 @@ private string reason(string code)
     switch (code)
     {
         case "paused": return "A manual edit or a gesture is in progress. Wait for the artist to finish.";
+        case "guide-changed": return "The guide changed. Call studio_guides and reassess the alignment.";
         case "stale": return "The revision changed. Read the drawing and reassess the edit.";
         case "conflict": return "The file changed on disk. Ask the artist to resolve the conflict.";
         case "locked": return "An object or layer is locked. The artist controls locks in Studio.";
@@ -493,6 +494,7 @@ private string editCommand(string tool, J a)
         case "erase":
         case "coat":
         case "mirror_copy":
+        case "align_guide":
         case "transform_set":
         case "transform":
             string target = "transform " ~ id;
@@ -512,6 +514,7 @@ private string editCommand(string tool, J a)
                     foreach (p; a["points"].array) path ~= " " ~ coord(p);
                     return path;
                 }
+                if (tool == "align_guide") return "align-guide " ~ ids ~ values("guide position");
                 if (tool == "coat") return "coat " ~ ids ~ values("mode");
                 if (tool == "group")
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");

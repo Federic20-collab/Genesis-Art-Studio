@@ -38,7 +38,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 40 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 41 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
@@ -143,6 +143,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 060](PHASE-060.md) checks forward and reverse jumps, wraparound, repeated full cycles, off-page recovery and single-column layouts. The workspace probe samples all three companion pointers on a four-view sheet at 96, 144 and 192 DPI. Tests also cover visibility, direct centering, temporary views and identical exports.
 
 [Phase 061](PHASE-061.md) exercises fractional column centers, cubic extrema, custom landmarks, a gradient and a curve moving together, untouched neighbors, Undo and Redo, a repeated alignment, a locked member and a rejected off-page translation.
+
+[Phase 062](PHASE-062.md) verifies a moved landmark on an unchanged revision, an unavailable column, fractional coordinates, locking, rejection outside the page, Undo, Redo and a repeated target. The D fixture checks all 41 MCP tools, including a one-request move of a curve and a gradient shape. Ten tools remain read-only.
 
 ## Windows downloads
 

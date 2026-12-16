@@ -136,6 +136,8 @@ immutable Page[6] pagePresets = [Page.init, Page(1000,1600), Page(1600,1600), Pa
                     Page(3200,2000), Page(2000,3200)];
 enum maxPageEdge = 3200;
 
+enum guideNames = ["front","side","back","three-quarter","crown","shoulders","waist","hips","knees","ground"];
+
 // A head unit is an artist's measuring stick. Every column shares the same
 // vertical scale. Store half units as integers so the final line is exact.
 struct FigureGuides

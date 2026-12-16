@@ -23,6 +23,6 @@ On 16 December 2026 the editor started with only Windows directories on PATH. On
 
 ## Next check
 
-An assistant can read guides, but reconstructing a group’s path bounds outside the editor risks a different result. Add a single Live action for explicit object IDs with the same geometry checks. Reject a stale guide position even when the drawing revision is unchanged.
+An assistant can read guides, but reconstructing a group’s path bounds outside the editor risks a different result. Add a single Live action for explicit object IDs with the same geometry checks. Reject a stale guide position even when the drawing revision is unchanged. [Phase 062](PHASE-062.md) adds this operation with guards for both the drawing revision and the requested position.
 
 [Back to the guide](../README.md) · [Verification](TOOLCHAIN.md)

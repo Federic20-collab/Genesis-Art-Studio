@@ -176,7 +176,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 mirror-copy 1 10 vertical\n","57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 align-guide 1 10 side 800\n","57 mirror-copy 1 10 vertical\n","57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -894,6 +894,32 @@ private int runTests()
         e.layers.page != Page(800,800) || !unchanged(project.ptr,baseline) ||
         !loadProject(project.ptr,doc) || doc.items[0].style.width != 49 ||
         !doc.items[0].equivalent(e.strokes[0]) || doc.layers != e.layers) return 216;
+    const beforeAlign = e.strokes[0];
+    session.guides = GuideState.init;
+    if (!expect("guides","ok 174 guides canvas 800 800")) return 240;
+    session.guides.landmarks.place(1,45);
+    if (!expect("174 align-guide 1 10 waist 315.52","guide-changed 174") ||
+        !expect("174 align-guide 1 10 three-quarter 700","guide-changed 174") ||
+        !expect("174 align-guide 1 10 wrong 400","invalid 174") ||
+        !expect("174 align-guide 1 10 side 400 extra","invalid 174") ||
+        !expect("174 align-guide 1 10 side","invalid 174") ||
+        !expect("174 align-guide 1 10 side 400","paused 174",false,true) ||
+        !expect("173 align-guide 1 10 side 400","stale 174") ||
+        e.strokes[0] != beforeAlign || !unchanged(project.ptr,baseline)) return 241;
+    if (!expect("174 align-guide 1 10 side 400","ok 175 saved",true) ||
+        !expect("175 align-guide 1 10 side 400","ok 175 unchanged") ||
+        !loadProject(project.ptr,doc) || !doc.items[0].equivalent(e.strokes[0]) ||
+        e.strokes[0].a != Point(300,422.25) || e.dirty() || e.selected != 0) return 242;
+    e.undo();
+    if (e.strokes[0] != beforeAlign || !e.dirty() ||
+        !expect("175 align-guide 1 10 side 400","paused 175")) return 243;
+    e.redo();
+    if (e.dirty() || !unchanged(project.ptr,baseline) ||
+        !expect("175 align-guide 1 10 front 133.33333333333334","ok 176 saved",true) ||
+        !expect("176 align-guide 1 10 front 133.33333333333334","ok 176 unchanged") ||
+        !expect("176 align-guide 1 10 waist 364.8","ok 177 saved",true) ||
+        !expect("177 align-guide 1 10 waist 364.8","ok 177 unchanged") ||
+        !loadProject(project.ptr,doc) || !doc.items[0].equivalent(e.strokes[0])) return 244;
     return 0;
 }
 

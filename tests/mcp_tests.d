@@ -141,7 +141,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 40);
+    assert(tools.length == 41);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -352,6 +352,28 @@ private void runTests()
         "gradient", obj("mode", "linear", "endColor", "#0102FF", "start", [90,90], "end", [220.5,245]),
         "nodes", [obj("anchor",[50,50]), obj("anchor",[400,60],"outgoing",[605,60]), obj("anchor",[320,420])]);
     assert(edit("create_shape", shape)["id"].integer == 2);
+    const beforeGuide = drawing();
+    const sheet = call("guides");
+    auto alignRequest = obj("ids",[2,1],"guide","side","position",sheet["columns"][1]["centerX"]);
+    reject("align_guide",obj("ids",[1,1],"guide","side","position",800));
+    reject("align_guide",obj("ids",[1],"guide","side"));
+    reject("align_guide",obj("ids",[1],"guide","other","position",800));
+    reject("align_guide",obj("ids",[1],"guide","side","position",-1));
+    reject("align_guide",obj("ids",[1,2],"guide","front","position",sheet["columns"][0]["centerX"]));
+    auto changedGuide = call("align_guide",obj("revision",revision,"ids",[1,2],"guide","side","position",801),true);
+    assert(changedGuide.str.canFind("studio_guides") && drawing() == beforeGuide);
+    const sent = sends;
+    assert(edit("align_guide",alignRequest)["ids"] == J([2,1]) && sends == sent+1);
+    point(get(1)["nodes"][0]["anchor"],520,310);
+    point(get(2)["nodes"][0]["anchor"],450,50);
+    point(get(2)["gradient"]["start"],490,90);
+    alignRequest["revision"] = revision;
+    assert(call("align_guide",alignRequest)["result"].str == "unchanged");
+    edit("transform_set",obj("ids",[1,2],"dx",-400));
+    assert(drawing() == beforeGuide);
+    // Keep the remaining geometry checks within the normal client call budget.
+    server.finish();
+    server = new Server(false, execute, emit);
     auto arc = get(1), loop = get(2);
     assert(arc["name"].str == curve["name"].str && arc["gradient"].type == Kind.null_);
     point(arc["nodes"][0]["outgoing"], 240, 40);
@@ -505,7 +527,7 @@ private void runTests()
     assert(glow["gradient"]["stops"] == J(stops) && glow["fill"]["color"] == a["color"]);
     render(obj("scale",100,"background","transparent"), 1600, 1000);
 
-    // A second client tests the library on the same saved drawing.
+    // A fresh client tests the library on the same saved drawing.
     server.finish();
     server = new Server(false, execute, emit);
     auto lagoon = call("palette", obj("palette","lagoon"));

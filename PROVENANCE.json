@@ -171,7 +171,8 @@
         "Phase 058 reusable guide layouts and independent file validation",
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
-        "Phase 061 align a selection to figure guides in one undoable move"
+        "Phase 061 align a selection to figure guides in one undoable move",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ]
     },
     {
@@ -245,7 +246,8 @@
         "Phase 058 reusable guide layouts and independent file validation",
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
-        "Phase 061 align a selection to figure guides in one undoable move"
+        "Phase 061 align a selection to figure guides in one undoable move",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ]
     },
     {
@@ -325,7 +327,8 @@
         "Phase 058 reusable guide layouts and independent file validation",
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
-        "Phase 061 align a selection to figure guides in one undoable move"
+        "Phase 061 align a selection to figure guides in one undoable move",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ]
     },
     {
@@ -461,7 +464,8 @@
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
         "Phase 059 single-column PNG region framing for reference sheets",
-        "Phase 060 matched reference view navigation and linked position indicators"
+        "Phase 060 matched reference view navigation and linked position indicators",
+        "Phase 062 share guide names with the assistant through the existing view module"
       ]
     },
     {
@@ -993,7 +997,8 @@
         "Phase 058 reusable guide layouts and independent file validation",
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
-        "Phase 061 align a selection to figure guides in one undoable move"
+        "Phase 061 align a selection to figure guides in one undoable move",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1218,7 +1223,8 @@
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1303,7 +1309,8 @@
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1364,7 +1371,8 @@
         "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1558,7 +1566,8 @@
         "Phase 058 reusable guide layouts and independent file validation",
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
-        "Phase 061 align a selection to figure guides in one undoable move"
+        "Phase 061 align a selection to figure guides in one undoable move",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1601,7 +1610,8 @@
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 059 single-column PNG region framing for reference sheets"
+        "Phase 059 single-column PNG region framing for reference sheets",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1655,7 +1665,8 @@
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 059 single-column PNG region framing for reference sheets"
+        "Phase 059 single-column PNG region framing for reference sheets",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1721,7 +1732,8 @@
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 059 single-column PNG region framing for reference sheets"
+        "Phase 059 single-column PNG region framing for reference sheets",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1773,7 +1785,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1829,7 +1842,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 061 align a selection to figure guides in one undoable move"
+        "Phase 061 align a selection to figure guides in one undoable move",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3527,7 +3541,39 @@
         "source/studio/editor.d",
         "source/studio/selection.d",
         "source/studio/platform/png.d",
-        "art/eye-001/Lagoon-Prism.genart"
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+      ]
+    },
+    {
+      "path": "docs/PHASE-062.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Use the same path bounds and whole-selection translation in the editor and assistant. Verify a current drawing revision and guide position, immediate saving and one Undo.",
+      "inputs": [
+        "assistant/catalog.d",
+        "assistant/server.d",
+        "assistant/tools.d",
+        "docs/ARCHITECTURE.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-061.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/live.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/transform.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "source/studio/view.d",
+        "source/studio/editor.d",
+        "source/studio/workspace.d",
+        "source/studio/document.d",
+        "source/app.d",
+        "live.ps1",
+        "tests/bridge_fixture.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "source/studio/platform/png.d"
       ]
     }
   ],
@@ -4675,6 +4721,37 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 060 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase062-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/catalog.d",
+            "assistant/server.d",
+            "assistant/tools.d",
+            "docs/ARCHITECTURE.md",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "docs/PHASE-061.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/live.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/transform.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "source/studio/view.d",
+            "source/studio/editor.d",
+            "source/studio/workspace.d",
+            "source/studio/document.d",
+            "source/app.d",
+            "live.ps1",
+            "tests/bridge_fixture.d",
+            "art/eye-001/Lagoon-Prism.genart",
+            "source/studio/platform/png.d"
+          ],
+          "source": "Local Phase 061 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

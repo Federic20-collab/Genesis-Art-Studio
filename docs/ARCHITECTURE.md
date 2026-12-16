@@ -76,6 +76,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 061](PHASE-061.md) shares a path-bounds calculation between the guide targets and the editor. A column uses its exact axis, a landmark uses its configured height and the two edges use the top or bottom path extremum. A validated translation goes through the existing selection transform and history.
 
+[Phase 062](PHASE-062.md) routes explicit IDs through the same bounds and translation functions as keyboard alignment. Live checks the drawing revision and the requested guide coordinate in the same request before writing the candidate document. An unavailable or moved target returns `guide-changed`.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

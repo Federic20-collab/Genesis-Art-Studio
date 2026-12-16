@@ -7,7 +7,7 @@ import std.math : isFinite, trunc;
 import std.conv : to;
 import std.utf : toUTF16;
 import studio.curves : validName;
-import studio.view : resizeNames;
+import studio.view : resizeNames, guideNames;
 
 J obj(T...)(T values)
 {
@@ -321,6 +321,15 @@ J[] catalog(bool readOnly)
             "axis", choices("vertical", "horizontal"),
             "position", integer(0, 3200, "Guide coordinate in pixels. X or Y within the current page.")),
         ["revision", "ids", "axis"], true);
+
+    add("align_guide", "Align objects to a figure guide",
+        "Use studio_guides first. Move visible, unlocked objects as one selection. Column names center X. " ~
+        "Landmarks center Y. Crown aligns the top edge and ground the bottom. Supply the original target " ~
+        "coordinate to detect guide changes. One save and one Undo. Requires Studio 0.62.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique object IDs to align together."),
+            "guide",choices(guideNames), "position",obj("type","number","minimum",0,"maximum",3200,
+            "description","Use centerX for a column, landmark y, or the first or last level y in page pixels.")),
+        ["revision","ids","guide","position"],true);
 
     add("transform_set", "Transform a set of objects as one edit",
         "Scale and rotate a list of unique object IDs about a common pivot, then translate by dx,dy. The " ~
