@@ -91,6 +91,31 @@ struct Contour
         nodes[3] = Node(Point(a.x,y), Point(a.x,y+k*ry), Point(a.x,y-k*ry));
     }
 
+    // The radius is a percentage of the shorter side. Keep a straight
+    // segment between successive quarter arcs, even on a square.
+    void roundedBox(Point a, Point b, int percent)
+    {
+        if (percent <= 0 || percent >= 50) { box(a,b,false); return; }
+        const l = a.x < b.x ? a.x : b.x, r = a.x < b.x ? b.x : a.x;
+        const t = a.y < b.y ? a.y : b.y, d = a.y < b.y ? b.y : a.y;
+        const radius = (r-l < d-t ? r-l : d-t)*percent/100;
+        const k = radius*0.5522847498307936;
+        count = 0;
+        add(Point(l+radius,t)); add(Point(r-radius,t));
+        add(Point(r,t+radius)); add(Point(r,d-radius));
+        add(Point(r-radius,d)); add(Point(l+radius,d));
+        add(Point(l,d-radius)); add(Point(l,t+radius));
+        nodes[0].incoming.x -= k;
+        nodes[1].outgoing.x += k;
+        nodes[2].incoming.y -= k;
+        nodes[3].outgoing.y += k;
+        nodes[4].incoming.x += k;
+        nodes[5].outgoing.x -= k;
+        nodes[6].incoming.y += k;
+        nodes[7].outgoing.y -= k;
+        finishCorners();
+    }
+
     void closeCurve(Point a, Point h1, Point h2, Point b)
     {
         count = 2;

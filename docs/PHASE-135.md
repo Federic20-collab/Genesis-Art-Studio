@@ -13,6 +13,6 @@ At low zoom, the display can omit intermediate lines. Snapping keeps the chosen 
 
 ## Next check
 
-A square-cornered box still needs manual node work for a softened silhouette. Add rounded rectangles that stay editable as ordinary paths.
+A square-cornered box still needs manual node work for a softened silhouette. Add rounded rectangles that stay editable as ordinary paths. [Phase 136](PHASE-136.md) adds three corner sizes to the shape menu.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

@@ -17,12 +17,14 @@ import studio.pencil;
 import studio.eraser;
 
 enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, center, shortcuts,
-                     gridVisible, gridSnap, gridAuto, grid1, grid5, grid10, grid25, grid50, grid100 }
+                     gridVisible, gridSnap, gridAuto, grid1, grid5, grid10, grid25, grid50, grid100,
+                     rectangle, oval, round10, round20, round40 }
 immutable int[7] gridSteps = [0,1,5,10,25,50,100];
 
 struct DrawingChoices
 {
     Point target, documentPoint;
+    DrawingAction shape;
     bool ready, grid, snapping;
     int fixedGrid;
     bool selection, paste, place, appearance, overlap, onPage;
@@ -1164,6 +1166,7 @@ struct Editor
     bool plotting() const { return draft.count > 0; }
     bool closedSelection() const { return selected >= 0 && strokes[selected].closed(); }
     bool fromCenter, snapGrid;
+    int cornerPercent;
     bool regularShape() const { return tool == Tool.ellipse || tool == Tool.box; }
     bool shapeTool() const { return regularShape() || tool == Tool.path; }
 
@@ -1209,6 +1212,7 @@ struct Editor
         if (busy() || plotting()) return;
         gradientId = 0;
         tool = next;
+        cornerPercent = 0;
         if (shapeTool() || tool == Tool.curve || tool == Tool.pencil || tool == Tool.eraser) selected = -1;
         if (tool == Tool.curve || tool == Tool.pencil) pen.paint.outline = true;
     }
@@ -1421,7 +1425,8 @@ struct Editor
             }
             s.a = fromCenter ? onPage(minus(origin,minus(corner,origin)),layers.page) : origin;
             s.b = onPage(corner,layers.page);
-            s.loop.box(s.a,s.b,tool == Tool.ellipse);
+            if (tool == Tool.box && cornerPercent) s.loop.roundedBox(s.a,s.b,cornerPercent);
+            else s.loop.box(s.a,s.b,tool == Tool.ellipse);
             return;
         }
         if (part == Part.body)

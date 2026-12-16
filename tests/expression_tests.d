@@ -385,7 +385,9 @@ private int drawingMenuControls()
         auto menu = createDrawingMenu(choices);
         if (!menu) return 170;
         scope(exit) DestroyMenu(menu);
-        if (GetMenuItemCount(menu) != 12) return 171;
+        if (GetMenuItemCount(menu) != 13) return 171;
+        auto shapes = GetSubMenu(menu,11);
+        if (!shapes || GetMenuItemCount(shapes) != 5 || GetMenuItemID(shapes,3) != A.round20) return 175;
         auto grid = GetSubMenu(menu,10);
         if (!grid || GetMenuItemCount(grid) != 10 ||
             !!(GetMenuState(grid,A.gridSnap,MF_BYCOMMAND) & MF_CHECKED) != enabled ||

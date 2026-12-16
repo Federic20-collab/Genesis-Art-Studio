@@ -361,6 +361,24 @@ private int snappedEdit()
     return 0;
 }
 
+private int roundedChecks()
+{
+    e.load(null);
+    e.use(Tool.box);
+    e.cornerPercent = 20;
+    if (!drag(Point(400,260),Point(100,160))) return 110;
+    const c = e.strokes[0].loop;
+    if (c.count != 8 || c.nodes[0].anchor != Point(120,160) || c.nodes[3].anchor != Point(400,240) ||
+        !near(c.at(0,0.5),Point(250,160)) || !near(c.at(1,0.5),Point(394.14213562373,165.85786437627))) return 111;
+    e.undo();
+    if (e.count || e.dirty()) return 112;
+    e.redo();
+    if (e.count != 1 || e.strokes[0].loop != c) return 113;
+    e.use(Tool.box);
+    if (!drag(Point(800,100),Point(900,200)) || e.strokes[1].loop.count != 4) return 114;
+    return 0;
+}
+
 extern(C) void shapeTestEntry()
 {
     v.resize(1140,700,114,1.25);
@@ -373,5 +391,6 @@ extern(C) void shapeTestEntry()
     if (!status) status = centeredShapes();
     if (!status) status = snappedDrawing();
     if (!status) status = snappedEdit();
+    if (!status) status = roundedChecks();
     ExitProcess(status);
 }

@@ -1600,6 +1600,11 @@ private int transferChecks()
         !desk.grid || !desk.runDrawingAction(DrawingAction.gridSnap,gridMenu) || !e.snapGrid ||
         !desk.runDrawingAction(DrawingAction.gridAuto,gridMenu) || desk.view.fixedGrid ||
         !desk.runDrawingAction(DrawingAction.gridVisible,gridMenu) || desk.grid || e.snapGrid || e.dirty()) return 515;
+    if (!desk.runDrawingAction(DrawingAction.round20,gridMenu) || e.tool != Tool.box ||
+        desk.drawingChoices().shape != DrawingAction.round20 || e.cornerPercent != 20) return 516;
+    desk.activate(Action.box);
+    if (e.cornerPercent || desk.drawingChoices().shape != DrawingAction.rectangle) return 517;
+    desk.activate(Action.edit);
     const zoom = desk.view.zoom;
     desk.pointer = desk.view.screen(Point(172.25,145.5));
     const camera = desk.drawingChoices();

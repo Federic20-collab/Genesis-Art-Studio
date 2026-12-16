@@ -1251,6 +1251,11 @@ struct Workspace
     {
         DrawingChoices menu;
         menu.target = pointer;
+        if (editor.tool == Tool.ellipse) menu.shape = DrawingAction.oval;
+        if (editor.tool == Tool.box)
+            menu.shape = editor.cornerPercent == 10 ? DrawingAction.round10 :
+                         editor.cornerPercent == 20 ? DrawingAction.round20 :
+                         editor.cornerPercent == 40 ? DrawingAction.round40 : DrawingAction.rectangle;
         menu.ready = transferReady() && !space;
         menu.grid = grid;
         menu.snapping = editor.snapGrid;
@@ -1282,6 +1287,15 @@ struct Workspace
         if (!transferReady() || space) return false;
         final switch (action)
         {
+            case DrawingAction.rectangle: case DrawingAction.oval:
+            case DrawingAction.round10: case DrawingAction.round20: case DrawingAction.round40:
+                activate(action == DrawingAction.oval ? Action.ellipse : Action.box);
+                editor.cornerPercent = action == DrawingAction.round10 ? 10 :
+                                       action == DrawingAction.round20 ? 20 :
+                                       action == DrawingAction.round40 ? 40 : 0;
+                report = editor.cornerPercent ? "Rounded box   /   D changes origin   /   R plain box"w :
+                                                "Drag to draw   /   D changes origin"w;
+                return true;
             case DrawingAction.gridVisible: activate(Action.grid); return true;
             case DrawingAction.gridSnap: toggleSnapping(); return true;
             case DrawingAction.gridAuto: case DrawingAction.grid1: case DrawingAction.grid5:
@@ -5036,6 +5050,9 @@ struct Renderer
             hit == Action.ellipse ? "Oval   /   O     Shift circle   /   D center"w :
             hit >= Action.outlineOnly ? "Choose an outline, a solid fill or both"w :
             hit >= Action.even ? "Choose which ends taper to a point"w :
+            ui.editor.tool == Tool.box && ui.editor.cornerPercent && (ui.editor.selected < 0 || ui.editor.part == Part.draw) ?
+                (ui.editor.fromCenter ? "Rounded box from center   /   D corner   /   R plain"w :
+                 "Rounded box from corner   /   D center   /   R plain"w) :
             ui.editor.regularShape() && (ui.editor.selected < 0 || ui.editor.part == Part.draw) ?
                 (ui.editor.fromCenter ? "Center   /   D corner   /   Ctrl draws on top"w :
                  "Corner   /   D center   /   Ctrl draws on top"w) :
