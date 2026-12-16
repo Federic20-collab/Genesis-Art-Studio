@@ -50,7 +50,8 @@
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
-        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ]
     },
     {
@@ -227,7 +228,8 @@
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
-        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ]
     },
     {
@@ -348,7 +350,8 @@
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
-        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ]
     },
     {
@@ -475,7 +478,8 @@
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
-        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ]
     },
     {
@@ -608,7 +612,8 @@
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
-        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ]
     },
     {
@@ -1146,7 +1151,8 @@
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
-        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1308,7 +1314,8 @@
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
-        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1560,7 +1567,8 @@
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
-        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1666,7 +1674,8 @@
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
-        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1747,7 +1756,8 @@
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
-        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2033,7 +2043,8 @@
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
-        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2101,7 +2112,8 @@
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
-        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2185,7 +2197,8 @@
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
-        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2247,7 +2260,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "2026-12-16 Phase 099 public guide review against assistant/catalog.d and tests/mcp_tests.d",
         "2026-12-16 Phase 101 render alternate layer combinations in read-only Live and MCP previews",
-        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane"
+        "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -5771,7 +5785,8 @@
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
         "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
-        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
       ]
     },
     {
@@ -6007,7 +6022,34 @@
         "source/studio/palette.d",
         "source/studio/workspace.d",
         "source/studio/platform/png.d",
-        "docs/PHASE-076.md"
+        "docs/PHASE-076.md",
+        "2026-12-16 Phase 108 shift the hue of several selected objects in one Live edit"
+      ]
+    },
+    {
+      "path": "docs/PHASE-108.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Use the editor’s hue rotation from the native Live link and writable assistant bridge. Check the revision and the full selection before one save, preserving opacity, handles and unrelated paint.",
+      "inputs": [
+        "docs/PHASE-107.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/live.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/selection.d",
+        "source/studio/editor.d",
+        "tests/bridge_fixture.d",
+        "docs/PHASE-077.md"
       ]
     }
   ],
@@ -8947,6 +8989,35 @@
             "docs/PHASE-076.md",
             "check.ps1",
             "Local verified Phase 106 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase108-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-107.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/live.d",
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/selection.d",
+            "source/studio/editor.d",
+            "tests/bridge_fixture.d",
+            "docs/PHASE-077.md",
+            "check.ps1",
+            "Local verified Phase 107 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

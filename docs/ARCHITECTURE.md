@@ -170,6 +170,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 107](PHASE-107.md) shares active stroke, fill and gradient traversal between tone adjustment and hue rotation. Hue is calculated in degrees times chroma. The minimum and maximum RGB channels stay fixed, with rounding only for the intermediate component.
 
+[Phase 108](PHASE-108.md) uses the same `HueShift` operation for the manual preview and the Live command. The D bridge validates unique object IDs and submits the entire set with the inspected revision.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -537,6 +537,7 @@ private string editCommand(string tool, J a)
         case "coat":
         case "replace_color":
         case "adjust_tone":
+        case "shift_hue":
         case "gradient_axis":
         case "match_stops":
         case "reverse_gradients":
@@ -568,6 +569,7 @@ private string editCommand(string tool, J a)
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
                 if (tool == "replace_color") return "replace-color " ~ ids ~ values("channel source target");
                 if (tool == "adjust_tone") return "adjust-tone " ~ ids ~ values("mode percent channel");
+                if (tool == "shift_hue") return "shift-hue " ~ ids ~ values("direction degrees channel");
                 if (tool == "gradient_axis") return "gradient-axis " ~ ids ~ values("start end");
                 if (tool == "match_stops")
                 {

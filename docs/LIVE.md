@@ -24,7 +24,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 ## Connecting another assistant
 
-Studio 0.102.0 provides [50 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.108.0 provides [51 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
@@ -138,6 +138,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV gradient ID linear END_RGB X0 Y0 X1 Y1 [START_RGB]` | Set the axis and endpoint colors, keeping any interior stops and their opacities. Substitute `radial` for a circular fill centered at the first point. Omit the last color to use the current fill. Use `REV gradient ID solid` to remove shading. See [Phase 017](PHASE-017.md) for `studio_gradient` and shape creation. |
 | `palette PAGE` | Read 16 RGB swatches followed by six gradient modes and stop lists. PAGE is `studio`, `lagoon`, `ember` or `personal`. The read-only MCP tool is `studio_palette`. |
 | `REV preset ID PAGE TARGET SLOT` | Use color slots 1–16 for `stroke` or `fill`, or slots 1–6 for `gradient` on a filled shape. See [Phase 019](PHASE-019.md) and `studio_preset`. |
+| `REV shift-hue N IDS… DIRECTION DEGREES CHANNEL` | [Rotate hue](PHASE-108.md) on strokes, fills or both. DIRECTION is `positive` or `negative`, DEGREES is a whole number from 1 to 180 and CHANNEL is `stroke`, `fill` or `both`. Gradient fills include every stop. Neutral grays stay unchanged. |
 | `REV adjust-tone N IDS… MODE PERCENT CHANNEL` | [Lighten or darken](PHASE-077.md) enabled colors in one save. MODE is `lighten` or `darken`, PERCENT is 1–100 and CHANNEL is `stroke`, `fill` or `both`. Gradient fills include every stop. `needs-paint` indicates an ineligible target or no enabled paint for that channel. |
 | `REV replace-color N IDS… CHANNEL #SOURCE #TARGET` | [Replace one exact color](PHASE-081.md) in enabled `stroke` or `fill` paint, including all matching stops. Supply distinct six-digit RGB values. Each ID must match that channel and source. `color-mismatch` rejects the entire edit. |
 | `REV reverse-gradients N IDS…` | [Reverse colors, stop positions and individual stop opacities](PHASE-066.md) without moving handles. A solid shape, disabled fill or open stroke returns `needs-gradients` and leaves the set untouched. |

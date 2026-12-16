@@ -354,6 +354,16 @@ J[] catalog(bool readOnly)
             "channel",choices("stroke","fill"), "source",rgb, "target",rgb),
         ["revision","ids","channel","source","target"],true);
 
+    add("shift_hue", "Shift the hue of selected colors",
+        "Rotate enabled stroke or fill colors including all gradient stops. Positive 120 degrees changes red to " ~
+        "green, negative 120 changes red to blue. Grays, geometry and opacity stay unchanged. Choose visible " ~
+        "unlocked objects outside masks with the requested paint. Each call rotates the current colors. " ~
+        "One saved edit. Requires Studio 0.108.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of visible unlocked artwork."),
+            "direction",choices("positive","negative"), "degrees",integer(1,180,"Whole degrees of hue rotation."),
+            "channel",choices("stroke","fill","both")),
+        ["revision","ids","direction","degrees","channel"],true);
+
     add("adjust_tone", "Lighten or darken selected colors",
         "Mix enabled stroke or fill colors toward white or black by a percentage. Includes all gradient stops. " ~
         "Hidden objects, locked artwork and mask paths are ineligible. At least one target must have the " ~

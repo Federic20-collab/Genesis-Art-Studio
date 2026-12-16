@@ -1099,6 +1099,7 @@ private int runTests()
     e.redo();
     if (!expect("187 adjust-tone 2 1001 1002 lighten 100 both","ok 188 saved",true) ||
         !expect("188 adjust-tone 2 1002 1001 lighten 100 both","ok 188 unchanged") ||
+        !expect("188 shift-hue 2 1002 1001 negative 179 both","ok 188 unchanged") ||
         e.strokes[2].style.paint.fill != 0xffffff || !unchanged(project.ptr,baseline)) return 295;
     const beforeReplaceA = e.strokes[2], beforeReplaceB = e.strokes[3];
     const accepted = session.updates;
@@ -1134,6 +1135,35 @@ private int runTests()
     if (!e.dirty() || e.strokes[2] != beforeReplaceA || e.strokes[3] != beforeReplaceB) return 317;
     e.redo();
     if (e.dirty() || !expect("find-color fill #123456","ok 189 matches 2 1001 1002")) return 318;
+    const hueA = e.strokes[2], hueB = e.strokes[3];
+    const beforeHue = session.updates;
+    enum shift = "shift-hue 2 1001 1002 positive 120 fill";
+    foreach (bad; ["189 shift-hue 2 1001 1001 positive 1 both","189 shift-hue 1 1001 positive 181 both",
+                   "189 shift-hue 1 1001 negative 0 both","189 shift-hue 1 1001 negative 1.5 fill",
+                   "189 shift-hue 1 1001 darken 20 stroke","189 shift-hue 1 1001 positive 25 other",
+                   "189 shift-hue 1 1001 negative 180 fill extra"])
+        if (!expect(bad,"invalid 189")) return 321;
+    if (!expect("188 " ~ shift,"stale 189") || !expect("189 " ~ shift,"paused 189",false,true)) return 322;
+    e.strokes[3].locked = true;
+    if (!expect("189 " ~ shift,"locked 189")) return 323;
+    e.strokes[3] = hueB;
+    e.strokes[3].maskFor = 1;
+    if (!expect("189 " ~ shift,"needs-paint 189")) return 324;
+    e.strokes[3] = hueB;
+    if (e.strokes[2] != hueA || session.updates != beforeHue || !unchanged(project.ptr,baseline) ||
+        !expect("189 " ~ shift,"ok 190 saved",true) || session.updates != beforeHue+1 ||
+        !loadProject(project.ptr,doc) || e.dirty()) return 325;
+    foreach (i; 2 .. 4)
+    {
+        Stroke shifted = i == 2 ? hueA : hueB;
+        shifted.style.paint.fill = shifted.gradient.endColor = 0x561234;
+        foreach (ref stop; shifted.gradient.middle[0..shifted.gradient.interior]) stop.rgb = 0x561234;
+        if (e.strokes[i] != shifted || !doc.items[i].equivalent(shifted)) return 326;
+    }
+    e.undo();
+    if (!e.dirty() || e.strokes[2] != hueA || e.strokes[3] != hueB) return 327;
+    e.redo();
+    if (e.dirty() || !unchanged(project.ptr,baseline)) return 328;
     return areaTests();
 }
 

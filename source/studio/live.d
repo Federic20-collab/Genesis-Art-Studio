@@ -10,7 +10,7 @@ import studio.mirror;
 import studio.pencil;
 import studio.eraser;
 import studio.selection : Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis,
-                          Tone, toneChannels, matchingPaint, usesColor, ColorReplacement;
+                          Tone, HueShift, toneChannels, matchingPaint, usesColor, ColorReplacement;
 import studio.palette : Channel;
 import studio.presets;
 import studio.brushes;
@@ -535,26 +535,32 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
             if (parts.has(cast(int)i) && !change.apply(s)) return false;
         return true;
     }
-    if (equal(op,"adjust-tone"))
+    if (equal(op,"adjust-tone") || equal(op,"shift-hue"))
     {
         Members parts;
         if (!readSet(r,e,parts,locked)) return false;
         const mode = r.token();
-        const amount = cast(int)r.number(100);
+        const hue = equal(op,"shift-hue");
+        const amount = cast(int)r.number(hue ? 180 : 100);
         const channel = r.token();
         const both = equal(channel,"both");
-        if (!complete(r) || (!equal(mode,"lighten") && !equal(mode,"darken"))) return false;
-        const tone = Tone(equal(mode,"lighten") ? amount : -amount,
-                          both || equal(channel,"stroke"),both || equal(channel,"fill"));
-        if (!tone.valid()) return false;
+        const positive = hue ? equal(mode,"positive") : equal(mode,"lighten");
+        const negative = hue ? equal(mode,"negative") : equal(mode,"darken");
+        const line = both || equal(channel,"stroke"), fill = both || equal(channel,"fill");
+        if (!complete(r) || (!positive && !negative) || !amount || (!line && !fill)) return false;
+        const change = positive ? amount : -amount;
         auto items = next.items[0..next.count];
         const available = toneChannels(items,parts);
-        if (!(tone.stroke && available.stroke) && !(tone.fill && available.fill))
+        if (!(line && available.stroke) && !(fill && available.fill))
         {
             error = "needs-paint";
             return false;
         }
-        foreach (i, ref s; items) if (parts.has(cast(int)i)) tone.apply(s);
+        foreach (i, ref s; items) if (parts.has(cast(int)i))
+        {
+            if (hue) HueShift(change,line,fill).apply(s);
+            else Tone(change,line,fill).apply(s);
+        }
         return true;
     }
     if (equal(op,"gradient-axis"))

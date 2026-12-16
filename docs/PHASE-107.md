@@ -31,6 +31,6 @@ The selection tests checked positive and negative turns, half turns, all 256 gra
 
 ## Next check
 
-Live clients can adjust tone but would need separate paint edits to rotate a palette. Test one revision-checked command for the same angle, channels and gradient stops, including refusal of a mixed locked selection.
+Live clients can adjust tone but would need separate paint edits to rotate a palette. Test one revision-checked command for the same angle, channels and gradient stops, including refusal of a mixed locked selection. [Phase 108](PHASE-108.md) adds the same rotation to Live and the writable assistant bridge.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 102 checks 50 MCP tools, including 11 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 108 checks 51 MCP tools, including 11 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -239,6 +239,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 106](PHASE-106.md) compares three native PNG modes with the applied result, verifies that an empty trim preserves an existing destination, and checks a 317 × 193 snapshot after the working page changes.
 
 [Phase 107](PHASE-107.md) checks eleven hue angles, all 256 neutral grays, inactive paint, linear and radial stops, repeated previews and one-step Undo. The hidden dialog and renderer verify channel availability, angles, cancellation and actual pixel colors.
+
+[Phase 108](PHASE-108.md) checks all 51 assistant tools. Live tests verify an atomic refusal for a mixed locked set, unchanged neutral colors and single-step Undo. The bridge checks both rotation directions on linear and radial gradients.
 
 ## Windows downloads
 

@@ -180,7 +180,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 50);
+    assert(tools.length == 51);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -589,6 +589,31 @@ private void runTests()
            axisLight["stops"] == J(stops) && axisShade["stops"] == J(stops));
     point(axisLight["start"],-24.5,100);
     point(axisShade["end"],415,250);
+    // Keep this group within the normal per-session call limit.
+    server.finish();
+    server = new Server(false, execute, emit);
+    const beforeHue = drawing();
+    reject("shift_hue",obj("ids",[2,destId],"direction","positive","degrees",181,"channel","both"));
+    reject("shift_hue",obj("ids",[2,2],"direction","negative","degrees",120,"channel","fill"));
+    reject("shift_hue",obj("ids",[2,999999],"direction","positive","degrees",180,"channel","both"));
+    reject("shift_hue",obj("ids",[2],"direction","negative","degrees",15,"channel","fill","revision",1));
+    reject("shift_hue",obj("ids",[1],"direction","negative","degrees",65,"channel","fill"));
+    assert(beforeHue == drawing());
+    const hueStart = sends;
+    auto rotated = edit("shift_hue",obj("ids",[destId,2],"direction","positive","degrees",120,"channel","fill"));
+    assert(sends == hueStart+1 && rotated["ids"] == J([destId,2]));
+    foreach (which; [2,destId])
+    {
+        auto changed = get(which);
+        auto detail = changed["gradient"];
+        assert(changed["fill"]["color"].str == "#AA00CC" && detail["endColor"].str == "#AAFFAA" &&
+               detail["stops"][1]["color"].str == "#EFABCD" && detail["stops"][1]["opacity"].integer == 25 &&
+               detail["stops"][1]["position"].integer == 45 && detail["end"] == axisShade["end"]);
+    }
+    edit("shift_hue",obj("ids",[2,destId],"direction","negative","degrees",120,"channel","fill"));
+    assert(beforeHue == drawing());
+    server.finish();
+    server = new Server(false, execute, emit);
     const beforeTone = drawing();
     reject("adjust_tone",obj("ids",[2,destId],"mode","lighten","percent",0,"channel","both"));
     reject("adjust_tone",obj("ids",[2,2],"mode","darken","percent",60,"channel","fill"));
