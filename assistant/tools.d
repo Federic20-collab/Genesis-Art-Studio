@@ -212,7 +212,11 @@ private J guides(Reply r)
     static immutable names = ["front","side","back","three-quarter"];
     J[] views;
     foreach (i; 0 .. g.columns)
-        views ~= obj("view",names[i],"centerX",position(g.axis(page,i)));
+    {
+        const b = g.columnBounds(page,i);
+        const crop = b.valid(page) ? obj("x",b.x,"y",b.y,"width",b.width,"height",b.height) : J.init;
+        views ~= obj("view",names[i],"centerX",position(g.axis(page,i)),"crop",crop);
+    }
     check(take(r.body) == "levels");
     J[] levels;
     foreach (i; 0 .. g.halves+1)

@@ -103,6 +103,29 @@ private int test()
         foreach (i; 0 .. h)
             if (!near(g.level(page,i+1)-g.level(page,i),page.height*(100-2*m)/(100.0*h))) return 40;
     }
+    foreach (n; 1 .. 5)
+    foreach (w; 1 .. maxPageEdge+1)
+    {
+        const g = FigureGuides(n);
+        const page = Page(w,911);
+        if (g.columnBounds(page,-1).valid(page) || g.columnBounds(page,n).valid(page)) return 46;
+        int right;
+        foreach (i; 0 .. n)
+        {
+            const b = g.columnBounds(page,i);
+            if (w < n)
+            {
+                if (b.valid(page)) return 47;
+                continue;
+            }
+            if (!b.valid(page) || b.x != right || b.y || b.height != page.height ||
+                b.width < w/n || b.width > (w+n-1)/n) return 48;
+            right = b.x+b.width;
+            const error = right*n-w*(i+1);
+            if (error*2 <= -n || error*2 > n) return 49;
+        }
+        if (w >= n && right != w) return 50;
+    }
     Landmarks marks;
     if (!marks.valid()) return 41;
     static immutable int[4][4] invalidMarks = [[0,20,30,40],[1,20,30,100],[7,8,8,9],[7,6,9,10]];

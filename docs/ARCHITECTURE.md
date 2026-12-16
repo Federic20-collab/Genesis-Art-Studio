@@ -70,6 +70,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 058](PHASE-058.md) adds a small, versioned GuideLayout record alongside the palette and brush readers. It stores proportions and the landmark preference independently of page size. Parsing validates every field and the end of the record before replacing the workspace options. Saving uses the same flushed sibling file and final rename as other local saves. Neither operation changes the drawing path, history, file baseline or Live session.
 
+[Phase 059](PHASE-059.md) maps the current FigureGuides columns to adjacent page rectangles. Rounding occurs on shared boundaries, including the final page edge. The editor uses the same PageRegion and output scale checks as a manual frame. An explicit column choice suggests a view-specific filename only while the frame matches that column. The assistant bridge uses the same calculation to supply preview crops.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

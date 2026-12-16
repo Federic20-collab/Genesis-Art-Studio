@@ -90,6 +90,21 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     return cast(Command)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
 }
 
+int columnMenu(HWND owner, int x, int y, int count, int current)
+{
+    static immutable wstring[4] labels = ["&Front\tCtrl+1"w,"&Side\tCtrl+2"w,
+                                          "&Back\tCtrl+3"w,"&Three-quarter\tCtrl+4"w];
+    if (count < 1 || count > labels.length) return -1;
+    auto menu = CreatePopupMenu();
+    if (!menu) return -1;
+    scope(exit) DestroyMenu(menu);
+    foreach (i; 0 .. count)
+        AppendMenuW(menu,current == i ? MF_CHECKED : 0,i+1,labels[i].ptr);
+    POINT p = POINT(x,y);
+    ClientToScreen(owner,&p);
+    return cast(int)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null)-1;
+}
+
 NodeOp nodeMenu(HWND owner, int x, int y, bool vertex, int count)
 {
     auto menu = CreatePopupMenu();
@@ -735,7 +750,8 @@ private void documentsFolder(ref FilePath folder)
 }
 
 private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* current,
-                    bool afterRecovery = false, PngMode* mode = null, RegionScale scale = RegionScale.init)
+                    bool afterRecovery = false, PngMode* mode = null, RegionScale scale = RegionScale.init,
+                    int column = -1)
 {
     const recovery = cmd == Command.recover;
     const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
@@ -753,10 +769,15 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
             else end = n;
         }
         foreach (i; 0 .. end) path[i] = current[i];
-        const suffix = scale.exact() ? " - Region Custom"w :
-                       scale.value == 400 ? " - Region 4x"w : scale.value == 200 ? " - Region 2x"w : " - Region"w;
-        if (cmd == Command.pngRegion && end+suffix.length+ext.length+2 < path.length)
+        static immutable wstring[4] views = [" - Front"w," - Side"w," - Back"w," - Three-quarter"w];
+        const part = column >= 0 && column < views.length ? views[column] : " - Region"w;
+        const suffix = scale.exact() ? " Custom"w :
+                       scale.value == 400 ? " 4x"w : scale.value == 200 ? " 2x"w : ""w;
+        if (cmd == Command.pngRegion && end+part.length+suffix.length+ext.length+2 < path.length)
+        {
+            foreach (c; part) path[end++] = c;
             foreach (c; suffix) path[end++] = c;
+        }
         if ((svg || png || layout) && end+ext.length+2 < path.length)
         {
             path[end++] = '.';
@@ -967,11 +988,11 @@ struct Projects
     }
 
     bool execute(HWND owner, ref Editor e, Command cmd, out const(wchar)[] pngReport,
-                 PageRegion region = PageRegion.init, RegionScale scale = RegionScale.init)
+                 PageRegion region = PageRegion.init, RegionScale scale = RegionScale.init, int column = -1)
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 058\r\nWindows x64   ·   Version 0.58.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 059\r\nWindows x64   ·   Version 0.59.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
@@ -1019,7 +1040,7 @@ struct Projects
         auto output = CanvasDialog.Request(e.layers.page,Command.pngSize);
         if (cmd == Command.pngSize && !CanvasDialog.chooseSize(owner,output)) return false;
         const format = cropped || cmd == Command.pngSize ? Command.png : cmd;
-        if (!choose(owner,cropped ? cmd : format,target,path.ptr,afterRecovery,&output.png,scale)) return false;
+        if (!choose(owner,cropped ? cmd : format,target,path.ptr,afterRecovery,&output.png,scale,column)) return false;
         const items = e.strokes[0..e.count];
         PngResult size;
         const ok = cropped ? writePngRegion(target.ptr,items,e.layers.page,region,output.png,&size,scale) :

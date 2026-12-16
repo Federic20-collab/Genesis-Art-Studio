@@ -168,7 +168,8 @@
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 058 reusable guide layouts and independent file validation"
+        "Phase 058 reusable guide layouts and independent file validation",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ]
     },
     {
@@ -239,7 +240,8 @@
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 058 reusable guide layouts and independent file validation"
+        "Phase 058 reusable guide layouts and independent file validation",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ]
     },
     {
@@ -316,7 +318,8 @@
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 058 reusable guide layouts and independent file validation"
+        "Phase 058 reusable guide layouts and independent file validation",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ]
     },
     {
@@ -450,7 +453,8 @@
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 055 multi-view figure guides and adjustable proportions",
-        "Phase 056 adjustable figure landmarks shared across views"
+        "Phase 056 adjustable figure landmarks shared across views",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ]
     },
     {
@@ -530,7 +534,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
-        "Phase 056 adjustable figure landmarks shared across views"
+        "Phase 056 adjustable figure landmarks shared across views",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ]
     },
     {
@@ -601,7 +606,8 @@
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 058 reusable guide layouts and independent file validation"
+        "Phase 058 reusable guide layouts and independent file validation",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ]
     },
     {
@@ -617,7 +623,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 050 exact PNG region coordinates, validation and verification",
         "Phase 055 multi-view figure guides and adjustable proportions",
-        "Phase 056 adjustable figure landmarks shared across views"
+        "Phase 056 adjustable figure landmarks shared across views",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ]
     },
     {
@@ -971,7 +978,8 @@
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 058 reusable guide layouts and independent file validation"
+        "Phase 058 reusable guide layouts and independent file validation",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1533,7 +1541,8 @@
         "Phase 055 multi-view figure guides and adjustable proportions",
         "Phase 056 adjustable figure landmarks shared across views",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 058 reusable guide layouts and independent file validation"
+        "Phase 058 reusable guide layouts and independent file validation",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1575,7 +1584,8 @@
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1628,7 +1638,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1693,7 +1704,8 @@
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
-        "Phase 057 read-only guide coordinates for Live and the assistant bridge"
+        "Phase 057 read-only guide coordinates for Live and the assistant bridge",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2549,7 +2561,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 054 synchronized whole-page Navigator and viewport navigation",
         "Phase 055 multi-view figure guides and adjustable proportions",
-        "Phase 056 adjustable figure landmarks shared across views"
+        "Phase 056 adjustable figure landmarks shared across views",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ]
     },
     {
@@ -3392,7 +3405,8 @@
         "tests/bridge_fixture.d",
         "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart",
-        "Phase 058 reusable guide layouts and independent file validation"
+        "Phase 058 reusable guide layouts and independent file validation",
+        "Phase 059 single-column PNG region framing for reference sheets"
       ]
     },
     {
@@ -3417,6 +3431,34 @@
         "source/studio/workspace.d",
         "source/studio/platform/files.d",
         "source/studio/document.d",
+        "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 059 single-column PNG region framing for reference sheets"
+      ]
+    },
+    {
+      "path": "docs/PHASE-059.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Frame a full-height Front, Side, Back or Three-quarter view from the current figure guide layout, include bounds in studio_guides, and test that adjacent pixel columns partition each width without gaps or overlaps.",
+      "inputs": [
+        "assistant/catalog.d",
+        "assistant/server.d",
+        "assistant/tools.d",
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-057.md",
+        "docs/PHASE-058.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/view.d",
+        "source/studio/workspace.d",
+        "tests/view_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "source/studio/preview.d",
+        "source/studio/live.d",
         "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
@@ -4494,6 +4536,33 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 057 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase059-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/catalog.d",
+            "assistant/server.d",
+            "assistant/tools.d",
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-057.md",
+            "docs/PHASE-058.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/view.d",
+            "source/studio/workspace.d",
+            "tests/view_tests.d",
+            "tests/workspace_tests.d",
+            "tests/mcp_tests.d",
+            "source/studio/preview.d",
+            "source/studio/live.d",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 058 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

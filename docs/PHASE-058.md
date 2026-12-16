@@ -36,6 +36,6 @@ On 16 December 2026 the standalone editor opened a copy of Lagoon Prism with onl
 
 ## Next check
 
-Preparing individual reference views still requires typing each column's bounds. Offer the current layout's columns directly in PNG region framing. Check that adjacent columns cover odd page widths exactly once, share the same vertical alignment and leave guides out of the image.
+Preparing individual reference views still requires typing each column's bounds. Offer the current layout's columns directly in PNG region framing. Check that adjacent columns cover odd page widths exactly once, share the same vertical alignment and leave guides out of the image. [Phase 059](PHASE-059.md) adds column framing.
 
 [Back to the guide](../README.md) · [Verification](TOOLCHAIN.md)

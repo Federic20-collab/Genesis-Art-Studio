@@ -382,7 +382,7 @@ private struct Studio
         else if (op == Command.search) beginSearch();
         else if (op == Command.live) toggleLive();
         else if (op == Command.rename) beginRename();
-        else if (projects.execute(window,ui.editor,op,pngReport,ui.region.bounds,ui.region.scale))
+        else if (projects.execute(window,ui.editor,op,pngReport,ui.region.bounds,ui.region.scale,ui.framedColumn()))
         {
             if (op == Command.pngRegion) ui.regionExported();
             if (newCanvas(op) || op == Command.open || generation != projects.pathGeneration) link.stop();
@@ -472,6 +472,18 @@ private struct Studio
         refresh();
     }
 
+    void chooseRegionColumn()
+    {
+        if (held || !ui.enabled(Action.regionColumn)) return;
+        ui.space = false;
+        const page = ui.view.page;
+        const b = ui.button(Action.regionColumn);
+        const index = columnMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
+                                 ui.figures.columns,ui.framedColumn());
+        if (index >= 0) ui.frameColumn(page,index);
+        refresh();
+    }
+
     void editRegionSize()
     {
         if (held || !ui.enabled(Action.regionSize)) return;
@@ -501,6 +513,7 @@ private struct Studio
         if (action == Action.exportRegion) { command(Command.pngRegion); return; }
         if (action == Action.regionBounds) { editRegionBounds(); return; }
         if (action == Action.regionSize) { editRegionSize(); return; }
+        if (action == Action.regionColumn) { chooseRegionColumn(); return; }
         if (action == Action.eyedropper) { togglePick(); return; }
         ui.dropper.clear();
         if (action >= Action.brush0 && action <= Action.brush5) brushSlot(action);
@@ -974,10 +987,13 @@ private struct Studio
         {
             if (code == 'A')
                 ui.region.bounds = PageRegion(0,0,ui.view.page.width,ui.view.page.height);
+            else if (code >= '1' && code <= '4') ui.frameColumn(ui.view.page,cast(int)code-'1');
+            else if (code >= VK_NUMPAD1 && code <= VK_NUMPAD4) ui.frameColumn(ui.view.page,cast(int)code-VK_NUMPAD1);
         }
         else switch (code)
         {
             case 'B': editRegionBounds(); break;
+            case 'C': chooseRegionColumn(); break;
             case 'D': editRegionSize(); break;
             case 'R': ui.activate(Action.reuseRegion); break;
             case 'S':
@@ -1532,7 +1548,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 ||
-                ((wp == 'B' || wp == 'R' || wp == 'D') && host.ui.region.active) ||
+                ((wp == 'B' || wp == 'R' || wp == 'D' || wp == 'C') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;

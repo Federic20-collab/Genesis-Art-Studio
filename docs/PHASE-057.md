@@ -11,7 +11,7 @@ Call **studio_guides** with an empty object `{}`. The [assistant bridge](PHASE-0
 | --- | --- |
 | `revision`, `canvas` | Current drawing revision and width and height in pixels |
 | `visible`, `landmarksVisible` | Whether the sheet and the landmark overlay are active in the current view |
-| `columns` | Ordered view names and each `centerX` |
+| `columns` | Ordered view names and each `centerX`. From [Phase 059](PHASE-059.md) each view also has a `crop` for `studio_preview`. |
 | `heightInHeads`, `marginPercent`, `halfDivisions` | The artist’s proportions and preference for intermediate lines |
 | `levels` | Head count and `y` for every half step from the top through the ground |
 | `landmarks` | Shoulders, waist, hips and knees, each with a percentage and `y` |

@@ -138,6 +138,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 058](PHASE-058.md) writes and reopens a named guide layout in the isolated preset tests. PowerShell checks the stored fields separately. Tests compare a landmark on two page sizes and cover invalid heights, bad flags, old or unknown headers, truncation, duplicate or reordered fields, excess data, the 512-byte limit and preservation of an existing destination when settings are invalid.
 
+[Phase 059](PHASE-059.md) partitions every page width from 1 through 3200 into one to four columns. Tests check adjacency, half-pixel ties, exact coverage, too few pixels, scale retention and the editing view after leaving framing. The workspace probe exercises three window widths at three display scales. The bridge passes the middle crop of a 1537 × 911 sheet directly to the preview tool.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

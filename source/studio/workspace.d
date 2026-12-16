@@ -45,7 +45,7 @@ enum Action
     layerClip, layerOpacity, layerAdd, layerDuplicate, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
     transformBox, flipX, flipY, turn, cancelRegion, exportRegion, regionBounds, reuseRegion,
-    region1x, region2x, region4x, regionSize
+    region1x, region2x, region4x, regionSize, regionColumn
 }
 enum header = 114;
 enum footer = 94;
@@ -82,6 +82,7 @@ struct ExportRegion
     enum Part { none, draw, move, nw, ne, sw, se }
     bool active;
     PageRegion bounds;
+    int column = -1;
     RegionScale scale; // Output size, independent of the framing view.
     private PageRegion previous;
     private Point anchor;
@@ -576,6 +577,21 @@ struct Workspace
         return true;
     }
 
+    int framedColumn() const
+    {
+        if (!region.active || region.column < 0 || !region.ready() || view.page != editor.layers.page)
+            return -1;
+        return region.bounds == figures.columnBounds(view.page,region.column) ? region.column : -1;
+    }
+
+    bool frameColumn(Page page, int index)
+    {
+        if (!applyBounds(page,figures.columnBounds(page,index))) return false;
+        region.column = index;
+        view.fit();
+        return true;
+    }
+
     // Called only after the PNG writer succeeds. Store page bounds before
     // trimming, never the output path, renderer state or pixels.
     void regionExported()
@@ -810,6 +826,7 @@ struct Workspace
                 const x = w-360+(cast(int)action-Action.region1x)*42;
                 return Box(x,y+5,x+38,y+35);
             }
+            if (action == Action.regionColumn) return Box(r-450,14,r-346,50);
             if (action == Action.regionBounds) return Box(r-336,14,r-224,50);
             if (action == Action.cancelRegion) return Box(r-214,14,r-130,50);
             if (action == Action.exportRegion) return Box(r-120,14,r,50);
@@ -1109,6 +1126,8 @@ struct Workspace
     bool enabled(Action action) const
     {
         if (action == Action.cancelRegion || action == Action.regionBounds) return region.active;
+        if (action == Action.regionColumn)
+            return region.active && view.page == editor.layers.page && view.page.width >= figures.columns;
         if (action >= Action.region1x && action <= Action.region4x) return region.active;
         if (action == Action.regionSize) return region.active && region.bounds.valid(view.page) && view.page == editor.layers.page;
         if (action == Action.exportRegion)
@@ -2021,35 +2040,46 @@ struct Renderer
         const over = ui.inside ? ui.hit(ui.pointer) : Action.none;
         rect(Box(0,0,w,ExportRegion.top),chrome);
         rect(Box(0,ExportRegion.top-1,w,ExportRegion.top),border);
-        line(25,20,25,39,accent,2);
-        line(25,39,44,39,accent,2);
-        line(20,25,39,25,accent,2);
-        line(39,25,39,44,accent,2);
-        const start = w < 700 ? 56.0f : 173.0f;
         if (w >= 700)
+        {
+            line(25,20,25,39,accent,2);
+            line(25,39,44,39,accent,2);
+            line(20,25,39,25,accent,2);
+            line(39,25,39,44,accent,2);
+        }
+        const start = w < 700 ? 4.0f : w < 830 ? 56.0f : 173.0f;
+        if (w >= 830)
         {
             label("PNG region"w,title,Box(55,0,162,64),light);
             rect(Box(166,19,167,45),border);
         }
+        const column = ui.button(Action.regionColumn);
         const bounds = ui.button(Action.regionBounds);
         const cancel = ui.button(Action.cancelRegion), save = ui.button(Action.exportRegion);
         if (ui.region.ready())
         {
             Label origin, dims;
             regionLabels(ui.region.bounds,origin,dims);
-            if (w < 810)
+            if (column.left-start < 285)
             {
                 label(dims.text(),buttonFont,Box(start,5,start+128,34),accent);
-                label(origin.text(),caption,Box(start+12,31,bounds.left-5,57),muted);
+                label(origin.text(),caption,Box(start+6,31,column.left-4,57),muted);
             }
             else
             {
                 label(dims.text(),buttonFont,Box(start,0,start+128,64),accent);
-                label(origin.text(),caption,Box(start+140,0,bounds.left-5,64),muted);
+                label(origin.text(),caption,Box(start+140,0,column.left-5,64),muted);
             }
         }
-        else label(w < 810 ? "Drag to frame an area"w : "Drag to frame the area to export"w,
-                   caption,Box(start+12,0,bounds.left-4,64),muted);
+        else label(column.left-start < 245 ? "Drag to frame"w : "Drag to frame the area to export"w,
+                   caption,Box(start+12,0,column.left-4,64),muted);
+        const index = ui.framedColumn();
+        const canFrame = ui.enabled(Action.regionColumn);
+        static immutable wstring[4] titles = ["Front"w,"Side"w,"Back"w,"Three-quarter"w];
+        panel(column,6,!canFrame ? 0x303139 : over == Action.regionColumn ? 0x484953 :
+              index >= 0 ? 0x553832 : 0x35363f);
+        label(index >= 0 ? titles[index] : "Column   C"w,index == 3 ? keyFont : buttonFont,column,
+              !canFrame ? 0x999ba7 : index >= 0 ? accent : light);
         panel(bounds,6,over == Action.regionBounds ? 0x484953 : 0x35363f);
         label("Set bounds…"w,buttonFont,bounds,light);
         panel(cancel,6,over == Action.cancelRegion ? 0x484953 : 0x35363f);

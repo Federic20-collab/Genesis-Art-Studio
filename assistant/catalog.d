@@ -143,7 +143,8 @@ J[] catalog(bool readOnly)
         []);
 
     add("guides", "Read figure guides and landmarks",
-        "Read column centers, head divisions and the shoulder, waist, hip and knee lines in page pixels. " ~
+        "Read column centers and preview crops, head divisions and the shoulder, waist, hip and knee lines " ~
+        "in page pixels. A null crop means there are too few pixels for the column count. " ~
         "Check visible and landmarksVisible before relying on them. Settings can change without advancing " ~
         "the drawing revision. Read again before aligning an edit. Requires Studio 0.57.0 or newer.",
         obj(), []);

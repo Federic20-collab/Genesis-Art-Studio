@@ -590,6 +590,54 @@ private int figureChecks()
     return 0;
 }
 
+private int columnChecks()
+{
+    import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+    import studio.platform.direct2d : Pixels;
+    import studio.platform.png : CanvasProbe;
+
+    if (CoInitializeEx(null,2) < 0) return 234;
+    scope(exit) CoUninitialize();
+    ui.editor.load(null);
+    const page = Page(1537,911);
+    ui.editor.layers.page = page;
+    ui.syncPage();
+    ui.figures = FigureGuides(3);
+    const revision = ui.editor.revision();
+    foreach (uint dpi; [96u,144u,192u])
+    foreach (uint width; [618u,960u,1264u])
+    {
+        CanvasProbe probe;
+        scope(exit) { renderer.discard(); probe.close(); }
+        const size = Pixels(width*dpi/96,688*dpi/96);
+        ui.resize(size.w,size.h,dpi);
+        ui.view.actualSize();
+        ui.view.pan(-121,60);
+        const edit = ui.view;
+        ui.beginRegion();
+        if (!reachable(Action.regionColumn) || !reachable(Action.regionBounds) ||
+            !renderer.attachProbe(probe,size) || !renderer.paint(null,size,ui)) return 235;
+        ui.activate(Action.region2x);
+        if (!ui.frameColumn(page,1) || ui.framedColumn() != 1 || !ui.view.fitted ||
+            ui.region.bounds != PageRegion(512,0,513,911) ||
+            ui.region.bounds.pixels(page,ui.region.scale) != Page(1026,1822) ||
+            !renderer.paint(null,size,ui)) return 236;
+        if (ui.frameColumn(page,3) || ui.frameColumn(Page.init,1) || ui.framedColumn() != 1)
+            return 237;
+        ui.region.nudge(page,-1,0,false);
+        if (ui.framedColumn() != -1 || !ui.frameColumn(page,2) ||
+            ui.region.bounds != PageRegion(1025,0,512,911)) return 238;
+        ui.endRegion();
+        if (ui.view != edit || ui.editor.revision() != revision || ui.editor.dirty()) return 239;
+    }
+    ui.editor.layers.page = Page(2,30);
+    ui.syncPage();
+    ui.beginRegion();
+    if (ui.enabled(Action.regionColumn) || ui.frameColumn(ui.view.page,0) || ui.region.ready()) return 240;
+    ui.endRegion();
+    return 0;
+}
+
 private int runTests()
 {
     scope(exit) renderer.close();
@@ -995,7 +1043,8 @@ private int runTests()
     if (ui.radialCenter != Point(768.5,454.5)) return 77;
     ui.activate(Action.cancelMirror);
     if (const result = navigatorChecks()) return result;
-    return figureChecks();
+    if (const result = figureChecks()) return result;
+    return columnChecks();
 }
 
 extern(C) void workspaceTestEntry()

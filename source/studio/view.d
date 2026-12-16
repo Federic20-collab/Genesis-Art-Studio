@@ -165,6 +165,17 @@ struct FigureGuides
         return value >= 4 && value <= 24 ? value : 0;
     }
 
+    // Round each shared edge exactly once, with ties toward increasing X.
+    // Narrow pages cannot give every view a nonempty integer pixel interval.
+    PageRegion columnBounds(Page page, int column) const nothrow
+    {
+        if (!valid() || !page.valid() || page.width < columns || column < 0 || column >= columns)
+            return PageRegion.init;
+        const x = (page.width*column+columns/2)/columns;
+        const right = (page.width*(column+1)+columns/2)/columns;
+        return PageRegion(x,0,right-x,page.height);
+    }
+
     double axis(Page page, int column) const
     {
         return page.width*(column+0.5)/columns;
