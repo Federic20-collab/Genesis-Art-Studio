@@ -92,6 +92,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 069](PHASE-069.md) shares the selection framing calculation with a local snapshot of the last accepted Live change. Stable IDs separate insertion and deletion from actual reordering. The snapshot contains page bounds and a stroke allowance. The command changes only the view. A new Live session clears the snapshot.
 
+[Phase 070](PHASE-070.md) uses the same change bounds on the window thread for optional camera tracking. The first change gets a contextual frame. Later changes use a 24 DIP inset and preserve zoom when they fit. This runs before repaint and acknowledgement without another assistant request.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

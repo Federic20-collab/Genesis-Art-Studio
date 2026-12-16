@@ -842,6 +842,26 @@ struct LiveArea
         return available(view.page) && paths.frame(view,width);
     }
 
+    // Inspect the first change with some context. Then move only if the
+    // edited shape reaches the edge, preserving the artist's zoom when it fits.
+    bool follow(ref View view, bool first) const
+    {
+        auto framed = view;
+        if (!frame(framed)) return false;
+        if (!first)
+        {
+            const corner = view.screen(Point(paths.left,paths.top));
+            const end = view.screen(Point(paths.right,paths.bottom));
+            const inset = 24 + width*view.scale()/2;
+            if (corner.x >= inset && corner.y >= view.top+inset &&
+                end.x <= view.width-inset && end.y <= view.top+view.height-inset) return true;
+        }
+        const limit = first && view.scale() < 4 ? 4*view.pixelRatio : view.zoom;
+        if (framed.zoom > limit) framed.zoom = limit;
+        view = framed;
+        return true;
+    }
+
     private void includeStroke(ref const Stroke s)
     {
         if (s.invisible()) return;

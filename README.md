@@ -29,6 +29,8 @@ The bridge [handles brief overlaps between local clients](docs/PHASE-063.md). A 
 
 Press **Ctrl+Shift+F** to [zoom to the last Live change](docs/PHASE-069.md) while keeping your selection. **Shift+F** frames your selection and **F** fits the page.
 
+In Phase 070 or newer, **Ctrl+F6** turns [Follow Live edits](docs/PHASE-070.md) on or off. Turn it on to see where an assistant is drawing. The view stays steady for nearby adjustments.
+
 ## Choosing a canvas size
 
 Choose **File → New canvas size → Custom…** to start a new drawing with a width and height from 1 to 3200 pixels each. **Swap** exchanges the two numbers. **Ctrl+N** keeps the original 1600 × 1000 page.

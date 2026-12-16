@@ -18,6 +18,6 @@ On 16 December 2026 the Windows candidate opened an isolated copy of Lagoon Pris
 
 ## Next check
 
-An artist watching a series of small changes still has to press a shortcut after each one. Test an optional follow mode that brings distant changes into view automatically. Leave the camera steady for nearby edits and make it easy to return to manual navigation.
+An artist watching a series of small changes still has to press a shortcut after each one. Test an optional follow mode that brings distant changes into view automatically. Leave the camera steady for nearby edits and make it easy to return to manual navigation. [Phase 070](PHASE-070.md) adds opt-in tracking with a stable margin around nearby edits.
 
 [Live editing](LIVE.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

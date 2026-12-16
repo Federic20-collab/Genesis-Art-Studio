@@ -1044,6 +1044,29 @@ private int areaTests()
     area.capture(e,after[0..3],Page.init);
     if (!area.frame(view) || area.paths.left != 100 || area.paths.right != 700) return 279;
     area.capture(e,before[],Page.init);
+    // Follow at 150% display scaling, with a nonzero toolbar height.
+    view.fit();
+    if (area.follow(view,true) || view != fit) return 281;
+    after[0] = before[0];
+    after[1] = before[1];
+    after[1].span(Point(610,250),Point(620,260));
+    area.capture(e,after[0..3],Page.init);
+    if (!area.follow(view,true) || view.center != Point(615,255) || view.scale() != 4) return 282;
+    const steady = view;
+    after[1].span(Point(614,252),Point(624,262));
+    area.capture(e,after[0..3],Page.init);
+    if (!area.follow(view,false) || view != steady) return 283;
+    after[1].span(Point(1410,850),Point(1420,860));
+    area.capture(e,after[0..3],Page.init);
+    if (!area.follow(view,false) || view.center != Point(1415,855) || view.zoom != steady.zoom) return 284;
+    after[1].span(Point(80,90),Point(1510,960));
+    area.capture(e,after[0..3],Page.init);
+    if (!area.follow(view,false) || view.zoom >= steady.zoom ||
+        !view.contains(view.screen(after[1].a)) || !view.contains(view.screen(after[1].b))) return 285;
+    view.page = Page(1000,1600);
+    const changed = view;
+    if (area.follow(view,true) || view != changed) return 286;
+    area.capture(e,before[],Page.init);
     if (area.frame(view) || e.revision() != rev || e.dirty() || e.canUndo() ||
         !e.selectedAt(0) || e.selected != 2 || e.strokes[0..3] != before[]) return 280;
     return 0;

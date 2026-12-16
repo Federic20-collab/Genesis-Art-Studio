@@ -473,7 +473,7 @@ struct Workspace
     Point pointer;
     bool inside, grid, transparency, dragging, space, named;
     const(wchar)[] report;
-    bool linked, paused, hasDraft, backupFailed, protectedDraft;
+    bool linked, paused, following, hasDraft, backupFailed, protectedDraft;
     uint changes;
     Action pressed, focus;
     int pageIndex;
@@ -3481,7 +3481,7 @@ struct Renderer
             if (hot) panel(b,7,tone,true);
             auto ring = Oval(XY(b.left+15,31),4,4);
             target.fillEllipse(&ring,ink(tone));
-            label(on && ui.paused ? "Hold"w : "Live"w,buttonFont,Box(b.left+13,b.top,b.right,b.bottom),tone);
+            label(on && ui.paused ? "Hold"w : on && ui.following ? "Follow"w : "Live"w,buttonFont,Box(b.left+13,b.top,b.right,b.bottom),tone);
         }
         if (w >= 980)
         {

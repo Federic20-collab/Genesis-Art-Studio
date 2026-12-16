@@ -19,6 +19,8 @@ Use a separate copy for live work. The sample originals under `art/eye-001` have
 
 Use **Ctrl+Shift+F** to [frame the last Live edit](PHASE-069.md) in this session. The editor keeps the artist’s selection and Undo history intact. An inspection or a rejected edit leaves the previous location available.
 
+To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-070.md)** with **Ctrl+F6**. The first visible edit sets the view. Later changes move the camera only near or beyond the edge. Toggle it off to keep your current view while Live continues saving. Each Live session starts with Follow off.
+
 ## Connecting another assistant
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.

@@ -66,6 +66,20 @@ private struct Studio
     bool choosingNode, choosingFolder;
     bool occupied() { return held || choosingNode || choosingFolder || nameBox !is null || ui.mirroring; }
 
+    bool firstFollow;
+
+    void followLive()
+    {
+        if (!ui.following || occupied() || searchBox || ui.region.active || ui.preview ||
+            ui.picking() || ui.editor.busy() || ui.editor.plotting()) return;
+        ui.syncPage();
+        if (link.session.lastEdit.follow(ui.view,firstFollow))
+        {
+            firstFollow = false;
+            ui.report = "Following Live edits   /   Ctrl + F6 to stop"w;
+        }
+    }
+
     void watch()
     {
         if (!link.active()) return;
@@ -74,6 +88,7 @@ private struct Studio
         {
             ui.dropper.clear();
             ui.report = "Live update from the drawing file"w;
+            followLive();
         }
         else if (old != link.session.disk)
         {
@@ -120,6 +135,7 @@ private struct Studio
                 ui.dropper.clear();
                 ui.report = link.session.lastEdit.available(ui.editor.layers.page) ?
                     "Live edit saved   /   Ctrl + Shift + F to frame"w : "Live edit saved"w;
+                followLive();
                 refresh();
                 UpdateWindow(window);
                 link.acknowledge();
@@ -345,6 +361,17 @@ private struct Studio
             }
         }
         else if (op == Command.transformBox) ui.transformSelection(Action.transformBox);
+        else if (op == Command.followLive)
+        {
+            if (!link.active()) ui.report = "Enable Live with Ctrl + L first"w;
+            else
+            {
+                ui.following = !ui.following;
+                firstFollow = ui.following;
+                ui.report = ui.following ? "Following the next Live edit   /   Ctrl + F6 to stop"w :
+                    "Follow off. Live edits still save automatically."w;
+            }
+        }
         else if (op == Command.frameLive)
         {
             if (!link.active()) ui.report = "Enable Live with Ctrl + L first"w;
@@ -569,7 +596,7 @@ private struct Studio
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
                              ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,
                              recovery.failed,ui.editor.multiple(),ui.transparency,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.matching(),
-                             ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page)));
+                             ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following));
         }
         else if (action == Action.recover) command(Command.recover);
         else if (action == Action.search) beginSearch();
@@ -596,6 +623,7 @@ private struct Studio
             !ui.editor.dirty() && !ui.editor.protectRedo()) watch();
         ui.syncPage();
         ui.linked = link.active();
+        if (!ui.linked) ui.following = firstFollow = false;
         ui.changes = link.session.updates;
         ui.paused = ui.linked && (ui.layerDrag.moving || ui.mirroring || ui.editor.dirty() || ui.editor.protectRedo() ||
             link.session.disk == Disk.waiting || link.session.disk == Disk.invalid ||
@@ -1159,6 +1187,11 @@ private struct Studio
         {
             if (!held && !ui.preview && !ui.picking())
                 command(GetKeyState(VK_SHIFT) < 0 ? Command.proportions : Command.figures);
+            return true;
+        }
+        if (code == VK_F6 && GetKeyState(VK_CONTROL) < 0 && GetKeyState(VK_SHIFT) >= 0)
+        {
+            if (!held && !ui.preview && !ui.picking()) command(Command.followLive);
             return true;
         }
         if (code == VK_F6 && GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_SHIFT) >= 0)

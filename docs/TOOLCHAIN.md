@@ -160,6 +160,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 069](PHASE-069.md) checks individual and multiple selection framing, an inserted path, movement, hiding, deletion, a change of order, rejection, a file replacement, mismatched page sizes and unchanged history. The tests verify that unaffected neighbors stay out of the frame.
 
+[Phase 070](PHASE-070.md) checks Follow at 150% display scaling with a toolbar offset. Cases include empty changes, first focus, nearby edits, distant edits, a large new area and a mismatched page. Camera tests also check preserved selection, revision and Undo.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

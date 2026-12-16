@@ -179,7 +179,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 069 frame the last saved Live edit without changing the selection"
+        "Phase 069 frame the last saved Live edit without changing the selection",
+        "Phase 070 follow Live edits in the editor"
       ]
     },
     {
@@ -261,7 +262,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 069 frame the last saved Live edit without changing the selection"
+        "Phase 069 frame the last saved Live edit without changing the selection",
+        "Phase 070 follow Live edits in the editor"
       ]
     },
     {
@@ -349,7 +351,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 069 frame the last saved Live edit without changing the selection"
+        "Phase 069 frame the last saved Live edit without changing the selection",
+        "Phase 070 follow Live edits in the editor"
       ]
     },
     {
@@ -573,7 +576,8 @@
         "Phase 064 copy an editable selection to another view on a reference sheet",
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
-        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture"
+        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
+        "Phase 070 follow Live edits in the editor"
       ]
     },
     {
@@ -652,7 +656,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 069 frame the last saved Live edit without changing the selection"
+        "Phase 069 frame the last saved Live edit without changing the selection",
+        "Phase 070 follow Live edits in the editor"
       ]
     },
     {
@@ -1039,7 +1044,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 069 frame the last saved Live edit without changing the selection"
+        "Phase 069 frame the last saved Live edit without changing the selection",
+        "Phase 070 follow Live edits in the editor"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1270,7 +1276,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 069 frame the last saved Live edit without changing the selection"
+        "Phase 069 frame the last saved Live edit without changing the selection",
+        "Phase 070 follow Live edits in the editor"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1362,7 +1369,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 069 frame the last saved Live edit without changing the selection"
+        "Phase 069 frame the last saved Live edit without changing the selection",
+        "Phase 070 follow Live edits in the editor"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1430,7 +1438,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 069 frame the last saved Live edit without changing the selection"
+        "Phase 069 frame the last saved Live edit without changing the selection",
+        "Phase 070 follow Live edits in the editor"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1634,7 +1643,8 @@
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
-        "Phase 069 frame the last saved Live edit without changing the selection"
+        "Phase 069 frame the last saved Live edit without changing the selection",
+        "Phase 070 follow Live edits in the editor"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3912,6 +3922,35 @@
         "tests/selection_tests.d",
         "live.ps1",
         "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 070 follow Live edits in the editor"
+      ]
+    },
+    {
+      "path": "docs/PHASE-070.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Add optional immediate camera tracking on accepted Live edits. Frame the first location, keep nearby changes steady and follow distant edits without altering selection, saved data or history.",
+      "inputs": [
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/LIVE.md",
+        "docs/PHASE-069.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/live.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/workspace.d",
+        "tests/live_tests.d",
+        "source/studio/editor.d",
+        "source/studio/curves.d",
+        "source/studio/view.d",
+        "source/studio/transform.d",
+        "source/studio/platform/link.d",
+        "source/studio/objects.d",
+        "live.ps1",
+        "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -5327,6 +5366,34 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 068 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase070-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/LIVE.md",
+            "docs/PHASE-069.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/live.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/workspace.d",
+            "tests/live_tests.d",
+            "source/studio/editor.d",
+            "source/studio/curves.d",
+            "source/studio/view.d",
+            "source/studio/transform.d",
+            "source/studio/platform/link.d",
+            "source/studio/objects.d",
+            "live.ps1",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 069 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }
