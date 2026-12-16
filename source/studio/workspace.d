@@ -44,7 +44,7 @@ enum Action
     layerMask, maskHide, maskReveal, maskBypass, cycleMask, releaseMask,
     layerClip, layerOpacity, layerAdd, layerDuplicate, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
-    transformBox, flipX, flipY, turn, cancelRegion, exportRegion, regionBounds
+    transformBox, flipX, flipY, turn, cancelRegion, exportRegion, regionBounds, reuseRegion
 }
 enum header = 114;
 enum footer = 94;
@@ -182,6 +182,7 @@ struct Workspace
     private View editing;
     bool preview;
     ExportRegion region;
+    private PageRegion lastRegion;
     Editor editor;
     ObjectList list;
     LayerDrag layerDrag;
@@ -351,10 +352,19 @@ struct Workspace
         else view.resize(canvasWidth(), height / ratio - header - footer - extra(), header, ratio);
     }
 
+    // New, Open and Recover replace the drawing even if its size is unchanged.
+    void resetDrawingView()
+    {
+        lastRegion = PageRegion.init;
+        list.reset();
+        view.fit();
+    }
+
     // Manual opens, recovery and Live or history changes share one viewport.
     void syncPage()
     {
         if (view.page == editor.layers.page) return;
+        lastRegion = PageRegion.init;
         dropper.clear();
         view.page = editor.layers.page;
         view.fit();
@@ -410,6 +420,15 @@ struct Workspace
             view.fitted = false;
         }
         return true;
+    }
+
+    // Called only after the PNG writer succeeds. Store page bounds before
+    // trimming, never the output path, renderer state or pixels.
+    void regionExported()
+    {
+        if (region.active && view.page == editor.layers.page && region.bounds.valid(view.page))
+            lastRegion = region.bounds;
+        endRegion();
     }
 
     void endRegion()
@@ -591,6 +610,11 @@ struct Workspace
         const r = w - 20;
         if (region.active)
         {
+            if (action == Action.reuseRegion)
+            {
+                const y = cast(float)(view.top+view.height);
+                return Box(16,y+5,178,y+35);
+            }
             if (action == Action.regionBounds) return Box(r-336,14,r-224,50);
             if (action == Action.cancelRegion) return Box(r-214,14,r-130,50);
             if (action == Action.exportRegion) return Box(r-120,14,r,50);
@@ -891,6 +915,8 @@ struct Workspace
     {
         if (action == Action.cancelRegion || action == Action.regionBounds) return region.active;
         if (action == Action.exportRegion) return region.active && region.ready();
+        if (action == Action.reuseRegion)
+            return region.active && view.page == editor.layers.page && lastRegion.valid(view.page);
         if (region.active) return false;
         if (action == Action.radialAxis || action == Action.kaleidoscopeAxis) return placingAxis;
         if (action == Action.fewerSectors) return placingRadial() &&
@@ -1122,6 +1148,11 @@ struct Workspace
     void activate(Action action)
     {
         if (!enabled(action)) return;
+        if (action == Action.reuseRegion)
+        {
+            applyBounds(view.page,lastRegion);
+            return;
+        }
         editor.full = false;
         if (action >= Action.color0 && action <= Action.color15)
         {
@@ -1682,6 +1713,12 @@ struct Renderer
             }
     }
 
+    private static void regionLabels(PageRegion r, ref Label origin, ref Label dims)
+    {
+        origin.add("X  "w); origin.number(r.x); origin.add("    Y  "w); origin.number(r.y);
+        dims.number(r.width); dims.add(" × "w); dims.number(r.height); dims.add(" px"w);
+    }
+
     private void regionTools(ref const Workspace ui)
     {
         const w = cast(float)ui.windowWidth;
@@ -1703,10 +1740,8 @@ struct Renderer
         const cancel = ui.button(Action.cancelRegion), save = ui.button(Action.exportRegion);
         if (ui.region.ready())
         {
-            const r = ui.region.bounds;
             Label origin, dims;
-            origin.add("X  "w); origin.number(r.x); origin.add("    Y  "w); origin.number(r.y);
-            dims.number(r.width); dims.add(" × "w); dims.number(r.height); dims.add(" px"w);
+            regionLabels(ui.region.bounds,origin,dims);
             if (w < 810)
             {
                 label(dims.text(),buttonFont,Box(start,5,start+128,34),accent);
@@ -1728,13 +1763,35 @@ struct Renderer
         label("Export PNG…"w,buttonFont,save,ui.region.ready() ? 0x231b1a : 0x999ba7);
 
         rect(Box(0,h,w,h+ExportRegion.bottom),chrome);
-        const hint = ui.region.ready() ?
-            (w >= 920 ? "Drag inside to move   /   Corners resize   /   B for bounds   /   Enter to export   /   Esc to cancel"w :
-                        "Drag to move   /   B for bounds   /   Enter exports   /   Esc cancels"w) :
-            (w >= 920 ? "Scroll to zoom   /   Space + drag to pan   /   B for bounds   /   Ctrl + A for the whole page   /   Esc to cancel"w :
-                        "Space + drag to pan   /   B for bounds   /   Ctrl + A for the whole page"w);
-        label(hint,caption,Box(20,h,w-110,h+40),muted);
-        if (w >= 920) label("F5   Transparency"w,caption,Box(w-247,h,w-110,h+40),muted);
+        const reuse = ui.button(Action.reuseRegion);
+        const available = ui.enabled(Action.reuseRegion);
+        const hover = over == Action.reuseRegion;
+        panel(reuse,5,!available ? 0x303139 : hover ? 0x484953 : 0x393a43);
+        label("Reuse last region"w,buttonFont,Box(reuse.left,h,reuse.right-26,h+40),
+              available ? light : 0x999ba7);
+        if (available) key("R"w,reuse.right-27,h+20);
+        else label("R"w,keyFont,Box(reuse.right-27,h,reuse.right-7,h+40),0x999ba7);
+
+        const left = reuse.right+16;
+        const right = w >= 1100 ? w-255 : w-110;
+        if (hover && available)
+        {
+            Label origin, dims;
+            regionLabels(ui.lastRegion,origin,dims);
+            label(dims.text(),buttonFont,Box(left,h,left+128,h+40),accent);
+            label(origin.text(),caption,Box(left+140,h,right,h+40),muted);
+        }
+        else
+        {
+            const hint = hover ? "Export a region to reuse its frame here."w :
+                ui.region.ready() ?
+                (w >= 920 ? "Drag inside to move   /   Corners resize   /   B for bounds   /   Enter to export   /   Esc to cancel"w :
+                            "B for bounds   /   Enter exports   /   Esc cancels"w) :
+                (w >= 920 ? "Scroll to zoom   /   Space + drag to pan   /   B for bounds   /   Ctrl + A for the whole page   /   Esc to cancel"w :
+                            "B for bounds   /   Ctrl + A for the whole page"w);
+            label(hint,caption,Box(left,h,right,h+40),muted);
+        }
+        if (w >= 1100) label("F5   Transparency"w,caption,Box(w-247,h,w-110,h+40),muted);
         Label zoom;
         zoom.percent(ui.view.zoom);
         label(zoom.text(),buttonFont,Box(w-103,h,w-12,h+40),light);

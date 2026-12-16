@@ -218,6 +218,9 @@ private int regionChecks()
         ui.beginRegion();
         if (!ui.region.active || ui.region.ready() || ui.isPan() || ui.inList(Point(930,300)) ||
             ui.enabled(Action.exportRegion) || !ui.enabled(Action.cancelRegion)) return 141;
+        if (ui.enabled(Action.reuseRegion)) return 164;
+        ui.activate(Action.reuseRegion);
+        if (ui.region.ready()) return 165;
         const page = ui.view.page;
         if (!ui.enabled(Action.regionBounds) || ui.hit(Point(660,30)) != Action.regionBounds ||
             ui.initialBounds() != PageRegion(0,0,1600,1000)) return 155;
@@ -271,23 +274,61 @@ private int regionChecks()
         const corner = PageRegion(1599,999,1,1);
         if (!ui.applyBounds(page,corner) || ui.region.bounds != corner ||
             ui.view.zoom != 8 || ui.view.center != Point(1599.5,999.5)) return 159;
+        // A cancelled first frame cannot become reusable.
         ui.endRegion();
         if (ui.enabled(Action.regionBounds) || ui.applyBounds(page,iris)) return 160;
+        ui.beginRegion();
+        if (ui.enabled(Action.reuseRegion) || !ui.applyBounds(page,iris)) return 166;
+        ui.regionExported();
+        if (ui.region.active || ui.enabled(Action.reuseRegion) || ui.view != original) return 167;
+        ui.beginRegion();
+        if (ui.region.ready() || !reachable(Action.reuseRegion)) return 168;
+        ui.inside = true;
+        ui.pointer = Point(92,668);
+        if (ui.hit(ui.pointer) != Action.reuseRegion || !renderer.paint(null,size,ui)) return 169;
+        ui.inside = false;
+        ui.view.actualSize();
+        ui.activate(Action.reuseRegion);
+        if (ui.region.bounds != iris || ui.view.zoom != 1 || !ui.enabled(Action.exportRegion)) return 170;
+        ui.region.nudge(page,7,9,false);
+        ui.endRegion();
+        ui.beginRegion();
+        ui.activate(Action.reuseRegion);
+        if (ui.region.bounds != iris) return 171;
+        // A second successful export supersedes the first, even for one pixel.
+        ui.applyBounds(page,corner);
+        ui.regionExported();
+        ui.beginRegion();
+        ui.view.zoomAt(ui.view.midpoint(),8);
+        ui.applyBounds(page,iris);
+        ui.activate(Action.reuseRegion);
+        if (ui.region.bounds != corner || ui.view.zoom != 8 || ui.view.center != Point(1599.5,999.5))
+            return 172;
+        ui.endRegion();
         if (ui.region.active || ui.region.ready() || ui.view != original || !ui.grid ||
             !ui.list.opened || ui.editor.revision() != revision || ui.editor.selected != selection ||
             ui.editor.dirty()) return 152;
+        // This is the same reset used on New, Open and Recover with equal page sizes.
+        ui.resetDrawingView();
     }
     // A replacement page from Live invalidates a frame selected on the old page.
+    ui.beginRegion();
+    if (ui.enabled(Action.reuseRegion)) return 173;
+    ui.region.bounds = PageRegion(3,5,7,11);
+    ui.regionExported();
     ui.beginRegion();
     ui.region.bounds = PageRegion(200,80,40,40);
     ui.resize(620,520,96);
     if (ui.hit(Point(324,30)) != Action.regionBounds || ui.hit(Point(425,30)) != Action.cancelRegion ||
         ui.hit(Point(545,30)) != Action.exportRegion) return 161;
+    if (!reachable(Action.reuseRegion) || ui.hit(Point(92,500)) != Action.reuseRegion) return 174;
     const oldPage = ui.view.page;
     ui.editor.layers.page = Page(31,53);
+    if (ui.enabled(Action.reuseRegion)) return 175;
     if (ui.applyBounds(oldPage,PageRegion(0,0,2,2))) return 162;
     ui.syncPage();
     if (ui.region.ready() || !ui.region.active || ui.view.page != Page(31,53)) return 153;
+    if (ui.enabled(Action.reuseRegion)) return 176;
     if (ui.initialBounds() != PageRegion(0,0,31,53) || ui.applyBounds(oldPage,PageRegion(0,0,2,2)) ||
         ui.region.ready() || !ui.applyBounds(ui.view.page,PageRegion(30,52,1,1))) return 163;
     ui.endRegion();
@@ -654,6 +695,30 @@ private int runTests()
     if (gridResult) return gridResult;
     const regionResult = regionChecks();
     if (regionResult) return regionResult;
+
+    // Clearing the last region is independent of Undo and Redo history.
+    ui.editor.load(null);
+    ui.syncPage();
+    ui.beginRegion();
+    ui.applyBounds(ui.view.page,PageRegion(10,20,30,40));
+    ui.regionExported();
+    if (ui.editor.resizeCanvas(Page(1800,1200),ResizeAnchor.topLeft) != ResizeResult.resized) return 177;
+    ui.syncPage();
+    ui.editor.undo();
+    ui.syncPage();
+    ui.beginRegion();
+    if (ui.enabled(Action.reuseRegion) || !ui.editor.canRedo()) return 178;
+    ui.applyBounds(ui.view.page,PageRegion(10,20,30,40));
+    ui.regionExported();
+    ui.beginRegion();
+    ui.activate(Action.reuseRegion);
+    if (ui.region.bounds != PageRegion(10,20,30,40) || !ui.editor.canRedo()) return 179;
+    ui.endRegion();
+    ui.editor.redo();
+    ui.syncPage();
+    ui.beginRegion();
+    if (ui.enabled(Action.reuseRegion) || ui.view.page != Page(1800,1200)) return 180;
+    ui.endRegion();
     ui.togglePreview();
     ui.editor.load(null);
     ui.editor.layers.page = Page(2000,3200);

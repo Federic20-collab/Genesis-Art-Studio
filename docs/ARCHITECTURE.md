@@ -54,6 +54,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 050](PHASE-050.md) reuses the native canvas dialog template for numeric region entry. The dialog edits a separate rectangle. The integer parser distinguishes zero from invalid input, and PageRegion validates the complete frame against the source page. The workspace checks that the active page still matches before applying the rectangle. Only a wholly offscreen frame recenters the temporary view. File output and Live keep the same renderer.
 
+[Phase 051](PHASE-051.md) stores one PageRegion in Workspace, separate from the temporary frame and document. A successful region write captures the requested page rectangle before the framing view closes. Recall uses the same applyBounds path as numeric entry. A successful New, Open or Recover resets the drawing view and clears the remembered frame. Page synchronization also clears it on a dimension change, including Live and history changes. Save as keeps the current drawing in memory.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

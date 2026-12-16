@@ -37,8 +37,8 @@ On 16 December 2026, the bounds dialog opened with the full 1600 × 1000 page. A
 
 At fitted zoom, the transparent PNG matched the [Phase 049](PHASE-049.md) hand-framed export and its Live preview byte for byte. The editor returned to 54.1% zoom. Both the sample and the working copy kept their original checksums.
 
-## Next check
+## Repeat an export
 
-Each new export session starts without a frame. Artists who need several files of the same detail must enter the coordinates again. A useful next step is an explicit option to reuse the last successful region on the same drawing. Check that opening another file or changing the page size clears the saved bounds.
+In [Phase 051](PHASE-051.md) or newer, press **Ctrl+R**, release Ctrl, then press **R** to restore the last successful region for this drawing. Press **B** to inspect or adjust the coordinates.
 
 [Back to the guide](../README.md) · [Framing with the mouse](PHASE-049.md) · [Verification](TOOLCHAIN.md)

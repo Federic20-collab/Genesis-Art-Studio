@@ -336,8 +336,7 @@ private struct Studio
             if (projects.recover(window,ui.editor,recovery))
             {
                 link.stop();
-                ui.list.reset();
-                ui.view.fit();
+                ui.resetDrawingView();
                 ui.channel = ui.editor.plotting() ? Channel.fill : Channel.stroke;
                 ui.report = ui.editor.plotting() ? "Draft recovered. Continue the path or press Escape."w :
                     "Draft recovered. Save to choose a new file."w;
@@ -357,7 +356,7 @@ private struct Studio
         else if (op == Command.rename) beginRename();
         else if (projects.execute(window,ui.editor,op,pngReport,ui.region.bounds))
         {
-            if (op == Command.pngRegion) ui.endRegion();
+            if (op == Command.pngRegion) ui.regionExported();
             if (newCanvas(op) || op == Command.open || generation != projects.pathGeneration) link.stop();
             if (op == Command.save && link.active())
             {
@@ -366,8 +365,7 @@ private struct Studio
             }
             if (newCanvas(op) || op == Command.open)
             {
-                ui.list.reset();
-                ui.view.fit();
+                ui.resetDrawingView();
                 ui.channel = Channel.stroke;
             }
             ui.report = op == Command.svg ? "SVG exported"w :
@@ -911,6 +909,7 @@ private struct Studio
         else switch (code)
         {
             case 'B': editRegionBounds(); break;
+            case 'R': ui.activate(Action.reuseRegion); break;
             case VK_RETURN:
                 if (ui.region.ready()) command(Command.pngRegion);
                 break;
@@ -1431,7 +1430,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 ||
-                (wp == 'B' && host.ui.region.active) ||
+                ((wp == 'B' || wp == 'R') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;

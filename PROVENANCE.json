@@ -160,7 +160,8 @@
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
-        "Phase 050 exact PNG region coordinates, validation and verification"
+        "Phase 050 exact PNG region coordinates, validation and verification",
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
       ]
     },
     {
@@ -223,7 +224,8 @@
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
-        "Phase 050 exact PNG region coordinates, validation and verification"
+        "Phase 050 exact PNG region coordinates, validation and verification",
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
       ]
     },
     {
@@ -292,7 +294,8 @@
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
-        "Phase 050 exact PNG region coordinates, validation and verification"
+        "Phase 050 exact PNG region coordinates, validation and verification",
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
       ]
     },
     {
@@ -493,7 +496,8 @@
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 048 report final dimensions for a trimmed PNG in the editor",
         "Phase 049 interactive PNG region export and verification against Live crops",
-        "Phase 050 exact PNG region coordinates, validation and verification"
+        "Phase 050 exact PNG region coordinates, validation and verification",
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
       ]
     },
     {
@@ -556,7 +560,8 @@
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
-        "Phase 050 exact PNG region coordinates, validation and verification"
+        "Phase 050 exact PNG region coordinates, validation and verification",
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
       ]
     },
     {
@@ -914,7 +919,8 @@
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
-        "Phase 050 exact PNG region coordinates, validation and verification"
+        "Phase 050 exact PNG region coordinates, validation and verification",
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1274,7 +1280,8 @@
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
-        "Phase 050 exact PNG region coordinates, validation and verification"
+        "Phase 050 exact PNG region coordinates, validation and verification",
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1457,7 +1464,8 @@
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
-        "Phase 050 exact PNG region coordinates, validation and verification"
+        "Phase 050 exact PNG region coordinates, validation and verification",
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2451,7 +2459,8 @@
         "Phase 042 custom dimensions, format 18 and centered guides on odd canvas sizes",
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 049 interactive PNG region export and verification against Live crops",
-        "Phase 050 exact PNG region coordinates, validation and verification"
+        "Phase 050 exact PNG region coordinates, validation and verification",
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
       ]
     },
     {
@@ -3064,7 +3073,8 @@
         "tests/live_tests.d",
         "tests/mcp_tests.d",
         "tests/workspace_tests.d",
-        "Phase 050 exact PNG region coordinates, validation and verification"
+        "Phase 050 exact PNG region coordinates, validation and verification",
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
       ]
     },
     {
@@ -3091,6 +3101,33 @@
         "source/studio/view.d",
         "source/studio/workspace.d",
         "tests/view_tests.d",
+        "tests/workspace_tests.d",
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+      ]
+    },
+    {
+      "path": "docs/PHASE-051.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Reuse a successful export frame on the same drawing, preserve it on cancellation or failure, and clear it on replacement or resize.",
+      "inputs": [
+        "docs/PHASE-050.md",
+        "docs/PHASE-049.md",
+        "docs/PHASE-048.md",
+        "docs/PHASE-043.md",
+        "source/studio/view.d",
+        "source/studio/editor.d",
+        "source/studio/live.d",
+        "source/studio/platform/recovery.d",
+        "source/studio/platform/png.d",
+        "source/studio/preview.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "check.ps1",
+        "assistant/server.d",
+        "source/app.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/workspace.d",
         "tests/workspace_tests.d"
       ]
     }
@@ -3951,6 +3988,32 @@
             "tests/workspace_tests.d"
           ],
           "source": "Local Phase 049 editor backup and test binaries under 0BSD. Isolated Lagoon Prism copy and numeric export checks under CC0-1.0, using the prior region export in build/phase049-check as a reference.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase051-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-050.md",
+            "docs/PHASE-049.md",
+            "docs/PHASE-048.md",
+            "docs/PHASE-043.md",
+            "source/studio/view.d",
+            "source/studio/editor.d",
+            "source/studio/live.d",
+            "source/studio/platform/recovery.d",
+            "source/studio/platform/png.d",
+            "source/studio/preview.d",
+            "art/eye-001/Lagoon-Prism.genart",
+            "check.ps1",
+            "assistant/server.d",
+            "source/app.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/workspace.d",
+            "tests/workspace_tests.d"
+          ],
+          "source": "Local Phase 050 editor backup and test binaries under 0BSD. Isolated Lagoon Prism working copies and region exports under CC0-1.0. Reference crop from build/phase050-check.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

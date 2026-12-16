@@ -183,6 +183,7 @@ Use **File** to start a new page, reopen a drawing, save an editable copy or exp
 | Export PNG at the page size | Ctrl+E |
 | [Export PNG region…](docs/PHASE-049.md) | Ctrl+R |
 | [Set exact region bounds](docs/PHASE-050.md) | B while framing |
+| [Reuse last region](docs/PHASE-051.md) | R while framing |
 | [Export PNG at size…](docs/PHASE-045.md) | File menu |
 | Export SVG | Ctrl+Shift+E |
 
@@ -195,6 +196,8 @@ In Phase 048 or newer, [trim transparent margins](docs/PHASE-048.md) by pressing
 In Phase 049 or newer, press **Ctrl+R** and drag a rectangle to [export a detail](docs/PHASE-049.md). Drag inside to move it or pull a corner to resize it. **Enter** opens the PNG dialog. **Esc** returns to the drawing. The frame uses page pixels at any zoom.
 
 In Phase 050 or newer, press **Ctrl+R**, then **B**, to [set exact bounds](docs/PHASE-050.md). Enter X, Y, width and height in page pixels. Choose **Apply** to review the frame, then **Enter** to export.
+
+In Phase 051 or newer, press **Ctrl+R**, release Ctrl, then press **R** to [reuse the last region](docs/PHASE-051.md). The rectangle follows the last successful region export. Opening another drawing or changing the page dimensions clears it.
 
 **Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit hidden objects, grid and selection. SVG keeps a transparent background. Manual drawing edits still need Ctrl+S. Live commands save their own changes.
 
