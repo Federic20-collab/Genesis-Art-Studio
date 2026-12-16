@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 155 checks 69 MCP tools, including 15 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 156 checks 69 MCP tools, including 15 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -335,6 +335,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 154](PHASE-154.md) checks separate composite and component maps, including hidden artwork and a mask. A synthetic scene has a four-pixel break, a covered section, an intended eight-pixel overlap and a vertical join. A cubic crosses the scan line three times. Tests verify the handles, reject stale or invalid requests and compare the file, status and history before and after read-only queries.
 
 [Phase 155](PHASE-155.md) tests a two-anchor correction, paired PNGs, a separate protected cuff, an antialiased edge in another tile, stale requests, lock and busy states, a disk conflict, a blocked replacement, discard, retry, Undo and Redo. Workspace checks exercise both controls at narrow widths and verify the restored view.
+
+[Phase 156](PHASE-156.md) adds two offscreen BetterC programs to the standard checks. Compare the same 1,024-object control in both programs before filling the larger one. Verify compact snapshots, selection, Undo and Redo at three batch sizes, software frame equality, guarded review, save, reopen, the 8 MiB boundary, a version 6 example and rollback. Timings are informational.
 
 ## Windows downloads
 

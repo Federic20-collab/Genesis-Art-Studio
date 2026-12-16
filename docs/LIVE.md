@@ -27,7 +27,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 For [Phase 151](PHASE-151.md) and later, use up to 64 layer rows including masks, 32 variant folders and 8192 pixels per side. With older builds stay within their reported capabilities. Through Phase 150 the respective maximums were 16, 8 and 3200. Use a matching bridge and editor.
 
-Studio 0.155.0 provides [69 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 15 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.156.0 provides [69 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 15 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 

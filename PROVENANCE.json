@@ -98,7 +98,8 @@
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
-        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution"
+        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ]
     },
     {
@@ -323,7 +324,8 @@
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
-        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution"
+        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ]
     },
     {
@@ -492,7 +494,8 @@
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
-        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution"
+        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ]
     },
     {
@@ -667,7 +670,8 @@
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
-        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution"
+        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ]
     },
     {
@@ -784,7 +788,8 @@
         "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
         "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
         "2026-12-16 Phase 150 export isolated selected paths to PNG and SVG and document the local milestone",
-        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples"
+        "2026-12-16 Phase 151 expand page and layer capacity, check the Mira studies and publish current Studio examples",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ]
     },
     {
@@ -852,7 +857,8 @@
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
-        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution"
+        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ]
     },
     {
@@ -1238,7 +1244,8 @@
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "2026-12-16 Phase 114 preview and apply exact selection dimensions in Studio and Live",
         "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
-        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings"
+        "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1561,7 +1568,8 @@
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
-        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution"
+        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1778,7 +1786,8 @@
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
-        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution"
+        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2319,7 +2328,8 @@
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
-        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution"
+        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2928,7 +2938,8 @@
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
-        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution"
+        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -6569,7 +6580,8 @@
         "2026-12-16 Phase 152 measure drawing capacity and keep Undo rollover constant time",
         "2026-12-16 Phase 153 map preview pixels to document coordinates and inspect contributing paths",
         "2026-12-16 Phase 154 compare raw path, group, mask and layer previews with the composite and inspect seams",
-        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution"
+        "2026-12-16 Phase 155 preview and guard reversible local corrections with native pixel checks and explicit resolution",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
       ]
     },
     {
@@ -8466,7 +8478,89 @@
         "source/studio/contour.d",
         "assistant/server.d",
         "assistant/pipe.d",
-        "check.ps1"
+        "check.ps1",
+        "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles"
+      ]
+    },
+    {
+      "path": "tests/scale_profile.d",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Compare equal and full synthetic scenes under two isolated capacities. Measure actual layout, compact snapshots, selection, variable edits, history, redraw, Live correction, file size, save, reopen and rollback.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-155.md",
+        "source/studio/document.d",
+        "source/studio/curves.d",
+        "source/studio/platform/dialogs.d",
+        "check.ps1",
+        "source/studio/workspace.d",
+        "source/studio/live.d",
+        "source/studio/history.d",
+        "source/studio/editor.d",
+        "source/studio/layers.d",
+        "source/studio/preview.d",
+        "source/studio/contour.d",
+        "source/studio/selection.d",
+        "source/studio/transform.d",
+        "source/studio/view.d",
+        "source/studio/platform/png.d",
+        "source/studio/platform/files.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/platform/directwrite.d",
+        "source/studio/platform/swatchfile.d",
+        "source/studio/ink.d",
+        "source/studio/objects.d",
+        "tests/capacity_tests.d",
+        "tests/workspace_tests.d",
+        "tests/live_tests.d",
+        "art/eye-001/Lagoon-Prism.genart"
+      ]
+    },
+    {
+      "path": "docs/PHASE-156.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Report capacity measurements, limits of the isolated comparison and prerequisites for safely changing storage.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-155.md",
+        "source/studio/document.d",
+        "source/studio/curves.d",
+        "source/studio/platform/dialogs.d",
+        "check.ps1",
+        "source/studio/workspace.d",
+        "source/studio/live.d",
+        "source/studio/history.d",
+        "source/studio/editor.d",
+        "source/studio/layers.d",
+        "source/studio/preview.d",
+        "source/studio/contour.d",
+        "source/studio/selection.d",
+        "source/studio/transform.d",
+        "source/studio/view.d",
+        "source/studio/platform/png.d",
+        "source/studio/platform/files.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/platform/directwrite.d",
+        "source/studio/platform/swatchfile.d",
+        "source/studio/ink.d",
+        "source/studio/objects.d",
+        "tests/capacity_tests.d",
+        "tests/workspace_tests.d",
+        "tests/live_tests.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "tests/scale_profile.d"
       ]
     }
   ],
@@ -13029,6 +13123,49 @@
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase156-*",
+          "created": "2026-12-16",
+          "creator": "Codex under the direction of the project owner",
+          "spdx": "0BSD AND CC0-1.0",
+          "source": "Local profile hosts, synthetic data and verification records, temporary DMD outputs and previous editor backup. Original code 0BSD. Original data and notes CC0-1.0. Third-party terms stay separate.",
+          "inputs": [
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "docs/PHASE-155.md",
+            "source/studio/document.d",
+            "source/studio/curves.d",
+            "source/studio/platform/dialogs.d",
+            "check.ps1",
+            "source/studio/workspace.d",
+            "source/studio/live.d",
+            "source/studio/history.d",
+            "source/studio/editor.d",
+            "source/studio/layers.d",
+            "source/studio/preview.d",
+            "source/studio/contour.d",
+            "source/studio/selection.d",
+            "source/studio/transform.d",
+            "source/studio/view.d",
+            "source/studio/platform/png.d",
+            "source/studio/platform/files.d",
+            "source/studio/platform/direct2d.d",
+            "source/studio/platform/directwrite.d",
+            "source/studio/platform/swatchfile.d",
+            "source/studio/ink.d",
+            "source/studio/objects.d",
+            "tests/capacity_tests.d",
+            "tests/workspace_tests.d",
+            "tests/live_tests.d",
+            "art/eye-001/Lagoon-Prism.genart",
+            "tests/scale_profile.d",
+            "docs/PHASE-156.md",
+            "Local verified Phase 155 editor, bridge and registered project source inputs"
+          ]
         }
       ]
     },

@@ -266,6 +266,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 155](PHASE-155.md) keeps one proposed document separate from the editor, file watcher and ordinary preview buffers. A revision and proposal ID bind the two PNGs to the reviewed geometry. A full native pixel comparison in 1024 × 1024 tiles rejects changes beyond the requested rectangle. Apply and Live acceptance share the guarded save and history path.
 
+[Phase 156](PHASE-156.md) compiles the same capacity profile against two fixed layouts. Only the offscreen test target receives the larger capacity flag. A variable-length in-memory snapshot stores active layers, paths and anchors. It is an experiment with no effect on the project format or the editor's storage.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

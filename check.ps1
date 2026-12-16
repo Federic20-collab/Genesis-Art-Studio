@@ -210,6 +210,8 @@ function Invoke-ProjectBuild {
     Invoke-Target 'live_tests' 'liveTestEntry' $liveTests @('kernel32')
     $capacityTests = @('tests/capacity_tests.d', $objects) + $liveTests[1..($liveTests.Length-1)]
     Invoke-Target 'capacity_tests' 'capacityTestEntry' $capacityTests @('kernel32')
+    $profileSources = @('tests/scale_profile.d', $live, $swatchFile) + $workspaceTests[1..($workspaceTests.Length-1)]
+    Test-CapacityProfile $profileSources
     $recovery = "$platform/recovery.d"
     $recoveryTests = @('tests/recovery_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'recovery_tests' 'recoveryTestEntry' $recoveryTests @('kernel32')
@@ -1002,12 +1004,42 @@ function Test-AssistantBridge {
     }
 }
 
+# Compile the same workload in two independent hosts. The editor, normal
+# test suite and assistant bridge always use the shipping object count.
+function Test-CapacityProfile {
+    param([string[]]$Sources)
+    $hosts = @('phase156-1024', 'phase156-2048')
+    foreach ($target in $hosts) {
+        Invoke-Target $target 'profileEntry' $Sources @('kernel32','d2d1','dwrite','ole32')
+    }
+    $fixture = Join-Path $out ('phase156-scenes-' + [guid]::NewGuid().ToString('N'))
+    [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
+    Copy-Item -LiteralPath 'art/eye-001/Lagoon-Prism.genart' -Destination (Join-Path $fixture 'legacy.genart')
+    Push-Location -LiteralPath $fixture
+    try {
+        # The third launch checks rollback with the smaller reader.
+        foreach ($target in @($hosts[0], $hosts[1], $hosts[0])) {
+            & (Join-Path $out "$target.exe")
+            if ($LASTEXITCODE) { throw "Capacity profile $target failed at check $LASTEXITCODE." }
+        }
+        Write-Host 'PASS  Isolated capacity profiles and rollback'
+    } finally {
+        Pop-Location
+        foreach ($leaf in 'legacy.genart','small.genart','large.genart','working.genart','wide-working.genart') {
+            $file = Join-Path $fixture $leaf
+            if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
+        }
+        [IO.Directory]::Delete($fixture, $false)
+    }
+}
+
 function Invoke-Target {
     param([string]$name, [string]$entry, [string[]]$sources, [string[]]$libraries,
           [switch]$Windowed, [switch]$StandardD, [string[]]$LinkOnly = @())
 
     $flags = @('-m64', '-O', '-w', '-c', '-Isource', "-deps=build/$name.imports.txt", "-of=build/$name.obj")
-    if ($name -eq 'workspace_tests') { $flags += '-version=WorkspaceTests' }
+    if ($name -in 'workspace_tests','phase156-1024','phase156-2048') { $flags += '-version=WorkspaceTests' }
+    if ($name -eq 'phase156-2048') { $flags += '-version=CapacityProfile2048' }
     if ($StandardD) {
         $flags += @('-I.', '-mscrtlib=msvcrt')
         if ($name -eq 'mcp_tests') { $flags += '-version=BridgeTests' }
@@ -1091,6 +1123,8 @@ function Invoke-Target {
         }
         $record | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$out\$log" -Encoding UTF8
         Write-Host "Built $app"
+    } elseif ($name -in 'phase156-1024','phase156-2048') {
+        # Test-CapacityProfile runs these together in a fresh directory.
     } elseif ($name -in 'bridge_fixture','studio-mcp','mcp_tests') {
         # Test-AssistantBridge runs these together once all three binaries pass their import checks.
     } elseif ($name -eq 'document_tests') {

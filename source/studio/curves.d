@@ -27,7 +27,13 @@ bool readBlend(const(char)[] token, out Blend mode)
 }
 enum minWidth = 1;
 enum maxWidth = 96;
-enum maxCurves = 1024;
+// Only the offscreen capacity experiment may use a wider layout.
+version (CapacityProfile2048)
+{
+    version (WorkspaceTests) enum maxCurves = 2048;
+    else static assert(0, "The larger layout is only for the offscreen capacity profile.");
+}
+else enum maxCurves = 1024;
 
 // One index per stable drawing order. Never retain it across edits.
 // A half-full table bounds storage even for sparse 32-bit object IDs.

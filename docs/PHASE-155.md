@@ -55,6 +55,6 @@ Treat `outside-ids`, `outside-region` and `no-visible-change` as rejected propos
 
 ## Next check
 
-Measure memory, redraw and history costs on dense drawings before increasing object capacity.
+Measure memory, redraw and history costs on dense drawings before increasing object capacity. [Phase 156](PHASE-156.md) profiles those costs in two separate offscreen programs.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)
