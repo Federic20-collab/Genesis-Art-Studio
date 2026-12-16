@@ -13,6 +13,6 @@ The source file and the private Studio clipboard stay untouched. Each insertion 
 
 ## Next check
 
-An artist can now keep an editable detail. Add direct transparent PNG and SVG exports of that same isolated set, and check that other artwork cannot appear in the export.
+An artist can now keep an editable detail. Add direct transparent PNG and SVG exports of that same isolated set, and check that other artwork cannot appear in the export. [Phase 150](PHASE-150.md) adds PNG and SVG exports of selected paths.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

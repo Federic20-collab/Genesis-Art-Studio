@@ -26,7 +26,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths, pathsPng, pathsSvg }
 
 bool newCanvas(Command cmd)
 {
@@ -249,6 +249,9 @@ package HMENU createDrawingMenu(ref const DrawingChoices choices)
         AppendMenuW(menu,choices.selection ? 0 : MF_GRAYED,DrawingAction.savePaths,"Save paths as &drawing…"w.ptr) &&
         AppendMenuW(menu,choices.ready ? 0 : MF_GRAYED,DrawingAction.insertPaths,"Insert paths from &file…"w.ptr) &&
         AppendMenuW(menu,choices.ready && choices.onPage ? 0 : MF_GRAYED,DrawingAction.insertHere,"Insert paths h&ere…"w.ptr) &&
+        AppendMenuW(menu,choices.selection ? 0 : MF_GRAYED,DrawingAction.exportPathsPng,"Export paths as PNG…"w.ptr) &&
+        AppendMenuW(menu,choices.selection ? 0 : MF_GRAYED,DrawingAction.exportPathsSvg,"Export paths as SVG…"w.ptr) &&
+        AppendMenuW(menu,MF_SEPARATOR,0,null) &&
         AppendMenuW(menu,0,DrawingAction.shortcuts,"Drawing &shortcuts…"w.ptr)) return menu;
     DestroyMenu(menu);
     return null;
@@ -2093,7 +2096,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
     const look = cmd == Command.loadLook || cmd == Command.saveLook || cmd == Command.compareLook || cmd == Command.saveComparedLook;
     const open = cmd == Command.open || cmd == Command.insertPaths || recovery || cmd == Command.loadGuides || cmd == Command.loadLook || cmd == Command.compareLook || cmd == Command.compareDrawing;
-    const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion || cmd == Command.pngComparison;
+    const svg = cmd == Command.svg || cmd == Command.pathsSvg;
+    const png = cmd == Command.png || cmd == Command.pathsPng || cmd == Command.pngRegion || cmd == Command.pngComparison;
     const set = cmd == Command.viewSet || cmd == Command.planeSet;
     const ext = look ? "gaslook"w : set ? "zip"w : layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
     const copy = cmd == Command.saveCopy || cmd == Command.savePaths;
@@ -2123,6 +2127,9 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
             foreach (c; part) path[end++] = c;
             foreach (c; suffix) path[end++] = c;
         }
+        enum pathsName = " - Selected paths"w;
+        if ((cmd == Command.pathsPng || cmd == Command.pathsSvg) && end+pathsName.length+ext.length+2 < path.length)
+            foreach (c; pathsName) path[end++] = c;
         enum referenceName = " - Comparison"w;
         if (cmd == Command.pngComparison && end+referenceName.length+ext.length+2 < path.length)
             foreach (c; referenceName) path[end++] = c;
@@ -2170,6 +2177,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
                          cmd == Command.planeSet ? "Export 3D reference planes to a new ZIP"w.ptr :
                          set ? "Export all figure views to a new ZIP"w.ptr :
                          cmd == Command.compareDrawing ? "Compare a saved drawing"w.ptr :
+                         cmd == Command.pathsPng ? "Export selected paths as PNG"w.ptr :
+                         cmd == Command.pathsSvg ? "Export selected paths as SVG"w.ptr :
                          cmd == Command.insertPaths ? "Insert paths from a single-layer drawing"w.ptr :
                          cmd == Command.savePaths ? "Save selected paths on one new layer"w.ptr :
                          copy ? "Save a copy under a new name"w.ptr :
@@ -2492,6 +2501,29 @@ struct Projects
                          "Paths inserted on active layer   /   Ctrl + Z undoes"w;
     }
 
+    package bool exportPathsTo(const(wchar)* target, ref const Editor e, bool svg, PngMode mode,
+                               out PngResult size)
+    {
+        if (!collectPaths(e)) return false;
+        const page = incoming.layers.page;
+        if (svg) return writeSvg(target,incoming.content(),page);
+        return mode >= PngMode.min && mode <= PngMode.max &&
+               writePngAtSize(target,incoming.content(),page,page,ResizeAnchor.center,mode,&size);
+    }
+
+    const(wchar)[] exportPaths(HWND owner, ref const Editor e, bool svg)
+    {
+        FilePath target = 0;
+        PngMode mode = PngMode.trimmed;
+        if (!choose(owner,svg ? Command.pathsSvg : Command.pathsPng,target,path.ptr,true,&mode)) return null;
+        PngResult size;
+        if (!exportPathsTo(target.ptr,e,svg,mode,size))
+            return size.empty ? "No visible pixels to trim. No file written."w :
+                                "Check folder access and select editable paths outside masks"w;
+        if (svg) return "Selected paths exported as SVG"w;
+        return mode == PngMode.trimmed ? exportReport(size,true) : "Selected paths exported as PNG"w;
+    }
+
     package bool savePathsTo(const(wchar)* target, ref const Editor e)
     {
         return (!named() || lstrcmpiW(path.ptr,target) != 0) && collectPaths(e) && saveProjectCopy(target,incoming.content(),incoming.layers);
@@ -2575,7 +2607,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 149\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 150\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

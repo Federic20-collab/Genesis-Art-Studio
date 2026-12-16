@@ -231,6 +231,31 @@ private int selectionFileCheck()
         !saved.items[0].equivalent(model.strokes[0]) || !saved.items[1].equivalent(model.strokes[2])) return 201;
     if (project.savePathsTo(file.ptr,model) || !unchanged(file.ptr,bytes) || !model.dirty() ||
         model.revision() != rev || model.selected != selected) return 202;
+    // Make the non-selected middle path visible. An export of the full
+    // scene, even a tightly cropped one, would now include extra ink.
+    model.strokes[1].hidden = false;
+    import studio.platform.png : PngMode, writePngAtSize;
+    import studio.preview : PngResult;
+    import studio.svg : writeSvg;
+    import studio.view : ResizeAnchor;
+    const page = stack.page;
+    PngResult actual, expected;
+    Block reference;
+    scope(exit) reference.free();
+    foreach (mode; [PngMode.transparent, PngMode.white, PngMode.trimmed])
+    {
+        if (!project.exportPathsTo("selected.png"w.ptr,model,false,mode,actual) ||
+            !writePngAtSize("expected.png"w.ptr,saved.content(),page,page,ResizeAnchor.center,mode,&expected) ||
+            actual != expected || !readProject("expected.png"w.ptr,reference) ||
+            !unchanged("selected.png"w.ptr,reference)) return 209;
+        if (mode == PngMode.trimmed && (actual.width >= page.width || actual.height >= page.height)) return 210;
+        reference.free();
+    }
+    if (!project.exportPathsTo("selected.svg"w.ptr,model,true,PngMode.transparent,actual) ||
+        !writeSvg("expected.svg"w.ptr,saved.content(),page) ||
+        !readProject("expected.svg"w.ptr,reference) || !unchanged("selected.svg"w.ptr,reference) ||
+        model.revision() != rev || model.selected != selected || !model.dirty()) return 211;
+    model.strokes[1].hidden = true;
     model.undo();
     if (model.dirty() || model.scene() != src[]) return 203;
     bool limited;
@@ -518,7 +543,9 @@ private int drawingMenuControls()
         auto menu = createDrawingMenu(choices);
         if (!menu) return 170;
         scope(exit) DestroyMenu(menu);
-        if (GetMenuItemCount(menu) != 18 || GetMenuItemID(menu,16) != A.insertHere || GetMenuItemID(menu,14) != A.savePaths || GetMenuItemID(menu,13) != A.position) return 171;
+        if (GetMenuItemCount(menu) != 21 || GetMenuItemID(menu,16) != A.insertHere || GetMenuItemID(menu,14) != A.savePaths || GetMenuItemID(menu,13) != A.position) return 171;
+        if (GetMenuItemID(menu,17) != A.exportPathsPng || GetMenuItemID(menu,18) != A.exportPathsSvg ||
+            !!(GetMenuState(menu,A.exportPathsPng,MF_BYCOMMAND) & MF_GRAYED) != !enabled) return 199;
         auto repeat = GetSubMenu(menu,12);
         if (!repeat || GetMenuItemCount(repeat) != 15 || GetMenuItemID(repeat,14) != A.customRepeat || GetMenuItemID(repeat,3) != A.column5 ||
             GetMenuItemID(repeat,7) != A.tilesFit || GetMenuItemID(repeat,12) != A.ring12 ||

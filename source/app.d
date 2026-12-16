@@ -423,6 +423,9 @@ private struct Studio
             ui.report = projects.insertPaths(window,ui.editor,item == DrawingAction.insertHere,choices.documentPoint);
             if (ui.list.opened) ui.list.sync(ui.editor,ui.view.height,true);
         }
+        else if ((item == DrawingAction.exportPathsPng || item == DrawingAction.exportPathsSvg) &&
+                 choices.selection && ui.canAlign())
+            ui.report = projects.exportPaths(window,ui.editor,item == DrawingAction.exportPathsSvg);
         else if (item == DrawingAction.savePaths && choices.selection && ui.canAlign())
             ui.report = projects.savePaths(window,ui.editor);
         else if (item == DrawingAction.position && choices.selection && ui.canAlign())

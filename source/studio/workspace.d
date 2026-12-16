@@ -1391,6 +1391,7 @@ struct Workspace
                 inside = true;
                 return place ? pastePaths(true) : pickUnder(action == DrawingAction.previous);
             case DrawingAction.none:
+            case DrawingAction.exportPathsPng: case DrawingAction.exportPathsSvg:
             case DrawingAction.insertPaths: case DrawingAction.insertHere:
             case DrawingAction.savePaths:
             case DrawingAction.position:

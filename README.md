@@ -15,7 +15,9 @@ Press **N** to sketch, **Shift+B** to choose a brush or **V** to edit a path. Sc
 
 In **Phase 130** and later, press **F1** on the page for [Drawing actions and shortcuts](docs/PHASE-130.md). Copy a detail, paste it at the pointer or step through overlapping paths. The shortcut guide works offline.
 
-[Latest development notes · Phase 149](docs/PHASE-149.md)
+In **Phase 150**, try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
+
+[Latest development notes · Phase 150](docs/PHASE-150.md)
 
 ## Try a saved expression
 
