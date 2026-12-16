@@ -10,7 +10,7 @@ import studio.curves;
 import studio.view : FaceGuides, Landmarks, FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
 import studio.editor;
 import studio.layers : maxLayers, maxVariantFolders, Placement;
-import studio.selection : Tone, ColorReplacement;
+import studio.selection : Tone, HueShift, ColorReplacement;
 import studio.palette : Channel, colorCode, parseColorCode, swapRedBlue;
 import studio.nodes;
 import studio.transform : FigureTarget;
@@ -25,7 +25,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue }
 
 bool newCanvas(Command cmd)
 {
@@ -77,6 +77,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,0,Command.sameColor,"Select matching color\tCtrl+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.replaceColor,"Replace color in selection…\tCtrl+Shift+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.tone,"Lighten or darken selection…\tShift+K"w.ptr);
+    AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.hue,"Shift hue of selection…\tShift+U"w.ptr);
     AppendMenuW(menu,gradients ? 0 : MF_GRAYED,Command.reverseShading,"Reverse &gradients\tShift+X"w.ptr);
     AppendMenuW(menu,multi && gradients ? 0 : MF_GRAYED,Command.matchShading,"Match gradient sto&ps\tShift+J"w.ptr);
     AppendMenuW(menu,0,Command.preview,"&Clean view\tF4"w.ptr);
@@ -550,23 +551,23 @@ bool chooseRegionBounds(HWND owner, Page page, ref PageRegion frame)
     return true;
 }
 
-private struct ToneDialog
+package struct ToneDialog
 {
     enum amount = 510, lighter = 511, darker = 512, lines = 513, fills = 514,
          decrease = 515, increase = 516, hint = 517;
-    struct Draft { HWND owner; Editor* editor; Tone channels; }
+    struct Draft { HWND owner; Editor* editor; Tone channels; bool hue; }
 
-    static CanvasDialog build()
+    static CanvasDialog build(bool hue = false)
     {
         CanvasDialog d;
-        d.begin("Lighten or darken selection"w,145);
-        d.control(d.label,0xffff,SS_LEFT,12,10,208,13,"Mix selected colors toward white or black."w);
-        d.control(d.label,0xffff,SS_LEFT,12,33,65,13,"A&mount (%)"w);
+        d.begin(hue ? "Shift hue of selection"w : "Lighten or darken selection"w,145);
+        d.control(d.label,0xffff,SS_LEFT,12,10,208,13,hue ? "Rotate colors together. Grays stay neutral."w : "Mix selected colors toward white or black."w);
+        d.control(d.label,0xffff,SS_LEFT,12,33,65,13,hue ? "A&ngle (°)"w : "A&mount (%)"w);
         d.control(d.edit,amount,WS_TABSTOP | ES_AUTOHSCROLL,80,30,51,17,""w);
         d.control(d.button,decrease,WS_TABSTOP,138,30,38,17,"− 5"w);
         d.control(d.button,increase,WS_TABSTOP,181,30,38,17,"+ 5"w);
-        d.control(d.button,lighter,WS_GROUP | WS_TABSTOP | BS_AUTORADIOBUTTON,12,56,94,15,"&Lighten"w);
-        d.control(d.button,darker,BS_AUTORADIOBUTTON,119,56,98,15,"&Darken"w);
+        d.control(d.button,lighter,WS_GROUP | WS_TABSTOP | BS_AUTORADIOBUTTON,12,56,94,15,hue ? "&Positive (+)"w : "&Lighten"w);
+        d.control(d.button,darker,BS_AUTORADIOBUTTON,119,56,98,15,hue ? "N&egative (−)"w : "&Darken"w);
         d.control(d.button,lines,WS_GROUP | WS_TABSTOP | BS_AUTOCHECKBOX,12,79,94,15,"&Stroke"w);
         d.control(d.button,fills,WS_TABSTOP | BS_AUTOCHECKBOX,119,79,98,15,"&Fill and stops"w);
         d.control(d.label,hint,SS_LEFT,12,103,208,33,""w);
@@ -606,8 +607,8 @@ private struct ToneDialog
         if (msg == WM_INITDIALOG)
         {
             auto initial = cast(Draft*)lp;
-            place(window,initial.owner);
-            SetDlgItemInt(window,amount,10,false);
+            if (initial.owner) place(window,initial.owner);
+            SetDlgItemInt(window,amount,initial.hue ? 30 : 10,false);
             CheckRadioButton(window,lighter,darker,lighter);
             CheckDlgButton(window,lines,initial.channels.stroke ? BST_CHECKED : BST_UNCHECKED);
             CheckDlgButton(window,fills,initial.channels.fill ? BST_CHECKED : BST_UNCHECKED);
@@ -621,38 +622,47 @@ private struct ToneDialog
         auto draft = cast(Draft*)GetWindowLongPtrW(window,GWLP_USERDATA);
         if (!draft) return 0;
         const value = BoundsDialog.value(window,amount);
+        const limit = draft.hue ? 180 : 100;
         if (msg == WM_COMMAND && (id == decrease || id == increase))
         {
             const step = value+(id == decrease ? -5 : 5);
-            SetDlgItemInt(window,amount,step < 1 ? 1 : step > 100 ? 100 : step,false);
+            SetDlgItemInt(window,amount,step < 1 ? 1 : step > limit ? limit : step,false);
             return 1;
         }
-        const percent = value >= 1 && value <= 100 ? value : 0;
-        const settings = Tone(IsDlgButtonChecked(window,darker) == BST_CHECKED ? -percent : percent,
-            IsDlgButtonChecked(window,lines) == BST_CHECKED,IsDlgButtonChecked(window,fills) == BST_CHECKED);
-        const valid = draft.editor.previewTone(settings);
+        const magnitude = value >= 1 && value <= limit ? value : 0;
+        const change = IsDlgButtonChecked(window,darker) == BST_CHECKED ? -magnitude : magnitude;
+        const stroke = IsDlgButtonChecked(window,lines) == BST_CHECKED;
+        const fill = IsDlgButtonChecked(window,fills) == BST_CHECKED;
+        const valid = draft.hue ? draft.editor.previewHue(HueShift(change,stroke,fill)) :
+                                  draft.editor.previewTone(Tone(change,stroke,fill));
         if (apply && valid) EndDialog(window,IDOK);
         else
         {
             EnableWindow(GetDlgItem(window,IDOK),valid);
-            const message = !percent ? "Enter a whole percentage from 1 to 100."w :
+            const message = !magnitude ? (draft.hue ? "Enter a whole angle from 1 to 180 degrees."w :
+                                                    "Enter a whole percentage from 1 to 100."w) :
                 !valid ? "Select at least one paint channel."w :
                 "Previewing on the canvas. Opacity stays the same. Apply creates one Undo step."w;
             SetDlgItemTextW(window,hint,message.ptr);
-            InvalidateRect(draft.owner,null,FALSE);
-            UpdateWindow(draft.owner);
+            if (draft.owner)
+            {
+                InvalidateRect(draft.owner,null,FALSE);
+                UpdateWindow(draft.owner);
+            }
         }
         return 1;
     }
 }
 
-bool adjustTone(HWND owner, ref Editor editor)
+bool adjustTone(HWND owner, ref Editor editor, bool hue = false)
 {
-    static immutable layout = ToneDialog.build();
-    auto draft = ToneDialog.Draft(owner,&editor,editor.availableTone());
+    static immutable toneLayout = ToneDialog.build();
+    static immutable hueLayout = ToneDialog.build(true);
+    const layout = hue ? hueLayout.words.ptr : toneLayout.words.ptr;
+    auto draft = ToneDialog.Draft(owner,&editor,editor.availableTone(),hue);
     if (!editor.beginPaintPreview()) return false;
     const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
-        cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&ToneDialog.respond,cast(LPARAM)&draft);
+        cast(const(DLGTEMPLATE)*)layout,owner,&ToneDialog.respond,cast(LPARAM)&draft);
     const changed = editor.finishPaintPreview(result == IDOK);
     if (result == -1) error(owner,"Windows could not open the color adjustment."w);
     if (result == IDOK && !changed) error(owner,"Cannot apply the adjustment. The colors are unchanged."w);
@@ -1771,7 +1781,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 106\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 107\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

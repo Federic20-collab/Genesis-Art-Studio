@@ -270,25 +270,70 @@ struct Tone
         return result;
     }
 
-    bool apply(ref Stroke s) const nothrow
+    bool apply(ref Stroke s) const nothrow { return adjustPaint(this,s); }
+}
+
+struct HueShift
+{
+    int degrees;
+    bool stroke, fill;
+
+    bool valid() const nothrow
     {
-        if (!valid()) return false;
-        auto paint = &s.style.paint;
-        const line = stroke && paint.outline;
-        const body = fill && s.loop.count && paint.solid;
-        if (line) paint.stroke = mix(paint.stroke);
-        if (body)
-        {
-            paint.fill = mix(paint.fill);
-            auto g = &s.gradient;
-            if (g.kind != FillKind.solid)
-            {
-                g.endColor = mix(g.endColor);
-                foreach (ref stop; g.middle[0..g.interior]) stop.rgb = mix(stop.rgb);
-            }
-        }
-        return line || body;
+        return degrees >= -180 && degrees <= 180 && degrees != 0 && (stroke || fill);
     }
+
+    // Rotate within the six hue sectors while keeping the channel extrema.
+    // Work in degrees times chroma until the final 8-bit channel rounding.
+    private uint mix(uint rgb) const nothrow
+    {
+        const r = cast(int)(rgb >> 16 & 255);
+        const g = cast(int)(rgb >> 8 & 255);
+        const b = cast(int)(rgb & 255);
+        const rgMin = r < g ? r : g, rgMax = r > g ? r : g;
+        const low = rgMin < b ? rgMin : b, high = rgMax > b ? rgMax : b;
+        const delta = high-low;
+        if (!delta) return rgb;
+
+        const sector = 60*delta;
+        const base = high == r ? 60*(g-b) :
+                     high == g ? 2*sector+60*(b-r) : 4*sector+60*(r-g);
+        const angle = (base + (degrees+360)*delta) % (6*sector);
+        const offset = angle % sector;
+        const up = low + (offset+30)/60, down = low + (sector-offset+30)/60;
+        switch (angle/sector)
+        {
+            case 0: return (high<<16) | (up<<8) | low;
+            case 1: return (down<<16) | (high<<8) | low;
+            case 2: return (low<<16) | (high<<8) | up;
+            case 3: return (low<<16) | (down<<8) | high;
+            case 4: return (up<<16) | (low<<8) | high;
+            default: return (high<<16) | (low<<8) | down;
+        }
+    }
+
+    bool apply(ref Stroke s) const nothrow { return adjustPaint(this,s); }
+}
+
+// Tone and hue affect exactly the same active paint channels.
+private bool adjustPaint(T)(ref const T settings, ref Stroke s) nothrow
+{
+    if (!settings.valid()) return false;
+    auto paint = &s.style.paint;
+    const line = settings.stroke && paint.outline;
+    const body = settings.fill && s.loop.count && paint.solid;
+    if (line) paint.stroke = settings.mix(paint.stroke);
+    if (body)
+    {
+        paint.fill = settings.mix(paint.fill);
+        auto g = &s.gradient;
+        if (g.kind != FillKind.solid)
+        {
+            g.endColor = settings.mix(g.endColor);
+            foreach (ref stop; g.middle[0..g.interior]) stop.rgb = settings.mix(stop.rgb);
+        }
+    }
+    return line || body;
 }
 
 Tone toneChannels(const(Stroke)[] items, ref const Members parts)

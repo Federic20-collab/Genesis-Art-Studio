@@ -1586,6 +1586,7 @@ struct Editor
     }
 
     bool previewTone(Tone settings) nothrow { return stagePaint(settings) != 0; }
+    bool previewHue(HueShift settings) nothrow { return stagePaint(settings) != 0; }
 
     int previewReplacement(ColorReplacement change) nothrow { return stagePaint(change); }
 

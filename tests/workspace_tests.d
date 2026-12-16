@@ -896,8 +896,13 @@ private int comparisonChecks()
         ui.displayFace(false);
         ui.showFigures(false);
         ui.face = FaceGuides.init;
-        import studio.selection : Tone;
+        import studio.selection : Tone, HueShift;
         if (!ui.editor.selectId(2) || !ui.editor.beginPaintPreview() ||
+            !ui.editor.previewHue(HueShift(120,true,false)) || !renderer.paint(null,size,ui) ||
+            sample(false) != 0xc36a27 || sample(true) != 0xa01268 ||
+            ui.editor.finishPaintPreview(false) || !renderer.paint(null,size,ui) ||
+            sample(true) != 0x1268a0 || ui.editor.revision() != rev) return 458;
+        if (!ui.editor.beginPaintPreview() ||
             !ui.editor.previewTone(Tone(-50,true,false)) || !renderer.paint(null,size,ui) ||
             sample(false) != 0xc36a27 || sample(true) != 0x093450 ||
             ui.editor.finishPaintPreview(false) || !renderer.paint(null,size,ui) ||

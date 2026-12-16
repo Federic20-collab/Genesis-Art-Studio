@@ -462,9 +462,9 @@ private struct Studio
                               ui.replacementSource(),customColors.ptr))
                 ui.report = "Select visible, unlocked artwork outside masks"w;
         }
-        else if (op == Command.tone)
+        else if (op == Command.tone || op == Command.hue)
         {
-            if (!adjustTone(window,ui.editor))
+            if (!adjustTone(window,ui.editor,op == Command.hue))
                 ui.report = "Select visible, unlocked artwork outside masks"w;
         }
         else if (op == Command.matchShading) ui.matchShading();
@@ -1318,9 +1318,9 @@ private struct Studio
                 command(GetKeyState(VK_SHIFT) < 0 ? Command.replaceColor : Command.sameColor);
             return true;
         }
-        if (code == 'K' && GetKeyState(VK_SHIFT) < 0 && GetKeyState(VK_CONTROL) >= 0)
+        if ((code == 'K' || code == 'U') && GetKeyState(VK_SHIFT) < 0 && GetKeyState(VK_CONTROL) >= 0)
         {
-            if (!held && !ui.preview && !ui.picking()) command(Command.tone);
+            if (!held && !ui.preview && !ui.picking()) command(code == 'U' ? Command.hue : Command.tone);
             return true;
         }
         if (code == 'A' && GetKeyState(VK_CONTROL) >= 0)
@@ -1870,7 +1870,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == VK_F12 || wp == 'A' ||
                 ((wp == 'B' || wp == 'R' || wp == 'D' || wp == 'C') && host.ui.region.active) ||
-                ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X' || wp == 'J' || wp == 'K') && GetKeyState(VK_SHIFT) < 0) ||
+                ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X' || wp == 'J' || wp == 'K' || wp == 'U') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == VK_PRIOR || wp == VK_NEXT || wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J' || wp == 'K' || wp == 'V' || wp == 'P') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
             break;

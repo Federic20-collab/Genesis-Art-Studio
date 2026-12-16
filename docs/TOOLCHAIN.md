@@ -238,6 +238,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 106](PHASE-106.md) compares three native PNG modes with the applied result, verifies that an empty trim preserves an existing destination, and checks a 317 × 193 snapshot after the working page changes.
 
+[Phase 107](PHASE-107.md) checks eleven hue angles, all 256 neutral grays, inactive paint, linear and radial stops, repeated previews and one-step Undo. The hidden dialog and renderer verify channel availability, angles, cancellation and actual pixel colors.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

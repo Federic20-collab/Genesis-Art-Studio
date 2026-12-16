@@ -49,7 +49,8 @@
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
-        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ]
     },
     {
@@ -225,7 +226,8 @@
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
-        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ]
     },
     {
@@ -345,7 +347,8 @@
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
-        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ]
     },
     {
@@ -471,7 +474,8 @@
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
-        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ]
     },
     {
@@ -603,7 +607,8 @@
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
-        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ]
     },
     {
@@ -844,7 +849,8 @@
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
-        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ]
     },
     {
@@ -977,7 +983,8 @@
         "Phase 078 select editable artwork by exact paint color",
         "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
         "Phase 085 restore selected paths from a saved comparison",
-        "Phase 098 apply an expression from multiple variant folders in one edit"
+        "Phase 098 apply an expression from multiple variant folders in one edit",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1138,7 +1145,8 @@
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
-        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1299,7 +1307,8 @@
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
-        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2416,7 +2425,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 076 lighten or darken selected artwork with a live preview",
         "Phase 078 select editable artwork by exact paint color",
-        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops"
+        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2580,7 +2590,8 @@
         "Phase 067 match gradient stops while preserving shape-specific shading",
         "Phase 076 lighten or darken selected artwork with a live preview",
         "Phase 078 select editable artwork by exact paint color",
-        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops"
+        "Phase 080 preview and replace one exact RGB color in selected strokes, fills and gradient stops",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3101,7 +3112,8 @@
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "2026-12-16 Phase 100 compare and apply a saved expression without touching the working drawing during preview",
         "2026-12-16 Phase 102 show a proposed expression directly in the Studio comparison pane",
-        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane"
+        "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ]
     },
     {
@@ -5758,7 +5770,8 @@
         "2026-12-16 Phase 103 separate the comparison title from Apply and Close in the right pane",
         "2026-12-16 Phase 104 save a compared expression as a portable preset without changing the open drawing",
         "2026-12-16 Phase 105 compare a custom expression directly from Combine variants",
-        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ]
     },
     {
@@ -5940,7 +5953,8 @@
         "source/studio/editor.d",
         "docs/PHASE-098.md",
         "build/phase098-dialog-check.d",
-        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG"
+        "2026-12-16 Phase 106 export the right comparison pane as a standalone PNG",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
       ]
     },
     {
@@ -5966,7 +5980,34 @@
         "source/studio/preview.d",
         "art/eye-001/Lagoon-Variants.genart",
         "docs/PHASE-083.md",
-        "docs/PHASE-048.md"
+        "docs/PHASE-048.md",
+        "2026-12-16 Phase 107 rotate the hue of selected strokes, fills and gradient stops"
+      ]
+    },
+    {
+      "path": "docs/PHASE-107.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Preview a signed hue shift from the original selection, preserve opacity and inactive paint, and apply all chosen colors in one edit.",
+      "inputs": [
+        "docs/PHASE-106.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/app.d",
+        "source/studio/selection.d",
+        "source/studio/editor.d",
+        "tests/stop_tests.d",
+        "tests/workspace_tests.d",
+        "tests/expression_tests.d",
+        "source/studio/curves.d",
+        "source/studio/palette.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/png.d",
+        "docs/PHASE-076.md"
       ]
     }
   ],
@@ -8877,6 +8918,35 @@
             "docs/PHASE-083.md",
             "docs/PHASE-048.md",
             "Local verified Phase 105 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase107-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-106.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/app.d",
+            "source/studio/selection.d",
+            "source/studio/editor.d",
+            "tests/stop_tests.d",
+            "tests/workspace_tests.d",
+            "tests/expression_tests.d",
+            "source/studio/curves.d",
+            "source/studio/palette.d",
+            "source/studio/workspace.d",
+            "source/studio/platform/png.d",
+            "docs/PHASE-076.md",
+            "check.ps1",
+            "Local verified Phase 106 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

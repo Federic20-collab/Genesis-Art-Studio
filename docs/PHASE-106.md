@@ -19,6 +19,6 @@ The build exported Lagoon Variants before and after applying the amber iris and 
 
 ## Next check
 
-The comparison workflow now covers inspection, saving and PNG export. For alternate palettes, test a hue rotation on selected artwork with gradient stops. It should preserve opacity, keep neutral colors unchanged and reverse in one Undo step.
+The comparison workflow now covers inspection, saving and PNG export. For alternate palettes, test a hue rotation on selected artwork with gradient stops. It should preserve opacity, keep neutral colors unchanged and reverse in one Undo step. [Phase 107](PHASE-107.md) adds hue rotation for selected artwork.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

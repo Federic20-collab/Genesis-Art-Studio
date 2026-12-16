@@ -148,8 +148,44 @@ private int exportCheck()
     return 0;
 }
 
+private int hueDialog()
+{
+    import studio.platform.dialogs : ToneDialog;
+    import studio.curves : Stroke;
+    import studio.view : Point;
+    alias D = ToneDialog;
+    static __gshared Stroke[1] line;
+    line[0].id = 1;
+    line[0].defaultName();
+    line[0].span(Point(80,40),Point(180,120));
+    line[0].style.paint.stroke = 0xff0000;
+    model.load(line[]);
+    if (!model.selectAll()) return 30;
+    auto draft = D.Draft(null,&model,model.availableTone(),true);
+    if (!model.beginPaintPreview()) return 31;
+    auto layout = D.build(true);
+    auto window = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+                                              null,&D.respond,cast(LPARAM)&draft);
+    if (!window) return 32;
+    scope(exit) DestroyWindow(window);
+    auto apply = GetDlgItem(window,IDOK);
+    if (IsWindowVisible(window) || !IsWindowEnabled(apply) || IsWindowEnabled(GetDlgItem(window,D.fills)) ||
+        model.scene()[0].style.paint.stroke != 0xff8000) return 33;
+    SetDlgItemInt(window,D.amount,181,false);
+    if (IsWindowEnabled(apply) || model.scene() != line[]) return 34;
+    SetDlgItemInt(window,D.amount,120,false);
+    if (!IsWindowEnabled(apply) || model.scene()[0].style.paint.stroke != 0x00ff00) return 35;
+    CheckRadioButton(window,D.lighter,D.darker,D.darker);
+    SendMessageW(window,WM_COMMAND,D.darker,0);
+    if (model.scene()[0].style.paint.stroke != 0x0000ff ||
+        model.finishPaintPreview(false) || model.scene() != line[] || model.canUndo() || model.dirty()) return 36;
+    return 0;
+}
+
 extern(C) void dialogCheckEntry()
 {
     const code = dialogControls();
-    ExitProcess(code ? code : exportCheck());
+    if (code) ExitProcess(code);
+    const hue = hueDialog();
+    ExitProcess(hue ? hue : exportCheck());
 }

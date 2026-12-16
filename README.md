@@ -32,7 +32,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Switch expressions](docs/PHASE-096.md) | Select a layer in a variant folder and use **Ctrl+Page Up** or **Ctrl+Page Down**. [Combine up to eight folders](docs/PHASE-098.md) in one edit. |
 | [Check a saved version](docs/PHASE-083.md) | Save a copy with **Ctrl+Shift+V**. During a comparison, use **F12** to review a change and **Ctrl+F12** to select it. [Restore selected paths](docs/PHASE-085.md) from a related version. |
 | [Line up a character sheet](#drawing-a-reference-sheet) | Set shared body and face guides, compare neighboring views and align either eye to a front-view mark. |
-| [Adjust color](docs/GUIDE.md#reusing-colors-and-gradients) | Select matching paint with **Ctrl+K**, replace it with **Ctrl+Shift+K** or adjust light and shadow with **Shift+K**. |
+| [Adjust color](docs/GUIDE.md#reusing-colors-and-gradients) | Select matching paint with **Ctrl+K**, replace it with **Ctrl+Shift+K** adjust light and shadow with **Shift+K** or [shift hue](docs/PHASE-107.md) with **Shift+U**. |
 | [Export a detail](docs/PHASE-049.md) | Frame a region with **Ctrl+R**. Set exact bounds, reuse a previous crop or set the output width or height. |
 | [Follow an assistant](#live-editing-with-an-assistant) | Press **Ctrl+F6** to follow Live edits. **Ctrl+Shift+F** frames the last change. |
 

@@ -168,6 +168,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 106](PHASE-106.md) renders the pinned document with its own page size through the normal PNG writer. The command accepts only the active comparison buffer. It neither reads the current zoom nor applies any choices.
 
+[Phase 107](PHASE-107.md) shares active stroke, fill and gradient traversal between tone adjustment and hue rotation. Hue is calculated in degrees times chroma. The minimum and maximum RGB channels stay fixed, with rounding only for the intermediate component.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -169,7 +169,7 @@ private int reverseSetChecks()
 
 private int toneChecks()
 {
-    import studio.selection : Tone;
+    import studio.selection : Tone, HueShift;
     static __gshared Stroke[4] set;
     foreach (i, ref s; set)
     {
@@ -191,6 +191,36 @@ private int toneChecks()
     }
     e.load(set[]);
     if (e.beginPaintPreview() || !e.selectAll() || !e.beginPaintPreview() || !e.busy()) return 60;
+    const hueRev = e.revision();
+    if (!e.previewHue(HueShift(120,true,true)) || e.dirty() || e.canUndo() ||
+        e.strokes[0..4] != set[]) return 101;
+    foreach (i, ref s; e.scene())
+    {
+        auto expected = set[i];
+        if (i != 2) expected.style.paint.stroke = 0x602040;
+        if (i != 3) expected.style.paint.fill = 0x20a060;
+        if (i < 2)
+        {
+            expected.gradient.endColor = 0x331122;
+            expected.gradient.middle[0].rgb = 0x5500aa;
+        }
+        if (expected != s) return 102;
+    }
+    if (!e.previewHue(HueShift(-120,false,true)) || e.scene()[0].style.paint.fill != 0x6020a0 ||
+        e.scene()[0].style.paint.stroke != 0x204060 || e.scene()[3] != set[3]) return 103;
+    foreach (bad; [HueShift(0,true,false),HueShift(-181,true,true),HueShift(181,true,true),HueShift(45,false,false)])
+        if (e.previewHue(bad) || e.scene() != set[]) return 104;
+    if (!e.previewHue(HueShift(180,true,true)) || e.finishPaintPreview(false) ||
+        e.scene() != set[] || e.busy() || e.revision() != hueRev || e.dirty()) return 105;
+    if (!e.beginPaintPreview() || !e.previewHue(HueShift(120,true,true)) || !e.finishPaintPreview(true) ||
+        !e.dirty() || e.selectionCount() != 4 || e.scene()[1].gradient.middle[0].rgb != 0x5500aa) return 106;
+    e.undo();
+    if (e.scene() != set[] || e.dirty() || e.canUndo() || !e.canRedo()) return 107;
+    e.redo();
+    if (e.scene()[1].gradient.middle[0].rgb != 0x5500aa) return 108;
+
+    e.load(set[]);
+    if (!e.selectAll() || !e.beginPaintPreview()) return 109;
     const rev = e.revision();
     if (!e.previewTone(Tone(50,true,true)) || e.dirty() || e.canUndo() ||
         e.strokes[0..4] != set[] || e.beginPaintPreview()) return 61;
@@ -333,12 +363,36 @@ private int replacementChecks()
     return 0;
 }
 
+private int hueChecks()
+{
+    import studio.selection : HueShift;
+    foreach (i, shift; [30,60,90,120,150,180,-150,-120,-90,-60,-30])
+    {
+        static immutable uint[11] expected = [0xff8000,0xffff00,0x80ff00,0x00ff00,0x00ff80,0x00ffff,
+            0x0080ff,0x0000ff,0x8000ff,0xff00ff,0xff0080];
+        Stroke s;
+        s.style.paint = Paint(0xff0000,0x123456,true,true,15,40);
+        if (!HueShift(shift,true,true).apply(s) || s.style.paint.stroke != expected[i] ||
+            s.style.paint.fill != 0x123456) return 110;
+    }
+    foreach (n; 0u .. 256u)
+    {
+        Stroke s;
+        s.style.paint = Paint(n*0x010101,0x123456,true,true,15,40);
+        auto copy = s;
+        if (!HueShift(-47,true,false).apply(s) || s != copy) return 111;
+    }
+    return 0;
+}
+
 extern(C) void stopTestEntry()
 {
     const result = runTests();
     if (result) ExitProcess(result);
     const reverse = reverseSetChecks();
     if (reverse) ExitProcess(reverse);
+    const hue = hueChecks();
+    if (hue) ExitProcess(hue);
     const tone = toneChecks();
     if (tone) ExitProcess(tone);
     const search = colorSelectionChecks();

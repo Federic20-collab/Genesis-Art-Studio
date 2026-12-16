@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 106** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 107** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -162,6 +162,8 @@ Open **Layers** with **Shift+F3**, select the sketch and drag [Layer opacity](PH
 Press **Shift+F3**, add a layer above colored artwork and choose [Multiply or Screen](PHASE-033.md). Use **Multiply** for shadows or **Screen** for highlights. Adjust **Layer opacity** to soften the effect.
 
 Select one or more objects and press **Shift+K** to [lighten or darken their colors](PHASE-076.md). Preview a percentage toward white or black and choose Stroke, Fill and stops, or both. **Apply** makes one undoable edit.
+
+Use **Shift+U** to [shift hue](PHASE-107.md) across the same channels. Choose 1 to 180 degrees and a direction. A positive 120° shift turns red into green. The preview keeps neutral grays, opacity and gradient positions intact. Cancel to leave the drawing untouched.
 
 An assistant can use [`studio_adjust_tone`](PHASE-077.md) to apply the same change to a list of object IDs in one Live save.
 
