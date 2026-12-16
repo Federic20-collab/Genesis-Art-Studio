@@ -25,6 +25,6 @@ On 16 December 2026 a temporary D exporter loaded a separate Lagoon Prism copy w
 
 ## Next check
 
-Placing the PNGs on reference planes in a modeling application still takes manual alignment. Test a separate optional export with textured planes, a shared ground level and one scale for all views. Keep it independent of external programs and existing models.
+Placing the PNGs on reference planes in a modeling application still takes manual alignment. Test a separate optional export with textured planes, a shared ground level and one scale for all views. Keep it independent of external programs and existing models. [Phase 087](PHASE-087.md) adds an optional OBJ and material handoff with a shared ground and scale.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

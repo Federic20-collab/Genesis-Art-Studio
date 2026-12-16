@@ -71,6 +71,8 @@ In Phase 059 or newer, press **Ctrl+R** and choose **Column** to [export an indi
 
 For all configured views at once, press **Ctrl+Shift+P** or choose **File → Export figure views as ZIP**. The [view set](docs/PHASE-086.md) includes one transparent PNG per column, a portable guide layout and exact placement data.
 
+For an offline 3D handoff, press **Ctrl+P** or choose **File → Export 3D reference planes**. Extract the ZIP, keep its files together and import `References.obj` in a separate modeling scene. The [reference planes](docs/PHASE-087.md) share a ground line and scale. The standard Studio build still needs only DMD.
+
 In Phase 060 or newer, press **F9** or **Shift+F9** to [compare corresponding details](docs/PHASE-060.md) in the next or previous column. **Ctrl+F9** shows matching pointers in the other views.
 
 In Phase 071 or newer, **F11** opens the [next column beside the canvas](docs/PHASE-071.md). Work on the left. The reference on the right follows the same height, zoom and horizontal offset. Press **F11** again to close it.

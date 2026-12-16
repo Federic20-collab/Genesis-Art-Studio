@@ -24,7 +24,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet }
 
 bool newCanvas(Command cmd)
 {
@@ -64,6 +64,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,0,Command.png,"Export &PNG…\tCtrl+E"w.ptr);
     AppendMenuW(menu,0,Command.pngSize,"Export PNG at s&ize…"w.ptr);
     AppendMenuW(menu,0,Command.pngRegion,"&Export PNG region…\tCtrl+R"w.ptr);
+    AppendMenuW(menu,0,Command.planeSet,"Export 3D reference planes…\tCtrl+P"w.ptr);
     AppendMenuW(menu,0,Command.viewSet,"Export figure views as ZIP…\tCtrl+Shift+P"w.ptr);
     AppendMenuW(menu,0,Command.svg,"Export S&VG…\tCtrl+Shift+E"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
@@ -1083,7 +1084,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
     const open = cmd == Command.open || recovery || cmd == Command.loadGuides || cmd == Command.compareDrawing;
     const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion;
-    const set = cmd == Command.viewSet;
+    const set = cmd == Command.viewSet || cmd == Command.planeSet;
     const ext = set ? "zip"w : layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
     const copy = cmd == Command.saveCopy;
     if (copy)
@@ -1112,8 +1113,9 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
             foreach (c; part) path[end++] = c;
             foreach (c; suffix) path[end++] = c;
         }
-        if (set && end+8+ext.length+2 < path.length)
-            foreach (c; " - Views"w) path[end++] = c;
+        const setName = cmd == Command.planeSet ? " - 3D References"w : " - Views"w;
+        if (set && end+setName.length+ext.length+2 < path.length)
+            foreach (c; setName) path[end++] = c;
         if ((svg || png || layout || set) && end+ext.length+2 < path.length)
         {
             path[end++] = '.';
@@ -1145,7 +1147,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     dialog.lpstrFile = path.ptr;
     dialog.nMaxFile = path.length;
     dialog.lpstrDefExt = ext.ptr;
-    dialog.lpstrTitle = set ? "Export all figure views to a new ZIP"w.ptr :
+    dialog.lpstrTitle = cmd == Command.planeSet ? "Export 3D reference planes to a new ZIP"w.ptr :
+                         set ? "Export all figure views to a new ZIP"w.ptr :
                          cmd == Command.compareDrawing ? "Compare a saved drawing"w.ptr :
                          copy ? "Save a copy under a new name"w.ptr :
                          layout ? (open ? "Open figure guide layout"w.ptr : "Save figure guide layout"w.ptr) :
@@ -1291,7 +1294,7 @@ struct Projects
         return true;
     }
 
-    bool exportViews(HWND owner, ref Editor e, ref const GuideLayout layout)
+    bool exportViews(HWND owner, ref Editor e, ref const GuideLayout layout, bool planes)
     {
         if (e.busy() || !ready(owner,e)) return false;
         if (!layout.valid() || e.layers.page.width < layout.figures.columns)
@@ -1300,8 +1303,8 @@ struct Projects
             return false;
         }
         FilePath target = 0;
-        if (!choose(owner,Command.viewSet,target,path.ptr,afterRecovery)) return false;
-        if (saveViewSet(target.ptr,e.strokes[0..e.count],e.layers.page,layout)) return true;
+        if (!choose(owner,planes ? Command.planeSet : Command.viewSet,target,path.ptr,afterRecovery)) return false;
+        if (saveViewSet(target.ptr,e.strokes[0..e.count],e.layers.page,layout,planes)) return true;
         error(owner,"Could not export the views. Choose an unused .zip name and check space in the folder."w);
         return false;
     }
@@ -1375,7 +1378,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 086\r\nWindows x64   ·   Version 0.86.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 087\r\nWindows x64   ·   Version 0.87.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

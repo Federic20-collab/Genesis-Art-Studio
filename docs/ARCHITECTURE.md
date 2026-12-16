@@ -126,6 +126,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 086](PHASE-086.md) uses the same shared pixel boundaries as column export. A bounded D writer packs precompressed PNGs, a JSON placement record and the portable guide layout into a single stored ZIP. Member names are fixed. The writer computes CRC-32 values and assembles the directory before a create-only save. The larger local PNG budget is limited to validated full-height columns. Live preview limits remain unchanged.
 
+[Phase 087](PHASE-087.md) extends the view ZIP on request with four-corner OBJ planes and MTL material links. Each plane uses a shared ground and crown, normalized figure height, actual integer crop edges and the exact fractional center of its column. The common UVs assign the same upright orientation to every image. Studio never launches an importer.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

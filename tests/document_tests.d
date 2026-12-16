@@ -1556,6 +1556,8 @@ private int viewSetChecks()
 {
     import studio.platform.swatchfile : GuideLayout;
     import studio.platform.viewset : saveViewSet;
+    enum planes = "phase087-planes.zip"w;
+    if (GetFileAttributesW(planes.ptr) != uint.max) return 408;
     enum path = "phase086-views.zip"w;
     if (GetFileAttributesW(path.ptr) != uint.max) return 403;
     LayerStack stack;
@@ -1585,6 +1587,9 @@ private int viewSetChecks()
     if (!readProject(path.ptr,bytes) || saveViewSet(path.ptr,null,stack.page,layout) ||
         !unchanged(path.ptr,bytes) || e.dirty() || e.canUndo() || e.revision() != rev ||
         e.selected != 0 || e.layers != stack || e.scene() != shapes) return 407;
+    layout.figures.columns = 4;
+    if (!saveViewSet(planes.ptr,e.scene(),stack.page,layout,true) || e.dirty() ||
+        e.revision() != rev || e.scene() != shapes || !unchanged(path.ptr,bytes)) return 409;
     return 0;
 }
 

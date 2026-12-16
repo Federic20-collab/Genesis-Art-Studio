@@ -194,6 +194,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 086](PHASE-086.md) opens the archive with the Windows .NET ZIP reader and decodes each PNG. It checks full height, fractional axes, both shared edges on a 103-pixel page, transparency, the layout, invalid page widths, saved state and refusal to overwrite. No extra runtime library is linked into Studio.
 
+[Phase 087](PHASE-087.md) checks 16 vertex positions, face and UV indices, material and opacity texture filenames, fractional placement and unchanged drawing data. The optional isolated Blender import is separate from the DMD build. No modeling application or external library is linked or distributed.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

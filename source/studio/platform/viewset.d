@@ -131,9 +131,51 @@ private void positions(ref Writer w, Page page, ref const GuideLayout layout)
     w.add("\n  ]\n}\n");
 }
 
+// OBJ uses Y up, with the front facing +Z. One shared pixel scale puts
+// the ground at zero and the crown at one. Use the actual crop boundaries
+// and fractional guide axes so uneven column widths never shift a center.
+private void referencePlanes(ref Writer obj, ref Writer mtl, Page page, ref const GuideLayout layout)
+{
+    enum diagonal = 0.7071067811865475244;
+    static immutable double[4] nx = [0,1,0,diagonal];
+    static immutable double[4] nz = [1,0,-1,diagonal];
+    const g = layout.figures;
+    const ground = g.level(page,g.halves);
+    const unit = 1.0 / (ground-g.level(page,0));
+    const distance = 0.5+page.width*unit/(2*g.columns);
+    obj.add("# Genesis Art Studio reference planes\n# Ground Y = 0, crown Y = 1\n");
+    obj.add("mtllib References.mtl\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\n");
+    foreach (i; 0 .. g.columns)
+    {
+        const part = g.columnBounds(page,i);
+        const center = g.axis(page,i)-part.x;
+        const name = images[i][0..$-4];
+        mtl.add("newmtl "); mtl.add(name);
+        mtl.add("\nKd 1 1 1\nKs 0 0 0\nillum 1\nmap_Kd "); mtl.add(images[i]);
+        mtl.add("\nmap_d "); mtl.add(images[i]); mtl.put('\n');
+        obj.add("\no "); obj.add(name); obj.put('\n');
+        foreach (j; 0 .. 4)
+        {
+            const x = ((j == 0 || j == 3 ? 0 : part.width)-center)*unit;
+            const y = (ground-(j < 2 ? page.height : 0))*unit;
+            obj.add("v "); obj.decimal(nz[i]*x-nx[i]*distance);
+            obj.put(' '); obj.decimal(y);
+            obj.put(' '); obj.decimal(-nx[i]*x-nz[i]*distance); obj.put('\n');
+        }
+        obj.add("usemtl "); obj.add(name); obj.add("\ns off\nf");
+        foreach (j; 1 .. 5)
+        {
+            obj.put(' '); obj.number(4*i+j);
+            obj.put('/'); obj.number(j);
+        }
+        obj.put('\n');
+    }
+}
+
 // Render the complete set before creating a single new destination. A
 // drawing can include blank views, which keep their transparent margins.
-bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const GuideLayout layout)
+bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const GuideLayout layout,
+                 bool planes = false)
 {
     const count = layout.figures.columns;
     if (!page.valid() || !layout.valid() || page.width < count) return false;
@@ -143,7 +185,7 @@ bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const
     auto guides = Writer(settings[]);
     positions(json,page,layout);
     if (json.failed || !writeLayout(guides,layout)) return false;
-    Member[6] files;
+    Member[8] files;
     Block[4] pixels;
     scope(exit) foreach (ref b; pixels) b.free();
     foreach (i; 0 .. count)
@@ -153,5 +195,14 @@ bool saveViewSet(const(wchar)* path, const(Stroke)[] items, Page page, ref const
     }
     files[count] = Member("Views.json",metadata[0..json.used]);
     files[count+1] = Member("Layout.gasguides",settings[0..guides.used]);
-    return archive(path,files[0..count+2]);
+    if (!planes) return archive(path,files[0..count+2]);
+    char[4096] geometry;
+    char[1024] materials;
+    auto obj = Writer(geometry[]);
+    auto mtl = Writer(materials[]);
+    referencePlanes(obj,mtl,page,layout);
+    if (obj.failed || mtl.failed) return false;
+    files[count+2] = Member("References.obj",geometry[0..obj.used]);
+    files[count+3] = Member("References.mtl",materials[0..mtl.used]);
+    return archive(path,files[0..count+4]);
 }

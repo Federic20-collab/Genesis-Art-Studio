@@ -250,6 +250,51 @@ function Test-FigureViews([string]$path) {
     } finally { $zip.Dispose() }
 }
 
+function Test-ReferencePlanes([string]$path) {
+    $zip = [IO.Compression.ZipFile]::OpenRead($path)
+    try {
+        $names = 'Front','Side','Back','Three-quarter'
+        if ($zip.Entries.Count -ne 8) { throw 'Reference package entry count.' }
+        $reader = [IO.StreamReader]::new($zip.GetEntry('References.obj').Open())
+        try { $obj = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        $reader = [IO.StreamReader]::new($zip.GetEntry('References.mtl').Open())
+        try { $mtl = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        $vertices = @($obj -split '\n' | Where-Object { $_ -clike 'v *' })
+        $faces = @($obj -split '\n' | Where-Object { $_ -clike 'f *' })
+        if ($vertices.Count -ne 16 -or $faces.Count -ne 4 -or !$obj.Contains("mtllib References.mtl"+[char]10)) {
+            throw 'Unexpected geometry or material library.'
+        }
+        $d = [math]::Sqrt(0.5)
+        $nx = @(0,1,0,$d)
+        $nz = @(1,0,-1,$d)
+        for ($i=0; $i -lt 4; $i++) {
+            $name = $names[$i]
+            $index = 4*$i
+            if (!$zip.GetEntry("$name.png") -or !$obj.Contains("o $name"+[char]10) -or
+                !$obj.Contains("usemtl $name"+[char]10) -or !$mtl.Contains("newmtl $name"+[char]10) -or
+                !$mtl.Contains("map_Kd $name.png"+[char]10) -or !$mtl.Contains("map_d $name.png"+[char]10) -or
+                $faces[$i] -cne "f $($index+1)/1 $($index+2)/2 $($index+3)/3 $($index+4)/4") {
+                throw "Incorrect reference texture or face for $name."
+            }
+            $left = [Math]::Floor(103*$i/4+0.5)
+            $right = [Math]::Floor(103*($i+1)/4+0.5)
+            for ($k=0; $k -lt 4; $k++) {
+                $values = $vertices[$index+$k] -split ' '
+                $x = [double]$values[1]
+                $y = [double]$values[2]
+                $z = [double]$values[3]
+                $edge = if ($k -eq 0 -or $k -eq 3) { $left } else { $right }
+                $level = if ($k -lt 2) { -0.06 } else { 0.94 }
+                if ([Math]::Abs($x*$nz[$i]-$z*$nx[$i]-($edge-103*($i+0.5)/4)/(67*0.88)) -gt 0.000001 -or
+                    [Math]::Abs($y-$level/0.88) -gt 0.000001 -or ($x*$nx[$i]+$z*$nz[$i]) -ge 0) {
+                    throw "Reference plane $name is misaligned."
+                }
+            }
+        }
+        Write-Host 'PASS  Four reference planes, fractional alignment, ground height, UV indices and material paths'
+    } finally { $zip.Dispose() }
+}
+
 function Test-DocumentExports([string]$exe) {
     $fixture = Join-Path $out ('phase004-' + [guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
@@ -712,6 +757,7 @@ function Test-DocumentExports([string]$exe) {
             }
         } finally { $byWidth.Dispose(); $byHeight.Dispose(); $mask.Dispose() }
         Test-FigureViews (Join-Path $fixture 'phase086-views.zip')
+        Test-ReferencePlanes (Join-Path $fixture 'phase087-planes.zip')
         Test-TrimmedPng 'phase053-width.png' 'phase053-trim.png'
         Write-Host 'PASS  Exact region width and height, odd ratios, trim and 1.5x masked gradient'
         Write-Host 'PASS  Drawing formats 1 to 18, custom sizes, canvas presets, folder visibility and movement, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
@@ -736,7 +782,7 @@ function Test-DocumentExports([string]$exe) {
                           'phase052-crop.png','phase052-white.png','phase052-mask.png',
                           'phase052-edge.png','phase052-trim.png',
                           'phase053-width.png','phase053-height.png','phase053-mask.png','phase053-trim.png',
-                          'phase086-views.zip') {
+                          'phase086-views.zip','phase087-planes.zip') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

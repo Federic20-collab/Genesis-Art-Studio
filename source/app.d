@@ -463,11 +463,12 @@ private struct Studio
         {
             if (chooseLandmarks(window,ui.landmarks)) ui.displayLandmarks(true);
         }
-        else if (op == Command.viewSet)
+        else if (op == Command.viewSet || op == Command.planeSet)
         {
             const layout = GuideLayout(ui.figures,ui.landmarks,ui.landmarksVisible);
-            if (projects.exportViews(window,ui.editor,layout))
-                ui.report = "Exported transparent views and guides to ZIP"w;
+            if (projects.exportViews(window,ui.editor,layout,op == Command.planeSet))
+                ui.report = op == Command.planeSet ? "3D planes and textures exported to ZIP"w :
+                    "Exported transparent views and guides to ZIP"w;
         }
         else if (op == Command.loadGuides || op == Command.saveGuides)
         {
@@ -1432,10 +1433,7 @@ private struct Studio
                     if (!shift) return false;
                     command(Command.saveCopy);
                     return true;
-                case 'P':
-                    if (!shift) return false;
-                    command(Command.viewSet);
-                    return true;
+                case 'P': command(shift ? Command.viewSet : Command.planeSet); return true;
                 case 'E': command(shift ? Command.svg : Command.png); return true;
                 case 'Z': case 'Y': break;
                 default: return false;
