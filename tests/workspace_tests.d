@@ -1884,7 +1884,7 @@ private int storageChecks()
 
 private int poseWorkspace()
 {
-    import studio.pose : Joint, bendSide, Bend, Pose, jointCount, floorHandle, Contact, Measure;
+    import studio.pose : Joint, bendSide, Bend, Pose, jointCount, floorHandle, Contact, Measure, FaceMarks, HeadField;
     import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
     if (CoInitializeEx(null,2) < 0) return 480;
     scope(exit) CoUninitialize();
@@ -2127,7 +2127,7 @@ private int poseWorkspace()
         desk.headAction(PoseAction.headMore,true);
         const angled = desk.pose.pose;
         const frame = angled.projectHead(desk.view.page);
-        if (angled.headGuide.settings != [30,-10,47,60] || !renderer.paint(null,size,desk) ||
+        if (angled.headGuide.settings != [30,-10,0,47,60] || !renderer.paint(null,size,desk) ||
             angled.forms != volumes.forms || angled.joints != volumes.joints || angled.ground != volumes.ground ||
             pixel(bar) != 0x16916d) return 554;
         foreach (right; [false,true])
@@ -2166,8 +2166,37 @@ private int poseWorkspace()
         if (desk.adjustingFeatures || !desk.adjustingHead || desk.canPose(PoseAction.faceWidth)) return 565;
         desk.headAction(PoseAction.headLevel,false);
         desk.headAction(PoseAction.headMore,true);
-        if (desk.pose.pose.headGuide.settings[2] != 57 || desk.canPose(PoseAction.headMore) ||
+        if (desk.pose.pose.headGuide.settings[HeadField.eyeLevel] != 57 || desk.canPose(PoseAction.headMore) ||
             !desk.pose.history(false) || desk.pose.pose != withMarks) return 566;
+        // Check pitch in both directions without changing the existing turn,
+        // tilt, face proportions, torso camera or support.
+        const levelCount = desk.pose.undoCount();
+        foreach (up; [true,false])
+        {
+            desk.headAction(PoseAction.headPitch,false);
+            const action = up ? PoseAction.headMore : PoseAction.headLess;
+            desk.headAction(action,false);
+            if (desk.pose.pose.headGuide.pitch != (up ? 1 : -1)) return 574;
+            foreach (i; 0 .. 4) desk.headAction(action,true);
+            const pitched = desk.pose.pose;
+            if (pitched.headGuide.pitch != (up ? 40 : -40) || desk.canPose(action) ||
+                pitched.headGuide.features != withMarks.headGuide.features ||
+                pitched.forms != withMarks.forms || pitched.joints != withMarks.joints ||
+                pitched.ground != withMarks.ground) return 575;
+            const h = pitched.projectHead(desk.view.page);
+            const control = desk.poseButton(PoseAction.headPitch);
+            if (!renderer.paint(null,size,desk) || pixel(bar) != 0x16916d ||
+                pixel(Point(control.left+6,control.top+15)) != 0xadd6ff ||
+                pixel(desk.view.screen(h.nose)) != 0xb14b10) return 576;
+            foreach (right; [false,true])
+                if (pixel(desk.view.screen(h.eye(right))) != 0x00536b) return 577;
+            desk.headAction(PoseAction.front,false);
+            if (desk.pose.pose.headGuide.settings != [0,0,0,47,60] ||
+                desk.pose.pose.headGuide.features != withMarks.headGuide.features ||
+                !desk.pose.history(false) || desk.pose.pose != pitched) return 578;
+            while (desk.pose.undoCount() > levelCount) if (!desk.pose.history(false)) return 579;
+            if (desk.pose.pose != withMarks) return 580;
+        }
         foreach (neutral; [false,true])
         {
             if (neutral) desk.headAction(PoseAction.front,false);
@@ -2189,7 +2218,7 @@ private int poseWorkspace()
         while (desk.pose.undoCount() > beforeMarks) if (!desk.pose.history(false)) return 572;
         if (desk.pose.pose != angled || desk.adjustingFeatures || !desk.adjustingHead) return 573;
         desk.headAction(PoseAction.front,false);
-        if (desk.pose.pose.headGuide.settings != [0,0,47,60] ||
+        if (desk.pose.pose.headGuide.settings != [0,0,0,47,60] ||
             !desk.pose.history(false) || desk.pose.pose != angled) return 556;
         desk.headAction(PoseAction.head,false);
         if (desk.adjustingHead || desk.pose.pose != angled || !desk.canPose(PoseAction.forms)) return 557;
@@ -2239,6 +2268,28 @@ private int poseWorkspace()
         desk.endPose(false);
         if (desk.tracePose() || !renderer.paint(null,size,desk) || pixel(old) != 0xffffff ||
             desk.editor.revision() != original || desk.editor.dirty() || desk.editor.canUndo()) return 490;
+        // Compare a trace with and without the marks at identical zoom.
+        // On this pitched head the left ear is visible, the right is behind.
+        Pose trial = source;
+        trial.headGuide.present = true;
+        trial.headGuide.settings = [0,35,20,48,50];
+        trial.headGuide.features.present = true;
+        const h = trial.projectHead(desk.view.page);
+        if (!h.earMark(false).visible || h.earMark(true).visible) return 581;
+        desk.view.center = h.center;
+        desk.view.fitted = false;
+        desk.view.zoom = 2*desk.view.pixelRatio;
+        const nearPoint = desk.view.screen(h.ear(false));
+        const farPoint = desk.view.screen(h.ear(true));
+        desk.pose.load(trial);
+        if (!desk.tracePose() || !renderer.paint(null,size,desk)) return 582;
+        const onNear = pixel(nearPoint), onFar = pixel(farPoint);
+        trial.headGuide.features = FaceMarks.init;
+        desk.pose.load(trial);
+        if (!renderer.paint(null,size,desk) || onNear == pixel(nearPoint) || onFar != pixel(farPoint)) return 583;
+        desk.view = prior;
+        desk.pose.load(source);
+        desk.pose.close(false);
     }
     // Longest warning on a fully folded right arm must fit the label.
     {

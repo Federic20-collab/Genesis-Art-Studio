@@ -569,12 +569,57 @@ private void runTests()
     assert(wider["nose"] == marks["nose"] && wider["mouthCenter"] == marks["mouthCenter"] &&
            wider["mouthLeft"] != marks["mouthLeft"] && wider["mouthRight"] != marks["mouthRight"] &&
            wider["leftEar"] == marks["leftEar"] && wider["rightEar"] == marks["rightEar"]);
+    // Give the pitch cases a fresh MCP client. The Studio fixture, its
+    // drawing and both revisions persist across the client boundary.
+    server.finish();
+    server = new Server(false,execute,emit);
+    assert(call("pose") == changedWidth);
+    assert(changedWidth["headGuide"]["pitch"].integer == 0 &&
+           changedWidth["headGuide"]["visible"].object.length == 15);
+    auto pitchRequest = obj("action","set","revision",revision,
+                            "poseRevision",changedWidth["poseRevision"],"pitch",41);
+    call("pose_head",pitchRequest,true);
+    assert(call("pose") == changedWidth);
+    pitchRequest["pitch"] = 30;
+    auto upHead = call("pose_head",pitchRequest);
+    auto upGuide = upHead["headGuide"];
+    assert(upHead == call("pose") && upHead["joints"] == changedWidth["joints"] &&
+           upHead["forms"] == changedWidth["forms"] && upHead["feet"] == changedWidth["feet"] &&
+           upHead["undo"].integer == changedWidth["undo"].integer+1 &&
+           upGuide["pitch"].integer == 30 && upGuide["tilt"].integer == -30 && upGuide["turn"].integer == 25 &&
+           upGuide["features"]["noseLevel"].integer == 66 && upGuide["features"]["mouthWidth"].integer == 44 &&
+           upGuide["visible"]["chin"].boolean && !upGuide["visible"]["crown"].boolean &&
+           upGuide["visible"]["leftEar"].boolean && !upGuide["visible"]["rightEar"].boolean &&
+           upGuide["visible"]["nose"].boolean && upGuide["visible"]["mouthCenter"].boolean &&
+           upGuide["eyeLineCenter"][1].get!double < changedWidth["headGuide"]["eyeLineCenter"][1].get!double);
+    assert(call("pose_head",pitchRequest,true).str.canFind("studio_pose"));
+    pitchRequest["poseRevision"] = upHead["poseRevision"];
+    assert(call("pose_head",pitchRequest) == upHead);
+    pitchRequest["pitch"] = -40;
+    auto downHead = call("pose_head",pitchRequest);
+    auto downGuide = downHead["headGuide"];
+    assert(downGuide["visible"]["crown"].boolean && !downGuide["visible"]["chin"].boolean &&
+           downGuide["eyeLineCenter"][1].get!double > changedWidth["headGuide"]["eyeLineCenter"][1].get!double &&
+           downGuide["features"]["mouthCenter"] != upGuide["features"]["mouthCenter"] &&
+           downGuide["features"]["rightEar"]["far"].boolean == !downGuide["visible"]["rightEar"].boolean &&
+           downHead["forms"] == upHead["forms"] && drawing() == baseline);
+    pitchRequest["poseRevision"] = downHead["poseRevision"];
+    pitchRequest["pitch"] = 0;
+    auto levelHead = call("pose_head",pitchRequest);
+    assert(levelHead["headGuide"] == changedWidth["headGuide"]);
     auto clearedMarks = call("pose_face",obj("action","remove","revision",revision,
-        "poseRevision",changedWidth["poseRevision"]));
+        "poseRevision",levelHead["poseRevision"]));
     assert(clearedMarks["headGuide"] == faceGuide);
     marksRequest["poseRevision"] = clearedMarks["poseRevision"];
     assert(call("pose_face",marksRequest,true).str.canFind("action add"));
-    look["poseRevision"] = clearedMarks["poseRevision"];
+    pitchRequest["poseRevision"] = clearedMarks["poseRevision"];
+    pitchRequest["pitch"] = 20;
+    auto bareHead = call("pose_head",pitchRequest);
+    assert(bareHead["headGuide"]["features"].type == Kind.null_ &&
+           bareHead["headGuide"]["visible"].object.length == 5 && bareHead["headGuide"]["pitch"].integer == 20);
+    pitchRequest["poseRevision"] = bareHead["poseRevision"];
+    pitchRequest["pitch"] = 0;
+    look["poseRevision"] = call("pose_head",pitchRequest)["poseRevision"];
     look["pitch"] = 15;
     look["perspective"] = 0;
     auto normalPose = call("pose_view",look);

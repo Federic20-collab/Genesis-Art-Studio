@@ -159,11 +159,11 @@ immutable string[fieldCount] fieldKeys = ["width","height","depth","turn"];
 immutable wstring[fieldCount] fieldNames = ["Width","Height","Depth","Turn"];
 immutable int[fieldCount] formMin = [40,10,10,-60], formMax = [160,80,100,60];
 
-enum HeadField : int { tilt, turn, eyeLevel, spacing }
+enum HeadField : int { tilt, turn, pitch, eyeLevel, spacing }
 enum headCount = HeadField.max+1;
-immutable string[headCount] headKeys = ["tilt","turn","eyeLevel","spacing"];
-immutable wstring[headCount] headNames = ["Tilt","Turn","Eye line","Spacing"];
-immutable int[headCount] headMin = [-60,-45,35,25], headMax = [60,45,65,65];
+immutable string[headCount] headKeys = ["tilt","turn","pitch","eyeLevel","spacing"];
+immutable wstring[headCount] headNames = ["Tilt","Turn","Pitch","Eyes","Spacing"];
+immutable int[headCount] headMin = [-60,-45,-40,35,25], headMax = [60,45,40,65,65];
 
 enum FaceField : int { noseLevel, mouthLevel, mouthWidth, earLevel, earHeight }
 enum featureCount = FaceField.max+1;
@@ -220,7 +220,8 @@ struct FaceMarks
 struct HeadGuide
 {
     bool present;
-    int[headCount] settings = [0,0,48,50];
+    int[headCount] settings = [0,0,0,48,50];
+    int pitch() const { return settings[HeadField.pitch]; }
     FaceMarks features;
 
     int maximum(int field) const
@@ -244,11 +245,19 @@ struct HeadGuide
     void writeTo(W)(ref W w, char separator) const
     {
         w.put(separator); w.add("head-guide");
-        foreach (n; settings)
+        foreach (i,n; settings)
         {
+            if (i == HeadField.pitch) continue; // preserve the original four fields
             w.put(' ');
             if (n < 0) w.put('-');
             w.number(cast(uint)(n < 0 ? -n : n));
+        }
+        if (pitch)
+        {
+            w.put(separator); w.add("head-pitch ");
+            if (pitch < 0) w.put('-');
+            w.number(cast(uint)(pitch < 0 ? -pitch : pitch));
+            w.put(' '); w.number(features.present);
         }
         if (features.present) features.writeTo(w,separator);
     }
@@ -260,6 +269,7 @@ struct HeadGuide
         next.present = true;
         foreach (i, ref n; next.settings)
         {
+            if (i == HeadField.pitch) continue;
             const v = r.decimal();
             if (r.failed || !(v >= headMin[i] && v <= headMax[i]) || cast(int)v != v) return false;
             n = cast(int)v;
@@ -267,14 +277,35 @@ struct HeadGuide
         this = next;
         return true;
     }
+
+    bool readPitch(R)(ref R r)
+    {
+        if (!present || !r.take("head-pitch")) return false;
+        const p = r.decimal();
+        const marks = r.number(1);
+        if (r.failed || !(p >= headMin[HeadField.pitch] && p <= headMax[HeadField.pitch]) ||
+            !p || cast(int)p != p) return false;
+        auto next = this;
+        next.settings[HeadField.pitch] = cast(int)p;
+        if (marks && !next.readFeatures(r)) return false;
+        this = next;
+        return true;
+    }
 }
 
-// Turn the facial meridian on a unit sphere, stretch to the head oval,
+struct HeadSample
+{
+    Point point;
+    double depth;
+    bool visible() const { return depth >= -1e-10; } // count tangencies on the rim
+}
+
+// Pitch and turn on a unit sphere, stretch to the head oval,
 // then roll the entire frame about the joint. Y increases down the page.
 struct HeadProjection
 {
     Point center, across, down;
-    double turnCos, turnSin, eyeY, gap;
+    double turnCos, turnSin, pitchCos, pitchSin, eyeY, gap;
     FaceMarks features;
 
     Point plane(double x, double y) const
@@ -282,32 +313,44 @@ struct HeadProjection
         return plus(center,plus(times(across,x),times(down,y)));
     }
 
-    Point surface(double fraction, double y) const
+    // Rotate around the head's own horizontal axis first, then turn.
+    // Positive pitch looks up. Positive depth faces the viewer.
+    HeadSample local(double x, double y, double z) const
     {
-        const chord = sqrt(1-y*y);
-        return plane(chord*(fraction*turnCos + sqrt(1-fraction*fraction)*turnSin),y);
+        const rise = y*pitchCos-z*pitchSin;
+        const front = z*pitchCos+y*pitchSin;
+        return HeadSample(plane(x*turnCos + front*turnSin,rise),front*turnCos-x*turnSin);
     }
 
-    // At 45 degrees even the widest spacing stays on the visible hemisphere.
-    Point eye(bool right) const { return surface(right ? gap : -gap,eyeY); }
+    HeadSample sample(double fraction, double y) const
+    {
+        const chord = sqrt(1-y*y);
+        return local(chord*fraction,y,chord*sqrt(1-fraction*fraction));
+    }
 
-    Point nose() const { return surface(0,features.settings[FaceField.noseLevel]/50.0-1); }
+    HeadSample eyeMark(bool right) const { return sample(right ? gap : -gap,eyeY); }
+    HeadSample noseMark() const { return sample(0,features.settings[FaceField.noseLevel]/50.0-1); }
 
     // -1 and +1 give the corners. The center stays on the facial meridian.
-    Point mouth(double side = 0) const
+    HeadSample mouthMark(double side = 0) const
     {
-        return surface(side*features.settings[FaceField.mouthWidth]/100.0,
-                       features.settings[FaceField.mouthLevel]/50.0-1);
+        return sample(side*features.settings[FaceField.mouthWidth]/100.0,
+                      features.settings[FaceField.mouthLevel]/50.0-1);
     }
 
     // Sample the side meridians. t runs from -1 at the top to +1 at the base.
-    Point ear(bool right, double t = 0) const
+    HeadSample earMark(bool right, double t = 0) const
     {
         const y = features.settings[FaceField.earLevel]/50.0-1 + t*features.settings[FaceField.earHeight]/100.0;
-        return surface(right ? 1 : -1,y);
+        return sample(right ? 1 : -1,y);
     }
 
-    bool farEar(bool right) const { return right ? turnSin > 0 : turnSin < 0; }
+    Point surface(double fraction, double y) const { return sample(fraction,y).point; }
+    Point eye(bool right) const { return eyeMark(right).point; }
+    Point nose() const { return noseMark.point; }
+    Point mouth(double side = 0) const { return mouthMark(side).point; }
+    Point ear(bool right, double t = 0) const { return earMark(right,t).point; }
+    bool farEar(bool right) const { return !earMark(right).visible; }
 }
 
 struct FormView
@@ -480,11 +523,12 @@ struct Pose
     HeadProjection projectHead(Page page) const
     {
         const row = headGuide.settings;
-        const tilt = row[HeadField.tilt], turn = row[HeadField.turn];
+        const tilt = row[HeadField.tilt], turn = row[HeadField.turn], pitch = row[HeadField.pitch];
         const c = angleCos(tilt), s = tilt ? angleCos(90-tilt) : 0.0;
         const ry = page.height*0.061 < page.width*0.16 ? page.height*0.061 : page.width*0.16;
         return HeadProjection(joints[Joint.head].pixels(page),Point(c*ry*0.78,s*ry*0.78),
                               Point(-s*ry,c*ry),angleCos(turn),turn ? angleCos(90-turn) : 0.0,
+                              angleCos(pitch),pitch ? angleCos(90-pitch) : 0.0,
                               row[HeadField.eyeLevel]/50.0-1,row[HeadField.spacing]/100.0,headGuide.features);
     }
 

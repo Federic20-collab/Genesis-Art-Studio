@@ -244,7 +244,7 @@ struct LandmarkLayout
 enum PoseAction { none, undo, redo, reset, fit, pivot, pins, head, save, trace, hide, side, cap, applyBend, feet, plant, lift, smaller, dimension, larger,
                   forms, ribs, pelvis, camera, less, setting, more, clearForms,
                   highView, levelView, lowView, backForms,
-                  front, headTilt, headTurn, headLevel, headSpacing, headLess, headValue, headMore, headFace, headRemove,
+                  front, headTilt, headTurn, headPitch, headLevel, headSpacing, headLess, headValue, headMore, headFace, headRemove,
                   faceNose, faceMouth, faceWidth, faceEars, faceHeight }
 
 struct Workspace
@@ -297,7 +297,8 @@ struct Workspace
     PoseAction headSlot(PoseAction a) const
     {
         if (adjustingFeatures && a >= PoseAction.front && a <= PoseAction.headSpacing)
-            return cast(PoseAction)(a-PoseAction.front+PoseAction.faceNose);
+            return a == PoseAction.headSpacing ? PoseAction.none :
+                cast(PoseAction)(a-PoseAction.front+PoseAction.faceNose);
         return a;
     }
 
@@ -368,7 +369,7 @@ struct Workspace
         }
         if (a == PoseAction.front)
         {
-            next.settings[HeadField.tilt] = next.settings[HeadField.turn] = 0;
+            next.settings[HeadField.tilt] = next.settings[HeadField.turn] = next.settings[HeadField.pitch] = 0;
         }
         else if (a >= PoseAction.headTilt && a <= PoseAction.headSpacing)
         {
@@ -570,8 +571,12 @@ struct Workspace
             const y = cast(float)(view.top+view.height);
             if (a >= PoseAction.front)
             {
-                static immutable float[11] edges = [0,58,118,172,244,318,360,429,471,527,598];
-                const index = a >= PoseAction.faceNose ? a-PoseAction.faceNose : a-PoseAction.front;
+                static immutable float[12] headEdges = [0,54,100,148,201,255,321,363,429,471,527,598];
+                static immutable float[11] faceEdges = [0,58,118,172,244,318,360,429,471,527,598];
+                const face = adjustingFeatures || a >= PoseAction.faceNose;
+                const edges = face ? faceEdges[] : headEdges[];
+                const index = a >= PoseAction.faceNose ? a-PoseAction.faceNose :
+                              a-PoseAction.front-(face && a >= PoseAction.headLess ? 1 : 0);
                 const x = (cast(float)windowWidth-598)/2;
                 return Box(x+edges[index]+2,y+5,x+edges[index+1]-2,y+35);
             }
@@ -613,6 +618,7 @@ struct Workspace
             foreach (k; cast(int)PoseAction.front .. cast(int)PoseAction.headRemove+1)
             {
                 const a = headSlot(cast(PoseAction)k);
+                if (a == PoseAction.none) continue;
                 const b = poseButton(a);
                 if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return a;
             }
@@ -3644,69 +3650,96 @@ struct Renderer
             const q = ui.view.screen(p);
             return XY(cast(float)q.x,cast(float)q.y);
         }
-        // Sample both halves of the oval and the front half of the turned
-        // meridian from crown to chin. Equal angle steps resolve the poles.
+        // Split a segment at the projected rim. Never trace its hidden part.
+        void segment(HeadSample a, HeadSample b, uint tint, float weight, int step, bool dashed = true)
+        {
+            if (!a.visible && !b.visible)
+            {
+                if (!trace && dashed && step%4 < 2)
+                    target.line(spot(a.point),spot(b.point),ink(tint,0.55f),1.4f,null);
+                return;
+            }
+            if (a.visible != b.visible)
+            {
+                const t = clamp(a.depth/(a.depth-b.depth),0,1);
+                const rim = plus(a.point,times(minus(b.point,a.point),t));
+                if (!a.visible) a.point = rim;
+                else b.point = rim;
+            }
+            target.line(spot(a.point),spot(b.point),ink(trace ? 0x227e90 : tint,trace ? 0.44f : 1f),
+                        trace ? 1f : weight,null);
+        }
+        void dotMark(HeadSample sample, float radius, uint tint, uint edge = 0)
+        {
+            if (!sample.visible && trace) return;
+            const mark = Oval(spot(sample.point),radius,radius);
+            if (!sample.visible) { target.ellipse(&mark,ink(tint,0.62f),1f,null); return; }
+            target.fillEllipse(&mark,ink(trace ? 0x227e90 : tint,trace ? 0.55f : 1f));
+            if (!trace && edge) target.ellipse(&mark,ink(edge),1f,null);
+        }
+        // The silhouette stays fixed. Rotate the crown-to-chin meridian
+        // and the eye latitude with the same frame used by the assistant.
         enum ca = 0.9978589232386035, sa = 0.06540312923014306;
         double x = 0, y = -1;
-        auto a = spot(f.plane(0,-1)), b = a, m = a;
+        auto a = spot(f.plane(0,-1)), b = a;
+        auto m = f.local(0,-1,0);
         foreach (step; 1 .. 49)
         {
             const u = x*ca-y*sa, v = y*ca+x*sa;
             const left = spot(f.plane(-u,v)), right = spot(f.plane(u,v));
-            const mid = spot(f.plane(u*f.turnSin,v));
+            const mid = f.local(0,v,u);
             target.line(a,left,ink(outline,trace ? 0.4f : 0.95f),trace ? 1f : 2f,null);
             target.line(b,right,ink(outline,trace ? 0.4f : 0.95f),trace ? 1f : 2f,null);
-            target.line(m,mid,ink(trace ? 0x227e90 : 0xab3e61,trace ? 0.42f : 1f),trace ? 1f : 1.8f,null);
+            segment(m,mid,0xab3e61,1.8f,step-1);
             x = u; y = v; a = left; b = right; m = mid;
         }
         import core.math : sqrt;
         const chord = sqrt(1-f.eyeY*f.eyeY);
-        target.line(spot(f.plane(-chord,f.eyeY)),spot(f.plane(chord,f.eyeY)),
-                    ink(trace ? 0x227e90 : 0x156c87,trace ? 0.42f : 1f),trace ? 1f : 1.6f,null);
+        if (!f.pitchSin)
+            target.line(spot(f.plane(-chord,f.eyeY)),spot(f.plane(chord,f.eyeY)),
+                        ink(trace ? 0x227e90 : 0x156c87,trace ? 0.42f : 1f),trace ? 1f : 1.6f,null);
+        else
+        {
+            x = chord;
+            double z = 0;
+            auto last = f.local(x,f.eyeY,z);
+            foreach (step; 0 .. 96)
+            {
+                const u = x*ca-z*sa, v = z*ca+x*sa;
+                const p = f.local(u,f.eyeY,v);
+                segment(last,p,0x156c87,1.6f,step,false);
+                last = p; x = u; z = v;
+            }
+        }
         if (f.features.present)
         {
-            // The far ear is a construction reference only. Exclude it from tracing.
             foreach (right; [false,true])
             {
-                const far = f.farEar(right);
-                if (far && trace) continue;
-                auto previous = spot(f.ear(right,-1));
+                auto previous = f.earMark(right,-1);
                 foreach (step; 1 .. 17)
                 {
-                    const p = spot(f.ear(right,step/8.0-1));
-                    if (!far || (step-1)%4 < 2)
-                        target.line(previous,p,ink(trace ? 0x227e90 : 0x12634f,trace ? 0.45f : far ? 0.65f : 1f),
-                                    trace ? 1f : far ? 1.8f : 2.8f,null);
+                    const p = f.earMark(right,step/8.0-1);
+                    segment(previous,p,0x12634f,2.8f,step-1);
                     previous = p;
                 }
-                if (!far)
+                foreach (t; [-1,0,1])
                 {
-                    foreach (t; [-1,0,1])
-                    {
-                        const r = t ? 2f : 3f;
-                        const mark = Oval(spot(f.ear(right,t)),r,r);
-                        target.fillEllipse(&mark,ink(trace ? 0x227e90 : 0x12634f,trace ? 0.5f : 1f));
-                    }
+                    const p = f.earMark(right,t);
+                    if (p.visible) dotMark(p,t ? 2f : 3f,0x12634f);
                 }
             }
-            target.line(spot(f.mouth(-1)),spot(f.mouth(1)),
-                        ink(trace ? 0x227e90 : 0x92345e,trace ? 0.45f : 1f),trace ? 1f : 2f,null);
-            foreach (side; [-1,0,1])
+            auto lip = f.mouthMark(-1);
+            const pieces = f.pitchSin ? 16 : 1;
+            foreach (step; 1 .. pieces+1)
             {
-                const r = side ? 2.1f : 3.2f;
-                const mark = Oval(spot(f.mouth(side)),r,r);
-                target.fillEllipse(&mark,ink(trace ? 0x227e90 : 0x92345e,trace ? 0.5f : 1f));
+                const p = f.mouthMark(2.0*step/pieces-1);
+                segment(lip,p,0x92345e,2f,step-1);
+                lip = p;
             }
-            const nose = Oval(spot(f.nose),3.2f,3.2f);
-            target.fillEllipse(&nose,ink(trace ? 0x227e90 : 0xb14b10,trace ? 0.5f : 1f));
-            if (!trace) target.ellipse(&nose,ink(0xfff0d7),1f,null);
+            foreach (side; [-1,0,1]) dotMark(f.mouthMark(side),side ? 2.1f : 3.2f,0x92345e);
+            dotMark(f.noseMark,3.2f,0xb14b10,0xfff0d7);
         }
-        foreach (right; [false,true])
-        {
-            const mark = Oval(spot(f.eye(right)),3.6f,3.6f);
-            target.fillEllipse(&mark,ink(trace ? 0x227e90 : 0x00536b,trace ? 0.6f : 1f));
-            if (!trace) target.ellipse(&mark,ink(0xe4fdff),1.2f,null);
-        }
+        foreach (right; [false,true]) dotMark(f.eyeMark(right),3.6f,0x00536b,0xe4fdff);
     }
 
     private void drawPose(ref const Workspace ui, bool trace)
@@ -3848,6 +3881,7 @@ struct Renderer
             foreach (k; cast(int)PoseAction.front .. cast(int)PoseAction.headRemove+1)
             {
                 const a = ui.headSlot(cast(PoseAction)k);
+                if (a == PoseAction.none) continue;
                 const b = ui.poseButton(a);
                 const field = k-cast(int)(face ? PoseAction.front : PoseAction.headTilt);
                 const name = a == PoseAction.front ? "Front"w : a == PoseAction.headRemove ? "Remove"w :

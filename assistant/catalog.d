@@ -221,6 +221,7 @@ J[] catalog(bool readOnly)
         "Read forms.view for pitch, perspective, focus and horizon. Use rimCenter for each outline (0.166.0+). " ~
         "Read headGuide for tilt, turn, eye level, spacing and projected landmarks in pixels (0.167.0+). " ~
         "Read headGuide.features for nose, mouth and ear landmarks and far-ear flags (0.168.0+). " ~
+        "Read headGuide.pitch and headGuide.visible for per-point surface visibility (0.169.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -247,11 +248,13 @@ J[] catalog(bool readOnly)
     add("pose_head", "Adjust the head and eyes",
         "In the open Studio 0.167.0+ pose editor add the head guide, then set one or more fields in one Undo step. " ~
         "Omit fields for add or remove. Read headGuide for projected leftEye, eyeLineCenter and rightEye. " ~
+        "Studio 0.169.0+ supports pitch. Check headGuide.visible before tracing projected landmarks. " ~
         "Eyes follow the head joint independently of the torso view. Save the separate guide with Ctrl+F8.",
         obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
             "action",obj("type","string","enum",["add","set","remove"]),
             "tilt",integer(-60,60,"Clockwise degrees on the page."),
             "turn",integer(-45,45,"Degrees toward local right before tilt."),
+            "pitch",integer(-40,40,"Head pitch in degrees. Positive looks up, zero restores level."),
             "eyeLevel",integer(35,65,"Percent down from the crown."),
             "spacing",integer(25,65,"Percent of the frontal eye line between eye centers.")),
         ["revision","poseRevision","action"],true);

@@ -2,7 +2,7 @@
 module assistant.tools;
 
 import assistant.catalog;
-import studio.pose : featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
+import studio.pose : HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
@@ -308,23 +308,41 @@ private J readPose(Reply r)
     {
         check(n == jointCount && guide.headGuide.readFrom(reader));
         reader.skip();
-        if (reader.pos < reader.text.length) check(guide.headGuide.readFeatures(reader));
+        if (reader.pos < reader.text.length)
+        {
+            probe = reader;
+            check(probe.take("head-pitch") ? guide.headGuide.readPitch(reader) : guide.headGuide.readFeatures(reader));
+        }
         const h = guide.projectHead(page);
-        head = obj("center",pair(h.center),"crown",pair(h.plane(0,-1)),"chin",pair(h.plane(0,1)),
-                   "eyeLineCenter",pair(h.surface(0,h.eyeY)),
-                   "leftEye",pair(h.eye(false)),"rightEye",pair(h.eye(true)));
+        auto visible = obj();
+        J landmark(string name, HeadSample mark)
+        {
+            visible[name] = mark.visible;
+            return pair(mark.point);
+        }
+        head = obj("center",pair(h.center),"crown",landmark("crown",h.sample(0,-1)),
+                   "chin",landmark("chin",h.sample(0,1)),
+                   "eyeLineCenter",landmark("eyeLineCenter",h.sample(0,h.eyeY)),
+                   "leftEye",landmark("leftEye",h.eyeMark(false)),
+                   "rightEye",landmark("rightEye",h.eyeMark(true)));
         foreach (i,key; headKeys) head[key] = guide.headGuide.settings[i];
         J marks = J(null);
         if (h.features.present)
         {
-            marks = obj("nose",pair(h.nose),"mouthCenter",pair(h.mouth),
-                        "mouthLeft",pair(h.mouth(-1)),"mouthRight",pair(h.mouth(1)));
+            marks = obj("nose",landmark("nose",h.noseMark),"mouthCenter",landmark("mouthCenter",h.mouthMark),
+                        "mouthLeft",landmark("mouthLeft",h.mouthMark(-1)),
+                        "mouthRight",landmark("mouthRight",h.mouthMark(1)));
             foreach (i,key; featureKeys) marks[key] = h.features.settings[i];
             foreach (right; [false,true])
-                marks[right ? "rightEar" : "leftEar"] =
-                    obj("top",pair(h.ear(right,-1)),"center",pair(h.ear(right)),
-                        "base",pair(h.ear(right,1)),"far",h.farEar(right));
+            {
+                const name = right ? "rightEar" : "leftEar";
+                marks[name] = obj("top",landmark(name ~ "Top",h.earMark(right,-1)),
+                                  "center",landmark(name,h.earMark(right)),
+                                  "base",landmark(name ~ "Base",h.earMark(right,1)),
+                                  "far",h.farEar(right));
+            }
         }
+        head["visible"] = visible;
         head["features"] = marks;
         reader.skip();
     }

@@ -17,7 +17,7 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phase 168](docs/PHASE-168.md)
+[Latest development notes · Phase 169](docs/PHASE-169.md)
 
 ## Draw with Mira
 
@@ -56,6 +56,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Compare viewpoints](docs/PHASE-166.md) | Choose **Forms → View** in the pose editor. Compare High, Level and Low on the same stance, or adjust pitch and perspective independently. |
 | [Tilt a head](docs/PHASE-167.md) | Choose **Head** in the pose editor. Turn the face, adjust the eye line and spacing, then trace over the guide. |
 | [Place facial landmarks](docs/PHASE-168.md) | Choose **Head → Face** to place the nose and mouth, adjust the mouth width and set both ears. The landmarks follow head movement. |
+| [Look up or down](docs/PHASE-169.md) | Choose **Head → Pitch**. The eyes, nose, mouth and ears follow the head. Hidden marks stay out of the tracing guide. |
 | [Control a bend](docs/PHASE-162.md) | Select a limb in the pose editor. **B** changes bend direction, **L** changes the angle limit and **X** applies the side with both endpoints fixed. |
 | [Pivot and plant](docs/PHASE-161.md) | In the pose editor press **P** to rotate limbs at fixed length. Press **A** to pin the left, right or both ankles while moving the hips. |
 | [Plan a pose](docs/PHASE-160.md) | On a 1000 × 2000 page, load [Weight Shift](art/pose-001/Weight-Shift.gasguides) with **Ctrl+F7**. Press **Ctrl+Shift+F9** to move the joints, then **Enter** to trace. Save the guide separately with **Ctrl+F8**. |

@@ -46,4 +46,4 @@ The [tests](TOOLCHAIN.md) compare independent coordinates at five settings with 
 
 The guide uses a fixed oval, a straight mouth span and paired ears. It has no nose depth, expression shapes, independent ear asymmetry or upward and downward head pitch. At low zoom marks can overlap. Zoom in to judge placement and check the full silhouette before tracing. Existing ink remains unchanged.
 
-[Previous · Tilted head and eyes](PHASE-167.md) · [User guide](GUIDE.md) · [Project page](../README.md)
+[Previous · Tilted head and eyes](PHASE-167.md) · [Next · Head pitch](PHASE-169.md) · [User guide](GUIDE.md) · [Project page](../README.md)

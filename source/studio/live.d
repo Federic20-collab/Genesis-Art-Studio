@@ -1687,11 +1687,13 @@ struct Session
                 w.point(mark.pixels(page));
             }
         // Keep the 0.160 reply unchanged in free mode.
-        if (pose.pivots || pose.pins || pose.hasBends || pose.pose.ground.present || pose.pose.forms.present || pose.pose.headGuide.present)
+        const extended = pose.hasBends || pose.pose.ground.present || pose.pose.forms.present ||
+                         pose.pose.headGuide.present;
+        if (pose.pivots || pose.pins || extended)
         {
             w.add(" locks "); w.number(pose.pivots ? 1 : 0);
             w.put(' '); w.number(pose.pins);
-            if (pose.hasBends || pose.pose.ground.present || pose.pose.forms.present || pose.pose.headGuide.present)
+            if (extended)
             {
                 w.add(" bends");
                 foreach (limb; 0 .. limbCount)
@@ -1717,6 +1719,7 @@ struct Session
             pose.pose.forms.writeTo(w,' ');
             if (pose.pose.forms.view.custom) pose.pose.forms.view.writeTo(w,' ');
         }
+        // Keep the head-pitch record next to its head, independent of the torso view.
         if (pose.pose.headGuide.present) pose.pose.headGuide.writeTo(w,' ');
     }
 

@@ -296,6 +296,10 @@ Guide layout 8 requires the feet and forms presence flags. When forms are presen
 
 Layout 9 appends a required `face-marks` record with five integers after the version 8 head record. Omitting these marks restores version 8 with the earlier head settings intact. The optional final record also appears in Live replies. The shared head projection provides both the rendered guides and assistant coordinates.
 
+[Phase 169](PHASE-169.md) rotates the head up or down about its local horizontal axis before turning and applying the oval scale and page tilt. For a unit point (x, y, z) with positive y down and positive z toward the viewer, pitch p produces y′ = y cos p − z sin p and z′ = z cos p + y sin p. Turn t then produces x′ = x cos t + z′ sin t and depth = z′ cos t − x sin t. A depth of at least −10⁻¹⁰ includes the rim. Use the same samples for the assistant and the editor. Clip crossing segments by interpolating depth. At level pitch retain the straight eye chord. At other pitches sample the visible eye latitude and bend the mouth span along the surface. The oval stays centered on the joint.
+
+With nonzero pitch, layout 10 places `head-pitch DEGREES HAS_MARKS` immediately after `head-guide`. The 0 or 1 flag controls the subsequent face record. At zero pitch write the original layout 8 or 9. The layout reader accepts only canonical version tokens 1 through 10. The separate drawing format is unchanged.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

@@ -706,7 +706,7 @@ private int headChecks(ref const GuideLayout layout)
     const page = Page(1000,2000);
     // Independent controls from longitude = turn + asin(signed spacing).
     // For each frame compare left eye, centerline crossing and right eye.
-    static immutable int[4][5] fields = [[0,0,48,50],[30,25,48,50],[-30,-25,48,50],[60,-45,35,65],[-60,45,65,25]];
+    static immutable int[5][5] fields = [[0,0,0,48,50],[30,25,0,48,50],[-30,-25,0,48,50],[60,-45,0,35,65],[-60,45,0,65,25]];
     static immutable double[6][5] reference = [
         [423.458079,231.120000,471.000000,231.120000,518.541921,231.120000],
         [466.263158,227.630245,508.240510,251.865880,540.893093,270.717858],
@@ -809,7 +809,7 @@ private int featureChecks(ref const GuideLayout layout)
     const page = Page(1000,2000);
     // Independent longitudes relative to the turn: 0 at the nose and
     // mouth center, +/- asin(width) at corners and +/- 90 at the ears.
-    static immutable int[4][5] frames = [[0,0,48,50],[30,25,48,50],[-30,-25,48,50],[60,-45,35,65],[-60,45,65,25]];
+    static immutable int[5][5] frames = [[0,0,0,48,50],[30,25,0,48,50],[-30,-25,0,48,50],[60,-45,0,35,65],[-60,45,0,65,25]];
     static immutable int[5][5] marks = [[70,83,32,59,22],[70,83,32,59,22],[70,83,32,59,22],[50,60,60,40,8],[80,94,10,75,36]];
     static immutable double[20][5] expected = [
         [471.000000,284.800000,448.123061,316.520000,471.000000,316.520000,493.876939,316.520000,
@@ -906,6 +906,169 @@ private int featureChecks(ref const GuideLayout layout)
             state.pose = guide.pose;
             auto back = Writer(bytes[]);
             if (!writeLayout(back,state) || bytes[0..back.used] != legacy[0..old.used]) return 251;
+        }
+    }
+    return 0;
+}
+
+private HeadSample[15] headPoints(ref const HeadProjection h)
+{
+    return [h.sample(0,-1),h.sample(0,1),h.eyeMark(false),h.sample(0,h.eyeY),h.eyeMark(true),
+            h.noseMark,h.mouthMark(-1),h.mouthMark,h.mouthMark(1),
+            h.earMark(false,-1),h.earMark(false),h.earMark(false,1),
+            h.earMark(true,-1),h.earMark(true),h.earMark(true,1)];
+}
+
+private int pitchChecks(ref const GuideLayout layout)
+{
+    import studio.curves : dot, minus;
+    const page = Page(1000,2000);
+    // Independent matrix controls, ordered as in headPoints. The visibility
+    // bits are the signs of the rotated surface depths, including tangencies.
+    static immutable int[10][8] cases = [
+        [0,0,0,48,50,70,83,32,59,22],
+        [0,0,30,48,50,70,83,32,59,22],
+        [0,0,-30,48,50,70,83,32,59,22],
+        [30,25,30,48,50,70,83,32,59,22],
+        [-30,-25,-30,48,50,70,83,32,59,22],
+        [0,5,30,48,50,70,83,32,59,22],
+        [60,45,-40,65,65,80,94,60,75,36],
+        [-60,-45,40,35,65,50,60,60,40,8]];
+    static immutable string[8] flags = [
+        "111111111111111",
+        "011111111011011",
+        "101111111100100",
+        "011111111111000",
+        "101111111000111",
+        "011111111111011",
+        "101101100110000",
+        "010111111000111"];
+    static immutable double[30][8] expected = [
+        [471.000000,114.000000,471.000000,358.000000,423.458079,231.120000,471.000000,231.120000,518.541921,231.120000,
+         471.000000,284.800000,448.123061,316.520000,471.000000,316.520000,493.876939,316.520000,
+         375.916158,231.120000,377.394285,257.960000,383.784419,284.800000,
+         566.083842,231.120000,564.605715,257.960000,558.215581,284.800000],
+        [471.000000,130.344901,471.000000,341.655099,423.458079,178.988525,471.000000,170.822616,518.541921,178.988525,
+         471.000000,222.354616,448.123061,262.314871,471.000000,259.905164,493.876939,262.314871,
+         375.916158,231.773796,377.394285,255.017918,383.784419,278.262040,
+         566.083842,231.773796,564.605715,255.017918,558.215581,278.262040],
+        [471.000000,130.344901,471.000000,341.655099,423.458079,284.559067,471.000000,292.724976,518.541921,284.559067,
+         471.000000,334.169463,448.123061,349.149860,471.000000,351.559567,493.876939,349.149860,
+         375.916158,231.773796,377.394285,255.017918,383.784419,278.262040,
+         566.083842,231.773796,564.605715,255.017918,558.215581,278.262040],
+        [506.413358,134.445912,435.586642,337.554088,487.594585,179.749708,533.030250,196.552821,562.224520,222.837321,
+         512.432542,244.164757,472.848513,267.453035,493.200657,276.420861,508.760071,288.186583,
+         397.786599,188.850223,391.155821,211.861942,388.380406,237.099555,
+         547.046469,275.025449,538.095370,296.697530,525.288907,316.143715],
+        [400.758258,154.554088,541.241742,317.445912,431.167616,315.068418,468.527795,302.927689,505.797550,271.980805,
+         499.406236,332.955984,499.644157,350.116493,517.613278,342.524506,535.555715,329.382945,
+         393.560395,275.829777,410.173739,293.078058,430.642446,308.100445,
+         542.820265,189.654551,557.113288,208.242470,567.550947,229.056285],
+        [466.853130,130.344901,475.146870,341.655099,429.688443,178.988525,478.010967,170.822616,524.410462,178.988525,
+         479.241701,222.354616,456.059345,262.314871,479.132967,259.905164,501.639116,262.314871,
+         376.112106,231.773796,378.496920,255.017918,385.775049,278.262040,
+         565.556144,231.773796,564.995953,255.017918,559.542447,278.262040],
+        [573.562538,226.728683,368.437462,245.271317,388.820604,263.433874,400.031399,318.769224,430.543408,335.699891,
+         375.749772,308.642813,355.144269,259.413016,360.729156,283.985316,374.320367,292.626992,
+         423.328448,179.598528,390.582050,190.169447,365.627813,214.236784,
+         489.954041,294.997440,448.855411,291.101869,399.964621,273.709881],
+        [411.689535,151.813895,530.310465,320.186105,364.429066,250.813509,363.835449,215.924001,406.151870,178.547492,
+         377.313304,241.429940,389.648386,291.351008,391.068253,258.157454,429.205656,222.835808,
+         422.094695,268.370317,426.173516,276.258779,430.481720,283.749939,
+         486.691445,156.485464,492.102298,162.066779,497.283769,168.045396]];
+    foreach (mode; 0 .. 12)
+    {
+        guide = PoseEditor.init;
+        guide.load(layout.pose);
+        if (!guide.begin(page,layout.figures,layout.landmarks)) return 260;
+        if ((mode & 1) && !guide.feet(FootAction.add,page)) return 261;
+        BodyForms forms;
+        forms.present = mode%6 >= 2;
+        if (mode%6 >= 4) forms.view = FormView(-30,60);
+        if (!guide.setForms(forms)) return 262;
+        foreach (step, row; cases)
+        {
+            HeadGuide head;
+            head.present = true;
+            head.settings[] = row[0..5];
+            head.settings[HeadField.pitch] = 0;
+            if (mode >= 6)
+            {
+                head.features.present = true;
+                head.features.settings[] = row[5..10];
+            }
+            if (!guide.setHead(head)) return 263;
+            const base = guide.pose;
+            const count = guide.undoCount();
+            const token = guide.revision;
+            GuideLayout state = layout, again;
+            state.pose = base;
+            char[2048] legacy = void;
+            auto old = Writer(legacy[]);
+            enum at = "GenesisArtStudioGuides ".length;
+            if (!writeLayout(old,state) || legacy[at] != (mode < 6 ? '8' : '9')) return 264;
+            head.settings[HeadField.pitch] = row[2];
+            if (!guide.setHead(head) || !guide.setHead(head) || guide.revision != token+(step ? 1 : 0) ||
+                guide.undoCount() != count+(step ? 1 : 0) || guide.pose.joints != base.joints ||
+                guide.pose.ground != base.ground || guide.pose.forms != base.forms ||
+                guide.pose.headGuide.features != base.headGuide.features) return 265;
+            const changed = guide.pose;
+            state.pose = changed;
+            if (!saveLayout(copy.ptr,state) || !loadLayout(copy.ptr,again) || again != state) return 266;
+            const h = changed.projectHead(page);
+            const half = again.pose.projectHead(Page(500,1000));
+            const samples = headPoints(h), scaled = headPoints(half);
+            if (!guide.move(Joint.head,page,Point(501,286),true)) return 267;
+            const movedHead = guide.pose.projectHead(page);
+            const moved = headPoints(movedHead);
+            foreach (i; 0 .. (mode < 6 ? 5 : 15))
+            {
+                const p = samples[i].point;
+                if (!(distance(p,Point(expected[step][2*i],expected[step][2*i+1])) < 0.001)) return 268;
+                if (samples[i].visible != (flags[step][i] == '1') ||
+                    samples[i].visible != scaled[i].visible || samples[i].visible != moved[i].visible) return 269;
+                if (!(distance(p,Point(2*scaled[i].point.x,2*scaled[i].point.y)) < 0.001) ||
+                    !(distance(moved[i].point,Point(p.x+30,p.y+50)) < 0.001)) return 270;
+            }
+            if (mode >= 6 && samples[7].visible && samples[5].visible && samples[3].visible &&
+                (!(dot(minus(h.nose,samples[3].point),h.down) > 0) ||
+                 !(dot(minus(h.mouth,h.nose),h.down) > 0))) return 271;
+            if (!guide.history(false) || guide.pose != changed) return 272;
+            if (!step) continue;
+            char[2048] bytes = void;
+            auto w = Writer(bytes[]);
+            if (!writeLayout(w,state) || bytes[at..at+2] != "10" ||
+                parseLayout(bytes[0..w.used-3],again) || again != state) return 273;
+            foreach (bad; ["11","09","00","1x"])
+            {
+                bytes[at..at+2] = bad[];
+                if (parseLayout(bytes[0..w.used],again) || again != state) return 274;
+            }
+            bytes[at..at+2] = "10";
+            enum marker = "head-pitch ";
+            size_t pos;
+            while (pos+marker.length < w.used && bytes[pos..pos+marker.length] != marker) ++pos;
+            pos += marker.length;
+            if (pos+4 >= w.used) return 275;
+            if (bytes[pos] == '-') ++pos;
+            foreach (bad; ["41","00"])
+            {
+                bytes[pos..pos+2] = bad[];
+                if (parseLayout(bytes[0..w.used],again) || again != state) return 276;
+            }
+            if (!guide.history(false) || guide.pose != base) return 277;
+            const saved = guide.revision;
+            foreach (bad; [-41,41])
+            {
+                auto invalid = head;
+                invalid.settings[HeadField.pitch] = bad;
+                if (guide.setHead(invalid) || guide.revision != saved) return 278;
+            }
+            if (!guide.history(true) || guide.pose != changed || !guide.setHead(base.headGuide) ||
+                guide.pose != base) return 279;
+            auto back = Writer(bytes[]);
+            state.pose = guide.pose;
+            if (!writeLayout(back,state) || bytes[0..back.used] != legacy[0..old.used]) return 280;
         }
     }
     return 0;
@@ -1047,10 +1210,10 @@ private int liveChecks(ref const GuideLayout layout)
         !expect("42 pose-head 37 add","ok 42 pose 37 editing")) return 229;
     foreach (line; ["42 pose-head 37 set","42 pose-head 37 set tilt 61","42 pose-head 37 set turn -46",
                     "42 pose-head 37 set spacing 50.5","42 pose-head 37 set eyeLevel 34",
-                    "42 pose-head 37 set tilt 2 tilt 3","42 pose-head 37 add turn 5","42 pose-head 37 set pitch 2"])
+                    "42 pose-head 37 set tilt 2 tilt 3","42 pose-head 37 add turn 5","42 pose-head 37 set pitch 42"])
         if (!expect(line,"invalid 42")) return 230;
     if (!expect("42 pose-head 37 set turn 25 tilt -30 eyeLevel 52 spacing 42","ok 42 pose 38 editing",true) ||
-        guide.pose.headGuide.settings != [-30,25,52,42] || guide.pose.forms != noHead.forms ||
+        guide.pose.headGuide.settings != [-30,25,0,52,42] || guide.pose.forms != noHead.forms ||
         !expect("42 pose-head 38 set tilt -30","ok 42 pose 38 editing") ||
         !expect("42 pose-head 38 remove","ok 42 pose 39 editing",true) || guide.pose != noHead) return 231;
     if (!expect("42 pose-face 39 add","head-off 42") ||
@@ -1076,15 +1239,32 @@ private int liveChecks(ref const GuideLayout layout)
         !expect("42 pose-face 43 remove","ok 42 pose 44 editing",true) ||
         guide.pose.headGuide.features.present || !guide.history(false) || !guide.pose.headGuide.features.present ||
         !expect("42 pose-head 45 remove","ok 42 pose 46 editing",true) || guide.pose != noHead) return 254;
+    if (!expect("42 pose-head 46 add","ok 42 pose 47 editing",true) ||
+        !expect("42 pose-head 47 set pitch 30 turn 10","ok 42 pose 48 editing",true) ||
+        !expect("42 pose-head 48 set pitch 30","ok 42 pose 48 editing") ||
+        !expect("42 pose-head 47 set pitch 0","pose-changed 42") ||
+        !expect("41 pose-head 48 set pitch 0","stale 42") ||
+        !expect("42 pose-head 48 set pitch 0","paused 42",false,true) ||
+        guide.pose.headGuide.pitch != 30 || guide.pose.forms != noHead.forms) return 281;
+    foreach (line; ["42 pose-head 48 set pitch 41","42 pose-head 48 set pitch -41",
+                    "42 pose-head 48 set pitch 1.5","42 pose-head 48 set pitch 20 pitch 0",
+                    "42 pose-face 48 set pitch 5"])
+        if (!expect(line,"invalid 42")) return 282;
+    if (!expect("42 pose-face 48 add","ok 42 pose 49 editing",true) ||
+        !expect("42 pose-head 49 set pitch -40","ok 42 pose 50 editing",true) ||
+        guide.pose.headGuide.pitch != -40 || !guide.pose.headGuide.features.present ||
+        !expect("42 pose-head 50 set pitch 0","ok 42 pose 51 editing",true) ||
+        guide.pose.headGuide.pitch || !guide.history(false) || guide.pose.headGuide.pitch != -40 ||
+        !expect("42 pose-head 52 remove","ok 42 pose 53 editing",true) || guide.pose != noHead) return 283;
     guide.close(true);
-    if (!expect("42 pose-face 47 add","pose-closed 42") ||
-        !expect("42 pose-head 47 add","pose-closed 42") ||
-        !expect("42 pose-view 47 perspective 0","pose-closed 42") ||
-        !expect("42 pose-forms 47 add","pose-closed 42") ||
-        !expect("42 pose-proportions 47 hips 200","pose-closed 42") ||
-        !expect("42 pose-feet 47 lift-right","pose-closed 42") ||
-        !expect("42 pose-move 47 head 60 60 single","pose-closed 42") ||
-        !expect("pose","ok 42 pose 47 tracing") || !expect("status","ok 42 ready") ||
+    if (!expect("42 pose-face 54 add","pose-closed 42") ||
+        !expect("42 pose-head 54 set pitch 10","pose-closed 42") ||
+        !expect("42 pose-view 54 perspective 0","pose-closed 42") ||
+        !expect("42 pose-forms 54 add","pose-closed 42") ||
+        !expect("42 pose-proportions 54 hips 200","pose-closed 42") ||
+        !expect("42 pose-feet 54 lift-right","pose-closed 42") ||
+        !expect("42 pose-move 54 head 60 60 single","pose-closed 42") ||
+        !expect("pose","ok 42 pose 54 tracing") || !expect("status","ok 42 ready") ||
         editor.revision() != before || editor.capacity() != counts || editor.dirty() ||
         session.updates || session.revision != 42 || !unchanged(drawing.ptr,baseline)) return 46;
     return 0;
@@ -1105,8 +1285,10 @@ private int run()
     if (const failed = viewChecks(layout)) return failed;
     if (const failed = headChecks(layout)) return failed;
     if (const failed = featureChecks(layout)) return failed;
+    if (const failed = pitchChecks(layout)) return failed;
     if (const failed = liveChecks(layout)) return failed;
-    enum report = "Face frames=5 combinations=6 landmarks=10 tolerance_px=0.001 scale=1/2 eyes=fixed undo=exact layouts=8,9\n" ~
+    enum report = "Pitch frames=8 combinations=12 points=960 visibility=exact tolerance_px=0.001 scale=1/2 undo=exact layouts=8,9,10\n" ~
+                  "Face frames=5 combinations=6 landmarks=10 tolerance_px=0.001 scale=1/2 eyes=fixed undo=exact layouts=8,9\n" ~
                   "Head frames=5 combinations=6 tolerance_px=0.001 scale=1/2 joints=exact undo=exact layouts=4..8\n" ~
                   "View pitch=30/0/-30 perspective=60 projections=12 tolerance_px=0.001 joints=exact feet=fixed undo=exact layouts=6,7\n" ~
                   "Forms ribs=90/55/60/30 pelvis=120/35/75/-25 builds=A,B silhouette=exact joints=exact feet=fixed undo=exact layout=6\n" ~

@@ -1429,6 +1429,7 @@ private struct Studio
             case PoseAction.less: case PoseAction.setting: case PoseAction.more: case PoseAction.clearForms:
                 ui.formAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.head: case PoseAction.front: case PoseAction.headTilt: case PoseAction.headTurn:
+            case PoseAction.headPitch:
             case PoseAction.headLevel: case PoseAction.headSpacing: case PoseAction.headLess:
             case PoseAction.faceNose: case PoseAction.faceMouth: case PoseAction.faceWidth:
             case PoseAction.faceEars: case PoseAction.faceHeight: case PoseAction.headFace:
@@ -1463,6 +1464,7 @@ private struct Studio
         {
             case 'N': poseAction(PoseAction.head); break;
             case 'M': poseAction(PoseAction.headFace); break;
+            case 'U': poseAction(PoseAction.headPitch); break;
             case VK_ESCAPE: poseAction(ui.adjustingFeatures ? PoseAction.headFace :
                 ui.adjustingHead ? PoseAction.head : ui.adjustingView ? PoseAction.backForms :
                 ui.adjustingForms ? PoseAction.forms : PoseAction.hide); break;

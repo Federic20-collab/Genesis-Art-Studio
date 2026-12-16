@@ -137,7 +137,8 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
     const extended = layout.pose.present || layout.showFace || layout.face != FaceGuides.init;
     const customGap = layout.pose.present || layout.face.spacing != FaceGuides.init.spacing;
     w.add("GenesisArtStudioGuides ");
-    w.number(layout.pose.headGuide.features.present ? 9 : layout.pose.headGuide.present ? 8 :
+    w.number(layout.pose.headGuide.pitch ? 10 : layout.pose.headGuide.features.present ? 9 :
+        layout.pose.headGuide.present ? 8 :
         layout.pose.forms.view.custom ? 7 : layout.pose.forms.present ? 6 :
         layout.pose.ground.present ? 5 : layout.pose.present ? 4 : customGap ? 3 : extended ? 2 : 1);
     w.add("\ncolumns "); w.number(layout.figures.columns);
@@ -193,9 +194,11 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
     if (bytes.length > 2048) return false;
     auto r = Reader(bytes);
     if (!r.take("GenesisArtStudioGuides")) return false;
-    const schema = r.token();
-    if (schema.length != 1 || schema[0] < '1' || schema[0] > '9' ||
-        (schema[0] < '4' && bytes.length > 512)) return false;
+    const word = r.token();
+    // Exactly one canonical version token, including the first two-digit schema.
+    const schema = word.length == 1 && word[0] >= '1' && word[0] <= '9' ? word[0]-'0' :
+                   word.length == 2 && word[0] == '1' && word[1] == '0' ? 10 : 0;
+    if (!schema || (schema < 4 && bytes.length > 512)) return false;
     GuideLayout next;
     if (!r.take("columns")) return false;
     next.figures.columns = r.number(4);
@@ -212,7 +215,7 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
         if (!r.take(name)) return false;
         next.landmarks.percent[i] = r.number(99);
     }
-    if (schema[0] >= '2')
+    if (schema >= 2)
     {
         if (!r.take("face")) return false;
         next.showFace = r.number(1) != 0;
@@ -221,13 +224,13 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
             if (!r.take(name)) return false;
             next.face.percent[i] = r.number(99);
         }
-        if (schema[0] >= '3')
+        if (schema >= 3)
         {
             if (!r.take("spacing")) return false;
             next.face.spacing = r.number(99);
         }
     }
-    if (schema[0] >= '4')
+    if (schema >= 4)
     {
         if (!r.take("pose") || r.number(jointCount) != jointCount) return false;
         next.pose.present = true;
@@ -236,8 +239,8 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
             if (!r.take(jointKeys[i])) return false;
             p.x = r.number(poseUnit); p.y = r.number(poseUnit);
         }
-        if (schema[0] >= '6' && !r.take("feet")) return false;
-        if (schema[0] == '5' || (schema[0] >= '6' && r.number(1)))
+        if (schema >= 6 && !r.take("feet")) return false;
+        if (schema == 5 || (schema >= 6 && r.number(1)))
         {
             if (!r.take("floor")) return false;
             next.pose.ground.present = true;
@@ -248,16 +251,17 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
                 p.x = r.number(poseUnit); p.y = r.number(poseUnit);
             }
         }
-        const head = schema[0] >= '8';
+        const head = schema >= 8;
         if (head && !r.take("forms")) return false;
-        if (schema[0] >= '6' && (!head || r.number(1)))
+        if (schema >= 6 && (!head || r.number(1)))
         {
             if (!next.pose.forms.readFrom(r) || (head && !r.take("custom"))) return false;
-            if ((head ? r.number(1) != 0 : schema[0] == '7') &&
+            if ((head ? r.number(1) != 0 : schema == 7) &&
                 (!next.pose.forms.view.readFrom(r) || !next.pose.forms.view.custom)) return false;
         }
         if (head && !next.pose.headGuide.readFrom(r)) return false;
-        if (schema[0] == '9' && !next.pose.headGuide.readFeatures(r)) return false;
+        if (schema == 9 && !next.pose.headGuide.readFeatures(r)) return false;
+        if (schema == 10 && !next.pose.headGuide.readPitch(r)) return false;
     }
     r.skip();
     if (r.failed || r.pos != bytes.length || !next.valid()) return false;
