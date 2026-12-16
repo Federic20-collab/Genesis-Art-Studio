@@ -91,7 +91,8 @@
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ]
     },
     {
@@ -309,7 +310,8 @@
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ]
     },
     {
@@ -471,7 +473,8 @@
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ]
     },
     {
@@ -639,7 +642,8 @@
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ]
     },
     {
@@ -815,7 +819,8 @@
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ]
     },
     {
@@ -985,7 +990,8 @@
         "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target",
         "2026-12-16 Phase 144 preview an exact grid of copies in a native Windows dialog",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ]
     },
     {
@@ -1115,7 +1121,8 @@
         "2026-12-16 Phase 139 adjust shape parameters during a live drag",
         "2026-12-16 Phase 144 preview an exact grid of copies in a native Windows dialog",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ]
     },
     {
@@ -1285,7 +1292,8 @@
         "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target",
         "2026-12-16 Phase 144 preview an exact grid of copies in a native Windows dialog",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1505,7 +1513,8 @@
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1712,7 +1721,8 @@
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2227,7 +2237,8 @@
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2810,7 +2821,8 @@
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -6433,7 +6445,8 @@
         "2026-12-16 Phase 145 create repeat grids and rings in revision-checked Live edits",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
         "2026-12-16 Phase 147 expose selection measurements and absolute placement to assistants",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ]
     },
     {
@@ -6632,7 +6645,8 @@
         "2026-12-16 Phase 143 rotate repeated artwork about the drawing menu target",
         "2026-12-16 Phase 144 preview an exact grid of copies in a native Windows dialog",
         "2026-12-16 Phase 146 measure and position selected artwork with a native preview",
-        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing"
+        "2026-12-16 Phase 148 save only selected editable paths to a separate drawing",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
       ]
     },
     {
@@ -7973,7 +7987,37 @@
         "source/studio/layers.d",
         "source/studio/selection.d",
         "source/studio/platform/files.d",
-        "docs/PHASE-126.md"
+        "docs/PHASE-126.md",
+        "2026-12-16 Phase 149 insert drawings as editable paths at their coordinates or at the pointer"
+      ]
+    },
+    {
+      "path": "docs/PHASE-149.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Reuse a saved detail on the current layer while keeping the open drawing, clipboard and source file independent.",
+      "inputs": [
+        "docs/PHASE-148.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/editor.d",
+        "source/studio/workspace.d",
+        "source/app.d",
+        "tests/expression_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/view.d",
+        "source/studio/transform.d",
+        "source/studio/layers.d",
+        "source/studio/platform/files.d",
+        "source/studio/selection.d",
+        "docs/PHASE-127.md",
+        "tests/workspace_tests.d",
+        "check.ps1"
       ]
     }
   ],
@@ -12242,6 +12286,37 @@
             "source/studio/platform/files.d",
             "docs/PHASE-126.md",
             "Local verified Phase 147 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase149-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-148.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/editor.d",
+            "source/studio/workspace.d",
+            "source/app.d",
+            "tests/expression_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/view.d",
+            "source/studio/transform.d",
+            "source/studio/layers.d",
+            "source/studio/platform/files.d",
+            "source/studio/selection.d",
+            "docs/PHASE-127.md",
+            "tests/workspace_tests.d",
+            "check.ps1",
+            "Local verified Phase 148 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",

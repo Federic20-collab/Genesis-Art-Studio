@@ -233,6 +233,21 @@ private int selectionFileCheck()
         model.revision() != rev || model.selected != selected) return 202;
     model.undo();
     if (model.dirty() || model.scene() != src[]) return 203;
+    bool limited;
+    const seed = model.copySeed();
+    if (project.insertPathsFrom("../../art/eye-001/Lagoon-Variants.genart"w.ptr,model,false,Point.init,limited) ||
+        model.copySeed() != seed || model.dirty() || model.count != 3) return 204;
+    if (!project.insertPathsFrom(file.ptr,model,false,Point.init,limited) || limited ||
+        model.count != 5 || model.selectionCount() != 2 || model.strokes[3].id == src[0].id ||
+        model.strokes[3].gradient != saved.items[0].gradient || model.strokes[4].loop != saved.items[1].loop) return 205;
+    foreach (i; 0 .. model.count) if (model.find(model.strokes[i].id) != i) return 206;
+    model.undo();
+    if (!project.insertPathsFrom(file.ptr,model,true,Point(1,1),limited) || !limited ||
+        model.strokes[3].loop.nodes[0].anchor != Point(0,0) ||
+        model.strokes[3].gradient.start != Point(5,20) ||
+        model.strokes[4].loop.nodes[0].anchor != Point(240,0)) return 207;
+    model.undo();
+    if (!unchanged(file.ptr,bytes) || model.scene() != src[] || model.dirty()) return 208;
     return 0;
 }
 
@@ -503,7 +518,7 @@ private int drawingMenuControls()
         auto menu = createDrawingMenu(choices);
         if (!menu) return 170;
         scope(exit) DestroyMenu(menu);
-        if (GetMenuItemCount(menu) != 16 || GetMenuItemID(menu,14) != A.savePaths || GetMenuItemID(menu,13) != A.position) return 171;
+        if (GetMenuItemCount(menu) != 18 || GetMenuItemID(menu,16) != A.insertHere || GetMenuItemID(menu,14) != A.savePaths || GetMenuItemID(menu,13) != A.position) return 171;
         auto repeat = GetSubMenu(menu,12);
         if (!repeat || GetMenuItemCount(repeat) != 15 || GetMenuItemID(repeat,14) != A.customRepeat || GetMenuItemID(repeat,3) != A.column5 ||
             GetMenuItemID(repeat,7) != A.tilesFit || GetMenuItemID(repeat,12) != A.ring12 ||

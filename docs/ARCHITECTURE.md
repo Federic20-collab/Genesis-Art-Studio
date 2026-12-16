@@ -252,6 +252,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 148](PHASE-148.md) collects the selected editable paths into a private document with the original page size and a fresh layer. The new-file writer verifies a lossless readback without changing the open path or disk baseline.
 
+[Phase 149](PHASE-149.md) loads a single-layer drawing in the file scratch buffer. The editor shares placement calculations between direct insertion and the private clipboard, then assigns fresh identities to every inserted path.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

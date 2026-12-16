@@ -22,7 +22,7 @@ enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, 
                      poly3, poly4, poly5, poly6, poly7, poly8, poly12, poly16,
                      star4, star5, star6, star7, star8,
                      row3, row5, column3, column5, tiles2, tiles3, tiles4, tilesFit,
-                     ring4, ring6, ring8, ring12, customRepeat, position, savePaths }
+                     ring4, ring6, ring8, ring12, customRepeat, position, savePaths, insertPaths, insertHere }
 immutable int[8] polygonCounts = [3,4,5,6,7,8,12,16];
 immutable int[7] gridSteps = [0,1,5,10,25,50,100];
 
@@ -196,6 +196,25 @@ struct Editor
             copy.id = seed++;
         }
         copyCoats(original,copies);
+    }
+
+    bool placementOffset(const(Stroke)[] source, Point target, out Point offset, out bool limited) const
+    {
+        const page = layers.page;
+        if (!source.length || !inPage(target,page)) return false;
+        Bounds box;
+        foreach (ref s; source)
+        {
+            const b = boundsOf(s);
+            box.includePoint(Point(b.left,b.top));
+            box.includePoint(Point(b.right,b.bottom));
+        }
+        if (box.width() > page.width || box.height() > page.height) return false;
+        const requested = minus(target,box.center());
+        offset = Point(clamp(requested.x,-box.left,page.width-box.right),
+                       clamp(requested.y,-box.top,page.height-box.bottom));
+        limited = requested != offset;
+        return true;
     }
 
     bool pastePaths(const(Stroke)[] source, int primary, Point offset = Point.init)

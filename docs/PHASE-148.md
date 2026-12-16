@@ -13,6 +13,6 @@ Hidden paths, locked paths and mask rows cannot be included. Existing files are 
 
 ## Next check
 
-Using the saved detail currently requires opening a second drawing and copying from it. Insert a saved single-layer detail directly into the active drawing without changing the clipboard.
+Using the saved detail currently requires opening a second drawing and copying from it. Insert a saved single-layer detail directly into the active drawing without changing the clipboard. [Phase 149](PHASE-149.md) adds direct insertion with two placement options.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

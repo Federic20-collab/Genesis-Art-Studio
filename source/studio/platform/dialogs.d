@@ -26,7 +26,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths }
 
 bool newCanvas(Command cmd)
 {
@@ -247,6 +247,8 @@ package HMENU createDrawingMenu(ref const DrawingChoices choices)
         addRepeatMenu(menu,choices) &&
         AppendMenuW(menu,choices.selection ? 0 : MF_GRAYED,DrawingAction.position,"Measurements and pos&ition…"w.ptr) &&
         AppendMenuW(menu,choices.selection ? 0 : MF_GRAYED,DrawingAction.savePaths,"Save paths as &drawing…"w.ptr) &&
+        AppendMenuW(menu,choices.ready ? 0 : MF_GRAYED,DrawingAction.insertPaths,"Insert paths from &file…"w.ptr) &&
+        AppendMenuW(menu,choices.ready && choices.onPage ? 0 : MF_GRAYED,DrawingAction.insertHere,"Insert paths h&ere…"w.ptr) &&
         AppendMenuW(menu,0,DrawingAction.shortcuts,"Drawing &shortcuts…"w.ptr)) return menu;
     DestroyMenu(menu);
     return null;
@@ -2090,7 +2092,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     const recovery = cmd == Command.recover;
     const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
     const look = cmd == Command.loadLook || cmd == Command.saveLook || cmd == Command.compareLook || cmd == Command.saveComparedLook;
-    const open = cmd == Command.open || recovery || cmd == Command.loadGuides || cmd == Command.loadLook || cmd == Command.compareLook || cmd == Command.compareDrawing;
+    const open = cmd == Command.open || cmd == Command.insertPaths || recovery || cmd == Command.loadGuides || cmd == Command.loadLook || cmd == Command.compareLook || cmd == Command.compareDrawing;
     const svg = cmd == Command.svg, png = cmd == Command.png || cmd == Command.pngRegion || cmd == Command.pngComparison;
     const set = cmd == Command.viewSet || cmd == Command.planeSet;
     const ext = look ? "gaslook"w : set ? "zip"w : layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
@@ -2168,6 +2170,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
                          cmd == Command.planeSet ? "Export 3D reference planes to a new ZIP"w.ptr :
                          set ? "Export all figure views to a new ZIP"w.ptr :
                          cmd == Command.compareDrawing ? "Compare a saved drawing"w.ptr :
+                         cmd == Command.insertPaths ? "Insert paths from a single-layer drawing"w.ptr :
                          cmd == Command.savePaths ? "Save selected paths on one new layer"w.ptr :
                          copy ? "Save a copy under a new name"w.ptr :
                          layout ? (open ? "Open figure guide layout"w.ptr : "Save figure guide layout"w.ptr) :
@@ -2464,6 +2467,31 @@ struct Projects
         return incoming.count > 0;
     }
 
+    package bool insertPathsFrom(const(wchar)* source, ref Editor e, bool here, Point target,
+                                 out bool limited)
+    {
+        if (e.busy() || e.plotting() || !e.layers.writable(e.activeLayer) ||
+            !loadProject(source,incoming) || !incoming.count || incoming.layers.count != 1 ||
+            incoming.count > maxCurves-e.count) return false;
+        const layer = &incoming.layers.rows[0];
+        if (layer.opacity != 100 || layer.blend != Blend.normal || layer.mask != Mask.none) return false;
+        foreach (ref s; incoming.content()) if (!s.editable() || s.maskFor) return false;
+        Point offset;
+        if (here && !e.placementOffset(incoming.content(),target,offset,limited)) return false;
+        return e.pastePaths(incoming.content(),incoming.count-1,offset);
+    }
+
+    wstring insertPaths(HWND owner, ref Editor e, bool here, Point target)
+    {
+        FilePath source = 0;
+        if (!choose(owner,Command.insertPaths,source,path.ptr,afterRecovery)) return "Drawing unchanged"w;
+        bool limited;
+        if (!insertPathsFrom(source.ptr,e,here,target,limited))
+            return "Check layer, page and capacity. Use a single layer of editable paths."w;
+        return limited ? "Inserted at the nearest page edge   /   Ctrl + Z undoes"w :
+                         "Paths inserted on active layer   /   Ctrl + Z undoes"w;
+    }
+
     package bool savePathsTo(const(wchar)* target, ref const Editor e)
     {
         return (!named() || lstrcmpiW(path.ptr,target) != 0) && collectPaths(e) && saveProjectCopy(target,incoming.content(),incoming.layers);
@@ -2547,7 +2575,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 148\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 149\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

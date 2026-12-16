@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 148** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 149** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -318,6 +318,8 @@ Use **F1 → Repeat selection → Custom grid** to [preview an exact grid](PHASE
 Select one or more editable objects and press **Ctrl+C**. Open the destination in the same Studio window, choose a visible unlocked layer and press **Ctrl+V** to [paste in place](PHASE-126.md). The pasted objects are selected. **Ctrl+Z** removes them in one step. The private Studio clipboard clears when you close the window.
 
 To [save only selected paths](PHASE-148.md), choose **F1 → Save paths as drawing**. The new `.genart` contains one layer. The current drawing and its unsaved changes stay open.
+
+To [insert a saved detail](PHASE-149.md), use **F1 → Insert paths from file** for original coordinates, or point at the page and use **F1 → Insert paths here**. Both insert onto the active layer.
 
 Use **Ctrl+X** to [cut the selection](PHASE-127.md). Point at the destination and press **Ctrl+Alt+V** to center the copied set there. At a page edge Studio shifts the whole set to keep its paths inside.
 

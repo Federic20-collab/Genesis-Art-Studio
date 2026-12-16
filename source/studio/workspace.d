@@ -1391,6 +1391,7 @@ struct Workspace
                 inside = true;
                 return place ? pastePaths(true) : pickUnder(action == DrawingAction.previous);
             case DrawingAction.none:
+            case DrawingAction.insertPaths: case DrawingAction.insertHere:
             case DrawingAction.savePaths:
             case DrawingAction.position:
             case DrawingAction.customRepeat:
@@ -1477,25 +1478,11 @@ struct Workspace
                 report = "Point at the destination on the drawing page"w;
                 return false;
             }
-            // One translation for the entire stack. Do not squeeze a set
-            // to fit or move edge objects independently.
-            Bounds box;
-            foreach (ref s; copied)
-            {
-                const b = boundsOf(s);
-                box.includePoint(Point(b.left,b.top));
-                box.includePoint(Point(b.right,b.bottom));
-            }
-            const page = editor.layers.page;
-            if (box.width() > page.width || box.height() > page.height)
+            if (!editor.placementOffset(copied,p,offset,limited))
             {
                 report = "The copied paths are larger than the page"w;
                 return false;
             }
-            const requested = minus(p,box.center());
-            offset = Point(clamp(requested.x,-box.left,page.width-box.right),
-                           clamp(requested.y,-box.top,page.height-box.bottom));
-            limited = requested != offset;
         }
         if (!copied.length) report = "Copy a selection in Studio with Ctrl + C"w;
         else if (!editor.layers.writable(editor.activeLayer))
