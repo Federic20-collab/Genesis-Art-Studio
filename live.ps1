@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: 0BSD
-# One local drawing operation per line. Each successful edit advances Revision.
+# Committed drawing edits advance Revision. Pose moves advance only the pose revision.
 [CmdletBinding()]
 param(
     [Parameter(Position=0, ValueFromPipeline=$true)]
@@ -25,7 +25,7 @@ begin {
         try {
             $line = $Command.Trim()
             if (!$line -or $line -match '[\r\n]') { throw 'Supply one nonempty command per line.' }
-            if ($line -cnotmatch '^(status$|capacity( history)?( gradients)?$|inspect-pixel |propose-edit |review-edit |edit-image |resolve-edit |check-seam |preview-isolate |preview-map |preview-map-variants |preview-next |guides$|selection$|layers$|brushes$|get |at |palette |sample |find-color )') {
+            if ($line -cnotmatch '^(status$|pose$|capacity( history)?( gradients)?$|inspect-pixel |propose-edit |review-edit |edit-image |resolve-edit |check-seam |preview-isolate |preview-map |preview-map-variants |preview-next |guides$|selection$|layers$|brushes$|get |at |palette |sample |find-color )') {
                 if (!$Revision) { throw 'Read status first and supply its revision with -Revision.' }
                 $line = "$Revision $line"
             }

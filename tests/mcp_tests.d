@@ -108,7 +108,7 @@ private void protocol()
     assert(replies.length == 11);
     assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
     auto tools = replies[1]["result"]["tools"].array;
-    assert(tools.length == 15);
+    assert(tools.length == 16);
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
@@ -117,7 +117,7 @@ private void protocol()
                    tool["inputSchema"]["properties"]["eyeCenters"]["type"].str == "boolean");
         if (tool["name"].str == "studio_preview")
             assert(tool["inputSchema"]["properties"]["grayscale"]["type"].str == "boolean");
-        assert(["studio_preview","studio_inspect_pixel","studio_check_seam","studio_status","studio_capacity","studio_selection","studio_objects","studio_get",
+        assert(["studio_pose","studio_preview","studio_inspect_pixel","studio_check_seam","studio_status","studio_capacity","studio_selection","studio_objects","studio_get",
                 "studio_palette","studio_sample","studio_brushes","studio_layers","studio_guides","studio_find_color","studio_measure"].canFind(tool["name"].str));
     }
     error(replies[2], -32602);
@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 69);
+    assert(tools.length == 71);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -280,6 +280,34 @@ private void runTests()
     }
     statusOverride = null;
     const baseline = drawing();
+    auto hiddenPose = call("pose");
+    assert(hiddenPose["mode"].str == "hidden" && !hiddenPose["joints"].object.length);
+    auto poseMove = obj("revision",revision,"poseRevision",hiddenPose["poseRevision"],
+                        "joint","left-elbow","position",[620,330]);
+    assert(call("pose_move",poseMove,true).str.canFind("Ctrl+Shift+F9"));
+    assert(send("fixture-toggle-pose") == "toggled");
+    auto standing = call("pose");
+    assert(standing["mode"].str == "editing" && standing["joints"].object.length == 16 &&
+           standing["revision"].integer == revision && call("status")["state"].str == "paused");
+    poseMove["poseRevision"] = standing["poseRevision"];
+    auto adjusted = call("pose_move",poseMove);
+    assert(adjusted["revision"].integer == revision && adjusted["undo"].integer == 1 &&
+           adjusted["joints"]["left-wrist"] != standing["joints"]["left-wrist"] &&
+           adjusted["joints"]["right-wrist"] == standing["joints"]["right-wrist"]);
+    point(adjusted["joints"]["left-elbow"],620,330);
+    assert(call("pose_move",poseMove,true).str.canFind("studio_pose"));
+    poseMove["poseRevision"] = adjusted["poseRevision"];
+    poseMove["single"] = true;
+    poseMove["position"] = [640,345];
+    auto isolated = call("pose_move",poseMove);
+    assert(isolated["joints"]["left-wrist"] == adjusted["joints"]["left-wrist"]);
+    poseMove["poseRevision"] = isolated["poseRevision"];
+    poseMove["position"] = [1601,20];
+    assert(call("pose_move",poseMove,true).str.canFind("canvas"));
+    poseMove["joint"] = "unknown";
+    call("pose_move",poseMove,true);
+    assert(call("pose") == isolated && send("fixture-toggle-pose") == "toggled");
+    assert(call("pose")["mode"].str == "tracing" && call("status") == initial && drawing() == baseline);
     const beforeCapacity = sends;
     auto room = call("capacity");
     assert(sends == beforeCapacity+1 && drawing() == baseline && room["revision"].integer == revision);

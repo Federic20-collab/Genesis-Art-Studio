@@ -7,6 +7,7 @@ import studio.platform.direct2d;
 import studio.platform.directwrite;
 import studio.platform.files : Block;
 import studio.view;
+import studio.pose;
 import studio.curves;
 import studio.contour;
 import studio.palette;
@@ -240,8 +241,72 @@ struct LandmarkLayout
     }
 }
 
+enum PoseAction { none, undo, redo, reset, fit, save, trace, hide }
+
 struct Workspace
 {
+    PoseEditor pose;
+    PoseAction posePressed;
+
+    bool startPose()
+    {
+        if (preview || region.active || mirroring || picking() || dragging || movingLandmark >= 0 ||
+            editor.busy() || editor.plotting() || correctionId ||
+            !pose.begin(view.page,figures,landmarks)) return false;
+        editing = view;
+        view.resize(windowWidth,view.height+header+footer+extra()-ExportRegion.top-ExportRegion.bottom,
+                    ExportRegion.top,view.pixelRatio);
+        view.fit();
+        focus = Action.none;
+        posePressed = PoseAction.none;
+        space = false;
+        report = null;
+        return true;
+    }
+
+    void endPose(bool trace)
+    {
+        if (!pose.editing) return;
+        pose.close(trace);
+        view = editing;
+        space = false;
+        posePressed = PoseAction.none;
+        report = trace ? "Pose behind ink   /   Ctrl + Shift + F9 to edit   /   Ctrl + F8 to save guides"w :
+                         "Pose hidden   /   Ctrl + Shift + F9 to resume"w;
+    }
+
+    bool tracePose() const
+    {
+        return pose.visible && pose.pose.present && !pose.editing && !preview &&
+               !region.active && !picking() && !mirroring && !comparing;
+    }
+
+    bool canPose(PoseAction a) const
+    {
+        if (!pose.editing || pose.dragging || dragging) return false;
+        if (a == PoseAction.undo) return pose.undoCount() > 0;
+        if (a == PoseAction.redo) return pose.redoCount() > 0;
+        return a != PoseAction.none;
+    }
+
+    Box poseButton(PoseAction a) const
+    {
+        const unit = cast(float)clamp((windowWidth-176)/7,60,98);
+        const x = cast(float)windowWidth-12-unit*(8-cast(int)a);
+        return Box(x+2,14,x+unit-2,50);
+    }
+
+    PoseAction poseHit(Point p) const
+    {
+        if (pose.editing && p.y >= 14 && p.y < 50)
+            foreach (k; 1 .. cast(int)PoseAction.max+1)
+            {
+                const b = poseButton(cast(PoseAction)k);
+                if (p.x >= b.left && p.x < b.right) return cast(PoseAction)k;
+            }
+        return PoseAction.none;
+    }
+
     View view;
     private View editing;
     bool preview;
@@ -453,7 +518,7 @@ struct Workspace
 
     bool showReference() const
     {
-        return split() && !preview && !region.active;
+        return split() && !preview && !region.active && !pose.editing;
     }
 
     void syncReference()
@@ -810,7 +875,7 @@ struct Workspace
 
     bool showFigureGuides() const
     {
-        return figuresVisible && !preview && !region.active && !picking();
+        return figuresVisible && !preview && !region.active && !picking() && !pose.editing;
     }
 
     void showFigures(bool visible)
@@ -980,7 +1045,7 @@ struct Workspace
     {
         const ratio = dpi / 96.0;
         windowWidth = width / ratio;
-        if (preview || region.active)
+        if (preview || region.active || pose.editing)
         {
             editing.resize(canvasWidth(),height/ratio-header-footer-extra(),header,ratio);
             const top = preview ? 0 : ExportRegion.top;
@@ -993,6 +1058,7 @@ struct Workspace
     // New, Open and Recover replace the drawing even if its size is unchanged.
     void resetDrawingView()
     {
+        pose = PoseEditor.init;
         closeDrawingReference();
         pinnedReference = -1;
         lastRegion = PageRegion.init;
@@ -1008,7 +1074,7 @@ struct Workspace
         dropper.clear();
         view.page = editor.layers.page;
         view.fit();
-        if (preview || region.active)
+        if (preview || region.active || pose.editing)
         {
             // Live can replace the page between gestures. Never reuse stale bounds.
             if (region.active) region = ExportRegion(true);
@@ -1105,7 +1171,7 @@ struct Workspace
     Navigator navigator() const
     {
         Navigator n;
-        if (!navigatorOpen || preview || region.active || mirroring || picking() ||
+        if (!navigatorOpen || preview || region.active || pose.editing || mirroring || picking() ||
             view.width < 230 || view.height < 152) return n;
         const w = cast(float)clamp(view.width*0.25,132,208);
         const h = cast(float)clamp(view.height*0.32,68,132);
@@ -2621,7 +2687,8 @@ struct Renderer
                 referenceInk.clearTips();
                 referenceBlend.clear();
             }
-            if (ui.region.active) regionTools(ui);
+            if (ui.pose.editing) poseTools(ui);
+            else if (ui.region.active) regionTools(ui);
             else if (!ui.preview)
             {
                 if (ui.list.opened)
@@ -2713,6 +2780,7 @@ struct Renderer
         else rect(page, 0xffffff);
         if (ui.grid && !ui.preview && !ui.region.active && !ui.picking()) drawGrid(ui.view, page, clip);
         target.pushClip(&page,1);
+        if (ui.tracePose()) drawPose(ui,true);
         if (ui.showFigureGuides()) figureGuides(ui.view,ui.figures,page,clip);
         if (ui.showFace()) faceGuides(ui.view,ui.figures,ui.face,clip);
         if (ui.showLandmarks())
@@ -2725,7 +2793,7 @@ struct Renderer
             }
         }
         // Draw the working guide below ink. It never enters exports or Live previews.
-        const paired = ui.showSymmetry() && ui.editor.symmetryOn() && !ui.picking();
+        const paired = !ui.pose.editing && ui.showSymmetry() && ui.editor.symmetryOn() && !ui.picking();
         const layout = ui.editor.symmetryGuide();
         if (paired)
         {
@@ -2739,10 +2807,11 @@ struct Renderer
         if (!mix) blended.clear();
         const ok = mix ? blended.draw(factory,target,paths,ui.view,scene,ui.grayscale) :
                          paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
-        if (ok && !ui.editor.previewingPaint() && !ui.editor.previewingGeometry() && !ui.mirroring && !ui.preview && !ui.region.active && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
+        if (ok && !ui.pose.editing && !ui.editor.previewingPaint() && !ui.editor.previewingGeometry() && !ui.mirroring && !ui.preview && !ui.region.active && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
             paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
         target.popClip();
-        if (ui.region.active) regionOverlay(ui,page);
+        if (ui.pose.editing) drawPose(ui,false);
+        else if (ui.region.active) regionOverlay(ui,page);
         else if (ui.placingRadial())
         {
             target.pushClip(&page,1);
@@ -3102,6 +3171,94 @@ struct Renderer
     {
         origin.add("X  "w); origin.number(r.x); origin.add("    Y  "w); origin.number(r.y);
         dims.number(r.width); dims.add(" × "w); dims.number(r.height); dims.add(" px"w);
+    }
+
+    private void drawPose(ref const Workspace ui, bool trace)
+    {
+        const model = &ui.pose;
+        XY[jointCount] points = void;
+        foreach (i, ref mark; model.pose.joints)
+        {
+            const p = ui.view.screen(mark.pixels(ui.view.page));
+            points[i] = XY(cast(float)p.x,cast(float)p.y);
+        }
+        // Shoulder and hip axes show the tilt independently of the spine.
+        foreach (i; [Joint.leftShoulder,Joint.leftHip])
+            target.line(points[i],points[i+3],ink(0x415766,trace ? 0.30f : 0.65f),1.5f,null);
+        const over = !trace && ui.inside ? model.hit(ui.view,ui.pointer) : -1;
+        foreach (i; 1 .. jointCount)
+        {
+            const a = points[parentJoint[i]], b = points[i];
+            const active = !trace && follows(i,model.selected);
+            const tint = i < 4 ? 0xb389ffu : (i-4)/3%2 == 0 ? 0x3fcfc7u : 0xff956bu;
+            if (!trace) target.line(a,b,ink(0x172734,0.93f),active ? 6 : 5,null);
+            target.line(a,b,ink(trace ? 0x227e90 : tint,trace ? 0.45f : 1f),active ? 3.2f : 2f,null);
+        }
+        const head = points[Joint.head];
+        const radius = cast(float)clamp(ui.view.page.height*ui.view.scale()*0.061,4,
+                                       ui.view.page.width*ui.view.scale()*0.16+4);
+        const skull = Oval(head,radius*0.78f,radius);
+        target.ellipse(&skull,ink(trace ? 0x227e90 : 0x7654a6,trace ? 0.4f : 0.9f),2,null);
+        foreach (j; 0 .. jointCount)
+        {
+            // Draw the selected handle last, including over a coincident joint.
+            const i = j == jointCount-1 ? model.selected : j >= model.selected ? j+1 : j;
+            const on = !trace && i == model.selected;
+            const r = trace ? 3f : on ? 7f : i == over ? 6f : 5f;
+            const mark = Oval(points[i],r,r);
+            target.fillEllipse(&mark,ink(trace ? 0x227e90 : on ? 0xffbe88 : 0xf6fafb,trace ? 0.55f : 1f));
+            if (!trace) target.ellipse(&mark,ink(0x182737),2,null);
+            if (on || i == over)
+            {
+                const ring = Oval(points[i],r+3,r+3);
+                target.ellipse(&ring,ink(model.rejected ? 0xcf213d : 0xde5d27),1.5f,null);
+            }
+        }
+    }
+
+    private void poseTools(ref const Workspace ui)
+    {
+        static immutable wstring[7] tools = ["Undo"w,"Redo"w,"Reset"w,"Fit"w,"Save"w,"Trace"w,"Hide"w];
+        static immutable wstring[7] tips = [
+            "Undo the last pose change   /   Ctrl + Z"w, "Redo a pose change   /   Ctrl + Y"w,
+            "Reset to a standing pose using the current landmark levels   /   R"w,
+            "Fit the whole page   /   F"w, "Save this pose in a guide layout   /   Ctrl + F8"w,
+            "Draw over a faint guide   /   Enter"w, "Hide the pose and return to drawing   /   Esc"w
+        ];
+        const w = cast(float)ui.windowWidth;
+        const h = cast(float)(ui.view.top+ui.view.height);
+        const over = ui.inside ? ui.poseHit(ui.pointer) : PoseAction.none;
+        rect(Box(0,0,w,ExportRegion.top),chrome);
+        rect(Box(0,ExportRegion.top-1,w,ExportRegion.top),border);
+        rect(Box(0,h,w,h+ExportRegion.bottom),chrome);
+        const left = ui.poseButton(PoseAction.undo).left;
+        label(ui.linked ? "POSE   ·   LIVE"w : "POSE GUIDE"w,keyFont,Box(4,4,144,27),ui.linked ? 0x67d9b4 : accent);
+        label(jointNames[ui.pose.selected],buttonFont,Box(4,24,144,57),light);
+        if (left > 302)
+        {
+            const p = ui.pose.pose.joints[ui.pose.selected].pixels(ui.view.page);
+            Label pos;
+            pos.add("X "w); pos.number(cast(uint)(p.x+0.5));
+            pos.add("   Y "w); pos.number(cast(uint)(p.y+0.5));
+            label(pos.text(),keyFont,Box(144,0,left,64),muted);
+        }
+        foreach (i, name; tools)
+        {
+            const a = cast(PoseAction)(i+1);
+            const b = ui.poseButton(a);
+            const enabled = ui.canPose(a);
+            const hot = enabled && a == over;
+            const main = a == PoseAction.trace;
+            panel(b,6,main ? (hot ? 0xffb792 : accent) : hot ? 0x494c59 : 0x333640);
+            if (ui.posePressed == a) panel(b,6,0xffd0ac,true);
+            label(name,buttonFont,b,main ? pad : enabled ? light : 0x868995);
+        }
+        const hint = ui.pose.rejected ? "Move would leave the page. Release to cancel."w :
+            ui.report.length ? ui.report :
+            over ? tips[over-1] :
+            w >= 900 ? "Drag a joint with its branch    /    Shift-drag for one joint    /    Tab selects    /    Arrows move    /    Drag paper to pan"w :
+                       "Drag joints   /   Shift-drag one   /   Tab selects   /   Arrows move"w;
+        label(hint,keyFont,Box(8,h,w-8,h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
     }
 
     private void regionTools(ref const Workspace ui)

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 159** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 160** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -45,7 +45,7 @@ Keep a separate copy before sharing with someone on an older build. Studio 0.117
 
 ## Live editing with an assistant
 
-Open a saved working copy and press **Ctrl+L**. Studio applies, saves and redraws each accepted assistant edit. You can connect a local tool through the [Live client](LIVE.md) or use the optional [MCP tools](PHASE-009.md) in a compatible assistant such as Qwen Code. The [source build](../README.md#build-and-check) includes the separate assistant bridge. Run `.\build\studio-mcp.exe --config --read-only` for a local inspection-only configuration. Omit `--read-only` to make editing tools available when you choose to enable them.
+Open a saved working copy and press **Ctrl+L**. Studio applies, saves and redraws each committed drawing edit. You can connect a local tool through the [Live client](LIVE.md) or use the optional [MCP tools](PHASE-009.md) in a compatible assistant such as Qwen Code. The [source build](../README.md#build-and-check) includes the separate assistant bridge. Run `.\build\studio-mcp.exe --config --read-only` for a local inspection-only configuration. Omit `--read-only` to make editing tools available when you choose to enable them.
 
 Assistants can use [`studio_guides`](PHASE-057.md) to read the current figure proportions, view centers and landmark positions. This works in read-only mode.
 
@@ -98,6 +98,10 @@ Press **F7** to line up front, side and back views. Press **Shift+F7** for [Figu
 Press **F8** to show [landmark lines](PHASE-056.md). Drag the Shoulders, Waist, Hips or Knees label to adjust its height in all views. **Shift+F8** accepts exact percentages.
 
 Use **Ctrl+Shift+F7** to show [face guides](PHASE-092.md) for the eyes, nose and mouth. **Ctrl+Shift+F8** sets the three heights as percentages from crown to chin. They follow the [comparison view](PHASE-071.md) too.
+
+Choose **File → Figure guides → Edit pose guide…** or press **Ctrl+Shift+F9**. Drag an elbow to move the wrist with it. **Shift-drag** moves one joint. **Tab** cycles through joints and arrow keys move the selected branch. **Ctrl+Z** and **Ctrl+Y** affect only the pose while this editor is open. **Reset** starts again from the current landmark levels.
+
+Use **Save** or **Ctrl+F8** while the pose is visible to keep it in a separate `.gasguides` file. **Enter** leaves a tracing guide behind the ink. **Esc** hides the pose and keeps it available in this window. A pose is absent from drawing files, recovery copies and artwork exports. Try [Weight Shift](../art/pose-001/Weight-Shift.gasguides) on a 1000 × 2000 canvas with **Ctrl+F7**. See [pose controls and limits](PHASE-160.md).
 
 Press **Ctrl+F8** to [save a guide layout](PHASE-058.md) as a `.gasguides` file. Press **Ctrl+F7** to apply one to the current page. Your drawing remains open. [Face settings](PHASE-093.md) travel with your layout. Enabling face guides also includes three measured levels in 3D exports.
 
@@ -367,7 +371,7 @@ To [check a seam](PHASE-154.md), ask the assistant to compare the same crop in t
 
 The [first eye study](PHASE-005.md) has two editable versions. The wing on the right is 90 px higher. The other 136 objects match exactly. Open [A](../art/eye-001/Lagoon-A.genart) or [B](../art/eye-001/Lagoon-B.genart) through **File → Open** and use **Save as** to make a working copy outside this repository. Page Up and Page Down select overlapping objects in drawing order.
 
-Click **Live** beside File or press **Ctrl+L** to let a trusted local assistant work on that copy. Studio saves and repaints each accepted Live edit. Direct file saves also refresh the canvas. A local edit pauses assistant writes until you save or return to the saved revision. Live can be turned off at any time.
+Click **Live** beside File or press **Ctrl+L** to let a trusted local assistant work on that copy. Studio saves and repaints each committed Live drawing edit. Save pose guides separately with **Ctrl+F8**. Direct file saves also refresh the canvas. A local edit pauses assistant writes until you save or return to the saved revision. Live can be turned off at any time.
 
 Ask a read-only assistant to [preview a different expression](PHASE-101.md). It receives the rendered PNG. Your canvas and file keep their current expression. To review a saved preset in Studio, choose **File → Compare saved expression**.
 

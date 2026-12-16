@@ -7,6 +7,7 @@ import core.sys.windows.windef;
 import core.sys.windows.winbase;
 import studio.document;
 import studio.editor;
+import studio.pose : PoseEditor;
 import studio.live;
 import studio.platform.png : renderPng, renderPixels, tracePixel, renderStrip, renderTile;
 import studio.platform.files;
@@ -14,6 +15,7 @@ import studio.platform.files;
 private __gshared Editor editor;
 private __gshared Document verify;
 private __gshared Session session;
+private __gshared PoseEditor pose;
 private __gshared Block baseline;
 private __gshared char[liveLineBytes] input, output;
 private enum project = "bridge-test.genart"w;
@@ -36,7 +38,15 @@ private __gshared Review review;
 private bool exchange(HANDLE sink, size_t length)
 {
     auto w = Writer(output[]);
-    const saved = session.request(input[0..length],w,project.ptr,baseline,editor,false,&review.show);
+    // Only the isolated fixture can simulate the artist opening the tool.
+    bool saved;
+    if (input[0..length] == "fixture-toggle-pose\n")
+    {
+        if (pose.editing) pose.close(true);
+        else if (!pose.begin(editor.layers.page,session.guides.figures,session.guides.landmarks)) return false;
+        w.add("toggled");
+    }
+    else saved = session.request(input[0..length],w,project.ptr,baseline,editor,false,&review.show);
     if (saved && length >= 12 && input[0..12] == "resolve-edit")
     {
         // verify still holds the last approved drawing read from disk.
@@ -66,6 +76,7 @@ private int runTests()
     if (!serialize(w,null) || !writeFile(project.ptr,output[0..w.used],false) ||
         !loadProject(project.ptr,verify,&baseline)) return 2;
     session.revision = 100;
+    session.pose = &pose;
     session.preview.render = &renderPng;
     session.trace = &tracePixel;
     session.strip = &renderStrip;

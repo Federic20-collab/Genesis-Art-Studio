@@ -5,6 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.layers;
 import studio.view;
+import studio.pose : PoseEditor, jointKeys, jointCount;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
@@ -1190,6 +1191,7 @@ struct Session
 {
     LiveArea lastEdit;
     GuideState guides;
+    PoseEditor* pose;
     uint revision;
     uint updates;
     Disk disk;
@@ -1667,6 +1669,48 @@ struct Session
         w.number(revision);
     }
 
+    // Pose replies carry their own revision. A successful move asks the
+    // window to paint before acknowledgement, without touching .genart.
+    private void poseReply(ref Writer w, Page page)
+    {
+        answer(w,"ok");
+        w.add(" pose "); w.number(pose.revision);
+        w.add(pose.editing ? " editing" : pose.visible ? " tracing" : " hidden");
+        w.add(" canvas "); w.number(page.width); w.put(' '); w.number(page.height);
+        w.add(" undo "); w.number(pose.undoCount());
+        w.add(" redo "); w.number(pose.redoCount());
+        w.add(" joints "); w.number(pose.pose.present ? jointCount : 0);
+        if (pose.pose.present)
+            foreach (i, ref mark; pose.pose.joints)
+            {
+                w.put(' '); w.add(jointKeys[i]);
+                w.point(mark.pixels(page));
+            }
+    }
+
+    private bool poseMove(const(char)[] expected, ref Reader r, ref Writer w, Page page,
+                          const(wchar)* path, ref Block baseline)
+    {
+        auto check = Reader(expected);
+        const drawing = check.number(uint.max);
+        const token = r.number(uint.max);
+        const key = r.token();
+        int slot = -1;
+        foreach (i, name; jointKeys) if (equal(key,name)) slot = cast(int)i;
+        const to = r.point();
+        const kind = r.token();
+        const only = equal(kind,"single");
+        if (!complete(check) || !drawing || !token || slot < 0 || !complete(r) ||
+            (!only && !equal(kind,"branch"))) { answer(w,"invalid"); return false; }
+        if (drawing != revision) { answer(w,"stale"); return false; }
+        if (!pose || !pose.editing) { answer(w,"pose-closed"); return false; }
+        if (token != pose.revision) { answer(w,"pose-changed"); return false; }
+        if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
+        if (!pose.move(slot,page,to,only)) { answer(w,"pose-range"); return false; }
+        poseReply(w,page);
+        return token != pose.revision;
+    }
+
     bool request(const(char)[] msg, ref Writer w, const(wchar)* path, ref Block baseline,
                  ref Editor e, bool held, scope ShowExpression show = null)
     {
@@ -1679,7 +1723,7 @@ struct Session
             answer(w,"ok");
             w.add(disk == Disk.pageMismatch ? " page-mismatch" :
                   disk == Disk.locked ? " locked" : disk == Disk.waiting ? " conflict" : disk == Disk.invalid ? " invalid" :
-                  (disk == Disk.missing || disk == Disk.memory) ? " unavailable" : blocked ? " paused" : " ready");
+                  (disk == Disk.missing || disk == Disk.memory) ? " unavailable" : (blocked || (pose && pose.editing)) ? " paused" : " ready");
             w.add(" objects "); w.number(e.count);
             w.add(" selected "); w.number(e.selected >= 0 ? e.strokes[e.selected].id : 0);
             w.add(" updates "); w.number(updates);
@@ -1695,7 +1739,17 @@ struct Session
             }
             return false;
         }
-        if (blocked) { answer(w,"paused"); return false; }
+        if (blocked || (pose && pose.dragging)) { answer(w,"paused"); return false; }
+        if (equal(word,"pose") && complete(r))
+        {
+            if (pose) poseReply(w,e.layers.page);
+            else answer(w,"pose-closed");
+            return false;
+        }
+        auto probe = r;
+        if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-move"))
+            return poseMove(word,probe,w,e.layers.page,path,baseline);
+        if (pose && pose.editing) { answer(w,"paused"); return false; }
         if (equal(word,"propose-edit") || equal(word,"review-edit") ||
             equal(word,"edit-image") || equal(word,"resolve-edit"))
             return proposalCommand(word,r,w,path,baseline,e);

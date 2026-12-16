@@ -211,6 +211,19 @@ J[] catalog(bool readOnly)
         obj(),
         []);
 
+    import studio.pose : jointKeys;
+    add("pose", "Inspect the pose guide",
+        "Read the current 2D pose, page-relative left and right joint names, document-pixel coordinates, " ~
+        "pose history and mode. Read both revision and poseRevision before a move. Requires Studio 0.160.0+.",
+        obj(), []);
+    add("pose_move", "Move a pose joint",
+        "Move a guide joint while the artist has the pose editor open. Descendants follow unless single is true. " ~
+        "The guide updates immediately. Save the layout with Ctrl+F8 in Studio. Drawing paths and files stay unchanged.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "joint",obj("type","string","enum",jointKeys[].dup),"position",point,
+            "single",obj("type","boolean","default",false)),
+        ["revision","poseRevision","joint","position"],true);
+
     add("guides", "Read figure guides and landmarks",
         "Read column centers and preview crops, head divisions and the shoulder, waist, hip and knee lines " ~
         "in page pixels. A null crop means there are too few pixels for the column count. " ~

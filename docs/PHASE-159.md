@@ -43,6 +43,6 @@ A separate Live test rejected an external page change, preserved the incoming by
 
 ## Next check
 
-Keep the detailed path and file-size limits in the [capacity report](PHASE-158.md) under review. Test adjustable figure landmarks and pose guides on separate geometry before applying them to artwork.
+Keep the detailed path and file-size limits in the [capacity report](PHASE-158.md) under review. Test adjustable figure landmarks and pose guides on separate geometry before applying them to artwork. [Phase 160](PHASE-160.md) adds a separate, reversible pose guide and checks its movement on an original study.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

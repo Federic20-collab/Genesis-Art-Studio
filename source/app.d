@@ -21,6 +21,7 @@ import core.sys.windows.winuser;
 import core.sys.windows.winbase : ExitProcess, GetModuleHandleW;
 import studio.platform.direct2d : Pixels;
 import studio.view;
+import studio.pose : jointCount;
 import studio.editor;
 import studio.transform : ObjectSpacing, SizeMatch;
 import studio.nodes;
@@ -85,7 +86,7 @@ private struct Studio
     {
         if (!link.active()) return;
         const old = link.session.disk;
-        if (link.session.checkFile(projects.path.ptr,projects.baseline,ui.editor,occupied()))
+        if (link.session.checkFile(projects.path.ptr,projects.baseline,ui.editor,occupied() || ui.pose.editing))
         {
             ui.dropper.clear();
             ui.report = "Live update from the drawing file"w;
@@ -118,7 +119,7 @@ private struct Studio
                         appName.ptr,MB_OK | MB_ICONWARNING);
             return;
         }
-        ui.report = "Live on. Assistant edits save automatically."w;
+        ui.report = "Live on. Drawing edits save automatically."w;
         watch();
     }
 
@@ -144,8 +145,18 @@ private struct Studio
         {
             link.session.guides = GuideState(ui.figures,ui.landmarks,ui.showFigureGuides(),ui.showLandmarks(),
                                             ui.face,ui.showFace());
+            link.session.pose = &ui.pose;
+            const previousPose = ui.pose.revision;
             const previousProposal = link.session.proposalId;
             const accepted = link.step(projects.path.ptr,projects.baseline,ui.editor,occupied(),&showLiveExpression);
+            if (accepted && previousPose != ui.pose.revision)
+            {
+                ui.report = "Live pose updated   /   Ctrl + Z to undo   /   Ctrl + F8 to save guides"w;
+                refresh();
+                UpdateWindow(window);
+                link.acknowledge();
+                return;
+            }
             if (accepted)
             {
                 ui.dropper.clear();
@@ -418,7 +429,7 @@ private struct Studio
 
     void drawingActions()
     {
-        if (occupied() || searchBox || ui.region.active || ui.preview || ui.picking() || ui.space) return;
+        if (occupied() || searchBox || ui.pose.editing || ui.region.active || ui.preview || ui.picking() || ui.space) return;
         // Pause Live writes while the menu refers to this selection.
         choosingNode = true;
         scope(exit) choosingNode = false;
@@ -646,6 +657,11 @@ private struct Studio
         }
         else if (op == Command.matchPointers) ui.toggleMatches();
         else if (op == Command.figures) ui.showFigures(!ui.figuresVisible);
+        else if (op == Command.pose)
+        {
+            if (occupied() || !ui.startPose()) ui.report = "Finish the current edit before posing"w;
+            setCursor();
+        }
         else if (op == Command.landmarks) ui.displayLandmarks(!ui.showLandmarks());
         else if (op == Command.face) ui.displayFace(!ui.showFace());
         else if (op == Command.faceLevels)
@@ -666,6 +682,7 @@ private struct Studio
         else if (op == Command.loadGuides || op == Command.saveGuides)
         {
             auto layout = GuideLayout(ui.figures,ui.landmarks,ui.landmarksVisible,ui.face,ui.faceVisible);
+            if (ui.pose.visible) layout.pose = ui.pose.pose;
             if (chooseLayout(window,op,projects.path.ptr,layout))
             {
                 if (op == Command.loadGuides)
@@ -676,8 +693,10 @@ private struct Studio
                     ui.landmarksVisible = layout.showMarks;
                     ui.face = layout.face;
                     ui.faceVisible = layout.showFace;
+                    ui.pose.load(layout.pose);
                     ui.showFigures(true);
-                    ui.report = "Figure layout loaded   /   F7 to hide"w;
+                    ui.report = layout.pose.present ? "Pose loaded   /   Ctrl + Shift + F9 to edit"w :
+                        "Figure layout loaded   /   F7 to hide"w;
                 }
                 else ui.report = "Figure layout saved   /   Ctrl + F7 to open"w;
             }
@@ -884,7 +903,7 @@ private struct Studio
 
     void refresh()
     {
-        if (link.active() && link.session.disk == Disk.waiting && !occupied() &&
+        if (link.active() && link.session.disk == Disk.waiting && !occupied() && !ui.pose.editing &&
             !ui.editor.dirty() && !ui.editor.protectRedo()) watch();
         if (link.session.proposalId && (!link.session.currentProposal(ui.editor) ||
             ui.editor.dirty() || (link.session.proposalShown && !ui.correctionId)))
@@ -899,7 +918,7 @@ private struct Studio
         ui.linked = link.active();
         if (!ui.linked) ui.following = firstFollow = false;
         ui.changes = link.session.updates;
-        ui.paused = ui.linked && (ui.layerDrag.moving || ui.mirroring || ui.editor.dirty() || ui.editor.protectRedo() ||
+        ui.paused = ui.linked && (ui.pose.editing || ui.layerDrag.moving || ui.mirroring || ui.editor.dirty() || ui.editor.protectRedo() ||
             link.session.disk == Disk.waiting || link.session.disk == Disk.invalid || link.session.disk == Disk.pageMismatch ||
             link.session.disk == Disk.missing || link.session.disk == Disk.locked || link.session.disk == Disk.memory);
         if (ui.editor.takeHistoryWarning())
@@ -926,6 +945,13 @@ private struct Studio
 
     void setCursor()
     {
+        if (ui.pose.editing)
+        {
+            const hot = ui.poseHit(ui.pointer);
+            SetCursor(ui.pose.dragging || ui.dragging || ui.pose.hit(ui.view,ui.pointer) >= 0 ? move :
+                ui.canPose(hot) ? hand : arrow);
+            return;
+        }
         const button = ui.hit(ui.pointer);
         const inView = ui.view.contains(ui.pointer);
         const nav = ui.navigator();
@@ -1026,6 +1052,7 @@ private struct Studio
             if (!moving && ui.layerDrag.moving) SetTimer(window,layerScrollTimer,150,null);
         }
         else if (ui.scrolling) ui.scroll(p.y);
+        else if (ui.pose.dragging) ui.pose.slide(ui.view,p);
         else if (ui.movingLandmark >= 0) ui.moveLandmark(p);
         else if (ui.navigating) ui.navigate(p);
         else if (ui.dragging) ui.view.pan(p.x - ui.pointer.x, p.y - ui.pointer.y);
@@ -1059,6 +1086,7 @@ private struct Studio
 
     void refineAt(Point p, bool insert)
     {
+        if (ui.pose.editing) return;
         if (ui.region.active) { cancelRegion(); return; }
         if (ui.mirroring)
         {
@@ -1116,6 +1144,30 @@ private struct Studio
         ui.paletteNotice = null;
         SetFocus(window);
         ui.focus = Action.none;
+        if (ui.pose.editing)
+        {
+            pointerMove(p);
+            if (ui.view.contains(p))
+            {
+                if (message != WM_LBUTTONDOWN || ui.space ||
+                    !ui.pose.grabJoint(ui.view,p,GetKeyState(VK_SHIFT) < 0))
+                {
+                    beforeDrag = ui.view;
+                    ui.dragging = true;
+                }
+            }
+            else
+            {
+                const action = ui.poseHit(p);
+                if (message != WM_LBUTTONDOWN || !ui.canPose(action)) return;
+                ui.posePressed = action;
+            }
+            held = message;
+            if (!activePen) SetCapture(window);
+            setCursor();
+            refresh();
+            return;
+        }
         if (!ui.view.contains(p) && ui.hit(p) != Action.eyedropper) ui.dropper.clear();
         pointerMove(p);
         if (ui.view.contains(p))
@@ -1235,7 +1287,13 @@ private struct Studio
         if (!revert && ui.editor.bendRejected()) ui.report = "Handle limit reached. Kept the last valid bend."w;
         if (!ui.region.active && !revert && ui.editor.eraseFailure().length) ui.report = ui.editor.eraseFailure();
         if (!ui.region.active && !revert && ui.editor.pencilRejected()) ui.report = ui.editor.pencilFailure();
-        if (ui.movingLandmark >= 0) ui.finishLandmark(revert);
+        if (ui.pose.editing)
+        {
+            if (!revert && ui.pose.rejected) ui.report = "Outside page. Restored the previous pose."w;
+            ui.pose.finish(revert);
+            ui.posePressed = PoseAction.none;
+        }
+        else if (ui.movingLandmark >= 0) ui.finishLandmark(revert);
         else if (ui.navigating) ui.navigating = false;
         else if (ui.region.active) ui.region.finish(revert);
         else if (ui.layerDrag.index >= 0)
@@ -1258,6 +1316,14 @@ private struct Studio
     {
         if (held != downMessage) return;
         pointerMove(p,level);
+        if (ui.pose.editing)
+        {
+            const pressed = ui.posePressed;
+            stopGesture();
+            if (pressed != PoseAction.none && pressed == ui.poseHit(p)) poseAction(pressed);
+            setCursor();
+            return;
+        }
         const action = ui.pressed;
         if (ui.picking() && !ui.dragging && action == Action.none && downMessage == WM_LBUTTONDOWN)
         {
@@ -1284,6 +1350,12 @@ private struct Studio
         screen.y = cast(short)(lp >> 16);
         if (!ScreenToClient(window, &screen)) return;
         const p = Point(screen.x / ui.view.pixelRatio, screen.y / ui.view.pixelRatio);
+        if (ui.pose.editing)
+        {
+            if (ui.view.contains(p)) ui.view.wheel(p,cast(short)(wp >> 16));
+            pointerMove(p);
+            return;
+        }
         if (ui.layerDrag.moving)
         {
             if (ui.inList(p)) ui.list.wheel(cast(short)(wp >> 16));
@@ -1329,6 +1401,70 @@ private struct Studio
         if (nav.surface(p)) ui.navigate(p,cast(short)(wp >> 16));
         else if (!nav.contains(p)) ui.view.wheel(p, cast(short)(wp >> 16));
         pointerMove(p);
+    }
+
+    void poseAction(PoseAction a)
+    {
+        if (!ui.canPose(a)) return;
+        ui.report = null;
+        final switch (a)
+        {
+            case PoseAction.none: return;
+            case PoseAction.undo: ui.pose.history(false); break;
+            case PoseAction.redo: ui.pose.history(true); break;
+            case PoseAction.reset: ui.pose.reset(ui.view.page,ui.figures,ui.landmarks); break;
+            case PoseAction.fit: ui.view.fit(); break;
+            case PoseAction.save: command(Command.saveGuides); return;
+            case PoseAction.trace: ui.endPose(true); break;
+            case PoseAction.hide: ui.endPose(false); break;
+        }
+        setCursor();
+        refresh();
+    }
+
+    bool poseKey(WPARAM code)
+    {
+        if (held)
+        {
+            if (code == VK_ESCAPE) stopGesture(true);
+            return true;
+        }
+        const shift = GetKeyState(VK_SHIFT) < 0;
+        if (GetKeyState(VK_CONTROL) < 0)
+        {
+            if (code == 'Z') poseAction(shift ? PoseAction.redo : PoseAction.undo);
+            else if (code == 'Y') poseAction(PoseAction.redo);
+            else if (code == VK_F8) poseAction(PoseAction.save);
+            else if (code == 'L' && link.active()) toggleLive();
+            else if (code == VK_F9 && shift) poseAction(PoseAction.hide);
+            else ui.report = "Finish Pose with Enter or Esc to use drawing commands"w;
+        }
+        else switch (code)
+        {
+            case VK_ESCAPE: poseAction(PoseAction.hide); break;
+            case VK_RETURN: poseAction(PoseAction.trace); break;
+            case 'R': poseAction(PoseAction.reset); break;
+            case 'F': case '0': case VK_HOME: poseAction(PoseAction.fit); break;
+            case VK_SPACE: ui.space = true; break;
+            case '1': ui.view.actualSize(); break;
+            case VK_ADD: case VK_OEM_PLUS: ui.view.zoomAt(ui.view.midpoint(),ui.view.zoom*1.25); break;
+            case VK_SUBTRACT: case VK_OEM_MINUS: ui.view.zoomAt(ui.view.midpoint(),ui.view.zoom/1.25); break;
+            case VK_TAB:
+                ui.pose.selected = (ui.pose.selected+(shift ? jointCount-1 : 1))%jointCount;
+                break;
+            case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN:
+                const index = ui.pose.selected;
+                auto p = ui.pose.pose.joints[index].pixels(ui.view.page);
+                const step = shift ? 10 : 1;
+                p.x += code == VK_LEFT ? -step : code == VK_RIGHT ? step : 0;
+                p.y += code == VK_UP ? -step : code == VK_DOWN ? step : 0;
+                if (!ui.pose.move(index,ui.view.page,p,false)) ui.report = "Move would leave the page"w;
+                break;
+            default: break;
+        }
+        setCursor();
+        refresh();
+        return true;
     }
 
     bool regionKey(WPARAM code)
@@ -1410,6 +1546,7 @@ private struct Studio
     {
         ui.report = null;
         ui.paletteNotice = null;
+        if (ui.pose.editing) return poseKey(code);
         if (code == VK_F1 && GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_SHIFT) >= 0)
         {
             drawingActions();
@@ -1470,7 +1607,8 @@ private struct Studio
         {
             if (!held && !ui.preview && !ui.picking())
             {
-                command(GetKeyState(VK_CONTROL) < 0 ? Command.matchPointers :
+                command(GetKeyState(VK_CONTROL) < 0 ?
+                    (GetKeyState(VK_SHIFT) < 0 ? Command.pose : Command.matchPointers) :
                     GetKeyState(VK_SHIFT) < 0 ? Command.previousView : Command.nextView);
                 setCursor();
             }

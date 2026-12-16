@@ -1882,10 +1882,74 @@ private int storageChecks()
     return 0;
 }
 
+private int poseWorkspace()
+{
+    import studio.pose : Joint;
+    import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+    if (CoInitializeEx(null,2) < 0) return 480;
+    scope(exit) CoUninitialize();
+    static __gshared Workspace desk;
+    desk.editor.load(null);
+    const original = desk.editor.revision();
+    foreach (uint dpi; [96u,144u,192u])
+    foreach (uint width; [618u,1080u])
+    {
+        CanvasProbe probe;
+        scope(exit) { renderer.discard(); probe.close(); }
+        const size = Pixels(width*dpi/96,640*dpi/96);
+        desk.resize(size.w,size.h,dpi);
+        desk.view.fit();
+        const prior = desk.view;
+        if (!desk.startPose() || desk.startPose() || desk.tracePose()) return 481;
+        const source = desk.pose.pose;
+        float last = 0;
+        foreach (n; 1 .. cast(int)PoseAction.max+1)
+        {
+            const a = cast(PoseAction)n;
+            const b = desk.poseButton(a);
+            if (b.left < last || b.right > desk.windowWidth || b.right-b.left < 48 ||
+                desk.poseHit(Point((b.left+b.right)/2,32)) != a) return 482;
+            last = b.right;
+        }
+        const index = Joint.leftElbow;
+        const p = desk.view.screen(source.joints[index].pixels(desk.view.page));
+        const q = Point(p.x-17,p.y-12);
+        uint pixel(Point at)
+        {
+            return probe.rgb(cast(uint)(at.x*dpi/96),cast(uint)(at.y*dpi/96));
+        }
+        if (!renderer.attachProbe(probe,size) || !renderer.paint(null,size,desk) ||
+            desk.pose.hit(desk.view,p) != index || !desk.pose.grabJoint(desk.view,p,false)) return 483;
+        desk.pose.slide(desk.view,q);
+        if (!renderer.paint(null,size,desk) || pixel(q) != 0xffbe88 ||
+            desk.pose.pose.joints[Joint.leftWrist] == source.joints[Joint.leftWrist]) return 484;
+        desk.pose.finish(true);
+        if (desk.pose.pose != source || desk.pose.undoCount() || !desk.pose.grabJoint(desk.view,p,true)) return 485;
+        desk.pose.slide(desk.view,q);
+        desk.pose.finish(false);
+        if (desk.pose.pose.joints[Joint.leftWrist] != source.joints[Joint.leftWrist] ||
+            desk.pose.pose.joints[index] == source.joints[index] || !desk.canPose(PoseAction.undo) ||
+            !desk.pose.history(false) || desk.pose.pose != source) return 486;
+        desk.view.pan(35,21);
+        desk.endPose(true);
+        if (desk.view != prior || !desk.tracePose() || !renderer.paint(null,size,desk)) return 487;
+        const old = desk.view.screen(source.joints[index].pixels(desk.view.page));
+        if (pixel(old) == 0xffffff) return 488;
+        if (!desk.startPose()) return 489;
+        desk.endPose(false);
+        if (desk.tracePose() || !renderer.paint(null,size,desk) || pixel(old) != 0xffffff ||
+            desk.editor.revision() != original || desk.editor.dirty() || desk.editor.canUndo()) return 490;
+    }
+    desk.resetDrawingView();
+    if (desk.pose.pose.present) return 491;
+    return 0;
+}
+
 private int runTests()
 {
     scope(exit) renderer.close();
     if (!renderer.initialize()) return 20;
+    if (const result = poseWorkspace()) return result;
     if (const result = storageChecks()) return result;
     if (const result = overlapChecks()) return result;
     if (const result = clipboardChecks()) return result;

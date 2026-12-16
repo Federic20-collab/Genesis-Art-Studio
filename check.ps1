@@ -91,6 +91,11 @@ function Get-ProjectChecksums {
             } elseif ($record.inputs[0] -cne [IO.Path]::ChangeExtension($path, '.genart')) {
                 throw "Missing editable source in the record for $path"
             }
+        } elseif ($path -ceq 'art/pose-001/Weight-Shift.gasguides') {
+            if ($record.format -cne 'gasguides' -or
+                (Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8) -cne 'GenesisArtStudioGuides 4') {
+                throw 'Expected an original pose in guide layout format 4.'
+            }
         } elseif ($path -ne 'PROVENANCE.json') {
             $header = Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8
             if ($header -cnotmatch ('SPDX-License-Identifier: ' + [regex]::Escape($expectedSpdx) + '(?: -->)?$')) {
@@ -165,7 +170,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'view_tests' 'viewTestEntry' @('tests/view_tests.d', $view, $startup) @('kernel32')
     $curves = 'source/studio/curves.d'
     $editor = 'source/studio/editor.d'
-    $geometry = @('source/studio/presets.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d', 'source/studio/groups.d', 'source/studio/mirror.d', 'source/studio/pencil.d', 'source/studio/eraser.d', 'source/studio/brushes.d', 'source/studio/layers.d')
+    $geometry = @('source/studio/pose.d', 'source/studio/presets.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d', 'source/studio/groups.d', 'source/studio/mirror.d', 'source/studio/pencil.d', 'source/studio/eraser.d', 'source/studio/brushes.d', 'source/studio/layers.d')
     $testInputs = @($curves, $editor, $view, $startup) + $geometry
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
@@ -208,6 +213,7 @@ function Invoke-ProjectBuild {
     $live = 'source/studio/live.d'
     $liveTests = @('tests/live_tests.d', $live, $swatchFile, $preview, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'live_tests' 'liveTestEntry' $liveTests @('kernel32')
+    Invoke-Target 'pose_tests' 'poseEntry' (@('tests/pose_tests.d') + $liveTests[1..($liveTests.Length-1)]) @('kernel32')
     $capacityTests = @('tests/capacity_tests.d', $objects) + $liveTests[1..($liveTests.Length-1)]
     Invoke-Target 'capacity_tests' 'capacityTestEntry' $capacityTests @('kernel32')
     $profileSources = @('tests/scale_profile.d', $live, $swatchFile) + $workspaceTests[1..($workspaceTests.Length-1)]
@@ -222,7 +228,7 @@ function Invoke-ProjectBuild {
                 "$platform/png.d", 'source/studio/ink.d', $d2d) + $testInputs
     Invoke-Target 'bridge_fixture' 'bridgeTestEntry' $bridge @('kernel32','d2d1','ole32')
     $assistant = @('assistant/server.d','assistant/catalog.d','assistant/tools.d','assistant/pipe.d',
-                   'source/studio/document.d', $curves, $view, 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/layers.d',
+                   'source/studio/document.d', $curves, $view, 'source/studio/pose.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/layers.d',
                    "$platform/files.d")
     $runtime = @('kernel32','advapi32','shell32','msvcrt','ucrtbase')
     Invoke-Target 'studio-mcp' '' $assistant $runtime -StandardD
@@ -915,13 +921,14 @@ function Test-DocumentExports([string]$exe) {
 }
 
 function Test-StudioFiles([string]$exe, [string]$target) {
-    $prefix = if ($target -eq 'width_tests') { 'phase159-width-' } elseif ($target -eq 'expression_tests') { 'phase150-' } elseif ($target -eq 'recovery_tests') { 'phase007-' } elseif ($target -eq 'preset_tests') { 'phase019-' } elseif ($target -eq 'brush_tests') { 'phase027-' } else { 'phase005-' }
+    $prefix = if ($target -eq 'pose_tests') { 'phase160-figure-' } elseif ($target -eq 'width_tests') { 'phase159-width-' } elseif ($target -eq 'expression_tests') { 'phase150-' } elseif ($target -eq 'recovery_tests') { 'phase007-' } elseif ($target -eq 'preset_tests') { 'phase019-' } elseif ($target -eq 'brush_tests') { 'phase027-' } else { 'phase005-' }
     $fixture = Join-Path $out ($prefix + [guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
     $files = if ($target -eq 'eye_tests') {
         'A.genart','B.genart','A.svg','B.svg','A.png','B.png','pair.png','Gradient.genart','Gradient.svg','Gradient.png',
         'Prism.genart','Prism.svg','Prism.png','Amber-Orbit.genart','Extended.genart'
     } elseif ($target -eq 'live_tests') { 'live-test.genart' }
+      elseif ($target -eq 'pose_tests') { 'study.gasguides','study.genart' }
       elseif ($target -eq 'width_tests') { 'half.genart','half.svg' }
       elseif ($target -eq 'preset_tests') { 'personal.gaspalette','sheet.gasguides','expression.gaslook','proposal.gaslook','Full.gaslook' }
       elseif ($target -eq 'expression_tests') { 'compared.png','applied.png','selection.genart','selected.png','selected.svg','expected.png','expected.svg' }
@@ -1172,7 +1179,7 @@ function Invoke-Target {
         # Test-AssistantBridge runs these together once all three binaries pass their import checks.
     } elseif ($name -eq 'document_tests') {
         Test-DocumentExports $exe
-    } elseif ($name -in 'width_tests','eye_tests','live_tests','recovery_tests','preset_tests','brush_tests','expression_tests') {
+    } elseif ($name -in 'pose_tests','width_tests','eye_tests','live_tests','recovery_tests','preset_tests','brush_tests','expression_tests') {
         Test-StudioFiles $exe $name
     } else {
         & $exe

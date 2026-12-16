@@ -6,6 +6,7 @@ import core.sys.windows.winerror : ERROR_FILE_NOT_FOUND;
 import core.sys.windows.winnt;
 import studio.curves;
 import studio.brushes;
+import studio.pose : Pose, jointKeys, jointCount, poseUnit;
 import studio.pencil : Stabilizer;
 import studio.view : Point, FigureGuides, Landmarks, FaceGuides;
 import studio.presets;
@@ -117,13 +118,14 @@ struct GuideLayout
     bool showMarks;
     FaceGuides face;
     bool showFace;
+    Pose pose;
 
-    bool valid() const { return figures.valid() && landmarks.valid() && face.valid(); }
+    bool valid() const { return figures.valid() && landmarks.valid() && face.valid() && pose.valid(); }
 }
 
 bool saveLayout(const(wchar)* path, ref const GuideLayout layout)
 {
-    char[512] text;
+    char[2048] text;
     auto w = Writer(text[]);
     return writeLayout(w,layout) && writeFile(path,text[0..w.used]);
 }
@@ -132,9 +134,9 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
 {
     if (!layout.valid()) return false;
     // Retain byte compatibility when the extra fields carry no information.
-    const extended = layout.showFace || layout.face != FaceGuides.init;
-    const customGap = layout.face.spacing != FaceGuides.init.spacing;
-    w.add("GenesisArtStudioGuides "); w.number(customGap ? 3 : extended ? 2 : 1);
+    const extended = layout.pose.present || layout.showFace || layout.face != FaceGuides.init;
+    const customGap = layout.pose.present || layout.face.spacing != FaceGuides.init.spacing;
+    w.add("GenesisArtStudioGuides "); w.number(layout.pose.present ? 4 : customGap ? 3 : extended ? 2 : 1);
     w.add("\ncolumns "); w.number(layout.figures.columns);
     w.add("\nhalfHeads "); w.number(layout.figures.halves);
     w.add("\nmargin "); w.number(layout.figures.margin);
@@ -152,17 +154,27 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
         w.add("\nmouth "); w.number(layout.face.percent[2]);
         if (customGap) { w.add("\nspacing "); w.number(layout.face.spacing); }
     }
+    if (layout.pose.present)
+    {
+        w.add("\npose "); w.number(jointCount);
+        foreach (i, ref p; layout.pose.joints)
+        {
+            w.put('\n'); w.add(jointKeys[i]);
+            w.put(' '); w.number(p.x); w.put(' '); w.number(p.y);
+        }
+    }
     w.put('\n');
     return !w.failed;
 }
 
 bool parseLayout(const(char)[] bytes, ref GuideLayout result)
 {
-    if (bytes.length > 512) return false;
+    if (bytes.length > 2048) return false;
     auto r = Reader(bytes);
     if (!r.take("GenesisArtStudioGuides")) return false;
     const schema = r.token();
-    if (schema.length != 1 || schema[0] < '1' || schema[0] > '3') return false;
+    if (schema.length != 1 || schema[0] < '1' || schema[0] > '4' ||
+        (schema[0] != '4' && bytes.length > 512)) return false;
     GuideLayout next;
     if (!r.take("columns")) return false;
     next.figures.columns = r.number(4);
@@ -188,10 +200,20 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
             if (!r.take(name)) return false;
             next.face.percent[i] = r.number(99);
         }
-        if (schema[0] == '3')
+        if (schema[0] >= '3')
         {
             if (!r.take("spacing")) return false;
             next.face.spacing = r.number(99);
+        }
+    }
+    if (schema[0] == '4')
+    {
+        if (!r.take("pose") || r.number(jointCount) != jointCount) return false;
+        next.pose.present = true;
+        foreach (i, ref p; next.pose.joints)
+        {
+            if (!r.take(jointKeys[i])) return false;
+            p.x = r.number(poseUnit); p.y = r.number(poseUnit);
         }
     }
     r.skip();

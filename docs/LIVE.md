@@ -3,12 +3,13 @@
 
 Open a working copy in Genesis Art Studio. Click **Live** beside File, choose **File → Live edits**, or press **Ctrl+L**. Studio needs a saved drawing. It saves any pending edits when starting Live and asks for a filename for a new page.
 
-The green indicator means Live is enabled. The count shows accepted edits in this session when no object is selected. Press Ctrl+L again to disconnect. Opening another drawing, starting a new page or changing the file through Save as also disconnects.
+The green indicator means Live is enabled. The count shows committed drawing edits in this session when no object is selected. Press Ctrl+L again to disconnect. Opening another drawing, starting a new page or changing the file through Save as also disconnects.
 
 A **Draft saved** message during manual editing refers to a private [recovery copy](PHASE-007.md). Live stays on hold until the drawing itself is saved or the edit is resolved. Recovering a draft disconnects Live and leaves the original project alone. Choose where to save the recovered copy before reconnecting.
 
 ## How it feels
 
+- In [the pose editor](PHASE-160.md), Live pauses normal drawing operations. The artist can adjust joints locally and a client can inspect or move the guide. Studio redraws an accepted move before replying. Only the pose revision advances. **Ctrl+F8** saves the visible guide separately.
 - A client changes an object or transforms several together. Studio checks the revision, validates the candidate, saves the whole editable drawing, updates the canvas and replies. Each changed command is one undo step. There is no separate Send or Save step in Studio.
 - A writable client can [preview a local correction](PHASE-155.md) without saving. The artist or the client can apply or discard the reviewed geometry. Other editing commands stay immediate.
 - A client with write access can [show a proposed expression](PHASE-102.md) beside the drawing. This opens a comparison without saving or changing the Live count. Apply it in Studio or close the comparison.
@@ -27,7 +28,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 For [Phase 151](PHASE-151.md) and later, use up to 64 layer rows including masks, 32 variant folders and 8192 pixels per side. With older builds stay within their reported capabilities. Through Phase 150 the respective maximums were 16, 8 and 3200. Use a matching bridge and editor.
 
-Studio 0.159.0 provides [69 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 15 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.160.0 provides [71 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 16 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
@@ -75,6 +76,8 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 
 | Request | Meaning |
 | --- | --- |
+| `pose` | Read `ok REV pose TOKEN MODE canvas W H undo N redo N joints COUNT` followed by ordered `NAME X Y` triples. MODE is `hidden`, `tracing` or `editing`. COUNT is 0 before creation, otherwise 16. Coordinates use document pixels. See the [joint names](PHASE-160.md). |
+| `REV pose-move TOKEN NAME X Y branch` or `single` | While the pose editor is open, apply one [joint move](PHASE-160.md) and return a fresh pose snapshot. Use `branch` for connected motion and `single` for the named joint alone. A stale token returns `pose-changed`. Closed editing and out-of-page moves return `pose-closed` and `pose-range`. A no-op keeps the token. Check both revisions before each change. |
 | `guides` | Read [figure coordinates](PHASE-057.md), visibility, proportions and landmark heights in one response. Guide changes leave the drawing revision alone. |
 | `guides face` | Include [face levels](PHASE-094.md) in the same read. Appends `face V eyes P Y nose P Y mouth P Y`. Visibility is 0 or 1. Percentages run from crown to chin. Each Y is a page coordinate and can be passed to `align-guide` with its corresponding name. |
 | `guides eyes` | Include face levels and [front eye centers](PHASE-095.md). Appends `spacing P left-eye X right-eye X` after the face data. Use the reported X value with `align-guide` to move along the horizontal axis only. |

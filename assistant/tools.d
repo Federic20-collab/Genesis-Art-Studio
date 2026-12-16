@@ -2,6 +2,7 @@
 module assistant.tools;
 
 import assistant.catalog;
+import studio.pose : jointKeys, jointCount, PoseEditor;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
@@ -31,6 +32,9 @@ private string reason(string code)
         case "color-mismatch": return "Every target must match the source paint. Read studio_find_color again and check the IDs.";
         case "needs-paint": return "Choose visible artwork outside masks with the requested stroke or fill enabled. Check studio_get.";
         case "wrong-view": return "Inspect the objects and studio_guides. The paths must fit in the stated source view.";
+        case "pose-closed": return "Open the pose guide in Studio with Ctrl+Shift+F9 before moving a joint.";
+        case "pose-changed": return "The pose changed. Read studio_pose again before moving a joint.";
+        case "pose-range": return "The joint or a connected joint would leave the canvas. Choose a closer position.";
         case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
         case "no-component": return "Choose visible artwork, a grouped member or the appropriate layer or mask row.";
         case "outside-ids": return "A change targets a path outside the allowed IDs.";
@@ -181,6 +185,37 @@ private J selection(Reply r)
     auto ids = readIDs(r.body);
     check(ids.length ? ids.canFind(primary) : primary == 0);
     return obj("revision", r.revision, "primary", nullableID(primary), "ids", ids);
+}
+
+private J readPose(Reply r)
+{
+    check(take(r.body) == "pose");
+    const versionId = number(r.body);
+    auto mode = take(r.body);
+    check(versionId && ["hidden","tracing","editing"].canFind(mode) && take(r.body) == "canvas");
+    Page page;
+    page.width = number(r.body);
+    page.height = number(r.body);
+    check(page.valid() && take(r.body) == "undo");
+    auto undo = number(r.body);
+    check(take(r.body) == "redo");
+    auto redo = number(r.body);
+    check(undo <= PoseEditor.limit && redo <= PoseEditor.limit-undo && take(r.body) == "joints");
+    const n = number(r.body);
+    check(n == jointCount || (!n && mode == "hidden" && !undo && !redo));
+    auto reader = Reader(r.body);
+    auto joints = obj();
+    foreach (i; 0 .. n)
+    {
+        check(reader.take(jointKeys[i]));
+        const p = reader.point();
+        check(!reader.failed && p.x >= 0 && p.y >= 0 && p.x <= page.width && p.y <= page.height);
+        joints[jointKeys[i]] = pair(p);
+    }
+    reader.skip();
+    check(reader.pos == reader.text.length);
+    return obj("revision",r.revision,"poseRevision",versionId,"mode",mode,
+               "canvas",obj("width",page.width,"height",page.height),"undo",undo,"redo",redo,"joints",joints);
 }
 
 private J brushes(Reply r)
@@ -1238,6 +1273,12 @@ J callTool(Send send, J tool, J args)
     switch (name)
     {
         case "status": return client.status();
+        case "pose": return readPose(client.request("pose"));
+        case "pose_move":
+            auto command = token(args["revision"]) ~ " pose-move " ~ token(args["poseRevision"]) ~
+                " " ~ args["joint"].str ~ " " ~ coord(args["position"]) ~
+                (args.field("single",J(false)).boolean ? " single" : " branch");
+            return readPose(client.request(command,asUint(args["revision"])));
         case "capacity": return client.capacity(args.field("historyMemory",J(false)).boolean,
                                                 args.field("gradients",J(false)).boolean);
         case "guides":

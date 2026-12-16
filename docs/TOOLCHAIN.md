@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 159 checks 69 MCP tools, including 15 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 160 checks 71 MCP tools, including 16 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -343,6 +343,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 158](PHASE-158.md) runs the normal, wider and combined contour profiles in a temporary directory. They compare two halves of a cubic, raster tiles, gradient edits, PNG and SVG output, older readers, oversize saves and eviction of whole-drawing history. The dialog and Live tests cover empty and full gradients and optional response fields.
 
 [Phase 159](PHASE-159.md) tests all 192 line widths, half-scale fitting of 269 outlines, PNG comparisons on three isolated paths, SVG width, draft and brush recovery and a 559-object Live page conflict. The harness verifies the original page, Top resize, Undo and Redo on a disposable working file.
+
+[Phase 160](PHASE-160.md) tests a 16-joint standing pose, a bent elbow and knee, whole-body and individual movement, rejection at page edges, 32-step history, layouts 1–4, stale assistant moves and drawing isolation. The workspace probe exercises six window and DPI combinations, including actual handle and tracing pixels.
 
 ## Windows downloads
 

@@ -26,7 +26,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths, pathsPng, pathsSvg, capacity }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths, pathsPng, pathsSvg, capacity, pose }
 
 bool newCanvas(Command cmd)
 {
@@ -111,6 +111,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
         AppendMenuW(guides,figures ? MF_CHECKED : 0,Command.figures,"&Show figure guides\tF7"w.ptr);
         AppendMenuW(guides,0,Command.proportions,"Set &proportions…\tShift+F7"w.ptr);
         AppendMenuW(guides,MF_SEPARATOR,0,null);
+        AppendMenuW(guides,0,Command.pose,"Edit &pose guide…\tCtrl+Shift+F9"w.ptr);
         AppendMenuW(guides,landmarks ? MF_CHECKED : 0,Command.landmarks,"Show &landmarks\tF8"w.ptr);
         AppendMenuW(guides,0,Command.levels,"Set landmark &heights…\tShift+F8"w.ptr);
         AppendMenuW(guides,MF_SEPARATOR,0,null);
@@ -2692,7 +2693,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 159\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 160\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

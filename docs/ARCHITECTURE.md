@@ -274,6 +274,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 159](PHASE-159.md) stores stroke and brush widths in a four-byte field with exact half-pixel steps. Page fitting rounds the rational scale in half-pixel units. Format 19 uses the complete layer records even for a default canvas. Draft and brush headers also change only when needed. Live reports the incoming size only after successful parsing and leaves the current baseline intact.
 
+[Phase 160](PHASE-160.md) keeps 16 page-relative points in a guide separate from document paths. A drag computes each preview from the starting pose. A bounded list stores the current state and up to 32 changes. The guide file uses format 4 only for poses. Live checks both revisions and repaints accepted moves before acknowledging them.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
