@@ -1945,10 +1945,38 @@ struct Editor
         return hit;
     }
 
+    // Ordinary clicks stop at the first editable hit. Overlap navigation
+    // collects the same hits front to back without changing stacking order.
     int pick(ref const View view, Point p)
     {
+        int[1] hit = void;
+        return hitsAt(view,p,hit[]) ? hit[0] : -1;
+    }
+
+    bool stepPick(ref const View view, Point p, bool backwards, out int rank, out int total)
+    {
+        if (busy() || plotting() || tool != Tool.edit || !view.contains(p)) return false;
+        int[maxCurves] hits = void;
+        total = hitsAt(view,p,hits[]);
+        if (!total) return false;
+        int at = backwards ? total-1 : 0;
+        foreach (j; 0 .. total) if (hits[j] == selected)
+        {
+            at = (j+(backwards ? total-1 : 1))%total;
+            break;
+        }
+        rank = at+1;
+        use(Tool.edit);
+        selected = hits[at];
+        pen = strokes[selected].style;
+        return true;
+    }
+
+    private int hitsAt(ref const View view, Point p, int[] hits)
+    {
         const point = view.document(p);
-        if (!inPage(point,layers.page)) return -1;
+        if (!inPage(point,layers.page) || !hits.length) return 0;
+        int found;
         const mask = onMask();
         uint testedBase;
         bool covered;
@@ -1958,17 +1986,18 @@ struct Editor
             if (mask ? s.layer != activeLayer : s.maskFor != 0) continue;
             if (!s.editable() || !scratch.hit(*s,point,5/view.scale(),view.zoom) ||
                 !scratch.maskAllows(strokes[0..count],*s,point,view.zoom)) continue;
-            if (!s.clipBase) return i;
             // Do not grab an invisible extension of a clipped stroke. Locked
             // bases still supply coverage. Test each base only once per pick.
-            if (testedBase != s.clipBase)
+            if (s.clipBase && testedBase != s.clipBase)
             {
                 testedBase = s.clipBase;
                 covered = scratch.coveredBy(strokes[0..i],testedBase,point,0,view.zoom);
             }
-            if (covered) return i;
+            if (s.clipBase && !covered) continue;
+            hits[found++] = i;
+            if (found == hits.length) break;
         }
-        return -1;
+        return found;
     }
 
     // Desktop selection adds a drag rectangle on empty space. A control

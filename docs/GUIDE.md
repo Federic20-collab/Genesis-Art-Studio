@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 121** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 122** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -248,6 +248,8 @@ Select one shape, click **Fill** in the bottom palette and drag **Opacity** towa
 Open **Objects → Groups**. Select parts and press **Ctrl+G** to give them a shared name. **Ctrl+Shift+G** clears membership. In a working copy of Lagoon, **By prefix** makes 13 groups from the existing names in one step. The group eye and lock controls affect the entire row. [Phase 015](PHASE-015.md) explains how groups survive saving, Undo, recovery and Live editing.
 
 ## Selecting several parts
+
+To [reach behind a painted shape](PHASE-122.md), choose **Edit** (**V**) and hover over the overlap. Press **Q** to step from front to back or **Shift+Q** for the opposite direction. The status shows the position, ID and name of the current object.
 
 Press **V** and Shift-click visible parts or drag from empty space around a set. In Objects, Ctrl-click individual rows or Shift-click a range. [Outline picking](PHASE-121.md) skips distant edges when a click falls inside many overlapping outlines. **Ctrl+F**, type `pupil` in [Lagoon A](../art/eye-001/Lagoon-A.genart), then **Ctrl+Enter** to select all seven matches. Use **T** to transform them together. Assistants can inspect the selected IDs through Live. See [Phase 014](PHASE-014.md).
 

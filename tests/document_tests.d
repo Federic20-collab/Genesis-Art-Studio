@@ -804,6 +804,11 @@ private int clippingMasks()
     v.actualSize();
     if (e.pick(v,Point(90,470)) != 0 || e.pick(v,Point(740,470)) != 4 ||
         e.pick(v,Point(880,410)) != -1) return 153;
+    int position, total;
+    if (e.stepPick(v,Point(880,410),false,position,total) || total ||
+        !e.stepPick(v,Point(740,470),false,position,total) || e.selected != 4 ||
+        position != 1 || total < 1 || e.dirty()) return 416;
+    e.selected = -1;
     PixelMap map;
     scope(exit) map.clear();
     Pixel p;
@@ -1030,6 +1035,10 @@ private int layerMasks()
     v.actualSize();
     if (e.pick(v,Point(440,320)) != -1 || e.pick(v,Point(730,320)) != 0 ||
         !e.chooseLayer(2) || e.pick(v,Point(440,320)) != 2 || e.pick(v,Point(730,320)) != -1) return 190;
+    int position, total;
+    if (!e.stepPick(v,Point(440,320),false,position,total) || e.selected != 2 ||
+        e.stepPick(v,Point(730,320),false,position,total) || e.selected != 2) return 417;
+    e.selected = -1;
     e.stepLayerOpacity(-50);
     map.clear();
     if (!writeSvg(svg.ptr,e.scene()) || !writePng(png.ptr,e.scene())) return 192;

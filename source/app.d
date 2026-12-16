@@ -1718,6 +1718,7 @@ private struct Studio
                 if (ui.editor.plotting()) activate(Action.closePath);
                 else activate(ui.focus);
                 break;
+            case 'Q': ui.pickUnder(GetKeyState(VK_SHIFT) < 0); break;
             case 'O': ui.activate(Action.ellipse); ui.focus = Action.none; break;
             case 'R': ui.activate(Action.box); ui.focus = Action.none; break;
             case 'P': ui.activate(Action.path); ui.focus = Action.none; break;
@@ -1913,7 +1914,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             break;
         case WM_KEYDOWN:
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == VK_F12 || wp == 'A' ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'Q' || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == VK_F12 || wp == 'A' ||
                 ((wp == 'B' || wp == 'R' || wp == 'D' || wp == 'C') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X' || wp == 'J' || wp == 'K' || wp == 'U') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == VK_PRIOR || wp == VK_NEXT || wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J' || wp == 'K' || wp == 'U' || wp == 'V' || wp == 'P') && GetKeyState(VK_CONTROL) < 0))) return 0;

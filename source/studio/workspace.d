@@ -1218,6 +1218,40 @@ struct Workspace
         return true;
     }
 
+    private wchar[nameLimit+32] pickReport;
+
+    bool pickUnder(bool backwards)
+    {
+        if (preview || region.active || mirroring || picking() || dragging || movingLandmark >= 0 ||
+            editor.busy() || editor.plotting() || layerDrag.index >= 0 || space) return false;
+        if (editor.tool != Tool.edit || !inside || !view.contains(pointer) ||
+            navigator().contains(pointer) || landmarkAt(pointer) >= 0)
+        {
+            report = "Choose Edit (V) and point at overlapping objects"w;
+            return false;
+        }
+        int rank, total;
+        if (!editor.stepPick(view,pointer,backwards,rank,total))
+        {
+            report = "No editable object under the pointer"w;
+            return false;
+        }
+        Label prefix;
+        prefix.number(rank);
+        prefix.add(" of "w);
+        prefix.number(total);
+        prefix.add("   #"w);
+        prefix.number(editor.strokes[editor.selected].id);
+        prefix.add("   "w);
+        const name = editor.strokes[editor.selected].label();
+        pickReport[0..prefix.count] = prefix.text();
+        pickReport[prefix.count..prefix.count+name.length] = name[];
+        report = pickReport[0..prefix.count+name.length];
+        focus = Action.none;
+        if (list.opened) list.sync(editor,view.height,true);
+        return true;
+    }
+
     private wchar[nameLimit+10] variantReport;
 
     bool stepVariant(bool above)
@@ -4794,7 +4828,7 @@ struct Renderer
             ui.editor.tool == Tool.pencil ? "Pencil   /   W pressure   /   S steady   /   Shift detail"w :
             ui.editor.canPositionPoint() ? "Ctrl + drag to bend   /   Right-click to refine"w :
             ui.editor.selected >= 0 ? "Drag squares to move anchors or circles to bend"w :
-            ui.editor.tool == Tool.edit ? "Click, Shift-click or drag a selection box"w :
+            ui.editor.tool == Tool.edit ? "Click or drag a box   /   Q cycles overlaps"w :
             "Drag to draw a curve, then pull the round handles"w;
         label(hint,caption,Box(43,t,416,t+strip),ui.editor.full || ui.backupFailed ? accent : muted);
         if (ui.showSymmetry())

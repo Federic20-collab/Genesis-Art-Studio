@@ -1488,6 +1488,53 @@ private int viewportChecks(ref Workspace scene, Stroke[] pieces, ref CanvasProbe
     return 0;
 }
 
+private int overlapChecks()
+{
+    import studio.curves : maxCurves;
+    static __gshared Workspace desk;
+    static __gshared Stroke[maxCurves] art;
+    foreach (i, ref s; art)
+    {
+        s.id = uint.max-1-cast(uint)i;
+        s.defaultName();
+        s.loop.box(Point(620,300),Point(980,700),false);
+        s.style.paint.fill = cast(uint)(0x110000+i);
+    }
+    desk.resize(1440,1000,144);
+    desk.view.fit();
+    desk.showList(true);
+    desk.pointer = desk.view.screen(Point(800,500));
+    desk.inside = true;
+    auto e = &desk.editor;
+    e.load(art[]);
+    if (e.pick(desk.view,desk.pointer) != maxCurves-1 ||
+        !desk.pickUnder(false) || e.selected != maxCurves-1 || desk.report[0..9] != "1 of 1024"w ||
+        !desk.pickUnder(false) || e.selected != maxCurves-2 ||
+        !desk.pickUnder(true) || e.selected != maxCurves-1 ||
+        !desk.pickUnder(true) || e.selected != 0 || desk.report[0..12] != "1024 of 1024"w ||
+        e.style().paint.fill != art[0].style.paint.fill ||
+        e.dirty() || e.canUndo() || e.scene() != art[]) return 464;
+    art[1].locked = true;
+    art[3].hidden = true;
+    art[4].layerLocked = true;
+    art[5].layerHidden = true;
+    e.load(art[0..6]);
+    if (!desk.pickUnder(true) || e.selected != 0 ||
+        !desk.pickUnder(false) || e.selected != 2 || desk.report[0..6] != "1 of 2"w) return 465;
+    desk.pointer = desk.view.screen(Point(200,100));
+    if (desk.pickUnder(false) || e.selected != 2) return 466;
+    desk.pointer = desk.view.screen(Point(800,500));
+    desk.dragging = true;
+    if (desk.pickUnder(false) || e.selected != 2) return 467;
+    desk.dragging = false;
+    desk.inside = false;
+    if (desk.pickUnder(true)) return 468;
+    desk.inside = true;
+    e.use(Tool.pencil);
+    if (desk.pickUnder(false) || e.selected != -1 || e.dirty() || e.canUndo()) return 469;
+    return 0;
+}
+
 private int storageChecks()
 {
     import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
@@ -1563,6 +1610,7 @@ private int runTests()
     scope(exit) renderer.close();
     if (!renderer.initialize()) return 20;
     if (const result = storageChecks()) return result;
+    if (const result = overlapChecks()) return result;
     ui.editor.load(null);
     ui.resize(1264,820,96);
     if (ui.enabled(Action.symmetry) || ui.enabled(Action.symmetryGuide)) return 1;

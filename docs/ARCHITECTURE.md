@@ -198,6 +198,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 121](PHASE-121.md) rejects distant contour edges before adaptive sampling. For any edge entirely to the right of the pointer, only the start and end sides of the pick ray can change fill parity.
 
+[Phase 122](PHASE-122.md) lets the ordinary picker return either one hit or a front-to-back list. The workspace uses the current selection and pointer position to step through that list without retaining stale row indices.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

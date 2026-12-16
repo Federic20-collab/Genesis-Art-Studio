@@ -19,6 +19,6 @@ The [shape test](../tests/shape_tests.d) checks 14 points on four shapes with fo
 
 ## Next check
 
-An opaque foreground shape can still hide an editable part. Add a way to step through the objects under the pointer while retaining mask, lock and clipping rules.
+An opaque foreground shape can still hide an editable part. Add a way to step through the objects under the pointer while retaining mask, lock and clipping rules. [Phase 122](PHASE-122.md) adds direct access to an editable object beneath an opaque foreground shape.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)
