@@ -2,7 +2,7 @@
 module assistant.tools;
 
 import assistant.catalog;
-import studio.pose : jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
+import studio.pose : FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
@@ -35,6 +35,7 @@ private string reason(string code)
         case "pose-closed": return "Open the pose guide in Studio with Ctrl+Shift+F9 before moving a joint.";
         case "pose-changed": return "The pose changed. Read studio_pose again before moving a joint.";
         case "pose-constraint": return "Check the joint, reach, bend limits, pins and canvas. Use reach on a wrist or ankle and plant on the pelvis. Read studio_pose for active locks.";
+        case "feet-off": return "Use studio_pose_feet with action add before moving a heel, toe or floor.";
         case "pose-range": return "The joint or a connected joint would leave the canvas. Choose a closer position.";
         case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
         case "no-component": return "Choose visible artwork, a grouped member or the appropriate layer or mask row.";
@@ -245,8 +246,32 @@ private J readPose(Reply r)
             "degrees",angle < 0 ? J(null) : J(angle));
     }
     reader.skip();
+    J feet = J(null);
+    if (reader.pos < reader.text.length)
+    {
+        check(n == jointCount && reader.take("feet") && reader.take("floor"));
+        const y = reader.decimal();
+        check(!reader.failed && y >= 0 && y <= page.height);
+        guide.ground.present = true;
+        guide.ground.floor = JointPoint.fromPage(page,Point(0,y)).y;
+        auto marks = obj();
+        foreach (i, ref mark; guide.ground.marks)
+        {
+            const key = footKeys[FootAction.leftHeel+i];
+            check(reader.take(key));
+            const p = reader.point();
+            check(!reader.failed && p.x >= 0 && p.x <= page.width && p.y >= 0 && p.y <= page.height);
+            mark = JointPoint.fromPage(page,p);
+            marks[key] = pair(p);
+        }
+        const span = guide.ground.support;
+        feet = obj("floorY",y,"points",marks,"left",contactKeys[span.feet[0]],"right",contactKeys[span.feet[1]],
+            "support",span.present ? J([JointPoint(span.first,0).pixels(page).x,JointPoint(span.last,0).pixels(page).x]) : J(null),
+            "pelvisInside",span.contains(guide.joints[Joint.pelvis].x));
+        reader.skip();
+    }
     check(!reader.failed && reader.pos == reader.text.length);
-    return obj("revision",r.revision,"poseRevision",versionId,"mode",mode,"bends",bends,
+    return obj("revision",r.revision,"poseRevision",versionId,"mode",mode,"bends",bends,"feet",feet,
                "pivot",pivot != 0,"pins",["off","left","right","both"][pins],
                "canvas",obj("width",page.width,"height",page.height),"undo",undo,"redo",redo,"joints",joints);
 }
@@ -1307,6 +1332,18 @@ J callTool(Send send, J tool, J args)
     {
         case "status": return client.status();
         case "pose": return readPose(client.request("pose"));
+        case "pose_feet":
+        {
+            const action = args["action"].str;
+            const mark = footKeys[FootAction.leftHeel .. FootAction.floor].canFind(action);
+            check(args.has("position") == mark && (mark || !args.has("pair")) &&
+                  args.has("floorY") == (action == "floor"),
+                  "Use floorY only with floor and position with optional pair only for a named heel or toe.");
+            auto line = token(args["revision"]) ~ " pose-feet " ~ token(args["poseRevision"]) ~ " " ~ action;
+            if (mark) line ~= " " ~ coord(args["position"]) ~ (args.field("pair",J(false)).boolean ? " pair" : "");
+            if (action == "floor") line ~= " " ~ token(args["floorY"]);
+            return readPose(client.request(line,asUint(args["revision"])));
+        }
         case "pose_move":
             const single = args.field("single",J(false)).boolean;
             check(!single || (!args.has("motion") && !args.has("bend")),"Omit motion and bend with single.");

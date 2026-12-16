@@ -50,6 +50,6 @@ To switch sides with both endpoints fixed, use the existing wrist or ankle posit
 
 ## Remaining limits
 
-The angle limits are drawing aids chosen by the artist. They do not measure anatomical correctness. Near full extension, small changes of endpoint spacing can still move a knee a long way. The guide ends at the ankles and wrists. Hands, foot shape, contact with the floor and body balance still need review. The guide does not deform existing artwork.
+The angle limits are drawing aids chosen by the artist. They do not measure anatomical correctness. Near full extension, small changes of endpoint spacing can still move a knee a long way. [Phase 163](PHASE-163.md) adds heels, toes and a floor contact check. Hands, foot shape and body balance still need review. The guide does not deform existing artwork.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

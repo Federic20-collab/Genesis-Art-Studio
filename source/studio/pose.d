@@ -54,16 +54,153 @@ struct JointPoint
     bool valid() const { return x >= 0 && x <= poseUnit && y >= 0 && y <= poseUnit; }
 }
 
+// Keep the legacy 16-point tree intact. Optional guide handles follow it
+// in Tab order. The horizontal floor is independent of every ankle.
+enum FootAction : int
+{
+    add, remove, plantLeft, liftLeft, plantRight, liftRight,
+    leftHeel, leftToe, rightHeel, rightToe, floor
+}
+immutable string[FootAction.max+1] footKeys = [
+    "add","remove","plant-left","lift-left","plant-right","lift-right",
+    "left-heel","left-toe","right-heel","right-toe","floor"
+];
+enum floorHandle = jointCount+4;
+immutable wstring[5] footNames = ["Left heel"w,"Left toe"w,"Right heel"w,"Right toe"w,"Floor"w];
+enum Contact : int { air, heel, toe, sole, below }
+immutable string[5] contactKeys = ["air","heel","toe","sole","below"];
+immutable wstring[5] contactNames = ["air"w,"heel"w,"toe"w,"sole"w,"below"w];
+
+struct Support
+{
+    Contact[2] feet;
+    int first = poseUnit, last = -1;
+    bool present() const { return last >= first; }
+    bool contains(int x) const { return present && x >= first && x <= last; }
+}
+
+struct FootGuide
+{
+    bool present;
+    int floor;
+    JointPoint[4] marks;
+
+    bool valid() const
+    {
+        if (!present) return this == FootGuide.init;
+        if (floor < 0 || floor > poseUnit) return false;
+        foreach (p; marks) if (!p.valid) return false;
+        return true;
+    }
+
+    Support support() const
+    {
+        Support result;
+        if (!present) return result;
+        foreach (side; 0 .. 2)
+        {
+            const heel = marks[2*side], toe = marks[2*side+1];
+            // A sole passing through the floor cannot be trusted as support.
+            if (heel.y > floor || toe.y > floor)
+            {
+                result.feet[side] = Contact.below;
+                continue;
+            }
+            result.feet[side] = heel.y == floor ? (toe.y == floor ? Contact.sole : Contact.heel) :
+                                toe.y == floor ? Contact.toe : Contact.air;
+            foreach (p; marks[2*side .. 2*side+2]) if (p.y == floor)
+            {
+                if (p.x < result.first) result.first = p.x;
+                if (p.x > result.last) result.last = p.x;
+            }
+        }
+        return result;
+    }
+
+    // Only called on a temporary pose. Reject the entire edit at an edge.
+    bool translate(int side, int dx, int dy)
+    {
+        foreach (ref p; marks[side*2 .. side*2+2])
+        {
+            p.x += dx;
+            p.y += dy;
+            if (!p.valid) return false;
+        }
+        return true;
+    }
+
+    bool place(int index, Page page, Point target, bool pair)
+    {
+        if (!present || index < 0 || index > 4 || !(target.y >= 0 && target.y <= page.height)) return false;
+        if (index == 4)
+        {
+            floor = JointPoint.fromPage(page,Point(0,target.y)).y;
+            return true;
+        }
+        if (!(target.x >= 0 && target.x <= page.width)) return false;
+        const dest = JointPoint.fromPage(page,target);
+        if (pair) return translate(index/2,dest.x-marks[index].x,dest.y-marks[index].y);
+        marks[index] = dest;
+        return true;
+    }
+}
+
 struct Pose
 {
     bool present;
     JointPoint[jointCount] joints;
+    FootGuide ground;
+
+    int handleCount() const { return ground.present ? floorHandle+1 : jointCount; }
+    JointPoint handle(int index) const
+    {
+        if (index < jointCount) return joints[index];
+        return index == floorHandle ? JointPoint(940000,ground.floor) : ground.marks[index-jointCount];
+    }
+
+    bool adjustFeet(FootAction action, Page page, Point target, bool pair)
+    {
+        if (!present || !page.valid || action < 0 || action > FootAction.max ||
+            (pair && (action < FootAction.leftHeel || action >= FootAction.floor))) return false;
+        if (action == FootAction.add)
+        {
+            if (ground.present) return true;
+            ground.present = true;
+            const a = joints[Joint.leftAnkle], b = joints[Joint.rightAnkle];
+            const base = (a.y > b.y ? a.y : b.y)+30000;
+            ground.floor = base > poseUnit ? poseUnit : base;
+            // Keep the full starting sole in bounds even next to an edge.
+            const ratio = cast(double)page.height/page.width;
+            const unit = ratio > 3 ? 3.0 : ratio;
+            const heel = cast(int)(16000*unit+0.5), toe = cast(int)(58000*unit+0.5);
+            foreach (side; 0 .. 2)
+            {
+                const x = side ? b.x : a.x;
+                const start = x-(side ? heel : toe);
+                const left = start < 0 ? 0 : start+heel+toe > poseUnit ? poseUnit-heel-toe : start;
+                ground.marks[side*2] = JointPoint(left+(side ? 0 : heel+toe),ground.floor);
+                ground.marks[side*2+1] = JointPoint(left+(side ? heel+toe : 0),ground.floor);
+            }
+            return true;
+        }
+        if (action == FootAction.remove) { ground = FootGuide.init; return true; }
+        if (!ground.present) return false;
+        if (action >= FootAction.leftHeel)
+            return ground.place(action-FootAction.leftHeel,page,target,pair);
+        const first = action >= FootAction.plantRight ? 2 : 0;
+        const lift = action == FootAction.liftLeft || action == FootAction.liftRight;
+        const y = ground.floor-(lift ? 15000 : 0);
+        if (y < 0) return false;
+        ground.marks[first].y = ground.marks[first+1].y = y;
+        return true;
+    }
+
 
     bool valid() const
     {
         if (!present) return this == Pose.init;
         foreach (p; joints) if (!p.valid()) return false;
-        return true;
+        return ground.valid;
     }
 
     // Center one full-page skeleton. Bound horizontal reach on narrow
@@ -257,6 +394,23 @@ private struct PoseStep
     bool change(int joint, Page page, Point target, bool single, bool pivots, uint pins,
                 ref const Bend[limbCount] rules, bool reach = false)
     {
+        if (joint >= jointCount)
+            return pose.ground.place(joint-jointCount,page,target,single);
+        const left = pose.joints[Joint.leftAnkle], right = pose.joints[Joint.rightAnkle];
+        if (!changeJoints(joint,page,target,single,pivots,pins,rules,reach)) return false;
+        if (!pose.ground.present) return true;
+        foreach (side; 0 .. 2)
+        {
+            const prior = side ? right : left;
+            const ankle = pose.joints[side ? Joint.rightAnkle : Joint.leftAnkle];
+            if (ankle != prior && !pose.ground.translate(side,ankle.x-prior.x,ankle.y-prior.y)) return false;
+        }
+        return true;
+    }
+
+    private bool changeJoints(int joint, Page page, Point target, bool single, bool pivots, uint pins,
+                              ref const Bend[limbCount] rules, bool reach)
+    {
         if (!pose.present || joint < 0 || joint >= jointCount || !page.valid() ||
             !(target.x >= 0 && target.x <= page.width && target.y >= 0 && target.y <= page.height)) return false;
         const dest = JointPoint.fromPage(page,target);
@@ -433,6 +587,7 @@ struct PoseEditor
         steps[++cursor] = next;
         last = cursor;
         pose = next.pose;
+        if (selected >= pose.handleCount) selected = Joint.pelvis;
         advance();
         return true;
     }
@@ -450,15 +605,31 @@ struct PoseEditor
         if (!editing || dragging || (redo ? !redoCount() : !undoCount())) return false;
         cursor += redo ? 1 : -1;
         pose = steps[cursor].pose;
+        if (selected >= pose.handleCount) selected = Joint.pelvis;
         rejected = false;
         advance();
+        return true;
+    }
+
+    bool feet(FootAction action, Page page, Point target = Point(0,0), bool pair = false)
+    {
+        if (!editing || dragging || page != measured) return false;
+        auto next = steps[cursor];
+        if (!next.pose.adjustFeet(action,page,target,pair)) return false;
+        if (next.pose == pose) return true;
+        if (!commit(next)) return false;
+        if (action >= FootAction.leftHeel) selected = jointCount+(action-FootAction.leftHeel);
+        else if (action == FootAction.add || action == FootAction.plantLeft || action == FootAction.liftLeft)
+            selected = jointCount+1;
+        else if (action == FootAction.plantRight || action == FootAction.liftRight) selected = jointCount+3;
+        rejected = false;
         return true;
     }
 
     bool move(int index, Page page, Point target, bool only, bool pivotOnce = false,
               uint pinOnce = 0, BendRequest request = BendRequest.init)
     {
-        if (!editing || dragging || page != measured || pinOnce > 3 ||
+        if (!editing || dragging || page != measured || index < 0 || index >= jointCount || pinOnce > 3 ||
             (pivotOnce && !pivotJoint(index)) || (pinOnce && index != Joint.pelvis) ||
             (only && (pivotOnce || pinOnce || request.reach || request.rule.active)) ||
             (request.reach && (pinOnce || pivotOnce)) || !request.rule.valid) return false;
@@ -492,9 +663,9 @@ struct PoseEditor
         if (!editing || !view.contains(p)) return -1;
         double best = 100;
         int found = -1;
-        foreach (i, pt; pose.joints)
+        foreach (i; 0 .. pose.handleCount)
         {
-            const q = view.screen(pt.pixels(view.page));
+            const q = view.screen(pose.handle(i).pixels(view.page));
             const dx = q.x-p.x, dy = q.y-p.y, d = dx*dx+dy*dy;
             if (d < best || (d == best && i == selected))
             {
@@ -522,8 +693,14 @@ struct PoseEditor
     {
         if (!dragging) return;
         trial = steps[cursor];
-        const from = trial.pose.joints[selected].pixels(view.page);
-        const to = Point(from.x+(p.x-grab.x)/view.scale(),from.y+(p.y-grab.y)/view.scale());
+        const from = trial.pose.handle(selected).pixels(view.page);
+        auto to = Point(from.x+(p.x-grab.x)/view.scale(),from.y+(p.y-grab.y)/view.scale());
+        if (selected >= jointCount && selected != floorHandle && p != grab)
+        {
+            const floorY = trial.pose.handle(floorHandle).pixels(view.page).y;
+            const delta = (to.y-floorY)*view.scale();
+            if (delta >= -4 && delta <= 4) to.y = floorY;
+        }
         rejected = view.page != measured || !trial.change(selected,view.page,to,single,rotate,planted,rules);
         if (!rejected) pose = trial.pose;
     }

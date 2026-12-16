@@ -280,6 +280,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 162](PHASE-162.md) shares the two-circle calculation across pinned hips, endpoint reaches and switching sides. Each elbow and knee has its own side and maximum flexion. An integer cross product picks the side. The normalized dot product in document pixels checks flexion against the cosine of the maximum plus 0.01° for coordinate rounding. Only the readout rounds to whole degrees. Reject an unsatisfied rule before committing any point. Each drag sample starts from the original pose. Rules live outside Undo and the layout file. A local change invalidates pending pose tokens. A one-move client rule may tighten the affected limb's constraints.
 
+[Phase 163](PHASE-163.md) stores four optional foot landmarks and a floor height alongside the 16 body joints in each pose step. Foot marks follow ankle deltas after successful joint solving. An invalid dependent point rejects the entire candidate. Compute contact from equality of page fractions, excluding a foot if either point falls below the floor. The minimum and maximum valid x coordinates bound the support span. Only drag input snaps near the floor. Visible poses with feet use layout 5 within the existing 2048-byte bound. Tracing includes foot outlines. Editor diagnostics stay out of artwork and export paths.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

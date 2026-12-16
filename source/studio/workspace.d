@@ -241,7 +241,7 @@ struct LandmarkLayout
     }
 }
 
-enum PoseAction { none, undo, redo, reset, fit, pivot, pins, save, trace, hide, side, cap, applyBend }
+enum PoseAction { none, undo, redo, reset, fit, pivot, pins, save, trace, hide, side, cap, applyBend, feet, plant, lift }
 
 struct Workspace
 {
@@ -281,9 +281,16 @@ struct Workspace
                !region.active && !picking() && !mirroring && !comparing;
     }
 
+    bool footSelected() const
+    {
+        return pose.pose.ground.present && pose.selected >= jointCount && pose.selected < floorHandle;
+    }
+
     bool canPose(PoseAction a) const
     {
         if (!pose.editing || pose.dragging || dragging) return false;
+        if (a == PoseAction.feet) return true;
+        if (a == PoseAction.plant || a == PoseAction.lift) return footSelected;
         if (a >= PoseAction.side)
         {
             const limb = limbOf(pose.selected);
@@ -294,13 +301,25 @@ struct Workspace
         return a != PoseAction.none;
     }
 
+    void footAction(PoseAction a)
+    {
+        if (!canPose(a)) return;
+        const right = pose.selected >= jointCount+2;
+        const op = a == PoseAction.feet ? (pose.pose.ground.present ? FootAction.remove : FootAction.add) :
+                  a == PoseAction.plant ? (right ? FootAction.plantRight : FootAction.plantLeft) :
+                  right ? FootAction.liftRight : FootAction.liftLeft;
+        if (!pose.feet(op,view.page)) report = "Not enough space above the floor"w;
+    }
+
     Box poseButton(PoseAction a) const
     {
         if (a >= PoseAction.side)
         {
             const y = cast(float)(view.top+view.height);
-            const x = cast(float)windowWidth-8-92*(cast(int)PoseAction.max+1-cast(int)a);
-            return Box(x+2,y+5,x+90,y+35);
+            const slot = a == PoseAction.plant ? 3 : a == PoseAction.lift ? 2 :
+                         cast(int)PoseAction.feet+1-cast(int)a;
+            const x = cast(float)windowWidth-8-80*slot;
+            return Box(x+2,y+5,x+78,y+35);
         }
         enum count = cast(int)PoseAction.hide;
         const unit = cast(float)clamp((windowWidth-148)/count,52,84);
@@ -311,11 +330,14 @@ struct Workspace
     PoseAction poseHit(Point p) const
     {
         if (!pose.editing) return PoseAction.none;
-        const end = limbOf(pose.selected) < 0 ? PoseAction.hide : PoseAction.max;
-        foreach (k; 1 .. cast(int)end+1)
+        const limb = limbOf(pose.selected);
+        foreach (k; 1 .. cast(int)PoseAction.max+1)
         {
-            const b = poseButton(cast(PoseAction)k);
-            if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return cast(PoseAction)k;
+            const a = cast(PoseAction)k;
+            if (a >= PoseAction.plant && !footSelected) continue;
+            if (a >= PoseAction.side && a <= PoseAction.applyBend && limb < 0) continue;
+            const b = poseButton(a);
+            if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return a;
         }
         return PoseAction.none;
     }
@@ -3207,6 +3229,67 @@ struct Renderer
         dims.number(r.width); dims.add(" × "w); dims.number(r.height); dims.add(" px"w);
     }
 
+    private void drawFeet(ref const Workspace ui, bool trace, int over)
+    {
+        const model = &ui.pose;
+        const ground = &model.pose.ground;
+        const page = ui.view.page;
+        const span = ground.support();
+        XY screen(JointPoint p)
+        {
+            const q = ui.view.screen(p.pixels(page));
+            return XY(cast(float)q.x,cast(float)q.y);
+        }
+        const handle = screen(model.pose.handle(floorHandle));
+        const pelvis = screen(model.pose.joints[Joint.pelvis]);
+        if (!trace)
+        {
+            const start = screen(JointPoint(0,ground.floor));
+            const end = screen(JointPoint(poseUnit,ground.floor));
+            line(start.x,handle.y,end.x,handle.y,0x5378ae,1.8f);
+            if (span.present)
+            {
+                const a = screen(JointPoint(span.first,ground.floor));
+                const b = screen(JointPoint(span.last,ground.floor));
+                rect(Box(a.x-2,handle.y-4,b.x+2,handle.y+4),0x16916d);
+            }
+            const color = span.contains(model.pose.joints[Joint.pelvis].x) ? 0x126249u : 0xb9442au;
+            target.line(pelvis,XY(pelvis.x,handle.y),ink(color,0.65f),1.5f,null);
+            line(pelvis.x,handle.y-9,pelvis.x,handle.y+9,color,3);
+        }
+        foreach (side; 0 .. 2)
+        {
+            const ankle = screen(model.pose.joints[side ? Joint.rightAnkle : Joint.leftAnkle]);
+            const heel = screen(ground.marks[side*2]), toe = screen(ground.marks[side*2+1]);
+            const tint = trace ? 0x227e90u : span.feet[side] == Contact.below ? 0xc13e37u :
+                         span.feet[side] == Contact.air ? 0x7654a6u : 0x135e51u;
+            auto brush = ink(tint,trace ? 0.4f : 0.95f);
+            target.line(ankle,heel,brush,2,null);
+            target.line(ankle,toe,brush,2,null);
+            target.line(heel,toe,brush,trace ? 1.5f : 2.5f,null);
+        }
+        if (trace) return;
+        foreach (i; jointCount .. floorHandle+1)
+        {
+            const point = screen(model.pose.handle(i));
+            const on = i == model.selected;
+            const color = on ? 0xffbe88u : i == floorHandle ? 0xadd6ffu : 0xf6fafbu;
+            const r = on ? 6f : 4.5f;
+            const borderColor = on && model.rejected ? 0xcf213du : i == over ? 0xde5d27u : 0x182737u;
+            if (i == floorHandle)
+            {
+                rect(Box(point.x-r-2,point.y-r-2,point.x+r+2,point.y+r+2),borderColor);
+                rect(Box(point.x-r,point.y-r,point.x+r,point.y+r),color);
+            }
+            else
+            {
+                const mark = Oval(point,r,r);
+                target.fillEllipse(&mark,ink(color));
+                target.ellipse(&mark,ink(borderColor),2,null);
+            }
+        }
+    }
+
     private void drawPose(ref const Workspace ui, bool trace)
     {
         const model = &ui.pose;
@@ -3220,6 +3303,7 @@ struct Renderer
         foreach (i; [Joint.leftShoulder,Joint.leftHip])
             target.line(points[i],points[i+3],ink(0x415766,trace ? 0.30f : 0.65f),1.5f,null);
         const over = !trace && ui.inside ? model.hit(ui.view,ui.pointer) : -1;
+        if (model.pose.ground.present) drawFeet(ui,trace,over);
         foreach (i; 1 .. jointCount)
         {
             const a = points[parentJoint[i]], b = points[i];
@@ -3236,7 +3320,8 @@ struct Renderer
         foreach (j; 0 .. jointCount)
         {
             // Draw the selected handle last, including over a coincident joint.
-            const i = j == jointCount-1 ? model.selected : j >= model.selected ? j+1 : j;
+            const i = model.selected >= jointCount ? j :
+                      j == jointCount-1 ? model.selected : j >= model.selected ? j+1 : j;
             const on = !trace && i == model.selected;
             const r = trace ? 3f : on ? 7f : i == over ? 6f : 5f;
             const mark = Oval(points[i],r,r);
@@ -3272,7 +3357,10 @@ struct Renderer
             "Draw over a faint guide   /   Enter"w, "Hide the pose and return to drawing   /   Esc"w,
             "B   /   Auto, left or right of the limb axis"w,
             "L   /   Maximum bend in 15° steps. Shift reverses."w,
-            "X   /   Apply side with both endpoints fixed"w
+            "X   /   Apply side with both endpoints fixed"w,
+            "G   /   Add or remove foot and floor guides"w,
+            "T   /   Place heel and toe on the floor"w,
+            "Y   /   Raise heel and toe above the floor"w
         ];
         const w = cast(float)ui.windowWidth;
         const h = cast(float)(ui.view.top+ui.view.height);
@@ -3283,12 +3371,14 @@ struct Renderer
         const left = ui.poseButton(PoseAction.undo).left;
         const titleEnd = left > 146 ? 144f : left-2;
         label(ui.linked ? "POSE   ·   LIVE"w : "POSE GUIDE"w,keyFont,Box(4,4,titleEnd,27),ui.linked ? 0x67d9b4 : accent);
-        label(jointNames[ui.pose.selected],buttonFont,Box(4,24,titleEnd,57),light);
+        const selection = ui.pose.selected;
+        label(selection < jointCount ? jointNames[selection] : footNames[selection-jointCount],
+              buttonFont,Box(4,24,titleEnd,57),light);
         if (left > 302)
         {
-            const p = ui.pose.pose.joints[ui.pose.selected].pixels(ui.view.page);
+            const p = ui.pose.pose.handle(selection).pixels(ui.view.page);
             Label pos;
-            pos.add("X "w); pos.number(cast(uint)(p.x+0.5));
+            if (selection != floorHandle) { pos.add("X "w); pos.number(cast(uint)(p.x+0.5)); }
             pos.add("   Y "w); pos.number(cast(uint)(p.y+0.5));
             label(pos.text(),keyFont,Box(144,0,left,64),muted);
         }
@@ -3305,6 +3395,18 @@ struct Renderer
                   hot ? 0x494c59 : 0x333640);
             if (ui.posePressed == a) panel(b,6,0xffd0ac,true);
             label(captionText,b.right-b.left < 58 ? keyFont : buttonFont,b,main || active ? pad : enabled ? light : 0x868995);
+        }
+        foreach (n; cast(int)PoseAction.feet .. cast(int)PoseAction.max+1)
+        {
+            const a = cast(PoseAction)n;
+            if (a != PoseAction.feet && !ui.footSelected) continue;
+            const b = ui.poseButton(a);
+            const enabled = ui.canPose(a);
+            const active = a == PoseAction.feet && ui.pose.pose.ground.present;
+            const name = a == PoseAction.plant ? "Plant"w : a == PoseAction.lift ? "Lift"w : "Feet"w;
+            panel(b,5,active ? 0x67d9b4 : over == a && enabled ? 0x494c59 : 0x333640);
+            if (ui.posePressed == a) panel(b,5,0xffd0ac,true);
+            label(name,keyFont,b,active ? pad : enabled ? light : 0x868995);
         }
         const limb = limbOf(ui.pose.selected);
         if (limb >= 0)
@@ -3326,7 +3428,7 @@ struct Renderer
             }
             const fits = rule.allows(ui.pose.pose,limb,ui.view.page);
             if (!fits) actual.add("  /  Outside rule"w);
-            foreach (n; cast(int)PoseAction.side .. cast(int)PoseAction.max+1)
+            foreach (n; cast(int)PoseAction.side .. cast(int)PoseAction.applyBend+1)
             {
                 const a = cast(PoseAction)n;
                 const b = ui.poseButton(a);
@@ -3340,7 +3442,21 @@ struct Renderer
             }
             const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
                 over ? tips[over-1] : ui.report.length && (w >= 900 || ui.report.length < 48) ? ui.report : actual.text();
-            label(hint,keyFont,Box(4,h,w-290,h+ExportRegion.bottom),ui.pose.rejected || !fits ? accent : light);
+            label(hint,keyFont,Box(4,h,w-332,h+ExportRegion.bottom),ui.pose.rejected || !fits ? accent : light);
+            return;
+        }
+        if (ui.pose.pose.ground.present)
+        {
+            const span = ui.pose.pose.ground.support;
+            Label status;
+            status.add("L "w); status.add(contactNames[span.feet[0]]);
+            status.add("   R "w); status.add(contactNames[span.feet[1]]);
+            status.add(!span.present ? "   /   No support"w :
+                span.contains(ui.pose.pose.joints[Joint.pelvis].x) ? "   /   Pelvis in span"w : "   /   Pelvis outside"w);
+            const message = ui.pose.rejected ? "Blocked. Check reach and page edges."w :
+                over ? tips[over-1] : ui.report.length && ui.report.length <= 48 ? ui.report : status.text();
+            const warn = ui.pose.rejected || span.feet[0] == Contact.below || span.feet[1] == Contact.below;
+            label(message,keyFont,Box(4,h,w-(ui.footSelected ? 252 : 92),h+ExportRegion.bottom),warn ? accent : light);
             return;
         }
         const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
@@ -3351,7 +3467,7 @@ struct Renderer
             ui.pose.pivots ? "Aim a limb with a drag   /   P returns to free movement"w :
             w >= 900 ? "Drag a joint   /   Shift-drag one   /   Select a limb for bend controls   /   Tab selects   /   Arrows move   /   Drag paper to pan"w :
                        "Select a limb for bend controls   /   Tab selects   /   Arrows move"w;
-        label(hint,keyFont,Box(8,h,w-8,h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
+        label(hint,keyFont,Box(8,h,w-92,h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
     }
 
     private void regionTools(ref const Workspace ui)

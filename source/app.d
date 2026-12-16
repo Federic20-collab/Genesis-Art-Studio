@@ -21,7 +21,7 @@ import core.sys.windows.winuser;
 import core.sys.windows.winbase : ExitProcess, GetModuleHandleW;
 import studio.platform.direct2d : Pixels;
 import studio.view;
-import studio.pose : jointCount;
+import studio.pose : jointCount, FootAction;
 import studio.editor;
 import studio.transform : ObjectSpacing, SizeMatch;
 import studio.nodes;
@@ -1419,6 +1419,8 @@ private struct Studio
             case PoseAction.pins: ui.pose.configure(ui.pose.pivots,(ui.pose.pins+1)%4); break;
             case PoseAction.side: case PoseAction.cap: case PoseAction.applyBend:
                 ui.bendAction(a,GetKeyState(VK_SHIFT) < 0); break;
+            case PoseAction.feet: case PoseAction.plant: case PoseAction.lift:
+                ui.footAction(a); break;
             case PoseAction.save: command(Command.saveGuides); return;
             case PoseAction.trace: ui.endPose(true); break;
             case PoseAction.hide: ui.endPose(false); break;
@@ -1454,21 +1456,27 @@ private struct Studio
             case 'B': poseAction(PoseAction.side); break;
             case 'L': poseAction(PoseAction.cap); break;
             case 'X': poseAction(PoseAction.applyBend); break;
+            case 'G': poseAction(PoseAction.feet); break;
+            case 'T': poseAction(PoseAction.plant); break;
+            case 'Y': poseAction(PoseAction.lift); break;
             case 'F': case '0': case VK_HOME: poseAction(PoseAction.fit); break;
             case VK_SPACE: ui.space = true; break;
             case '1': ui.view.actualSize(); break;
             case VK_ADD: case VK_OEM_PLUS: ui.view.zoomAt(ui.view.midpoint(),ui.view.zoom*1.25); break;
             case VK_SUBTRACT: case VK_OEM_MINUS: ui.view.zoomAt(ui.view.midpoint(),ui.view.zoom/1.25); break;
             case VK_TAB:
-                ui.pose.selected = (ui.pose.selected+(shift ? jointCount-1 : 1))%jointCount;
+                const count = ui.pose.pose.handleCount;
+                ui.pose.selected = (ui.pose.selected+(shift ? count-1 : 1))%count;
                 break;
             case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN:
                 const index = ui.pose.selected;
-                auto p = ui.pose.pose.joints[index].pixels(ui.view.page);
+                auto p = ui.pose.pose.handle(index).pixels(ui.view.page);
                 const step = shift ? 10 : 1;
                 p.x += code == VK_LEFT ? -step : code == VK_RIGHT ? step : 0;
                 p.y += code == VK_UP ? -step : code == VK_DOWN ? step : 0;
-                if (!ui.pose.move(index,ui.view.page,p,false))
+                const moved = index < jointCount ? ui.pose.move(index,ui.view.page,p,false) :
+                    ui.pose.feet(cast(FootAction)(FootAction.leftHeel+index-jointCount),ui.view.page,p);
+                if (!moved)
                     ui.report = ui.pose.pins || ui.pose.pivots || ui.pose.hasBends ?
                         "Blocked. Check limits, pins and reach."w : "Move would leave the page"w;
                 break;

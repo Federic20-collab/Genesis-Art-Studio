@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 71);
+    assert(tools.length == 72);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -366,6 +366,45 @@ private void runTests()
         call("pose_move",reachPose,true);
     }
     assert(call("pose") == reapplied && drawing() == baseline);
+    auto feetRequest = obj("revision",revision,"poseRevision",reapplied["poseRevision"],"action","add");
+    assert(reapplied["feet"].type == Kind.null_);
+    auto feetDown = call("pose_feet",feetRequest);
+    assert(feetDown == call("pose") && feetDown["joints"] == reapplied["joints"] &&
+           feetDown["feet"]["left"].str == "sole" && feetDown["feet"]["right"].str == "sole" &&
+           feetDown["feet"]["points"].object.length == 4 && feetDown["feet"]["support"].array.length == 2);
+    assert(call("pose_feet",feetRequest,true).str.canFind("studio_pose"));
+    feetRequest["poseRevision"] = feetDown["poseRevision"];
+    feetRequest["action"] = "lift-left";
+    auto oneFoot = call("pose_feet",feetRequest);
+    assert(oneFoot["feet"]["left"].str == "air" && oneFoot["feet"]["right"].str == "sole" &&
+           oneFoot["feet"]["support"] != feetDown["feet"]["support"] && oneFoot["joints"] == feetDown["joints"]);
+    feetRequest["poseRevision"] = oneFoot["poseRevision"];
+    feetRequest["action"] = "lift-right";
+    auto floating = call("pose_feet",feetRequest);
+    assert(floating["feet"]["support"].type == Kind.null_ && !floating["feet"]["pelvisInside"].boolean);
+    auto floorRequest = obj("revision",revision,"poseRevision",floating["poseRevision"],"action","floor","floorY",800);
+    auto belowFloor = call("pose_feet",floorRequest);
+    assert(belowFloor["feet"]["left"].str == "below" && belowFloor["feet"]["support"].type == Kind.null_);
+    floorRequest["poseRevision"] = belowFloor["poseRevision"];
+    floorRequest["floorY"] = 990.5;
+    auto lowered = call("pose_feet",floorRequest);
+    assert(lowered["feet"]["floorY"].get!double == 990.5);
+    auto toeRequest = obj("revision",revision,"poseRevision",lowered["poseRevision"],"action","left-toe");
+    call("pose_feet",toeRequest,true);
+    toeRequest["position"] = [640.0,990.5];
+    auto onToe = call("pose_feet",toeRequest);
+    assert(onToe["feet"]["left"].str == "toe" && onToe["joints"] == reapplied["joints"],onToe.toString);
+    point(onToe["feet"]["points"]["left-toe"],640,990.5);
+    toeRequest["poseRevision"] = onToe["poseRevision"];
+    toeRequest["pair"] = true;
+    toeRequest["position"] = [650,900];
+    auto shiftedFoot = call("pose_feet",toeRequest);
+    assert(shiftedFoot["feet"]["points"]["left-heel"] != onToe["feet"]["points"]["left-heel"]);
+    feetRequest["poseRevision"] = shiftedFoot["poseRevision"];
+    feetRequest["action"] = "remove";
+    auto feetRemoved = call("pose_feet",feetRequest);
+    assert(feetRemoved["feet"].type == Kind.null_ && feetRemoved["joints"] == reapplied["joints"] &&
+           feetRemoved["bends"] == reapplied["bends"] && drawing() == baseline);
     assert(send("fixture-toggle-pose") == "toggled");
     assert(call("pose")["mode"].str == "tracing" && call("status") == initial && drawing() == baseline);
     const beforeCapacity = sends;

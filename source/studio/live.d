@@ -5,7 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.layers;
 import studio.view;
-import studio.pose : PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
+import studio.pose : FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
@@ -1687,11 +1687,11 @@ struct Session
                 w.point(mark.pixels(page));
             }
         // Keep the 0.160 reply unchanged in free mode.
-        if (pose.pivots || pose.pins || pose.hasBends)
+        if (pose.pivots || pose.pins || pose.hasBends || pose.pose.ground.present)
         {
             w.add(" locks "); w.number(pose.pivots ? 1 : 0);
             w.put(' '); w.number(pose.pins);
-            if (pose.hasBends)
+            if (pose.hasBends || pose.pose.ground.present)
             {
                 w.add(" bends");
                 foreach (limb; 0 .. limbCount)
@@ -1702,6 +1702,51 @@ struct Session
                 }
             }
         }
+        if (pose.pose.ground.present)
+        {
+            w.add(" feet floor "); w.decimal(pose.pose.handle(floorHandle).pixels(page).y);
+            foreach (i, ref mark; pose.pose.ground.marks)
+            {
+                w.put(' '); w.add(footKeys[FootAction.leftHeel+i]);
+                w.point(mark.pixels(page));
+            }
+        }
+    }
+
+    private bool poseFeet(const(char)[] expected, ref Reader r, ref Writer w, Page page,
+                          const(wchar)* path, ref Block baseline)
+    {
+        auto check = Reader(expected);
+        const drawing = check.number(uint.max);
+        const token = r.number(uint.max);
+        const key = r.token();
+        int slot = -1;
+        foreach (i, name; footKeys) if (equal(key,name)) slot = cast(int)i;
+        if (slot < 0) { answer(w,"invalid"); return false; }
+        const action = cast(FootAction)slot;
+        Point target = Point(0,0);
+        bool pair;
+        if (action == FootAction.floor) target.y = r.decimal();
+        else if (action >= FootAction.leftHeel)
+        {
+            target = r.point();
+            r.skip();
+            if (r.pos < r.text.length)
+            {
+                if (!r.take("pair")) { answer(w,"invalid"); return false; }
+                pair = true;
+            }
+        }
+        if (!complete(check) || !drawing || !token || !complete(r)) { answer(w,"invalid"); return false; }
+        if (drawing != revision) { answer(w,"stale"); return false; }
+        if (!pose || !pose.editing) { answer(w,"pose-closed"); return false; }
+        if (token != pose.revision) { answer(w,"pose-changed"); return false; }
+        if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
+        if (!pose.pose.ground.present && action > FootAction.remove)
+        { answer(w,"feet-off"); return false; }
+        if (!pose.feet(action,page,target,pair)) { answer(w,"pose-range"); return false; }
+        poseReply(w,page);
+        return token != pose.revision;
     }
 
     private bool poseMove(const(char)[] expected, ref Reader r, ref Writer w, Page page,
@@ -1788,6 +1833,9 @@ struct Session
         auto probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-move"))
             return poseMove(word,probe,w,e.layers.page,path,baseline);
+        probe = r;
+        if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-feet"))
+            return poseFeet(word,probe,w,e.layers.page,path,baseline);
         if (pose && pose.editing) { answer(w,"paused"); return false; }
         if (equal(word,"propose-edit") || equal(word,"review-edit") ||
             equal(word,"edit-image") || equal(word,"resolve-edit"))

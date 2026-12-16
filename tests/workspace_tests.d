@@ -1884,7 +1884,7 @@ private int storageChecks()
 
 private int poseWorkspace()
 {
-    import studio.pose : Joint, bendSide, Bend, Pose;
+    import studio.pose : Joint, bendSide, Bend, Pose, jointCount, floorHandle, Contact;
     import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
     if (CoInitializeEx(null,2) < 0) return 480;
     scope(exit) CoUninitialize();
@@ -1959,11 +1959,11 @@ private int poseWorkspace()
         if (desk.pose.pose != source || desk.pose.undoCount() || !desk.pose.redoCount() ||
             !desk.pose.configure(false,0) || !renderer.paint(null,size,desk) ||
             pixel(ankle) == 0x67d9b4) return 502;
-        if (desk.poseHit(Point(desk.windowWidth-35,desk.view.top+desk.view.height+15)) != PoseAction.none)
+        if (desk.poseHit(Point(desk.windowWidth-35,desk.view.top+desk.view.height+15)) != PoseAction.feet)
             return 503;
         desk.pose.selected = index;
         last = 0;
-        foreach (n; cast(int)PoseAction.side .. cast(int)PoseAction.max+1)
+        foreach (n; cast(int)PoseAction.side .. cast(int)PoseAction.feet+1)
         {
             const a = cast(PoseAction)n;
             const b = desk.poseButton(a);
@@ -1985,6 +1985,44 @@ private int poseWorkspace()
             bendSide(desk.pose.pose,0) != -dir || !desk.pose.history(false) || desk.pose.pose != source) return 507;
         desk.bendAction(PoseAction.side,dir < 0);
         if (desk.pose.hasBends || !renderer.paint(null,size,desk) || pixel(here) == 0x67d9b4) return 508;
+        desk.footAction(PoseAction.feet);
+        const grounded = desk.pose.pose;
+        if (!grounded.ground.present || !desk.footSelected || desk.pose.undoCount() != 1) return 511;
+        foreach (a; [PoseAction.plant,PoseAction.lift,PoseAction.feet])
+        {
+            const b = desk.poseButton(a);
+            if (desk.poseHit(Point(b.left+9,b.top+10)) != a || !desk.canPose(a)) return 512;
+        }
+        const toe = desk.view.screen(grounded.handle(jointCount+1).pixels(desk.view.page));
+        const floor = desk.view.screen(grounded.handle(floorHandle).pixels(desk.view.page));
+        const heel = desk.view.screen(grounded.handle(jointCount).pixels(desk.view.page));
+        const bar = Point((pelvis.x+heel.x)/2,floor.y);
+        if (!renderer.paint(null,size,desk) || pixel(toe) != 0xffbe88) return 513;
+        if (pixel(floor) != 0xadd6ff) return 524;
+        if (pixel(bar) != 0x16916d) return 525;
+        desk.footAction(PoseAction.lift);
+        if (!renderer.paint(null,size,desk) || pixel(bar) == 0x16916d ||
+            desk.pose.pose.ground.support.feet[0] != Contact.air) return 514;
+        desk.footAction(PoseAction.plant);
+        if (desk.pose.pose != grounded || !desk.pose.grabJoint(desk.view,toe,true)) return 515;
+        desk.pose.slide(desk.view,Point(toe.x,toe.y-12));
+        if (desk.pose.rejected || desk.pose.pose.ground.support.feet[0] != Contact.air ||
+            desk.pose.pose.joints != source.joints) return 516;
+        desk.pose.finish(true);
+        if (desk.pose.pose != grounded || !desk.pose.grabJoint(desk.view,toe,false)) return 517;
+        desk.pose.slide(desk.view,Point(toe.x,toe.y-12));
+        if (desk.pose.pose.ground.support.feet[0] != Contact.heel) return 518;
+        desk.pose.slide(desk.view,Point(toe.x,toe.y-2));
+        desk.pose.finish(false);
+        if (desk.pose.pose != grounded || !desk.pose.grabJoint(desk.view,floor,false)) return 519;
+        desk.pose.slide(desk.view,Point(floor.x-20,floor.y-8));
+        if (desk.pose.rejected || desk.pose.pose.ground.support.feet[0] != Contact.below ||
+            desk.pose.pose.ground.marks != grounded.ground.marks) return 520;
+        desk.pose.finish(false);
+        if (desk.pose.undoCount() != 4 || !desk.pose.history(false) || desk.pose.pose != grounded) return 521;
+        foreach (i; 0 .. 3) if (!desk.pose.history(false)) return 522;
+        if (desk.pose.pose != source || desk.footSelected || !renderer.paint(null,size,desk) ||
+            pixel(bar) == 0x16916d) return 523;
         desk.view.pan(35,21);
         desk.endPose(true);
         if (desk.view != prior || !desk.tracePose() || !renderer.paint(null,size,desk)) return 487;

@@ -348,6 +348,86 @@ private int bends(ref const GuideLayout layout)
     return 0;
 }
 
+private int footChecks(ref const GuideLayout layout)
+{
+    const original = layout.pose;
+    const page = Page(1000,2000);
+    guide.load(original);
+    if (!guide.begin(page,layout.figures,layout.landmarks) ||
+        guide.feet(FootAction.liftLeft,page) || !guide.feet(FootAction.add,page)) return 110;
+    const initial = guide.pose;
+    const both = initial.ground.support;
+    if (initial.joints != original.joints || initial.handleCount != 21 ||
+        initial.ground.floor != 948000 || both.first != 124000 || both.last != 697000 ||
+        both.feet != [Contact.sole,Contact.sole] || !both.contains(523000) ||
+        !guide.history(false) || guide.pose != original || guide.selected >= jointCount ||
+        !guide.history(true) || guide.pose != initial || !guide.configure(false,3)) return 111;
+    if (!guide.feet(FootAction.liftLeft,page)) return 112;
+    const raised = guide.pose;
+    const one = raised.ground.support;
+    if (one.first != 549000 || one.last != 697000 || one.contains(523000) ||
+        one.feet != [Contact.air,Contact.sole] || raised.joints != initial.joints ||
+        !guide.history(false) || guide.pose != initial || !guide.history(true) || guide.pose != raised)
+        return 113;
+    if (!guide.feet(FootAction.liftRight,page) || guide.pose.ground.support.present ||
+        !guide.feet(FootAction.leftHeel,page,Point(272,1896))) return 114;
+    const point = guide.pose.ground.support;
+    if (!point.present || point.first != 272000 || point.last != point.first ||
+        point.feet[0] != Contact.heel || !point.contains(272000) ||
+        !guide.feet(FootAction.leftToe,page,Point(124,1900)) ||
+        guide.pose.ground.support.present || guide.pose.ground.support.feet[0] != Contact.below ||
+        !guide.feet(FootAction.plantLeft,page) || !guide.feet(FootAction.leftHeel,page,Point(272,1850)) ||
+        guide.pose.ground.support.feet[0] != Contact.toe) return 115;
+    if (!guide.feet(FootAction.floor,page,Point(0,1910)) || guide.pose.ground.support.present ||
+        guide.pose.joints != initial.joints || !guide.feet(FootAction.leftToe,page,Point(139,1886),true) ||
+        guide.pose.ground.marks[0] != JointPoint(287000,920000)) return 116;
+    const token = guide.revision;
+    const keep = guide.pose;
+    if (guide.feet(FootAction.leftToe,page,Point(999,1886),true) ||
+        guide.feet(FootAction.floor,page,Point(0,2001)) || guide.pose != keep || guide.revision != token)
+        return 117;
+    GuideLayout current = layout;
+    current.pose = keep;
+    GuideLayout reopened;
+    if (!saveLayout(copy.ptr,current) || !loadLayout(copy.ptr,reopened) || reopened != current ||
+        reopened.pose.ground.marks[0].pixels(Page(500,1000)) != Point(143.5,920)) return 118;
+    char[2048] text = void;
+    auto w = Writer(text[]);
+    if (!writeLayout(w,current) || text["GenesisArtStudioGuides ".length] != '5' ||
+        parseLayout(text[0..w.used-12],reopened) || reopened != current) return 119;
+    text["GenesisArtStudioGuides ".length] = '6';
+    if (parseLayout(text[0..w.used],reopened) || reopened != current) return 120;
+    text["GenesisArtStudioGuides ".length] = '4';
+    if (parseLayout(text[0..w.used],reopened) || reopened != current) return 121;
+    auto bad = current;
+    bad.pose.ground.floor = poseUnit+1;
+    if (saveLayout(copy.ptr,bad) || !loadLayout(copy.ptr,reopened) || reopened != current) return 122;
+    if (!guide.feet(FootAction.remove,page) || guide.pose != original || guide.selected >= jointCount ||
+        !guide.history(false) || guide.pose != keep) return 123;
+    guide.load(initial);
+    if (!guide.begin(page,layout.figures,layout.landmarks) || !guide.configure(false,3) ||
+        !guide.setBend(2,Bend(1,45)) || !guide.move(Joint.pelvis,page,Point(548,1060),false) ||
+        guide.pose.ground != initial.ground || !guide.history(false) || guide.pose != initial) return 124;
+    // The pinned leg stays planted. Both free marks travel with their ankle.
+    if (!guide.configure(false,1) || !guide.move(Joint.rightAnkle,page,Point(561,1792),false) ||
+        guide.pose.ground.marks[2] != JointPoint(529000,928000) ||
+        guide.pose.ground.marks[3] != JointPoint(677000,928000) ||
+        guide.pose.ground.support.feet != [Contact.sole,Contact.air] ||
+        !guide.history(false) || guide.pose != initial ||
+        guide.move(Joint.rightAnkle,page,Point(900,1832),false) || guide.pose != initial || !guide.redoCount())
+        return 125;
+    // Reset and Undo restore the full guide, including contacts.
+    if (!guide.reset(page,layout.figures,layout.landmarks) || guide.pose.ground.present ||
+        !guide.history(false) || guide.pose != initial) return 126;
+    foreach (size; [Page(1,1),Page(100,8192),Page(8192,100),Page(8192,8192)])
+    {
+        guide.load(original);
+        if (!guide.begin(size,layout.figures,layout.landmarks) || !guide.feet(FootAction.add,size) ||
+            !guide.pose.valid || !guide.pose.ground.support.present) return 127;
+    }
+    return 0;
+}
+
 private int liveChecks(ref const GuideLayout layout)
 {
     LayerStack layers;
@@ -411,9 +491,29 @@ private int liveChecks(ref const GuideLayout layout)
         !expect("42 pose-move 16 pelvis 548 1030 plant-both bend left-knee auto 15","ok 42 pose 17 editing",true) ||
         guide.pose.joints[Joint.leftKnee] != JointPoint(292344,720358) ||
         guide.bend(2) != Bend(1,30) || !guide.history(false) || guide.pose != layout.pose) return 103;
+    foreach (line; ["42 pose-feet 18 floor","42 pose-feet 18 left-toe 50",
+                    "42 pose-feet 18 right-heel 500 1860 extra","42 pose-feet 18 add pair",
+                    "42 pose-feet 18 remove 1","42 pose-feet 18 knee"])
+        if (!expect(line,"invalid 42")) return 130;
+    if (!expect("41 pose-feet 18 add","stale 42") || !expect("42 pose-feet 17 add","pose-changed 42") ||
+        !expect("42 pose-feet 18 add","paused 42",false,true) ||
+        !expect("42 pose-feet 18 lift-left","feet-off 42") ||
+        !expect("42 pose-feet 18 add","ok 42 pose 19 editing",true) ||
+        !expect("42 pose-feet 19 add","ok 42 pose 19 editing") ||
+        !expect("42 pose-feet 19 lift-left","ok 42 pose 20 editing",true) ||
+        guide.pose.ground.support.first != 549000 || guide.pose.joints != layout.pose.joints ||
+        !expect("42 pose-feet 20 floor 2001","pose-range 42") ||
+        !expect("42 pose-feet 20 left-toe 995 1850 pair","pose-range 42") ||
+        !expect("42 pose-feet 20 left-toe 130 1850 pair","ok 42 pose 21 editing",true) ||
+        guide.pose.ground.marks[0] != JointPoint(278000,925000) ||
+        !expect("42 pose-feet 21 floor 1850","ok 42 pose 22 editing",true) ||
+        guide.pose.ground.support.feet != [Contact.sole,Contact.below] ||
+        !expect("42 pose-feet 22 remove","ok 42 pose 23 editing",true) ||
+        guide.pose != layout.pose || !guide.history(false) || !guide.pose.ground.present) return 131;
     guide.close(true);
-    if (!expect("42 pose-move 19 head 60 60 single","pose-closed 42") ||
-        !expect("pose","ok 42 pose 19 tracing") || !expect("status","ok 42 ready") ||
+    if (!expect("42 pose-feet 25 lift-right","pose-closed 42") ||
+        !expect("42 pose-move 25 head 60 60 single","pose-closed 42") ||
+        !expect("pose","ok 42 pose 25 tracing") || !expect("status","ok 42 ready") ||
         editor.revision() != before || editor.capacity() != counts || editor.dirty() ||
         session.updates || session.revision != 42 || !unchanged(drawing.ptr,baseline)) return 46;
     return 0;
@@ -428,8 +528,11 @@ private int run()
     if (const failed = motion(layout)) return failed;
     if (const failed = constraints(layout)) return failed;
     if (const failed = bends(layout)) return failed;
+    if (const failed = footChecks(layout)) return failed;
     if (const failed = liveChecks(layout)) return failed;
-    enum report = "Bend kneeL=218.822,1437.828 kneeR=447.273,1495.374 cap30=refused cap45=ok " ~
+    enum report = "Feet floor=1896 both=124..697 right=549..697 pelvis=523 heel=272 toe=124 " ~
+                  "air=none below=excluded pins=exact layout=5 undo=exact\n" ~
+                  "Bend kneeL=218.822,1437.828 kneeR=447.273,1495.374 cap30=refused cap45=ok " ~
                   "elbowR=421.010,660.494 wrist=351,859 straight=both pairs=256 undo=exact\n" ~
                   "Pivot elbow=247.152,688.930 wrist=377.603,813.358 pins=L,R,both knees=447.273,1495.374/734.665,1507.358 " ~
                   "ankles=fixed maxTolerance_px=0.02 pairs=256 undo=exact rollback=both\n" ~

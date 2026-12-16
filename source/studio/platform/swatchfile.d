@@ -6,7 +6,7 @@ import core.sys.windows.winerror : ERROR_FILE_NOT_FOUND;
 import core.sys.windows.winnt;
 import studio.curves;
 import studio.brushes;
-import studio.pose : Pose, jointKeys, jointCount, poseUnit;
+import studio.pose : Pose, jointKeys, jointCount, poseUnit, FootAction, footKeys;
 import studio.pencil : Stabilizer;
 import studio.view : Point, FigureGuides, Landmarks, FaceGuides;
 import studio.presets;
@@ -136,7 +136,7 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
     // Retain byte compatibility when the extra fields carry no information.
     const extended = layout.pose.present || layout.showFace || layout.face != FaceGuides.init;
     const customGap = layout.pose.present || layout.face.spacing != FaceGuides.init.spacing;
-    w.add("GenesisArtStudioGuides "); w.number(layout.pose.present ? 4 : customGap ? 3 : extended ? 2 : 1);
+    w.add("GenesisArtStudioGuides "); w.number(layout.pose.ground.present ? 5 : layout.pose.present ? 4 : customGap ? 3 : extended ? 2 : 1);
     w.add("\ncolumns "); w.number(layout.figures.columns);
     w.add("\nhalfHeads "); w.number(layout.figures.halves);
     w.add("\nmargin "); w.number(layout.figures.margin);
@@ -162,6 +162,15 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
             w.put('\n'); w.add(jointKeys[i]);
             w.put(' '); w.number(p.x); w.put(' '); w.number(p.y);
         }
+        if (layout.pose.ground.present)
+        {
+            w.add("\nfloor "); w.number(layout.pose.ground.floor);
+            foreach (i, ref p; layout.pose.ground.marks)
+            {
+                w.put('\n'); w.add(footKeys[FootAction.leftHeel+i]);
+                w.put(' '); w.number(p.x); w.put(' '); w.number(p.y);
+            }
+        }
     }
     w.put('\n');
     return !w.failed;
@@ -173,8 +182,8 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
     auto r = Reader(bytes);
     if (!r.take("GenesisArtStudioGuides")) return false;
     const schema = r.token();
-    if (schema.length != 1 || schema[0] < '1' || schema[0] > '4' ||
-        (schema[0] != '4' && bytes.length > 512)) return false;
+    if (schema.length != 1 || schema[0] < '1' || schema[0] > '5' ||
+        (schema[0] < '4' && bytes.length > 512)) return false;
     GuideLayout next;
     if (!r.take("columns")) return false;
     next.figures.columns = r.number(4);
@@ -206,7 +215,7 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
             next.face.spacing = r.number(99);
         }
     }
-    if (schema[0] == '4')
+    if (schema[0] >= '4')
     {
         if (!r.take("pose") || r.number(jointCount) != jointCount) return false;
         next.pose.present = true;
@@ -214,6 +223,17 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
         {
             if (!r.take(jointKeys[i])) return false;
             p.x = r.number(poseUnit); p.y = r.number(poseUnit);
+        }
+        if (schema[0] == '5')
+        {
+            if (!r.take("floor")) return false;
+            next.pose.ground.present = true;
+            next.pose.ground.floor = r.number(poseUnit);
+            foreach (i, ref p; next.pose.ground.marks)
+            {
+                if (!r.take(footKeys[FootAction.leftHeel+i])) return false;
+                p.x = r.number(poseUnit); p.y = r.number(poseUnit);
+            }
         }
     }
     r.skip();

@@ -211,10 +211,11 @@ J[] catalog(bool readOnly)
         obj(),
         []);
 
-    import studio.pose : jointKeys;
+    import studio.pose : jointKeys, footKeys;
     add("pose", "Inspect the pose guide",
         "Read the current 2D pose, page-relative left and right joint names, document-pixel coordinates, " ~
         "pose history, mode and active pivot and ankle pins. Read revision and poseRevision before a move. " ~
+        "Inspect feet for floor, heel and toe positions, contacts and support span (0.163.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -238,6 +239,15 @@ J[] catalog(bool readOnly)
             "single",obj("type","boolean","default",false)),
         ["revision","poseRevision","joint","position"],true);
 
+    add("pose_feet", "Edit feet and floor in the pose guide",
+        "In Studio 0.163.0+ with the pose editor open, use add or remove to toggle feet, floor with floorY, " ~
+        "a named heel or toe with position and optional pair to move both marks, or plant-left, plant-right, " ~
+        "lift-left or lift-right. Ankle positions stay fixed. Returns studio_pose including the support span. " ~
+        "Contact is a 2D aid for the artist. Save the visible guide separately with Ctrl+F8.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "action",obj("type","string","enum",footKeys[].dup),"position",point,
+            "floorY",obj("type","number","minimum",0,"maximum",8192),"pair",obj("type","boolean")),
+        ["revision","poseRevision","action"],true);
     add("guides", "Read figure guides and landmarks",
         "Read column centers and preview crops, head divisions and the shoulder, waist, hip and knee lines " ~
         "in page pixels. A null crop means there are too few pixels for the column count. " ~
