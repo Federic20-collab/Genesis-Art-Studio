@@ -221,6 +221,8 @@ private void runTests()
         auto start = sends;
         auto text = call("preview", args);
         assert(text["revision"].integer == revision && !text.has("image"));
+        if (args.has("variants")) assert(text["variants"] == args["variants"]);
+        else assert(!text.has("variants"));
         if (args.field("grayscale",J(false)).boolean) assert(text["grayscale"].boolean);
         else assert(!text.has("grayscale"));
         if (args.field("trim",J(false)).boolean)
@@ -1225,7 +1227,28 @@ private void runTests()
     edit("layer",obj("action","folder","layer",13,"name","Mouth"));
     edit("layer",obj("action","add","layer",14,"name","Rest"));
     edit("layer",obj("action","folder","layer",14,"name","Mouth"));
+    edit("create_curve",obj("name","Rest line","layer",14,"start",[120,310],"outgoing",[240,40],
+        "incoming",[600,150],"end",[750,250],"stroke","#CC3366","width",12));
     const beforeSet = drawing();
+    auto beforeLayers = call("layers")["layers"];
+    auto thumb = obj("width",640,"height",400);
+    auto viewArgs = obj("output",thumb,"grayscale",true);
+    server.finish();
+    server = new Server(true, execute, emit);
+    const originalView = render(viewArgs,640,400);
+    const trialView = render(obj("variants",[7,13],"revision",revision,"output",thumb,"grayscale",true),640,400);
+    assert(originalView != trialView);
+    call("preview",obj("variants",[7,13]),true);
+    reject("preview",obj("variants",[7,13],"revision",revision-1));
+    reject("preview",obj("variants",[7,11]));
+    reject("preview",obj("variants",[13,99]));
+    reject("preview",obj("variants",[13,9]));
+    reject("preview",obj("variants",[7,7]));
+    reject("preview",obj("variants",[1,2,3,4,5,6,7,8,9]));
+    assert(render(viewArgs,640,400) == originalView && call("layers")["layers"] == beforeLayers);
+    assert(drawing() == beforeSet);
+    server.finish();
+    server = new Server(false, execute, emit);
     reject("set_variants",obj("layers",[7,11]));
     reject("set_variants",obj("layers",[7,7]));
     reject("set_variants",obj("layers",[13,99]));
@@ -1235,6 +1258,8 @@ private void runTests()
     const beforeVariantSend = sends;
     edit("set_variants",obj("layers",[7,13]));
     assert(sends == beforeVariantSend+1);
+    assert(render(viewArgs,640,400) == trialView);
+    assert(render(obj("revision",revision,"variants",[7,13],"output",thumb,"grayscale",true),640,400) == trialView);
     auto expression = call("layers")["layers"];
     assert(expression[6]["effectiveVisible"].boolean && !expression[10]["visible"].boolean &&
            !expression[11]["visible"].boolean && expression[12]["visible"].boolean &&
@@ -1244,6 +1269,7 @@ private void runTests()
     assert(call("set_variants",obj("revision",revision,"layers",[13,7]))["result"].str == "unchanged");
     edit("layer",obj("action","lock","layer",8));
     const guarded = drawing();
+    reject("preview",obj("variants",[14,11]));
     reject("set_variants",obj("layers",[14,11]));
     reject("layer",obj("action","previous-variant","layer",12));
     reject("layer",obj("action","show-only","layer",11));

@@ -699,8 +699,10 @@ private struct Client
         const trim = a.field("trim",J(false)).boolean;
         auto background = a.field("background", J(fit || trim ? "transparent" : "white")).str;
         check(!trim || background == "transparent","Trimming requires a transparent background.");
+        check(a.has("variants") == a.has("revision"),"Supply variants and revision together.");
         auto current = status();
         const revision = asUint(current["revision"]);
+        if (a.has("variants")) check(asUint(a["revision"]) == revision,reason("stale"));
         auto canvas = current["canvas"];
         auto fullWidth = asUint(canvas["width"]), fullHeight = asUint(canvas["height"]);
         uint w, h;
@@ -744,6 +746,13 @@ private struct Client
         {
             command ~= " grayscale";
             result["grayscale"] = true;
+        }
+        if (a.has("variants"))
+        {
+            auto ids = a["variants"];
+            command = format!"preview-variants %s %s %s %s"(revision,ids.array.length,
+                                                            token(ids),command["preview ".length..$]);
+            result["variants"] = ids;
         }
         auto r = request(command,revision);
         uint size;

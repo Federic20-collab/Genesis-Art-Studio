@@ -156,6 +156,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 100](PHASE-100.md) uses the saved comparison buffer for an expression snapshot. A shared, read-only layer plan checks every folder before the snapshot is replaced. The display keeps independent geometry and paint. Apply checks the original base IDs and both names, then validates current locks and clipping through the usual variant command. Path restoration stays exclusive to saved drawings.
 
+[Phase 101](PHASE-101.md) uses the same temporary layer choices as the saved expression comparison. A revision check inside Live protects the interval between inspection and rendering. The response uses the existing PNG stream.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

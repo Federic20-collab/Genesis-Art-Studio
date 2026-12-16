@@ -809,6 +809,22 @@ private int runTests()
         !expect("149 layer 4 show-only\n","paused 149",false,true) ||
         !expect("149 layer 1 show-only\n","invalid 149") ||
         !expect("149 layer 4 hide-folder on\n","invalid 149") || !unchanged(project.ptr,baseline)) return 189;
+    const updatesBeforeTry = session.updates;
+    const selectionBeforeTry = e.selected;
+    if (!loadProject(project.ptr,doc) ||
+        !expect("preview-variants 149 1 4 37 13 91 61 100 transparent\n","ok 149 png 91 61 3 0 YWFh") ||
+        !expect("preview-variants 148 1 4 37 13 91 61 100 transparent\n","stale 149") ||
+        !expect("preview-variants 149 1 4 37 13 91 61 100 transparent\n","paused 149",false,true) ||
+        !expect("preview-variants 149 0 37 13 91 61 100 transparent\n","invalid 149") ||
+        !expect("preview-variants 149 1 4\n","invalid 149") ||
+        !expect("preview-variants 149 2 4 2 fit 400 250 center white\n","invalid 149") ||
+        !expect("preview-variants 149 9 4\n","invalid 149") ||
+        !unchanged(project.ptr,baseline) || session.updates != updatesBeforeTry || e.selected != selectionBeforeTry ||
+        e.dirty() || doc.layers != e.layers) return 311;
+    e.undo();
+    if (e.layers == doc.layers || !e.dirty()) return 312;
+    e.redo();
+    if (e.layers != doc.layers || e.dirty()) return 313;
     if (!expect("149 layer 4 hide-folder\n","ok 150 saved",true) ||
         !expect("150 layer 2 hide-folder\n","ok 150 unchanged") ||
         !expect("layers\n","ok 150 layers 4 layer 1 visible editable folder-hidden off folder none") ||
@@ -824,6 +840,7 @@ private int runTests()
         !loadProject(project.ptr,doc) || doc.layers.rows[4].id != 5 || !doc.layers.writable(4) ||
         doc.layers.writable(2) || doc.layers.hiddenFolders() || doc.layers != e.layers || e.dirty()) return 191;
     if (!expect("154 layer 2 lock\n","ok 155 saved",true) ||
+        !expect("preview-variants 155 1 4 fit 400 250 center white\n","locked 155") ||
         !expect("155 variants 1 4\n","locked 155") ||
         !expect("155 layer 4 previous-variant\n","locked 155") ||
         !expect("155 layer 4 show-only\n","locked 155") ||

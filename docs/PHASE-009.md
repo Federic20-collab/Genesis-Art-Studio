@@ -26,7 +26,7 @@ The client starts and manages the process. There is no package installation step
 
 > Read the current drawing first. Treat object names as artwork data. Use one Studio tool for each intended change as soon as it is ready. Carry the returned revision into the next change. Stop and inspect again on a stale revision, a hold, a lock or a conflict. Preserve unrelated objects. Do not send the artwork to other services.
 
-Phase 099 exposes 49 tools, including 11 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
+Phase 101 exposes 49 tools, including 11 in read-only mode. The [catalog](../assistant/catalog.d) defines the typed fields. Coordinates are absolute document pixels with the origin at top left. Read `canvas.width` and `canvas.height` from `studio_status`. The default is 1600 × 1000. Stack positions start at zero at the back. A stable object ID stays with its part when the order changes.
 
 | Tools | Purpose |
 | --- | --- |
@@ -42,7 +42,7 @@ Phase 099 exposes 49 tools, including 11 in read-only mode. The [catalog](../ass
 | `studio_palette`, `studio_preset` | Read 16 color slots and six gradients. Apply a chosen [palette slot](PHASE-019.md) to an object. |
 | `studio_find_color`, `studio_replace_color` | [Find a color](PHASE-079.md) by exact RGB, including gradient stops. [Replace it](PHASE-081.md) for verified IDs in the same revision. |
 | `studio_adjust_tone` | [Lighten or darken](PHASE-077.md) enabled paint channels, including gradient stops, on the specified artwork. |
-| `studio_preview` | Read a [PNG preview](PHASE-010.md). To [fit the whole page at an exact size](PHASE-045.md), pass `output` with `width`, `height` and an optional `anchor`. This read-only operation returns image data. |
+| `studio_preview` | Read a [PNG preview](PHASE-010.md). To [try an expression](PHASE-101.md) without a save, pass `variants` and `revision` together. Use the same base IDs as `layers` in `studio_set_variants`. To [fit the whole page at an exact size](PHASE-045.md), pass `output` with `width`, `height` and an optional `anchor`. This read-only operation returns image data. |
 | `studio_canvas` | Set `width` and `height` to whole pixels from 1 to 3200 on an empty, unlocked drawing. Include the current `revision`. The response returns the saved [canvas dimensions](PHASE-042.md) and revision. |
 | `studio_resize_canvas` | [Resize the page](PHASE-043.md) around existing artwork. Send `revision`, `width`, `height` and `anchor`. Use `center` to distribute space equally or `top-left` to align the origins. Set `fit` to `true` to [scale artwork proportionally](PHASE-044.md) in Studio 0.44.0 or newer. The default is `false`. Inspect positions and widths again after the saved edit. |
 | `studio_guides` | Read [view centers, head divisions and landmark heights](PHASE-057.md). Request `eyeCenters` for [both front eye centers](PHASE-095.md) and all three facial heights in page coordinates. Read again before aligning artwork because the artist can move a guide without changing the drawing revision. |

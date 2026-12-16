@@ -1198,6 +1198,24 @@ struct Session
                 if (e.selectedAt(i)) { w.put(' '); w.number(e.strokes[i].id); }
             return false;
         }
+        if (equal(word,"preview-variants"))
+        {
+            const expected = r.number(uint.max);
+            const count = r.number(maxVariantFolders);
+            if (!count || r.failed) { answer(w,"invalid"); return false; }
+            if (expected != revision) { answer(w,"stale"); return false; }
+            uint[maxVariantFolders] ids;
+            foreach (ref id; ids[0..count]) id = r.number(uint.max-1);
+            if (r.failed) { answer(w,"invalid"); return false; }
+            const status = next.previewVariants(e.scene(),e.layers,ids[0..count]);
+            if (status != Placement.ready && status != Placement.unchanged)
+            {
+                answer(w,status == Placement.locked ? "locked" : "invalid");
+                return false;
+            }
+            preview.request(r,w,next.content(),revision,false,next.layers.page);
+            return false;
+        }
         if (equal(word,"preview") || equal(word,"preview-next"))
         {
             preview.request(r,w,e.strokes[0..e.count],revision,equal(word,"preview-next"),e.layers.page);

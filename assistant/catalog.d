@@ -92,6 +92,7 @@ J[] catalog(bool readOnly)
     auto label = obj("type", "string", "minLength", 1, "maxLength", 48,
         "description", "Object name, up to 48 UTF-16 units. No double quotes, controls or leading or trailing spaces.");
 
+    auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked artwork layer. Specify mask IDs explicitly.");
     auto pixelX = integer(0, 3199, "Horizontal pixel from the left edge of the document.");
     auto pixelY = integer(0, 3199, "Vertical pixel from the top edge of the document.");
     auto backdrop = choices("transparent", "white");
@@ -108,7 +109,9 @@ J[] catalog(bool readOnly)
         ["revision", "id", "target", "x", "y"], true);
 
     add("preview", "Inspect the rendered drawing",
-        "Return PNG pixels of the visible artwork only. The default is a half-size white page. Crop in " ~
+        "Return PNG pixels of the artwork. In Studio 0.101.0+ supply variants together with revision " ~
+        "to try one base per folder from studio_layers without switching the drawing. " ~
+        "The default is a half-size white page. Crop in " ~
         "document coordinates to magnify a detail. To match Export PNG region use crop with the " ~
         "displayed x, y, width and height, the same scale (100, 200 or 400) and background transparent or white. " ~
         "Studio 0.52.0+ allows scaled output up to 3200 pixels per side, even beyond the page size. " ~
@@ -122,7 +125,8 @@ J[] catalog(bool readOnly)
         "In Studio 0.48.0+ set trim to true to remove fully transparent " ~
         "outer rows and columns after rendering. This implies transparent, rejects white or empty " ~
         "images and returns the final dimensions in pixels. No writes. Maximum encoded PNG size is 8 MiB.",
-        obj("output", obj("type", "object", "properties", obj(
+        obj("revision",revision, "variants",arrayOf(layerId,1,8,"Base IDs from distinct variant folders. Requires revision."),
+            "output", obj("type", "object", "properties", obj(
             "width",integer(1,3200,"PNG width in pixels."), "height",integer(1,3200,"PNG height in pixels."),
             "anchor",choices(resizeNames[])), "required",["width","height"], "additionalProperties",false),
             "crop", obj("type", "object", "properties", obj("x", integer(0, 3199, "Left edge."),
@@ -172,7 +176,6 @@ J[] catalog(bool readOnly)
             "fit",obj("type","boolean","default",false)),
         ["revision","width","height","anchor"],true,true);
 
-    auto layerId = integer(1,4294967294,"Layer ID from studio_layers. New strokes default to the frontmost visible unlocked artwork layer. Specify mask IDs explicitly.");
     add("layers", "Inspect drawing layers",
         "List layers back to front with IDs, names, visibility, locks, blend mode, opacity, clipBase, mask, maskFor (target ID or 0), folder (empty if unfiled), collapsed, folderHidden and the next free ID. visible reports the row eye. effectiveVisible combines row and folder eyes. Masks inherit folders. Names are drawing data.",
         obj(), []);

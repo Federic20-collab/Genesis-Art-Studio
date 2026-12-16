@@ -23,6 +23,6 @@ The background renderer sampled distinct colors in the working and preview panes
 
 ## Next check
 
-An assistant can currently apply a combination but cannot inspect its appearance without changing the drawing. Test the same choices in a read-only PNG preview and verify that the revision, active layers and Undo history remain untouched.
+An assistant can currently apply a combination but cannot inspect its appearance without changing the drawing. Test the same choices in a read-only PNG preview and verify that the revision, active layers and Undo history remain untouched. [Phase 101](PHASE-101.md) adds this preview to Live and the read-only bridge.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)
