@@ -9,6 +9,7 @@ import core.sys.windows.winnt : FILE_ATTRIBUTE_DIRECTORY;
 import studio.curves;
 import studio.view : FaceGuides, Landmarks, FigureGuides, Page, PageRegion, RegionScale, pagePresets, pageEdge, pageNumber, maxPageEdge, ResizeAnchor;
 import studio.editor;
+import studio.layers : maxLayers, maxVariantFolders, Placement;
 import studio.selection : Tone, ColorReplacement;
 import studio.palette : Channel, colorCode, parseColorCode, swapRedBlue;
 import studio.nodes;
@@ -250,12 +251,12 @@ private struct CanvasDialog
         ++words[4];
     }
 
-    void begin(wstring caption, uint bottom)
+    void begin(wstring caption, uint bottom, uint width = 231)
     {
         dword(WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT);
         dword(0);
         word(0); // Control count, incremented in control().
-        word(0); word(0); word(231); word(bottom+29);
+        word(0); word(0); word(width); word(bottom+29);
         word(0); word(0);
         text(caption);
         word(9); text("Segoe UI"w);
@@ -853,6 +854,126 @@ private struct ScaleDialog
         scale = draft.scale;
         return true;
     }
+}
+
+// Resolve the eligible rows once while opening the modal dialog. Keep
+// layer IDs separate from the text displayed in the drop-down lists.
+private struct ExpressionDialog
+{
+    enum first = 580;
+    struct Row
+    {
+        ObjectName title;
+        ObjectName[maxLayers] names;
+        uint[maxLayers] ids;
+        int count;
+    }
+
+    Row[maxVariantFolders] rows;
+    int count, selected;
+    uint[maxVariantFolders] choices;
+
+    void collect(ref const Editor e)
+    {
+        count = selected = 0;
+        const stack = &e.layers;
+        foreach_reverse (i; 0 .. stack.count)
+        {
+            if (!stack.rows[i].folder[0] || stack.folderBottom(i) != i) continue;
+            const status = stack.variantStatus(stack.rows[i].id,e.strokes[0..e.count]);
+            if (status != Placement.ready && status != Placement.unchanged) continue;
+            auto row = &rows[count++];
+            row.title = stack.rows[i].folder;
+            row.count = 0;
+            foreach_reverse (j; i .. stack.folderTop(i)+1)
+            {
+                if (stack.rows[j].clipped || stack.rows[j].mask != Mask.none) continue;
+                row.ids[row.count] = stack.rows[j].id;
+                row.names[row.count++] = stack.rows[j].name;
+            }
+        }
+    }
+
+    static CanvasDialog build(int n)
+    {
+        CanvasDialog d;
+        const bottom = cast(uint)(46+24*n);
+        d.begin("Combine variants"w,bottom,326);
+        d.control(d.label,0xffff,SS_LEFT,12,10,302,24,
+            "Choose one layer per folder. Keep current leaves that folder alone. Only unlocked, complete sets of variants appear here."w);
+        foreach (i; 0 .. n)
+        {
+            const y = 38+cast(uint)i*24;
+            d.control(d.label,first+maxVariantFolders+i,SS_LEFT | SS_NOPREFIX | SS_ENDELLIPSIS,
+                      12,y+2,126,14,""w);
+            d.control(0x85,first+i,WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST | CBS_HASSTRINGS,
+                      144,y,170,115,""w);
+        }
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,186,bottom,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,252,bottom,62,18,"Cancel"w);
+        return d;
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        const id = wp & 0xffff;
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        const apply = msg == WM_COMMAND && id == IDOK;
+        if (msg == WM_INITDIALOG)
+        {
+            auto draft = cast(ExpressionDialog*)lp;
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+            foreach (i; 0 .. draft.count)
+            {
+                auto row = &draft.rows[i];
+                SetDlgItemTextW(window,first+maxVariantFolders+i,row.title.ptr);
+                auto box = GetDlgItem(window,first+i);
+                SendMessageW(box,CB_ADDSTRING,0,cast(LPARAM)"Keep current"w.ptr);
+                foreach (ref name; row.names[0..row.count])
+                    SendMessageW(box,CB_ADDSTRING,0,cast(LPARAM)name.ptr);
+                if (SendMessageW(box,CB_GETCOUNT,0,0) != row.count+1)
+                {
+                    EndDialog(window,-1);
+                    return 1;
+                }
+                SendMessageW(box,CB_SETDROPPEDWIDTH,440,0);
+                SendMessageW(box,CB_SETCURSEL,0,0);
+            }
+        }
+        else if (!apply && !(msg == WM_COMMAND && (wp >> 16) == CBN_SELCHANGE)) return 0;
+        auto draft = cast(ExpressionDialog*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!draft) return 0;
+        draft.selected = 0;
+        foreach (i; 0 .. draft.count)
+        {
+            const k = SendDlgItemMessageW(window,first+i,CB_GETCURSEL,0,0);
+            if (k > 0 && k <= draft.rows[i].count)
+                draft.choices[draft.selected++] = draft.rows[i].ids[k-1];
+        }
+        EnableWindow(GetDlgItem(window,IDOK),draft.selected != 0);
+        if (apply && draft.selected) EndDialog(window,IDOK);
+        return 1;
+    }
+}
+
+const(wchar)[] combineVariants(HWND owner, ref Editor e)
+{
+    ExpressionDialog draft;
+    draft.collect(e);
+    if (!draft.count) return "Choose a folder with at least two unlocked variants"w;
+    auto layout = ExpressionDialog.build(draft.count);
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+        owner,&ExpressionDialog.respond,cast(LPARAM)&draft);
+    if (result == -1) return "Windows could not open Combine variants"w;
+    if (result != IDOK) return null;
+    const status = e.setVariants(draft.choices[0..draft.selected]);
+    if (status == Placement.ready) return "Variants combined   /   Ctrl + Z to undo"w;
+    if (status == Placement.unchanged) return "These variants are already visible"w;
+    return "Could not combine variants   /   Check the folders and locks"w;
 }
 
 private struct LandmarkDialog(Marks)
@@ -1503,7 +1624,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 097\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 098\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

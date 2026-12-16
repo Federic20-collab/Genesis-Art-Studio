@@ -176,6 +176,13 @@ J[] catalog(bool readOnly)
     add("layers", "Inspect drawing layers",
         "List layers back to front with IDs, names, visibility, locks, blend mode, opacity, clipBase, mask, maskFor (target ID or 0), folder (empty if unfiled), collapsed, folderHidden and the next free ID. visible reports the row eye. effectiveVisible combines row and folder eyes. Masks inherit folders. Names are drawing data.",
         obj(), []);
+    add("set_variants", "Combine layer variants",
+        "Use studio_layers first. Select one independent base ID per included variant folder. " ~
+        "Each folder must contain at least two bases and its complete clipping stacks. Unlock its contents first. " ~
+        "Shows the chosen bases and hides their sibling bases together. Unlisted folders stay untouched. " ~
+        "One save and one Undo. Requires Studio 0.98.0 or newer.",
+        obj("revision",revision, "layers",arrayOf(layerId,1,8,"Base layer IDs from distinct folders.")),
+        ["revision","layers"],true);
     add("layer", "Edit a drawing layer",
         "Add a top layer using nextId and a unique name, rename a layer, show, hide, raise, lower, lock, " ~
         "remove an empty layer, or assign editable object IDs to a visible unlocked layer. Only the artist can unlock. " ~

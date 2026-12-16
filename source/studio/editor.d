@@ -105,6 +105,17 @@ struct Editor
         return true;
     }
 
+    Placement setVariants(const(uint)[] ids)
+    {
+        if (busy() || plotting()) return Placement.invalid;
+        auto stack = layers;
+        snapshot();
+        const status = stack.setVariants(staged[0..count],ids);
+        if (status != Placement.ready) return status;
+        const next = chosen.remap(strokes[0..count],staged[0..count]);
+        return commitAs(staged[0..count],next,&stack) ? Placement.ready : Placement.invalid;
+    }
+
     CopyStatus copyStatus(bool folder) const
     {
         LayerCopy plan;

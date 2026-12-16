@@ -180,7 +180,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 48);
+    assert(tools.length == 49);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1219,8 +1219,32 @@ private void runTests()
            !middle[11]["visible"].boolean && !middle[6]["visible"].boolean);
     edit("layer",obj("action","previous-variant","layer",11));
     assert(call("layers")["layers"] == last);
+    server.finish();
+    server = new Server(false, execute, emit);
+    edit("layer",obj("action","add","layer",13,"name","Smile"));
+    edit("layer",obj("action","folder","layer",13,"name","Mouth"));
+    edit("layer",obj("action","add","layer",14,"name","Rest"));
+    edit("layer",obj("action","folder","layer",14,"name","Mouth"));
+    const beforeSet = drawing();
+    reject("set_variants",obj("layers",[7,11]));
+    reject("set_variants",obj("layers",[7,7]));
+    reject("set_variants",obj("layers",[13,99]));
+    reject("set_variants",obj("layers",[13,9]));
+    reject("set_variants",obj("layers",[13,8]));
+    assert(drawing() == beforeSet);
+    const beforeVariantSend = sends;
+    edit("set_variants",obj("layers",[7,13]));
+    assert(sends == beforeVariantSend+1);
+    auto expression = call("layers")["layers"];
+    assert(expression[6]["effectiveVisible"].boolean && !expression[10]["visible"].boolean &&
+           !expression[11]["visible"].boolean && expression[12]["visible"].boolean &&
+           !expression[13]["visible"].boolean && expression[7]["maskFor"].integer == 7 &&
+           expression[8]["clipBase"].integer == 7);
+    foreach (i; 0 .. 6) assert(expression[i] == last[i]);
+    assert(call("set_variants",obj("revision",revision,"layers",[13,7]))["result"].str == "unchanged");
     edit("layer",obj("action","lock","layer",8));
     const guarded = drawing();
+    reject("set_variants",obj("layers",[14,11]));
     reject("layer",obj("action","previous-variant","layer",12));
     reject("layer",obj("action","show-only","layer",11));
     assert(drawing() == guarded);

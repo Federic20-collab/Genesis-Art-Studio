@@ -148,6 +148,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 097](PHASE-097.md) finds adjacent independent bases in panel order. A sole enabled base establishes the starting point. Otherwise the supplied row resolves to its owner or clipping base. The workspace changes its active layer after a successful history commit. Live uses the same lookup without changing the user’s focus.
 
+[Phase 098](PHASE-098.md) uses the same validation for one or several variant folders. All IDs, folder boundaries, dependencies and locks are checked before changing the first layer eye. One history entry holds the result. Unlisted folders are untouched. The assistant sends a single revision-checked Live command.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

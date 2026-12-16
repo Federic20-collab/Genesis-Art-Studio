@@ -450,6 +450,8 @@ private string editCommand(string tool, J a)
             check(Page(cast(int)asUint(a["width"]),cast(int)asUint(a["height"])).valid(),
                   "Choose a width and height of 1 to 3200 pixels each.");
             return "canvas" ~ values("width height");
+        case "set_variants":
+            return "variants " ~ a["layers"].array.length.to!string ~ " " ~ val("layers");
         case "layer":
             const op = val("action");
             check((op == "add" || op == "rename" || op == "folder" || op == "rename-folder") == a.has("name"),

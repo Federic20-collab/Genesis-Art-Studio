@@ -139,6 +139,8 @@ Select a layer and choose **Folders → New folder from layer…**. Name it, the
 
 For expressions or alternate colors, put the alternatives in one folder on separate base layers. Choose **Folders → [Show only this variant](docs/PHASE-096.md)** to switch the visible choice. Each variant keeps its masks and clipped shading. Press **Ctrl+Page Down** or **Ctrl+Page Up** to [step through variants](docs/PHASE-097.md), even with the folder collapsed.
 
+Use **Ctrl+Shift+M** to [combine variants](docs/PHASE-098.md) across folders. For example, choose an eye and a mouth together, leave colors alone and undo the whole expression with **Ctrl+Z**.
+
 ### Fade a sketch for tracing
 
 Open **Layers** with **Shift+F3**, select the sketch and drag [Layer opacity](docs/PHASE-032.md) to 30%. Lock the sketch and choose **+ New** to draw over it. One **Ctrl+Z** reverses an entire slider drag. Files with faded layers require Phase 032 or later.
@@ -313,7 +315,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
 
 In PowerShell 7 with local scripts enabled, use `.\check.ps1` directly.
 
-The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 48 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
+The offline check verifies the file register, 0BSD and CC0 markers and hashes. It builds and runs the Windows probe, navigation, curve, shape, object, document, artwork, live editing and recovery tests, verifies SVG structure and PNG pixels, then builds the app and checks its dependencies. The same command builds `build\studio-mcp.exe` and checks all 49 assistant tools on a temporary drawing. Launch the app separately. Close any running copy before rebuilding changed application code.
 
 The generated `build/BUILD.json` records the app's hash, input hashes, tool versions and direct Windows imports. All generated files in `build/` stay out of version control.
 

@@ -5,6 +5,7 @@ import studio.curves;
 import studio.view : Page;
 
 enum maxLayers = 16;
+enum maxVariantFolders = maxLayers/2;
 
 ObjectName layerName(const(wchar)[] value)
 {
@@ -611,6 +612,38 @@ struct LayerStack
         return Placement.invalid;
     }
 
+    // Validate the entire selection against the original stack before
+    // changing a single row. Every chosen base must own a distinct folder.
+    Placement setVariants(Stroke[] items, const(uint)[] ids)
+    {
+        if (!ids.length || ids.length > maxVariantFolders) return Placement.invalid;
+        bool[maxLayers] seen;
+        bool changes;
+        foreach (id; ids)
+        {
+            const status = variantStatus(id,items);
+            if (status != Placement.ready && status != Placement.unchanged) return status;
+            const key = folderBottom(find(id));
+            if (seen[key]) return Placement.invalid;
+            seen[key] = true;
+            if (status == Placement.ready) changes = true;
+        }
+        if (!changes) return Placement.unchanged;
+        if (!ordered(items)) return Placement.invalid;
+        foreach (id; ids)
+        {
+            const rank = find(id);
+            foreach (i; folderBottom(rank) .. folderTop(rank)+1)
+            {
+                if (rows[i].mask != Mask.none) continue;
+                rows[i].folderHidden = false;
+                if (!rows[i].clipped) rows[i].hidden = i != rank;
+            }
+        }
+        foreach (ref s; items) s.layerHidden = hiddenAt(find(s.layer));
+        return Placement.ready;
+    }
+
     // Apply to a private candidate only. Assignment affects the explicit
     // object IDs, leaving the underlying object names, flags and groups intact.
     bool edit(Stroke[] items, LayerOp op, uint id, ObjectName name, const(uint)[] ids = null)
@@ -675,16 +708,9 @@ struct LayerStack
                 row.clipped = op == LayerOp.clip;
                 break;
             case LayerOp.showOnly:
-                const status = variantStatus(id,items);
-                if (status == Placement.unchanged) return true;
-                if (status != Placement.ready) return false;
-                foreach (i; folderBottom(rank) .. folderTop(rank)+1)
-                {
-                    if (rows[i].mask != Mask.none) continue;
-                    rows[i].folderHidden = false;
-                    if (!rows[i].clipped) rows[i].hidden = i != rank;
-                }
-                break;
+                const uint[1] choice = [id];
+                const status = setVariants(items,choice[]);
+                return status == Placement.ready || status == Placement.unchanged;
             case LayerOp.visibility: row.hidden = !row.hidden; break;
             case LayerOp.lock: row.locked = !row.locked; break;
             case LayerOp.remove:

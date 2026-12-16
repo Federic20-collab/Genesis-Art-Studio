@@ -23,6 +23,6 @@ On 16 December 2026 Windows tests stepped up and down a three-choice folder, wra
 
 ## Next check
 
-An expression can combine one eye variant with a mouth variant in a separate folder. Independent switches leave a temporary mismatch and take multiple Undo steps. Test choosing alternatives from several folders together, validating the whole combination before one commit.
+An expression can combine one eye variant with a mouth variant in a separate folder. Independent switches leave a temporary mismatch and take multiple Undo steps. Test choosing alternatives from several folders together, validating the whole combination before one commit. [Phase 098](PHASE-098.md) combines choices across folders in a single transaction.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

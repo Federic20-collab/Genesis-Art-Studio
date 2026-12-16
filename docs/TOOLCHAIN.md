@@ -216,6 +216,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 097](PHASE-097.md) tests both directions, wrapping, three variants, starting on a mask or clip, undoing the active layer change, folder collapse, a hidden parent, locked masks, a paused connection and stable layer IDs through the assistant bridge.
 
+[Phase 098](PHASE-098.md) checks two simultaneous folder choices, an untouched third folder, malformed input, conflicting choices, stale and locked requests, exact serialized state and one-step Undo. The assistant suite covers 49 tools, including the new writing tool, and keeps 11 tools in read-only mode.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

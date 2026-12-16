@@ -403,6 +403,17 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     bool locked;
     scope(exit) if (locked) error = "locked";
     auto op = r.token();
+    if (equal(op,"variants"))
+    {
+        uint[maxVariantFolders] ids;
+        const count = r.number(maxVariantFolders);
+        if (!count || r.failed) return false;
+        foreach (ref id; ids[0..count]) id = r.number(uint.max-1);
+        if (!complete(r)) return false;
+        const status = next.layers.setVariants(next.items[0..next.count],ids[0..count]);
+        if (status == Placement.locked) locked = true;
+        return status == Placement.ready || status == Placement.unchanged;
+    }
     if (equal(op,"resize"))
     {
         Page target;

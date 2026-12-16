@@ -1552,6 +1552,53 @@ private int trimCases()
     return 0;
 }
 
+private int combineChecks()
+{
+    LayerStack stack;
+    stack.count = 6;
+    auto paths = doc.items[0..stack.count];
+    foreach (i,label; ["Open"w,"Blink"w,"Smile"w,"Rest"w,"Blue"w,"Grey"w])
+    {
+        const id = cast(uint)(i+1);
+        auto layer = Layer(id,layerName(label));
+        layer.folder = layerName(i < 2 ? "Eyes"w : i < 4 ? "Mouth"w : "Colors"w);
+        layer.collapsed = i < 2;
+        layer.folderHidden = i >= 2 && i < 4;
+        layer.hidden = i == 1 || i == 5;
+        stack.rows[i] = layer;
+        auto s = &paths[i];
+        *s = Stroke.init;
+        s.id = id;
+        s.defaultName();
+        s.span(Point(20,50+i*15),Point(120,50+i*15));
+        stack.bind(cast(int)i,*s);
+    }
+    const uint[2] choices = [2,3], conflict = [2,1], missing = [2,99];
+    if (!stack.valid() || !stack.ordered(paths)) return 470;
+    e.load(paths,stack);
+    const before = e.revision();
+    if (e.setVariants(null) != Placement.invalid || e.setVariants(conflict[]) != Placement.invalid ||
+        e.setVariants(missing[]) != Placement.invalid || e.revision() != before ||
+        e.canUndo() || e.layers != stack || e.scene() != paths) return 471;
+    if (e.setVariants(choices[]) != Placement.ready || e.scene()[1].layerHidden || e.scene()[2].layerHidden ||
+        !e.scene()[0].layerHidden || !e.scene()[3].layerHidden || !e.layers.rows[1].collapsed ||
+        e.layers.rows[4..6] != stack.rows[4..6] || e.scene()[4..6] != paths[4..6]) return 472;
+    auto saved = Writer(scratch[]);
+    const rev = e.revision();
+    if (!serialize(saved,e.scene(),e.layers) || !matchesDocument(scratch[0..saved.used],e.scene(),e.layers) ||
+        e.setVariants(choices[]) != Placement.unchanged || e.revision() != rev) return 473;
+    e.undo();
+    if (e.canUndo() || e.dirty() || e.layers != stack || e.scene() != paths) return 474;
+    e.redo();
+    if (!matchesDocument(scratch[0..saved.used],e.scene(),e.layers)) return 475;
+    stack.rows[3].locked = true;
+    stack.bind(3,paths[3]);
+    e.load(paths,stack);
+    if (e.setVariants(choices[]) != Placement.locked || e.layers != stack || e.scene() != paths ||
+        e.canUndo() || e.dirty()) return 476;
+    return 0;
+}
+
 private int variantChecks()
 {
     LayerStack stack;
@@ -1760,6 +1807,7 @@ extern(C) void documentTestEntry()
     if (!status) status = resizeArt();
     if (!status) status = sizedPng();
     if (!status) status = trimCases();
+    if (!status) status = combineChecks();
     if (!status) status = variantChecks();
     if (!status) status = exportCropChecks();
     if (!status) status = viewSetChecks();
