@@ -1808,6 +1808,17 @@ struct Editor
         return commitAs(items,chosen);
     }
 
+    AppearanceResult pasteAppearance(ref const Stroke source)
+    {
+        if (busy() || plotting() || selected < 0) return AppearanceResult.invalid;
+        snapshot();
+        const result = applyAppearance(staged[0..count],chosen.parts,source);
+        if (result != AppearanceResult.changed) return result;
+        if (!commitAs(staged[0..count],chosen)) return AppearanceResult.invalid;
+        use(Tool.edit);
+        return result;
+    }
+
     bool canReverseSelection() const
     {
         return !busy() && !plotting() && editableGradients(strokes[0..count],chosen.parts);

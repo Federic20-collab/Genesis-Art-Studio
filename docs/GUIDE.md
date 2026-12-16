@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 127** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 128** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 | I want to… | Start here |
 | --- | --- |
@@ -288,6 +288,8 @@ Select an object, press **T** and drag a square to resize or the circle to turn 
 Select one or more editable objects and press **Ctrl+C**. Open the destination in the same Studio window, choose a visible unlocked layer and press **Ctrl+V** to [paste in place](PHASE-126.md). The pasted objects are selected. **Ctrl+Z** removes them in one step. The private Studio clipboard clears when you close the window.
 
 Use **Ctrl+X** to [cut the selection](PHASE-127.md). Point at the destination and press **Ctrl+Alt+V** to center the copied set there. At a page edge Studio shifts the whole set to keep its paths inside.
+
+To [paste appearance](PHASE-128.md), copy a source with **Ctrl+C**. Select one or more paths of the same kind and press **Ctrl+Shift+B**. A copied gradient follows the bounds of each target. On open lines, this transfers thickness, taper and pressure.
 
 ## Finding and arranging objects
 

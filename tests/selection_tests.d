@@ -82,6 +82,53 @@ private int choosing()
     return 0;
 }
 
+private int transferAppearance()
+{
+    alias R = AppearanceResult;
+    init(4);
+    initial[0].loop.box(Point(20,40),Point(120,90),false);
+    initial[0].style.paint.fillOpacity = 38;
+    initial[0].style.paint.fill = 0xffae10;
+    initial[0].gradient = Gradient(FillKind.radial,0x33bbee,Point(45,50),Point(120,90));
+    initial[0].gradient.interior = 1;
+    initial[0].gradient.middle[0] = ColorStop(60,0xeeda20,75);
+    initial[2].loop.box(Point(300,120),Point(500,320),true);
+    initial[2].group = initial[2].name;
+    initial[1].pressure.levels[3] = 35;
+    initial[1].style.width = 26;
+    initial[1].taperFrom = 0.125;
+    initial[3].coat = 1;
+    e.load(initial[0..4]);
+    if (!e.selectId(initial[2].id) || e.pasteAppearance(initial[0]) != R.changed) return 155;
+    auto expected = initial[2];
+    expected.style = initial[0].style;
+    expected.gradient = initial[0].gradient;
+    expected.gradient.start = Point(350,160);
+    expected.gradient.end = Point(500,320);
+    const rev = e.revision();
+    if (e.strokes[2] != expected || e.strokes[0] != initial[0] ||
+        e.pasteAppearance(initial[0]) != R.same || e.revision() != rev) return 156;
+    e.undo();
+    if (!sameInitial(4) || e.selected != 2 || !e.toggleMember(3) ||
+        e.pasteAppearance(initial[0]) != R.kind || !sameInitial(4) || !e.canRedo()) return 157;
+    if (!e.selectId(initial[3].id) || e.pasteAppearance(initial[1]) != R.changed) return 158;
+    expected = initial[3];
+    expected.style = initial[1].style;
+    expected.pressure = initial[1].pressure;
+    expected.taperFrom = initial[1].taperFrom;
+    if (e.strokes[3] != expected || e.canRedo()) return 159;
+    e.undo();
+    if (!sameInitial(4)) return 160;
+    e.strokes[3].maskFor = 7;
+    if (e.pasteAppearance(initial[1]) != R.invalid || e.dirty()) return 161;
+    e.load(initial[0..4]);
+    auto excessive = initial[0];
+    excessive.gradient.end.x = 90000;
+    if (!e.selectId(initial[2].id) || e.pasteAppearance(excessive) != R.range ||
+        !sameInitial(4) || e.canUndo()) return 162;
+    return 0;
+}
+
 private int axisMoves()
 {
     init();
@@ -568,6 +615,7 @@ extern(C) void selectionTestEntry()
     auto code = choosing();
     if (!code) code = moving();
     if (!code) code = axisMoves();
+    if (!code) code = transferAppearance();
     if (!code) code = changes();
     if (!code) code = ordering();
     if (!code) code = restoreChecks();

@@ -19,6 +19,6 @@ The [workspace checks](../tests/workspace_tests.d) cover a destination smaller t
 
 ## Next check
 
-A copied detail can supply useful paint even when its geometry is different. Add a way to transfer appearance alone and protect the destination paths, identities and layers.
+A copied detail can supply useful paint even when its geometry is different. Add a way to transfer appearance alone and protect the destination paths, identities and layers. [Phase 128](PHASE-128.md) adds appearance transfer between compatible paths.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

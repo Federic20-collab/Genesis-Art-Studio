@@ -34,6 +34,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Draw a larger scene](docs/PHASE-118.md) | Studio 0.118.0 holds up to **1,024 objects** across all layers. Use this version or later to open drawings above the previous 512-object limit. [Phase 119](docs/PHASE-119.md) reduces rendering storage and [Phase 120](docs/PHASE-120.md) speeds up zoomed redraws. |
 | [Select behind a shape](docs/PHASE-122.md) | In **Edit**, point at overlapping objects. Press **Q** to step through them or **Shift+Q** to go back. [Hollow outlines](docs/PHASE-121.md) let you click through. |
 | [Reuse artwork](docs/PHASE-126.md) | Use **Ctrl+C** or **Ctrl+X**. Paste in place with **Ctrl+V** or [at the pointer](docs/PHASE-127.md) with **Ctrl+Alt+V**, even in another drawing in the same window. |
+| [Reuse a style](docs/PHASE-128.md) | Copy with **Ctrl+C**, then press **Ctrl+Shift+B** on compatible paths to apply paint and line settings. |
 | [Draw from the center](docs/PHASE-125.md) | Choose Oval or Box and press **D**. Drag outward from the center. Hold **Shift** for a circle or square. |
 | [Draw precise angles](docs/PHASE-123.md) | Hold **Shift** for 15° steps with Curve and Path. Hold it after starting a drag to [move along one axis](docs/PHASE-124.md). |
 | [Bend a curve](docs/PHASE-117.md) | Select one path with **V** and **Ctrl+drag** between anchors to reshape the edge. |

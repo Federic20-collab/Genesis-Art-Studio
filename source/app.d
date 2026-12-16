@@ -1596,6 +1596,11 @@ private struct Studio
                 case 'N': command(Command.blank); return true;
                 case 'O': command(Command.open); return true;
                 case 'S': command(shift ? Command.saveAs : Command.save); return true;
+                case 'B':
+                    if (!shift) return false;
+                    ui.pasteAppearance();
+                    refresh();
+                    return true;
                 case 'C': case 'X':
                     if (shift) return false;
                     ui.copyPaths(code == 'X');
@@ -1943,7 +1948,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'D' || wp == 'Q' || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == VK_F12 || wp == 'A' ||
                 ((wp == 'B' || wp == 'R' || wp == 'C') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X' || wp == 'J' || wp == 'K' || wp == 'U') && GetKeyState(VK_SHIFT) < 0) ||
-                ((wp == VK_PRIOR || wp == VK_NEXT || wp == 'C' || wp == 'X' || wp == 'G' || wp == 'H' || wp == 'J' || wp == 'K' || wp == 'U' || wp == 'V' || wp == 'P') && GetKeyState(VK_CONTROL) < 0))) return 0;
+                ((wp == VK_PRIOR || wp == VK_NEXT || wp == 'B' || wp == 'C' || wp == 'X' || wp == 'G' || wp == 'H' || wp == 'J' || wp == 'K' || wp == 'U' || wp == 'V' || wp == 'P') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
             break;
         case WM_CLOSE:

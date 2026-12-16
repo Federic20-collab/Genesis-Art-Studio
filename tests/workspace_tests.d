@@ -1602,6 +1602,38 @@ private int transferChecks()
     return 0;
 }
 
+private int clipboardPaint()
+{
+    import studio.curves : Gradient, FillKind;
+    static __gshared Workspace desk;
+    static __gshared Stroke[4] src;
+    scope(exit) desk.clearCopied();
+    auto e = &desk.editor;
+    foreach (i, ref row; src)
+    {
+        row.id = cast(uint)(i+1);
+        row.defaultName();
+        row.loop.box(Point(i*200+20,50),Point(i*200+120,150),false);
+        row.style.paint.fill = cast(uint)(i+1000);
+    }
+    src[0].gradient = Gradient(FillKind.linear,0x638d82,Point(20,50),Point(120,150));
+    e.load(src[]);
+    if (desk.pasteAppearance() || !e.toggleMember(1) || !e.toggleMember(0) ||
+        !desk.copyPaths()) return 500;
+    e.load(src[2..4]);
+    if (!e.selectAll() || !desk.pasteAppearance() || e.count != 2 ||
+        e.strokes[0].gradient.start != Point(420,50) || e.strokes[1].gradient.start != Point(620,50) ||
+        e.strokes[0].style != src[0].style || e.strokes[1].style != src[0].style ||
+        e.strokes[1].loop != src[3].loop || e.strokes[0].id != 3) return 501;
+    const rev = e.revision();
+    if (!desk.pasteAppearance() || e.revision() != rev) return 502;
+    e.undo();
+    if (e.scene() != src[2..4] || !e.multiple() || e.canUndo() || e.dirty()) return 503;
+    e.strokes[1].locked = true;
+    if (desk.pasteAppearance() || e.strokes[0] != src[2] || e.dirty()) return 504;
+    return 0;
+}
+
 private int clipboardChecks()
 {
     import studio.curves : maxCurves;
@@ -1758,6 +1790,7 @@ private int runTests()
     if (const result = overlapChecks()) return result;
     if (const result = clipboardChecks()) return result;
     if (const result = transferChecks()) return result;
+    if (const result = clipboardPaint()) return result;
     ui.editor.load(null);
     ui.resize(1264,820,96);
     if (ui.enabled(Action.symmetry) || ui.enabled(Action.symmetryGuide)) return 1;

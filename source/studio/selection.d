@@ -404,6 +404,57 @@ bool reverseFills(Stroke[] items, ref const Members parts)
     return true;
 }
 
+enum AppearanceResult { invalid, kind, range, same, changed }
+
+// Work on a private candidate. Callers discard it on any failed target.
+// The source can be a copied path or a separate object from the live scene.
+AppearanceResult applyAppearance(Stroke[] items, ref const Members parts, ref const Stroke source)
+{
+    if (!parts.count || items.length > maxCurves || !source.editable() || source.maskFor)
+        return AppearanceResult.invalid;
+    const gradient = source.gradient.active();
+    Bounds original;
+    if (gradient) original = boundsOf(source);
+    int seen;
+    bool changed;
+    foreach (i, ref dest; items)
+    {
+        if (!parts.has(cast(int)i)) continue;
+        ++seen;
+        if (!dest.editable() || dest.maskFor) return AppearanceResult.invalid;
+        if (source.closed() != dest.closed()) return AppearanceResult.kind;
+        Gradient fill = source.gradient;
+        if (gradient)
+        {
+            const box = boundsOf(dest);
+            if (original.width() < 1e-9 || original.height() < 1e-9 ||
+                box.width() < 1e-9 || box.height() < 1e-9) return AppearanceResult.range;
+            if (original != box)
+            {
+                Mapping m;
+                m.pivot = Point(original.left,original.top);
+                m.offset = Point(box.left-original.left,box.top-original.top);
+                m.sx = box.width()/original.width();
+                m.sy = box.height()/original.height();
+                fill.start = m.map(fill.start);
+                fill.end = m.map(fill.end);
+                if (!fill.valid()) return AppearanceResult.range;
+            }
+        }
+        if (dest.style == source.style && dest.pressure == source.pressure &&
+            dest.taperFrom == source.taperFrom && dest.taperTo == source.taperTo &&
+            dest.gradient == fill) continue;
+        dest.style = source.style;
+        dest.pressure = source.pressure;
+        dest.taperFrom = source.taperFrom;
+        dest.taperTo = source.taperTo;
+        dest.gradient = fill;
+        changed = true;
+    }
+    if (seen != parts.count) return AppearanceResult.invalid;
+    return changed ? AppearanceResult.changed : AppearanceResult.same;
+}
+
 // The source is part of the selection. Only copy color stops, including
 // the start color stored on Paint. The destination owns the axis and kind.
 bool matchStops(Stroke[] items, ref const Members parts, int source)

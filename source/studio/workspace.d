@@ -21,7 +21,7 @@ import studio.transform;
 import studio.mirror;
 import studio.ink : InkCache, InkCrop;
 import studio.platform.png : BlendCanvas, needsBlend;
-import studio.selection : CoatState;
+import studio.selection : CoatState, AppearanceResult;
 import studio.pencil : Stabilizer, PencilGuide;
 
 enum Column { name, visibility, lock }
@@ -1279,6 +1279,28 @@ struct Workspace
         report = cut ? "Cut in Studio   /   Ctrl + Z restores artwork"w :
                        "Copied   /   Ctrl + V in place   /   Ctrl + Alt + V at pointer"w;
         return true;
+    }
+
+    bool pasteAppearance()
+    {
+        if (!transferReady()) return false;
+        if (!copied.length)
+        {
+            report = "Copy the source style with Ctrl + C first"w;
+            return false;
+        }
+        final switch (editor.pasteAppearance(copied[copiedPrimary]))
+        {
+            case AppearanceResult.invalid: report = "Select editable artwork outside masks"w; break;
+            case AppearanceResult.kind: report = "Match shapes to shapes or curves to curves"w; break;
+            case AppearanceResult.range: report = "Gradient does not fit every selected path"w; break;
+            case AppearanceResult.same: report = "Appearance already matches"w; return true;
+            case AppearanceResult.changed:
+                focus = Action.none;
+                report = "Appearance pasted   /   Ctrl + Z undoes"w;
+                return true;
+        }
+        return false;
     }
 
     bool pastePaths(bool atPointer = false)

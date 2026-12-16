@@ -210,6 +210,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 127](PHASE-127.md) keeps the previous clipboard until an optional cut succeeds. Paste at Pointer centers the actual path bounds and clamps one shared translation to the target page before staging the edit.
 
+[Phase 128](PHASE-128.md) applies a copied primary path’s appearance to a private selection candidate. Gradient endpoints use the relative positions within the source bounds. One rejected target discards the candidate.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
