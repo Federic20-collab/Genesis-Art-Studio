@@ -216,6 +216,7 @@ J[] catalog(bool readOnly)
         "Read the current 2D pose, page-relative left and right joint names, document-pixel coordinates, " ~
         "pose history, mode and active pivot and ankle pins. Read revision and poseRevision before a move. " ~
         "Inspect feet for floor, heel and toe positions, contacts and support span (0.163.0+). " ~
+        "Read proportions for shoulder, hip and pelvis-to-neck distances in pixels. " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -239,6 +240,15 @@ J[] catalog(bool readOnly)
             "single",obj("type","boolean","default",false)),
         ["revision","poseRevision","joint","position"],true);
 
+    auto distancePx = obj("type","number","minimum",1,"maximum",11586);
+    add("pose_proportions", "Set pose proportions",
+        "In the open Studio 0.164.0+ pose editor set at least one absolute distance in page pixels. " ~
+        "Shoulders and hips follow their tilted axes. Torso is pelvis to neck. Arm segments translate. " ~
+        "Hips reshape the legs with fixed ankles, even with pins. Knee limits apply. All changes form " ~
+        "one guide Undo step. Inspect the returned proportions and feet. Save separately with Ctrl+F8.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "shoulders",distancePx,"hips",distancePx,"torso",distancePx),
+        ["revision","poseRevision"],true);
     add("pose_feet", "Edit feet and floor in the pose guide",
         "In Studio 0.163.0+ with the pose editor open, use add or remove to toggle feet, floor with floorY, " ~
         "a named heel or toe with position and optional pair to move both marks, or plant-left, plant-right, " ~

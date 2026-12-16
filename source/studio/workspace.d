@@ -241,7 +241,7 @@ struct LandmarkLayout
     }
 }
 
-enum PoseAction { none, undo, redo, reset, fit, pivot, pins, save, trace, hide, side, cap, applyBend, feet, plant, lift }
+enum PoseAction { none, undo, redo, reset, fit, pivot, pins, save, trace, hide, side, cap, applyBend, feet, plant, lift, smaller, dimension, larger }
 
 struct Workspace
 {
@@ -286,9 +286,36 @@ struct Workspace
         return pose.pose.ground.present && pose.selected >= jointCount && pose.selected < floorHandle;
     }
 
+    // The spine selection doubles as the measurement selector. No mode or
+    // extra layout state is needed, and Tab still reaches every control.
+    int bodyMeasure() const
+    {
+        if (pose.selected == Joint.pelvis) return Measure.hips;
+        if (pose.selected == Joint.neck) return Measure.shoulders;
+        if (pose.selected == Joint.waist || pose.selected == Joint.head) return Measure.torso;
+        return -1;
+    }
+
+    void sizeAction(PoseAction a, bool big)
+    {
+        if (!canPose(a)) return;
+        const axis = bodyMeasure;
+        if (a == PoseAction.dimension)
+        {
+            pose.selected = axis == Measure.shoulders ? Joint.waist :
+                            axis == Measure.torso ? Joint.pelvis : Joint.neck;
+            return;
+        }
+        double[measureCount] targets = 0;
+        targets[axis] = pose.pose.measure(axis,view.page) + (a == PoseAction.larger ? 1 : -1)*(big ? 10 : 1);
+        if (targets[axis] < 1 || !pose.proportions(view.page,targets))
+            report = "Check axis length, knee limits and page edges"w;
+    }
+
     bool canPose(PoseAction a) const
     {
         if (!pose.editing || pose.dragging || dragging) return false;
+        if (a >= PoseAction.smaller) return a == PoseAction.dimension || bodyMeasure >= 0;
         if (a == PoseAction.feet) return true;
         if (a == PoseAction.plant || a == PoseAction.lift) return footSelected;
         if (a >= PoseAction.side)
@@ -316,6 +343,13 @@ struct Workspace
         if (a >= PoseAction.side)
         {
             const y = cast(float)(view.top+view.height);
+            if (a >= PoseAction.smaller)
+            {
+                const x = cast(float)windowWidth-328;
+                const start = a == PoseAction.smaller ? 0 : a == PoseAction.dimension ? 44 : 196;
+                const end = a == PoseAction.smaller ? 44 : a == PoseAction.dimension ? 196 : 240;
+                return Box(x+start+2,y+5,x+end-2,y+35);
+            }
             const slot = a == PoseAction.plant ? 3 : a == PoseAction.lift ? 2 :
                          cast(int)PoseAction.feet+1-cast(int)a;
             const x = cast(float)windowWidth-8-80*slot;
@@ -334,7 +368,8 @@ struct Workspace
         foreach (k; 1 .. cast(int)PoseAction.max+1)
         {
             const a = cast(PoseAction)k;
-            if (a >= PoseAction.plant && !footSelected) continue;
+            if (a >= PoseAction.smaller && bodyMeasure < 0) continue;
+            if ((a == PoseAction.plant || a == PoseAction.lift) && !footSelected) continue;
             if (a >= PoseAction.side && a <= PoseAction.applyBend && limb < 0) continue;
             const b = poseButton(a);
             if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return a;
@@ -3302,6 +3337,14 @@ struct Renderer
         // Shoulder and hip axes show the tilt independently of the spine.
         foreach (i; [Joint.leftShoulder,Joint.leftHip])
             target.line(points[i],points[i+3],ink(0x415766,trace ? 0.30f : 0.65f),1.5f,null);
+        if (!trace && ui.bodyMeasure >= 0)
+        {
+            const axis = ui.bodyMeasure;
+            const a = axis == Measure.shoulders ? Joint.leftShoulder :
+                      axis == Measure.hips ? Joint.leftHip : Joint.pelvis;
+            const b = axis == Measure.torso ? Joint.neck : a+3;
+            target.line(points[a],points[b],ink(0x3569be,0.65f),8,null);
+        }
         const over = !trace && ui.inside ? model.hit(ui.view,ui.pointer) : -1;
         if (model.pose.ground.present) drawFeet(ui,trace,over);
         foreach (i; 1 .. jointCount)
@@ -3360,7 +3403,10 @@ struct Renderer
             "X   /   Apply side with both endpoints fixed"w,
             "G   /   Add or remove foot and floor guides"w,
             "T   /   Place heel and toe on the floor"w,
-            "Y   /   Raise heel and toe above the floor"w
+            "Y   /   Raise heel and toe above the floor"w,
+            "J   /   Reduce 1 px, Shift for 10"w,
+            "S   /   Cycle shoulders, torso and hips"w,
+            "K   /   Increase 1 px, Shift for 10"w
         ];
         const w = cast(float)ui.windowWidth;
         const h = cast(float)(ui.view.top+ui.view.height);
@@ -3396,7 +3442,7 @@ struct Renderer
             if (ui.posePressed == a) panel(b,6,0xffd0ac,true);
             label(captionText,b.right-b.left < 58 ? keyFont : buttonFont,b,main || active ? pad : enabled ? light : 0x868995);
         }
-        foreach (n; cast(int)PoseAction.feet .. cast(int)PoseAction.max+1)
+        foreach (n; cast(int)PoseAction.feet .. cast(int)PoseAction.lift+1)
         {
             const a = cast(PoseAction)n;
             if (a != PoseAction.feet && !ui.footSelected) continue;
@@ -3407,6 +3453,26 @@ struct Renderer
             panel(b,5,active ? 0x67d9b4 : over == a && enabled ? 0x494c59 : 0x333640);
             if (ui.posePressed == a) panel(b,5,0xffd0ac,true);
             label(name,keyFont,b,active ? pad : enabled ? light : 0x868995);
+        }
+        const axis = ui.bodyMeasure;
+        if (axis >= 0)
+        {
+            Label dimension;
+            dimension.add(measureNames[axis]);
+            dimension.add("  "w);
+            dimension.number(cast(uint)(ui.pose.pose.measure(axis,ui.view.page)+0.5));
+            dimension.add(" px  ›"w);
+            foreach (n; cast(int)PoseAction.smaller .. cast(int)PoseAction.larger+1)
+            {
+                const a = cast(PoseAction)n;
+                const b = ui.poseButton(a);
+                const center = a == PoseAction.dimension;
+                const hot = over == a && ui.canPose(a);
+                panel(b,5,center ? (hot ? 0xc3e0ff : 0xadd6ff) : hot ? 0x494c59 : 0x333640);
+                if (ui.posePressed == a) panel(b,5,0xffd0ac,true);
+                label(center ? dimension.text() : a == PoseAction.smaller ? "−"w : "+"w,
+                      center ? keyFont : buttonFont,b,center ? pad : light);
+            }
         }
         const limb = limbOf(ui.pose.selected);
         if (limb >= 0)
@@ -3456,18 +3522,20 @@ struct Renderer
             const message = ui.pose.rejected ? "Blocked. Check reach and page edges."w :
                 over ? tips[over-1] : ui.report.length && ui.report.length <= 48 ? ui.report : status.text();
             const warn = ui.pose.rejected || span.feet[0] == Contact.below || span.feet[1] == Contact.below;
-            label(message,keyFont,Box(4,h,w-(ui.footSelected ? 252 : 92),h+ExportRegion.bottom),warn ? accent : light);
+            label(message,keyFont,Box(4,h,w-(axis >= 0 ? 332 : ui.footSelected ? 252 : 92),h+ExportRegion.bottom),warn ? accent : light);
             return;
         }
         const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
             ui.report.length ? ui.report :
             over ? tips[over-1] :
+            axis >= 0 ? (w >= 900 ? "S   /   Change measurement     J or K   /   Adjust 1 px, Shift for 10"w :
+                                      "S   /   Cycle     J or K   /   Adjust"w) :
             ui.pose.hasBends ? "Bend limits active   /   Select a limb to check its settings"w :
             ui.pose.pins ? "Drag the pelvis or a hip to bend the pinned leg   /   A changes pins"w :
             ui.pose.pivots ? "Aim a limb with a drag   /   P returns to free movement"w :
             w >= 900 ? "Drag a joint   /   Shift-drag one   /   Select a limb for bend controls   /   Tab selects   /   Arrows move   /   Drag paper to pan"w :
                        "Select a limb for bend controls   /   Tab selects   /   Arrows move"w;
-        label(hint,keyFont,Box(8,h,w-92,h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
+        label(hint,keyFont,Box(8,h,w-(axis >= 0 ? 332 : 92),h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
     }
 
     private void regionTools(ref const Workspace ui)

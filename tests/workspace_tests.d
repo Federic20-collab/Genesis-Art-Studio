@@ -1884,7 +1884,7 @@ private int storageChecks()
 
 private int poseWorkspace()
 {
-    import studio.pose : Joint, bendSide, Bend, Pose, jointCount, floorHandle, Contact;
+    import studio.pose : Joint, bendSide, Bend, Pose, jointCount, floorHandle, Contact, Measure;
     import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
     if (CoInitializeEx(null,2) < 0) return 480;
     scope(exit) CoUninitialize();
@@ -2000,6 +2000,32 @@ private int poseWorkspace()
         if (!renderer.paint(null,size,desk) || pixel(toe) != 0xffbe88) return 513;
         if (pixel(floor) != 0xadd6ff) return 524;
         if (pixel(bar) != 0x16916d) return 525;
+        if (desk.canPose(PoseAction.larger) || desk.bodyMeasure != -1) return 526;
+        foreach (axis; [Measure.shoulders,Measure.torso,Measure.hips])
+        {
+            desk.sizeAction(PoseAction.dimension,false);
+            if (desk.bodyMeasure != axis || desk.pose.pose != grounded) return 527;
+            last = 0;
+            foreach (a; [PoseAction.smaller,PoseAction.dimension,PoseAction.larger,PoseAction.feet])
+            {
+                const b = desk.poseButton(a);
+                if (b.left < last || b.right > desk.windowWidth || b.right-b.left < 38 ||
+                    !desk.canPose(a) || desk.poseHit(Point((b.left+b.right)/2,b.top+15)) != a) return 528;
+                last = b.right;
+            }
+            const m = desk.poseButton(PoseAction.dimension);
+            const before = grounded.measure(axis,desk.view.page);
+            desk.sizeAction(PoseAction.larger,true);
+            const delta = desk.pose.pose.measure(axis,desk.view.page)-before;
+            if (delta < 9.98 || delta > 10.02 || !renderer.paint(null,size,desk) ||
+                pixel(Point(m.left+7,m.top+15)) != 0xadd6ff || pixel(bar) != 0x16916d ||
+                desk.pose.pose.ground != grounded.ground || !desk.pose.history(false) || desk.pose.pose != grounded)
+                return 529;
+            desk.sizeAction(PoseAction.smaller,false);
+            const small = before-desk.pose.pose.measure(axis,desk.view.page);
+            if (small < 0.98 || small > 1.02 || !desk.pose.history(false) || desk.pose.pose != grounded) return 530;
+        }
+        desk.pose.selected = jointCount+1;
         desk.footAction(PoseAction.lift);
         if (!renderer.paint(null,size,desk) || pixel(bar) == 0x16916d ||
             desk.pose.pose.ground.support.feet[0] != Contact.air) return 514;

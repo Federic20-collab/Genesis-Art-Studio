@@ -428,6 +428,74 @@ private int footChecks(ref const GuideLayout layout)
     return 0;
 }
 
+private int proportionChecks(ref const GuideLayout layout)
+{
+    const page = Page(1000,2000);
+    guide.load(layout.pose);
+    if (!guide.begin(page,layout.figures,layout.landmarks) || !guide.feet(FootAction.add,page) ||
+        !guide.configure(true,3)) return 140;
+    const start = guide.pose;
+    // Independent tilted-axis projections in the original 1000 x 2000 layout.
+    static immutable JointPoint[jointCount] a = [
+        JointPoint(523000,510000), JointPoint(510591,401186), JointPoint(487683,205512),
+        JointPoint(472683,132512), JointPoint(272931,239577), JointPoint(196931,356577),
+        JointPoint(312931,425577), JointPoint(711435,221447), JointPoint(783435,368447),
+        JointPoint(759435,505447), JointPoint(424361,501780), JointPoint(327680,723390),
+        JointPoint(240000,918000), JointPoint(621639,518220), JointPoint(605319,736610),
+        JointPoint(581000,916000)];
+    static immutable JointPoint[jointCount] b = [
+        JointPoint(523000,510000), JointPoint(509371,390483), JointPoint(484209,175562),
+        JointPoint(469209,102562), JointPoint(319287,207567), JointPoint(243287,324567),
+        JointPoint(359287,393567), JointPoint(658131,193557), JointPoint(730131,340557),
+        JointPoint(706131,477557), JointPoint(392796,499150), JointPoint(311898,722075),
+        JointPoint(240000,918000), JointPoint(653204,520850), JointPoint(621102,737925),
+        JointPoint(581000,916000)];
+    const initial = guide.revision;
+    if (!guide.proportions(page,[440.0,200,610]) || guide.pose.joints != a ||
+        guide.pose.ground != start.ground || guide.undoCount() != 2 || guide.revision != initial+1 ||
+        !lengths(start,guide.pose,page,Joint.leftShoulder) || !lengths(start,guide.pose,page,Joint.rightShoulder))
+        return 141;
+    const first = guide.pose;
+    if (!guide.proportions(page,[440.0,200,610]) || guide.revision != initial+1 ||
+        !guide.history(false) || guide.pose != start) return 142;
+    const token = guide.revision;
+    if (guide.proportions(page,[440.0,200,1200]) || guide.proportions(page,[1000.0,0,0]) ||
+        guide.proportions(page,[440.0,0.5,0]) || guide.proportions(page,[double.nan,0,0]) ||
+        guide.proportions(Page(999,2000),[0.0,200,0]) || guide.pose != start ||
+        guide.revision != token || !guide.history(true) || guide.pose != first) return 143;
+    // The pinned solver must use the changed leg dimensions, including
+    // after undoing and redoing the combined resize.
+    if (!guide.move(Joint.pelvis,page,Point(523,1040),false) ||
+        !lengths(first,guide.pose,page,Joint.leftHip) || !lengths(first,guide.pose,page,Joint.rightHip) ||
+        guide.pose.ground != start.ground || !guide.history(false) || !guide.history(false) ||
+        guide.pose != start) return 144;
+    if (bendSide(start,2) != -1 || !guide.setBend(2,Bend(1,45)) || guide.proportions(page,[340.0,264,670]) ||
+        guide.pose != start || !guide.setBend(2,Bend(-1,45)) ||
+        !guide.proportions(page,[340.0,264,670]) || guide.pose.joints != b ||
+        guide.pose.ground != start.ground || guide.redoCount() || guide.pins != 3 || !guide.pivots) return 145;
+    const second = guide.pose;
+    GuideLayout saved = layout, again;
+    saved.pose = second;
+    if (!saveLayout(copy.ptr,saved) || !loadLayout(copy.ptr,again) || again != saved) return 146;
+    foreach (i, target; [340.0,264,670])
+    {
+        const d = again.pose.measure(cast(int)i,Page(500,1000))-target*0.5;
+        if (d < -0.002 || d > 0.002) return 147;
+    }
+    if (!guide.history(false) || guide.pose != start || !guide.history(true) || guide.pose != second ||
+        !guide.feet(FootAction.liftRight,page) || !guide.proportions(page,[390.0,0,0]) ||
+        guide.pose.ground.support.feet != [Contact.sole,Contact.air] ||
+        guide.pose.joints[Joint.leftHip .. jointCount] != b[Joint.leftHip .. jointCount]) return 148;
+    guide.close(true);
+    if (guide.proportions(page,[410.0,0,0])) return 149;
+    Pose flat = layout.pose;
+    flat.joints[Joint.leftHip] = flat.joints[Joint.rightHip];
+    guide.load(flat);
+    if (!guide.begin(page,layout.figures,layout.landmarks) || guide.proportions(page,[410.0,250,0]) ||
+        guide.pose != flat || guide.undoCount() || !guide.proportions(page,[410.0,0,0])) return 150;
+    return 0;
+}
+
 private int liveChecks(ref const GuideLayout layout)
 {
     LayerStack layers;
@@ -510,10 +578,26 @@ private int liveChecks(ref const GuideLayout layout)
         guide.pose.ground.support.feet != [Contact.sole,Contact.below] ||
         !expect("42 pose-feet 22 remove","ok 42 pose 23 editing",true) ||
         guide.pose != layout.pose || !guide.history(false) || !guide.pose.ground.present) return 131;
+    const kept = guide.pose;
+    foreach (line; ["42 pose-proportions 24","42 pose-proportions 24 shoulders",
+                    "42 pose-proportions 24 torso 240 torso 300","42 pose-proportions 24 hips -1",
+                    "42 pose-proportions 24 shoulders 50 hips 0","42 pose-proportions 24 head 10",
+                    "42 pose-proportions 24 hips 200 extra","42 pose-proportions 24 torso 1e99"])
+        if (!expect(line,"invalid 42")) return 151;
+    if (!expect("42 pose-proportions 24 shoulders 440","paused 42",false,true) ||
+        !expect("41 pose-proportions 24 hips 200","stale 42") ||
+        !expect("42 pose-proportions 23 hips 200","pose-changed 42") ||
+        !expect("42 pose-proportions 24 hips 200 torso 610 shoulders 440","pose-size 42") ||
+        !expect("42 pose-proportions 24 torso 1200","pose-size 42") ||
+        guide.pose != kept || !guide.redoCount() ||
+        !expect("42 pose-proportions 24 shoulders 440.5","ok 42 pose 25 editing",true) ||
+        !expect("42 pose-proportions 25 shoulders 440.5","ok 42 pose 25 editing") ||
+        guide.pose.ground != kept.ground || !guide.history(false) || guide.pose != kept) return 152;
     guide.close(true);
-    if (!expect("42 pose-feet 25 lift-right","pose-closed 42") ||
-        !expect("42 pose-move 25 head 60 60 single","pose-closed 42") ||
-        !expect("pose","ok 42 pose 25 tracing") || !expect("status","ok 42 ready") ||
+    if (!expect("42 pose-proportions 27 hips 200","pose-closed 42") ||
+        !expect("42 pose-feet 27 lift-right","pose-closed 42") ||
+        !expect("42 pose-move 27 head 60 60 single","pose-closed 42") ||
+        !expect("pose","ok 42 pose 27 tracing") || !expect("status","ok 42 ready") ||
         editor.revision() != before || editor.capacity() != counts || editor.dirty() ||
         session.updates || session.revision != 42 || !unchanged(drawing.ptr,baseline)) return 46;
     return 0;
@@ -529,8 +613,10 @@ private int run()
     if (const failed = constraints(layout)) return failed;
     if (const failed = bends(layout)) return failed;
     if (const failed = footChecks(layout)) return failed;
+    if (const failed = proportionChecks(layout)) return failed;
     if (const failed = liveChecks(layout)) return failed;
-    enum report = "Feet floor=1896 both=124..697 right=549..697 pelvis=523 heel=272 toe=124 " ~
+    enum report = "Proportions shoulders/hips/torso A=440/200/610 B=340/264/670 contacts=fixed pins=both undo=exact layout=half rollback=exact\n" ~
+                  "Feet floor=1896 both=124..697 right=549..697 pelvis=523 heel=272 toe=124 " ~
                   "air=none below=excluded pins=exact layout=5 undo=exact\n" ~
                   "Bend kneeL=218.822,1437.828 kneeR=447.273,1495.374 cap30=refused cap45=ok " ~
                   "elbowR=421.010,660.494 wrist=351,859 straight=both pairs=256 undo=exact\n" ~

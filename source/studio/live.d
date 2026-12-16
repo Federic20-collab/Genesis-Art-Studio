@@ -5,7 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.layers;
 import studio.view;
-import studio.pose : FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
+import studio.pose : measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
@@ -1713,6 +1713,35 @@ struct Session
         }
     }
 
+    private bool poseProportions(const(char)[] expected, ref Reader r, ref Writer w, Page page,
+                                 const(wchar)* path, ref Block baseline)
+    {
+        auto check = Reader(expected);
+        const drawing = check.number(uint.max);
+        const token = r.number(uint.max);
+        double[measureCount] targets = 0;
+        // At least one named distance, with no repeats or silent omissions.
+        do
+        {
+            const key = r.token();
+            int slot = -1;
+            foreach (i, name; measureKeys) if (equal(key,name)) slot = cast(int)i;
+            if (slot < 0 || targets[slot] != 0) { answer(w,"invalid"); return false; }
+            const value = r.decimal();
+            if (r.failed || !(value >= 1 && value <= 11586)) { answer(w,"invalid"); return false; }
+            targets[slot] = value;
+            r.skip();
+        } while (r.pos < r.text.length);
+        if (!complete(check) || !drawing || !token || !complete(r)) { answer(w,"invalid"); return false; }
+        if (drawing != revision) { answer(w,"stale"); return false; }
+        if (!pose || !pose.editing) { answer(w,"pose-closed"); return false; }
+        if (token != pose.revision) { answer(w,"pose-changed"); return false; }
+        if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
+        if (!pose.proportions(page,targets)) { answer(w,"pose-size"); return false; }
+        poseReply(w,page);
+        return token != pose.revision;
+    }
+
     private bool poseFeet(const(char)[] expected, ref Reader r, ref Writer w, Page page,
                           const(wchar)* path, ref Block baseline)
     {
@@ -1836,6 +1865,9 @@ struct Session
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-feet"))
             return poseFeet(word,probe,w,e.layers.page,path,baseline);
+        probe = r;
+        if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-proportions"))
+            return poseProportions(word,probe,w,e.layers.page,path,baseline);
         if (pose && pose.editing) { answer(w,"paused"); return false; }
         if (equal(word,"propose-edit") || equal(word,"review-edit") ||
             equal(word,"edit-image") || equal(word,"resolve-edit"))

@@ -145,8 +145,21 @@ struct FootGuide
     }
 }
 
+enum Measure : int { shoulders, hips, torso }
+enum measureCount = Measure.max+1;
+immutable string[measureCount] measureKeys = ["shoulders","hips","torso"];
+immutable wstring[measureCount] measureNames = ["Shoulders"w,"Hips"w,"Torso"w];
+private immutable int[measureCount] starts = [Joint.leftShoulder,Joint.leftHip,Joint.pelvis];
+private immutable int[measureCount] ends = [Joint.rightShoulder,Joint.rightHip,Joint.neck];
+
 struct Pose
 {
+    // True distances in the drawing plane, including the tilt of each axis.
+    double measure(int which, Page page) const
+    {
+        return length(minus(joints[ends[which]].pixels(page),joints[starts[which]].pixels(page)));
+    }
+
     bool present;
     JointPoint[jointCount] joints;
     FootGuide ground;
@@ -339,6 +352,67 @@ int bendDegrees(ref const Pose pose, int limb, Page page)
 private struct PoseStep
 {
     Pose pose, basis;
+
+    // Round displacements once so opposite sides keep an exact midpoint.
+    // Check bounds before converting a large ratio on a very narrow page.
+    private static bool offset(JointPoint from, JointPoint to, double factor, out JointPoint delta)
+    {
+        const x = (to.x-from.x)*factor, y = (to.y-from.y)*factor;
+        if (!(x >= -poseUnit && x <= poseUnit && y >= -poseUnit && y <= poseUnit)) return false;
+        delta = JointPoint(cast(int)(x+(x < 0 ? -0.5 : 0.5)),cast(int)(y+(y < 0 ? -0.5 : 0.5)));
+        return true;
+    }
+
+    private static void shift(ref JointPoint p, JointPoint delta, int sign = 1)
+    {
+        p.x += sign*delta.x;
+        p.y += sign*delta.y;
+    }
+
+    // Zero omits an axis. Work on one trial step even for a combined edit.
+    // Validate the final configuration, not an intermediate arm position.
+    bool resize(Page page, ref const double[measureCount] targets, ref const Bend[limbCount] rules)
+    {
+        foreach (i, target; targets)
+        {
+            if (target == 0) continue;
+            const size = pose.measure(cast(int)i,page);
+            if (!(target >= 1 && target <= 11586 && size > 0)) return false;
+            const a = starts[i], b = ends[i];
+            const factor = target/size-1;
+            JointPoint delta;
+            if (i == Measure.torso)
+            {
+                if (!offset(pose.joints[a],pose.joints[b],factor,delta)) return false;
+                foreach (ref p; pose.joints[Joint.neck .. Joint.leftHip]) shift(p,delta);
+                if (!offset(pose.joints[a],pose.joints[Joint.waist],factor,delta)) return false;
+                shift(pose.joints[Joint.waist],delta);
+                continue;
+            }
+            if (!offset(pose.joints[a],pose.joints[b],factor*0.5,delta)) return false;
+            foreach (side; 0 .. 2)
+            {
+                const root = side ? b : a, sign = side ? 1 : -1;
+                if (i == Measure.shoulders)
+                {
+                    foreach (ref p; pose.joints[root .. root+3]) shift(p,delta,sign);
+                    continue;
+                }
+                // A proportion edit changes leg lengths. Keep the knee's
+                // offset from the middle of the hip-to-ankle line and
+                // teach later pivots and reaches the new segment lengths.
+                const old = pose.joints[root];
+                shift(pose.joints[root],delta,sign);
+                const hip = pose.joints[root];
+                if (old == hip) continue;
+                shift(pose.joints[root+1],JointPoint(hip.x/2-old.x/2,hip.y/2-old.y/2));
+                const limb = limbOf(root);
+                if (!rules[limb].allows(pose,limb,page)) return false;
+                basis.joints[root .. root+3] = pose.joints[root .. root+3];
+            }
+        }
+        return pose.valid();
+    }
 
     private bool pivot(int joint, Page page, Point target)
     {
@@ -609,6 +683,15 @@ struct PoseEditor
         rejected = false;
         advance();
         return true;
+    }
+
+    bool proportions(Page page, double[measureCount] targets)
+    {
+        if (!editing || dragging || page != measured) return false;
+        auto next = steps[cursor];
+        if (!next.resize(page,targets,rules)) return false;
+        rejected = false;
+        return next.pose == pose || commit(next);
     }
 
     bool feet(FootAction action, Page page, Point target = Point(0,0), bool pair = false)

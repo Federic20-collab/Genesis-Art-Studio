@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 72);
+    assert(tools.length == 73);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -281,7 +281,8 @@ private void runTests()
     statusOverride = null;
     const baseline = drawing();
     auto hiddenPose = call("pose");
-    assert(hiddenPose["mode"].str == "hidden" && !hiddenPose["joints"].object.length);
+    assert(hiddenPose["mode"].str == "hidden" && !hiddenPose["joints"].object.length &&
+           hiddenPose["proportions"].type == Kind.null_);
     auto poseMove = obj("revision",revision,"poseRevision",hiddenPose["poseRevision"],
                         "joint","left-elbow","position",[620,330]);
     assert(call("pose_move",poseMove,true).str.canFind("Ctrl+Shift+F9"));
@@ -405,6 +406,33 @@ private void runTests()
     auto feetRemoved = call("pose_feet",feetRequest);
     assert(feetRemoved["feet"].type == Kind.null_ && feetRemoved["joints"] == reapplied["joints"] &&
            feetRemoved["bends"] == reapplied["bends"] && drawing() == baseline);
+    feetRequest["poseRevision"] = feetRemoved["poseRevision"];
+    feetRequest["action"] = "add";
+    auto support = call("pose_feet",feetRequest);
+    auto resizeGuide = obj("revision",revision,"poseRevision",support["poseRevision"]);
+    const beforeSizes = sends;
+    assert(call("pose_proportions",resizeGuide,true).str.canFind("shoulders"));
+    resizeGuide["hips"] = 0;
+    call("pose_proportions",resizeGuide,true);
+    assert(sends == beforeSizes);
+    resizeGuide["hips"] = 164;
+    resizeGuide["torso"] = 286.5;
+    resizeGuide["shoulders"] = 240;
+    auto made = call("pose_proportions",resizeGuide);
+    assert(made == call("pose") && made["feet"] == support["feet"] && made["pins"] == support["pins"] &&
+           made["undo"].integer == support["undo"].integer+1 && made["revision"].integer == revision);
+    foreach (side; ["left","right"])
+        assert(made["joints"][side~"-ankle"] == support["joints"][side~"-ankle"]);
+    foreach (key; ["shoulders","hips","torso"])
+    {
+        const err = made["proportions"][key].get!double-resizeGuide[key].get!double;
+        assert(err > -0.01 && err < 0.01);
+    }
+    assert(call("pose_proportions",resizeGuide,true).str.canFind("studio_pose"));
+    resizeGuide["poseRevision"] = made["poseRevision"];
+    resizeGuide["torso"] = 3000;
+    assert(call("pose_proportions",resizeGuide,true).str.canFind("canvas"));
+    assert(call("pose") == made && drawing() == baseline);
     assert(send("fixture-toggle-pose") == "toggled");
     assert(call("pose")["mode"].str == "tracing" && call("status") == initial && drawing() == baseline);
     const beforeCapacity = sends;

@@ -1421,6 +1421,8 @@ private struct Studio
                 ui.bendAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.feet: case PoseAction.plant: case PoseAction.lift:
                 ui.footAction(a); break;
+            case PoseAction.smaller: case PoseAction.dimension: case PoseAction.larger:
+                ui.sizeAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.save: command(Command.saveGuides); return;
             case PoseAction.trace: ui.endPose(true); break;
             case PoseAction.hide: ui.endPose(false); break;
@@ -1456,6 +1458,9 @@ private struct Studio
             case 'B': poseAction(PoseAction.side); break;
             case 'L': poseAction(PoseAction.cap); break;
             case 'X': poseAction(PoseAction.applyBend); break;
+            case 'S': poseAction(PoseAction.dimension); break;
+            case 'J': poseAction(PoseAction.smaller); break;
+            case 'K': poseAction(PoseAction.larger); break;
             case 'G': poseAction(PoseAction.feet); break;
             case 'T': poseAction(PoseAction.plant); break;
             case 'Y': poseAction(PoseAction.lift); break;

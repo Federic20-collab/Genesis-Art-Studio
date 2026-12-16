@@ -44,4 +44,4 @@ Visible poses with foot landmarks use layout version 5. Removing feet returns a 
 
 With Live enabled on a saved document, read `studio_pose` for current revisions and the `feet` snapshot. Use `studio_pose_feet` in the open pose editor for an immediate reversible change. For example, after adding feet, pass the current drawing and pose revisions with `"action": "lift-left"`. Read the returned contacts and updated pose revision before continuing. [Live commands](LIVE.md) · [Bridge tools](PHASE-009.md)
 
-[User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)
+[Next · Adjust body proportions](PHASE-164.md) · [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

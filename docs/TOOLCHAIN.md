@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 163 checks 72 MCP tools, including 16 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 164 checks 73 MCP tools, including 16 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -351,6 +351,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 162](PHASE-162.md) checks both bend directions, an exactly straight leg, a nearly straight leg, 30° rejection and 45° acceptance, a wrist reach, fixed endpoints, 256 paired edits on a large page and exact Undo. The workspace probe exercises footer controls, state colors, keyboard-equivalent stepping and a folded right elbow at minimum test width. Live and bridge tests verify artist priority, revision changes, malformed rules and unchanged drawings.
 
 [Phase 163](PHASE-163.md) tests both soles, a single standing foot, isolated heel and toe contact, no contact, a foot below the floor, off-page rollback, pinning and version 5 storage. The workspace probe samples the floor handle and support bar, moves paired marks, cancels and undoes gestures at three display scales. The 72nd assistant tool edits the ground guide and leaves the saved drawing unchanged.
+
+[Phase 164](PHASE-164.md) checks two sets of shoulder, hip and torso measurements against all 16 expected joints on Weight Shift. The tests cover fixed ankles, unchanged contact, a pinned move using the new leg lengths, knee-rule rejection, an off-page arm, a collapsed axis, exact Undo and Redo, and a layout saved and measured at half size. Direct2D probes check the size buttons, readout background and support bar at two widths and three DPI settings. Live and bridge tests check one or several axes, malformed and stale edits, permissions and unchanged drawing bytes.
 
 ## Windows downloads
 

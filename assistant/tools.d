@@ -2,7 +2,7 @@
 module assistant.tools;
 
 import assistant.catalog;
-import studio.pose : FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
+import studio.pose : measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
@@ -36,6 +36,7 @@ private string reason(string code)
         case "pose-changed": return "The pose changed. Read studio_pose again before moving a joint.";
         case "pose-constraint": return "Check the joint, reach, bend limits, pins and canvas. Use reach on a wrist or ankle and plant on the pelvis. Read studio_pose for active locks.";
         case "feet-off": return "Use studio_pose_feet with action add before moving a heel, toe or floor.";
+        case "pose-size": return "Check the canvas edges, knee limits and coincident endpoints in studio_pose. Try a smaller change.";
         case "pose-range": return "The joint or a connected joint would leave the canvas. Choose a closer position.";
         case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
         case "no-component": return "Choose visible artwork, a grouped member or the appropriate layer or mask row.";
@@ -271,7 +272,12 @@ private J readPose(Reply r)
         reader.skip();
     }
     check(!reader.failed && reader.pos == reader.text.length);
+    // Derive distances from the returned guide so even an older editor
+    // can provide measurements without changing the pose reply format.
+    auto sizes = obj();
+    if (n) foreach (i, name; measureKeys) sizes[name] = guide.measure(cast(int)i,page);
     return obj("revision",r.revision,"poseRevision",versionId,"mode",mode,"bends",bends,"feet",feet,
+               "proportions",n ? sizes : J(null),
                "pivot",pivot != 0,"pins",["off","left","right","both"][pins],
                "canvas",obj("width",page.width,"height",page.height),"undo",undo,"redo",redo,"joints",joints);
 }
@@ -1332,6 +1338,18 @@ J callTool(Send send, J tool, J args)
     {
         case "status": return client.status();
         case "pose": return readPose(client.request("pose"));
+        case "pose_proportions":
+        {
+            auto line = token(args["revision"]) ~ " pose-proportions " ~ token(args["poseRevision"]);
+            bool any;
+            foreach (key; measureKeys) if (args.has(key))
+            {
+                line ~= " " ~ key ~ " " ~ token(args[key]);
+                any = true;
+            }
+            check(any,"Specify at least one of shoulders, hips or torso in document pixels.");
+            return readPose(client.request(line,asUint(args["revision"])));
+        }
         case "pose_feet":
         {
             const action = args["action"].str;

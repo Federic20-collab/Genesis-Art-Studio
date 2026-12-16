@@ -28,7 +28,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 For [Phase 151](PHASE-151.md) and later, use up to 64 layer rows including masks, 32 variant folders and 8192 pixels per side. With older builds stay within their reported capabilities. Through Phase 150 the respective maximums were 16, 8 and 3200. Use a matching bridge and editor.
 
-Studio 0.163.0 provides [72 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 16 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.164.0 provides [73 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 16 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
@@ -86,6 +86,7 @@ The Windows pipe is `\\.\pipe\GenesisArtStudio.Live.v1`. Connect locally in dupl
 | `REV pose-feet TOKEN floor Y` | Set the floor height in document pixels without moving any marks. |
 | `REV pose-feet TOKEN left-toe X Y` | Set `left-heel`, `left-toe`, `right-heel` or `right-toe`. Append `pair` to translate the other mark of the same foot by the same amount. |
 | `REV pose-feet TOKEN lift-left` | Also accepts `lift-right`, `plant-left` or `plant-right`. Lift places both marks 1.5% of page height above the floor. Plant sets them on the floor. Inactive guides return `feet-off` for placement commands. |
+| `REV pose-proportions TOKEN shoulders 440 hips 200 torso 610` | Set [pose proportions](PHASE-164.md) in one guide step. Give one to three distinct name and value pairs in any order. Distances are absolute document pixels along each tilted axis, from 1 to 11586, subject to page bounds. Requires the open pose editor and both current revisions. A collapsed axis, a conflicting knee rule or an off-page result returns `pose-size` without changing the guide. Success returns the regular pose reply. |
 | `guides` | Read [figure coordinates](PHASE-057.md), visibility, proportions and landmark heights in one response. Guide changes leave the drawing revision alone. |
 | `guides face` | Include [face levels](PHASE-094.md) in the same read. Appends `face V eyes P Y nose P Y mouth P Y`. Visibility is 0 or 1. Percentages run from crown to chin. Each Y is a page coordinate and can be passed to `align-guide` with its corresponding name. |
 | `guides eyes` | Include face levels and [front eye centers](PHASE-095.md). Appends `spacing P left-eye X right-eye X` after the face data. Use the reported X value with `align-guide` to move along the horizontal axis only. |

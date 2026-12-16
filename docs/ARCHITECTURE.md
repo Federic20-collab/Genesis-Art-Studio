@@ -282,6 +282,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 163](PHASE-163.md) stores four optional foot landmarks and a floor height alongside the 16 body joints in each pose step. Foot marks follow ankle deltas after successful joint solving. An invalid dependent point rejects the entire candidate. Compute contact from equality of page fractions, excluding a foot if either point falls below the floor. The minimum and maximum valid x coordinates bound the support span. Only drag input snaps near the floor. Visible poses with feet use layout 5 within the existing 2048-byte bound. Tracing includes foot outlines. Editor diagnostics stay out of artwork and export paths.
 
+[Phase 164](PHASE-164.md) measures the shoulder, hip and pelvis-to-neck axes in document pixels. Each requested distance scales the corresponding vector. Shoulder and hip endpoints receive opposite rounded displacements so their midpoints stay fixed relative to the upper body and pelvis respectively. The torso moves the upper body together and scales the waist offset from the pelvis. A hip adjustment moves the knee by half the hip displacement, rounded by differencing half-coordinates to avoid accumulating half-unit errors. It updates that leg's reference lengths for subsequent pivots and reaches. Both ankles, foot marks and the floor stay fixed. Validate the entire candidate and knee rules before committing one pose step. The bridge derives measurements from the existing joint reply. Guide formats 4 and 5 already store all resulting coordinates.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
