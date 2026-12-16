@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 170 checks 78 MCP tools, including 16 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 171 checks 79 MCP tools, including 16 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -365,6 +365,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 169](PHASE-169.md) compares 960 projected points and visibility flags against independent matrix calculations. Eight poses run with twelve combinations of head, facial marks, feet and torso settings. Checks cover translation, visible landmark order, half size, rejected edits, Undo and Redo, version 10 and restoration of the original version 8 or 9 bytes. The display checks probe controls, both pitch limits, eye and nose pixels and the difference between near and hidden ears when tracing. A separate MCP client runs the pitch batch against the same Studio session and rechecks the pose after connection.
 
 [Phase 170](PHASE-170.md) checks both wrists at three pairs of settings on each of seven prior layout versions. Compare 252 coordinates with an independent angle calculation and a half-size page. Verify exact wrist anchors, movement, collapsed forearms, Undo, rejected changes, version 11 save and reload, and recovery of the previous layout bytes after removal. The workspace tests hit every palm control and sample both painted knuckle centers at two widths and three DPIs. The bridge tests cover the new write tool and readback with and without a head.
+
+[Phase 171](PHASE-171.md) compares 336 finger-base positions with independent polar coordinates before and after each wrist moves. The tests cover three spacing and angle combinations, seven underlying pose formats, proportional reuse, both orientations, invalid spacing, collapsed axes, exact history and version 12 save and reload. Removing the bases must reproduce version 11 bytes. The workspace tests sample all eight painted markers in edit and trace modes at two widths and three DPIs. The bridge tests check paired and single-hand edits with and without a head guide.
 
 ## Windows downloads
 

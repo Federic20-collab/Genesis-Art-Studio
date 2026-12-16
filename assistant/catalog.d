@@ -223,6 +223,7 @@ J[] catalog(bool readOnly)
         "Read headGuide.features for nose, mouth and ear landmarks and far-ear flags (0.168.0+). " ~
         "Read headGuide.pitch and headGuide.visible for per-point surface visibility (0.169.0+). " ~
         "Read palms for wrist attachment, knuckle centers and palm outlines (0.170.0+). " ~
+        "Each hand reports bases and projection.bases for the four finger bases (0.171.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -281,6 +282,17 @@ J[] catalog(bool readOnly)
             "width",integer(15,65,"Knuckle span as percent of head guide height."),
             "length",integer(20,75,"Wrist to knuckle center as percent of head guide height."),
             "wrist",integer(30,100,"Wrist span as percent of palm width.")),
+        ["revision","poseRevision","action"],true);
+    add("pose_bases", "Space the four finger bases",
+        "In the open Studio 0.171.0+ pose editor enable palms first. Add or remove bases on both palms without settings. " ~
+        "For left or right, change one or more positions or flip the starting edge. Positions in percent of knuckle " ~
+        "width from the index side must increase by at least 10 each. Send related adjustments together. " ~
+        "Read palms.left.bases and palms.left.projection.bases, and the same fields on the right.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "action",obj("type","string","enum",["add","remove","left","right"]),
+            "index",integer(5,65,"Index position."),"middle",integer(15,75,"Middle position."),
+            "ring",integer(25,85,"Ring position."),"little",integer(35,95,"Little position."),
+            "flip",integer(0,1,"0 starts left at edgeA and right at edgeB. 1 reverses that hand.")),
         ["revision","poseRevision","action"],true);
     add("pose_view", "Set the shared view of the torso forms",
         "In the open Studio 0.166.0+ pose editor enable forms first. Set pitch, perspective or both in one Undo step. " ~

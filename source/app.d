@@ -1431,7 +1431,8 @@ private struct Studio
             case PoseAction.palms: case PoseAction.palmDone: case PoseAction.palmLeft:
             case PoseAction.palmRight: case PoseAction.palmAngle: case PoseAction.palmWidth:
             case PoseAction.palmLength: case PoseAction.palmWrist: case PoseAction.palmLess:
-            case PoseAction.palmValue: case PoseAction.palmMore: case PoseAction.palmRemove:
+            case PoseAction.palmValue: case PoseAction.palmMore: case PoseAction.palmBases:
+            case PoseAction.palmRemove:
                 ui.palmAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.head: case PoseAction.front: case PoseAction.headTilt: case PoseAction.headTurn:
             case PoseAction.headPitch:
@@ -1471,7 +1472,8 @@ private struct Studio
             case 'M': poseAction(PoseAction.headFace); break;
             case 'U': poseAction(PoseAction.headPitch); break;
             case 'O': poseAction(PoseAction.palms); break;
-            case VK_ESCAPE: poseAction(ui.adjustingPalms ? PoseAction.palms : ui.adjustingFeatures ? PoseAction.headFace :
+            case 'I': poseAction(PoseAction.palmBases); break;
+            case VK_ESCAPE: poseAction(ui.adjustingPalms ? PoseAction.palmDone : ui.adjustingFeatures ? PoseAction.headFace :
                 ui.adjustingHead ? PoseAction.head : ui.adjustingView ? PoseAction.backForms :
                 ui.adjustingForms ? PoseAction.forms : PoseAction.hide); break;
             case 'W': poseAction(ui.adjustingView ? PoseAction.backForms : PoseAction.camera); break;

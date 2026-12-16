@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 78);
+    assert(tools.length == 79);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -653,7 +653,52 @@ private void runTests()
                           "poseRevision",left["poseRevision"],"angle",-25));
         assert(right["palms"]["left"] == left["palms"]["left"] &&
                right["palms"]["right"]["angle"].integer == -25 && right["joints"] == before["joints"]);
-        auto off = call("pose_palms",obj("action","remove","revision",revision,"poseRevision",right["poseRevision"]));
+        assert(right["palms"]["left"]["bases"].type == Kind.null_);
+        auto addBases = obj("action","add","revision",revision,"poseRevision",right["poseRevision"]);
+        auto fingers = call("pose_bases",addBases);
+        assert(fingers == call("pose") && fingers["joints"] == right["joints"]);
+        foreach (side; ["left","right"])
+        {
+            auto palm = fingers["palms"][side];
+            auto projection = palm["projection"];
+            assert(palm["bases"]["index"].integer == 12 && palm["bases"]["flip"].integer == 0 &&
+                   projection["bases"].object.length == 4);
+            foreach (axis; 0 .. 2)
+            {
+                const a = projection["edgeA"][axis].get!double, b = projection["edgeB"][axis].get!double;
+                const t = side == "left" ? 0.12 : 0.88;
+                const delta = projection["bases"]["index"][axis].get!double - (a+(b-a)*t);
+                assert(delta > -0.001 && delta < 0.001);
+            }
+        }
+        assert(call("pose_bases",addBases,true).str.canFind("studio_pose"));
+        auto spacing = obj("revision",revision,"poseRevision",fingers["poseRevision"],"action","left","index",32);
+        assert(call("pose_bases",spacing,true).str.canFind("10 percentage"));
+        spacing["middle"] = 48;
+        spacing["flip"] = 1;
+        auto flipped = call("pose_bases",spacing);
+        assert(flipped["palms"]["right"] == fingers["palms"]["right"] &&
+               flipped["palms"]["left"]["bases"]["flip"].integer == 1 &&
+               flipped["palms"]["left"]["projection"]["bases"]["little"] ==
+               fingers["palms"]["left"]["projection"]["bases"]["index"]);
+        spacing["poseRevision"] = flipped["poseRevision"];
+        assert(call("pose_bases",spacing) == flipped);
+        auto setRight = obj("revision",revision,"poseRevision",flipped["poseRevision"],"action","right",
+                            "ring",59,"little",91);
+        auto both = call("pose_bases",setRight);
+        assert(both["palms"]["right"]["bases"]["ring"].integer == 59 &&
+               both["palms"]["left"] == flipped["palms"]["left"]);
+        setRight["poseRevision"] = both["poseRevision"];
+        setRight["flip"] = 2;
+        call("pose_bases",setRight,true);
+        auto remove = obj("revision",revision,"poseRevision",both["poseRevision"],"action","remove");
+        auto plain = call("pose_bases",remove);
+        assert(plain["palms"] == right["palms"] && plain["headGuide"] == right["headGuide"]);
+        spacing["poseRevision"] = plain["poseRevision"];
+        assert(call("pose_bases",spacing,true).str.canFind("action add"));
+        auto off = call("pose_palms",obj("action","remove","revision",revision,"poseRevision",plain["poseRevision"]));
+        addBases["poseRevision"] = off["poseRevision"];
+        assert(call("pose_bases",addBases,true).str.canFind("studio_pose_palms"));
         assert(off["palms"].type == Kind.null_ && off["headGuide"] == before["headGuide"] && drawing() == baseline);
         request["poseRevision"] = off["poseRevision"];
         assert(call("pose_palms",request,true).str.canFind("action add"));

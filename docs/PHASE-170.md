@@ -33,4 +33,4 @@ These flat guides help set direction and proportions. Finger bases, thumbs, bend
 
 Palms require a version 11 `.gasguides` layout. To share the pose with a previous version, remove the palms and save another copy in the earlier format. Pose guides stay out of drawing files, recovery copies and artwork exports. See the [verification checks](TOOLCHAIN.md).
 
-[Previous · Head pitch](PHASE-169.md) · [User guide](GUIDE.md) · [Project page](../README.md)
+[Previous · Head pitch](PHASE-169.md) · [Next · Finger bases](PHASE-171.md) · [User guide](GUIDE.md) · [Project page](../README.md)

@@ -166,16 +166,85 @@ immutable string[palmCount] palmFields = ["angle","width","length","wrist"];
 immutable wstring[palmCount] palmNames = ["Angle","Width","Length","Wrist"];
 immutable int[palmCount] palmMin = [-90,15,20,30], palmMax = [90,65,75,100];
 
+enum fingerCount = 4;
+enum baseGap = 10;
+immutable string[5] baseFields = ["index","middle","ring","little","flip"];
+immutable wstring[fingerCount] fingerNames = ["Index","Middle","Ring","Little"];
+immutable int[5] baseMin = [5,15,25,35,0], baseMax = [65,75,85,95,1];
+
+struct FingerBases
+{
+    bool present;
+    // Positions from the index side of the knuckle edge. Flip changes
+    // the starting edge without changing the order or the stored gaps.
+    int[5][2] settings = [[12,38,64,88,0],[12,38,64,88,0]];
+
+    int minimum(int side, int field) const
+    {
+        return field == 0 ? baseMin[0] : settings[side][field-1]+baseGap;
+    }
+
+    int maximum(int side, int field) const
+    {
+        return field == fingerCount-1 ? baseMax[field] : settings[side][field+1]-baseGap;
+    }
+
+    bool valid() const
+    {
+        if (!present) return this == FingerBases.init;
+        foreach (side, row; settings)
+        {
+            foreach (i,n; row)
+                if (n < baseMin[i] || n > baseMax[i]) return false;
+            foreach (i; 1 .. fingerCount)
+                if (row[i]-row[i-1] < baseGap) return false;
+        }
+        return true;
+    }
+
+    void writeTo(W)(ref W w, char separator) const
+    {
+        w.put(separator); w.add("bases");
+        foreach (side, ref row; settings)
+        {
+            w.put(separator); w.add(palmKeys[side]);
+            foreach (n; row) { w.put(' '); w.number(cast(uint)n); }
+        }
+    }
+
+    bool readFrom(R)(ref R r)
+    {
+        if (!r.take("bases")) return false;
+        FingerBases next;
+        next.present = true;
+        foreach (side, ref row; next.settings)
+        {
+            if (!r.take(palmKeys[side])) return false;
+            foreach (i, ref n; row)
+            {
+                const v = r.decimal();
+                if (r.failed || !(v >= baseMin[i] && v <= baseMax[i]) || cast(int)v != v) return false;
+                n = cast(int)v;
+            }
+        }
+        if (!next.valid()) return false;
+        this = next;
+        return true;
+    }
+}
+
 struct PalmGuides
 {
     bool present;
     // Angle from the forearm, then width and length as percentages of
     // head height. Wrist span is a percentage of the palm width.
     int[palmCount][2] settings = [[0,34,42,64],[0,34,42,64]];
+    FingerBases bases;
 
     bool valid() const
     {
         if (!present) return this == PalmGuides.init;
+        if (!bases.valid()) return false;
         foreach (row; settings)
             foreach (i,n; row) if (n < palmMin[i] || n > palmMax[i]) return false;
         return true;
@@ -221,6 +290,8 @@ struct PalmProjection
     bool present;
     Point wrist, knuckles;
     Point wristA, wristB, edgeA, edgeB;
+    bool hasBases;
+    Point[fingerCount] bases;
 }
 
 enum HeadField : int { tilt, turn, pitch, eyeLevel, spacing }
@@ -612,6 +683,17 @@ struct Pose
         p.wristB = plus(p.wrist,base);
         p.edgeA = minus(p.knuckles,half);
         p.edgeB = plus(p.knuckles,half);
+        if (palms.bases.present)
+        {
+            const positions = palms.bases.settings[side];
+            const reverse = side != positions[fingerCount];
+            p.hasBases = true;
+            foreach (i, ref point; p.bases)
+            {
+                const t = reverse ? 100-positions[i] : positions[i];
+                point = plus(p.knuckles,times(half,(t-50)/50.0));
+            }
+        }
         p.present = true;
         return p;
     }

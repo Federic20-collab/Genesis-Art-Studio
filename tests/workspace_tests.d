@@ -2262,6 +2262,45 @@ private int poseWorkspace()
             if (!pHand.present || pixel(desk.view.screen(pHand.knuckles)) != (side ? 0x3256a3 : 0x9c4920))
                 return 585;
         }
+        desk.palmAction(PoseAction.palmBases,false);
+        if (!desk.adjustingBases || desk.baseField || desk.palmSetting != 12 ||
+            desk.pose.undoCount() != 11 || !renderer.paint(null,size,desk)) return 601;
+        const withBases = desk.pose.pose;
+        const fitHands = desk.view;
+        foreach (side; 0 .. 2)
+        {
+            const hand = withBases.projectPalm(side,desk.view.page);
+            desk.view.center = hand.knuckles;
+            desk.view.fitted = false;
+            desk.view.zoom = 2*desk.view.pixelRatio;
+            if (!hand.hasBases || !renderer.paint(null,size,desk)) return 602;
+            foreach (i,base; hand.bases)
+                if (pixel(desk.view.screen(base)) != (i ? 0x00536b : 0xb14b10)) return 603;
+        }
+        desk.view = fitHands;
+        desk.palmAction(PoseAction.palmMore,true);
+        desk.palmAction(PoseAction.palmMore,true);
+        if (desk.palmSetting != 28 || desk.canPose(PoseAction.palmMore)) return 604;
+        desk.palmAction(PoseAction.palmValue,false);
+        if (desk.palmSetting != 38 || desk.canPose(PoseAction.palmLess)) return 605;
+        desk.palmAction(PoseAction.palmLeft,false);
+        desk.palmAction(PoseAction.palmLess,false);
+        desk.palmAction(PoseAction.palmBases,false);
+        desk.palmAction(PoseAction.palmWrist,false);
+        desk.palmAction(PoseAction.palmMore,true);
+        const spaced = desk.pose.pose;
+        if (spaced.palms.bases.settings[0] != [12,37,64,95,1] ||
+            spaced.palms.bases.settings[1] != [28,38,64,88,0] ||
+            spaced.palms.settings != hands.palms.settings || spaced.joints != hands.joints ||
+            spaced.forms != hands.forms || spaced.ground != hands.ground) return 606;
+        desk.palmAction(PoseAction.palmDone,false);
+        if (!desk.adjustingPalms || desk.adjustingBases || desk.pose.pose != spaced) return 607;
+        desk.palmAction(PoseAction.palmBases,false);
+        if (!desk.adjustingBases || desk.pose.pose != spaced) return 608;
+        desk.palmAction(PoseAction.palmRemove,false);
+        if (!desk.adjustingPalms || desk.adjustingBases || desk.pose.pose != hands ||
+            !desk.pose.history(false) || desk.pose.pose != spaced) return 609;
+        while (desk.pose.undoCount() > 10) if (!desk.pose.history(false)) return 610;
         desk.palmAction(PoseAction.palmDone,false);
         if (desk.adjustingPalms || desk.pose.pose != hands || desk.pose.undoCount() != 10) return 586;
         desk.palmAction(PoseAction.palms,false);
@@ -2330,6 +2369,19 @@ private int poseWorkspace()
         trial.headGuide.features = FaceMarks.init;
         desk.pose.load(trial);
         if (!renderer.paint(null,size,desk) || onNear == pixel(nearPoint) || onFar != pixel(farPoint)) return 583;
+        foreach (side; 0 .. 2)
+        {
+            const hand = withBases.projectPalm(side,desk.view.page);
+            desk.view.center = hand.knuckles;
+            desk.pose.load(withBases);
+            if (!desk.tracePose() || !renderer.paint(null,size,desk)) return 611;
+            uint[4] traced;
+            foreach (i,base; hand.bases) traced[i] = pixel(desk.view.screen(base));
+            desk.pose.load(hands);
+            if (!renderer.paint(null,size,desk)) return 612;
+            foreach (i,base; hand.bases)
+                if (traced[i] == pixel(desk.view.screen(base))) return 613;
+        }
         desk.view = prior;
         desk.pose.load(source);
         desk.pose.close(false);

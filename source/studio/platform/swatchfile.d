@@ -141,7 +141,7 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
         layout.pose.headGuide.present ? 8 :
         layout.pose.forms.view.custom ? 7 : layout.pose.forms.present ? 6 :
         layout.pose.ground.present ? 5 : layout.pose.present ? 4 : customGap ? 3 : extended ? 2 : 1;
-    w.number(layout.pose.palms.present ? 11 : base);
+    w.number(layout.pose.palms.bases.present ? 12 : layout.pose.palms.present ? 11 : base);
     if (layout.pose.palms.present) { w.add("\nbase "); w.number(base); }
     w.add("\ncolumns "); w.number(layout.figures.columns);
     w.add("\nhalfHeads "); w.number(layout.figures.halves);
@@ -187,6 +187,7 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
         }
         if (layout.pose.headGuide.present) layout.pose.headGuide.writeTo(w,'\n');
         if (layout.pose.palms.present) layout.pose.palms.writeTo(w,'\n');
+        if (layout.pose.palms.bases.present) layout.pose.palms.bases.writeTo(w,'\n');
     }
     w.put('\n');
     return !w.failed;
@@ -198,8 +199,10 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
     auto r = Reader(bytes);
     if (!r.take("GenesisArtStudioGuides")) return false;
     auto word = r.token();
-    // Version 11 wraps the original pose schema and appends the two palms.
-    const palms = word.length == 2 && word[0] == '1' && word[1] == '1';
+    // Versions 11 and 12 wrap the earlier pose schema, then append
+    // the palms and (for 12 only) the four finger bases on each hand.
+    const bases = word.length == 2 && word[0] == '1' && word[1] == '2';
+    const palms = bases || (word.length == 2 && word[0] == '1' && word[1] == '1');
     if (palms)
     {
         if (!r.take("base")) return false;
@@ -273,6 +276,7 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
         if (schema == 9 && !next.pose.headGuide.readFeatures(r)) return false;
         if (schema == 10 && !next.pose.headGuide.readPitch(r)) return false;
         if (palms && !next.pose.palms.readFrom(r)) return false;
+        if (bases && !next.pose.palms.bases.readFrom(r)) return false;
     }
     r.skip();
     if (r.failed || r.pos != bytes.length || !next.valid()) return false;
