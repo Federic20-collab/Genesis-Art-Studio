@@ -301,6 +301,19 @@ function Test-ReferencePlanes([string]$path) {
                 throw "Incorrect landmark height for $key."
             }
         }
+        $reader = [IO.StreamReader]::new($zip.GetEntry('Layout.gasguides').Open())
+        try { $layout = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        if ($layout -cnotmatch '^GenesisArtStudioGuides 2\n' -or
+            $layout -cnotmatch '\nface 1\neyes 42\nnose 68\nmouth 85\n$') { throw 'Incorrect face layout.' }
+        $head = ($meta.groundY-$meta.topY)/7.5
+        $expected = @{eyes=42; nose=68; mouth=85}
+        foreach ($key in $expected.Keys) {
+            $y = $meta.topY+$head*$expected[$key]/100
+            if ([Math]::Abs($meta.face.$key-$y) -gt 0.000001 -or
+                [Math]::Abs($model.face.$key-($meta.groundY-$y)*$model.metersPerPixel) -gt 0.000001) {
+                throw "Incorrect face level for $key."
+            }
+        }
         $vertices = @($obj -split '\n' | Where-Object { $_ -clike 'v *' })
         $faces = @($obj -split '\n' | Where-Object { $_ -clike 'f *' })
         if ($vertices.Count -ne 16 -or $faces.Count -ne 4 -or !$obj.Contains("mtllib References.mtl"+[char]10)) {
@@ -311,14 +324,17 @@ function Test-ReferencePlanes([string]$path) {
         $parts = @($wire -split '\n' | Where-Object { $_ -clike 'o *' })
         $points = @($wire -split '\n' | Where-Object { $_ -clike 'v *' })
         $lines = @($wire -split '\n' | Where-Object { $_ -clike 'l *' })
-        if (($parts -join ',') -cne 'o Crown,o Shoulders,o Waist,o Hips,o Knees,o Ground' -or
-            $points.Count -ne 30 -or $lines.Count -ne 24 -or $wire -cmatch '(?m)^(f |usemtl |mtllib )') {
+        if (($parts -join ',') -cne 'o Crown,o Shoulders,o Waist,o Hips,o Knees,o Ground,o Eyes,o Nose,o Mouth' -or
+            $points.Count -ne 45 -or $lines.Count -ne 36 -or $wire -cmatch '(?m)^(f |usemtl |mtllib )') {
             throw 'Unexpected landmark geometry.'
         }
         $levels = @($model.crown,$model.landmarks.shoulders,$model.landmarks.waist,
-                    $model.landmarks.hips,$model.landmarks.knees,$model.ground)
-        $radius = $meta.width*$model.metersPerPixel/8
-        for ($i=0; $i -lt 6; $i++) {
+                    $model.landmarks.hips,$model.landmarks.knees,$model.ground,
+                    $model.face.eyes,$model.face.nose,$model.face.mouth)
+        $span = [Math]::Min([double]$head,[double]($meta.width/4))*$model.metersPerPixel
+        for ($i=0; $i -lt 9; $i++) {
+            $radius = if ($i -lt 6) { $meta.width*$model.metersPerPixel/8 }
+                      else { $span*@(0.40,0.19,0.28)[$i-6] }
             $center = 5*$i+1
             for ($k=0; $k -lt 5; $k++) {
                 $values = $points[5*$i+$k] -split ' '
@@ -332,7 +348,7 @@ function Test-ReferencePlanes([string]$path) {
                 }
             }
         }
-        Write-Host 'PASS  Six independent landmark crosses, five vertices and four edges per level'
+        Write-Host 'PASS  Six body and three face crosses, five vertices and four edges per level'
         $d = [math]::Sqrt(0.5)
         $nx = @(0,1,0,$d)
         $nz = @(1,0,-1,$d)

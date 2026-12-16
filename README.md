@@ -67,7 +67,7 @@ In Phase 056 or newer, press **F8** to show [landmark lines](docs/PHASE-056.md).
 
 Use **Ctrl+Shift+F7** to show [face guides](docs/PHASE-092.md) for the eyes, nose and mouth. **Ctrl+Shift+F8** sets the three heights as percentages from crown to chin. They follow the [comparison view](docs/PHASE-071.md) too.
 
-In Phase 058 or newer, press **Ctrl+F8** to [save a guide layout](docs/PHASE-058.md) as a `.gasguides` file. Press **Ctrl+F7** to apply one to the current page. Your drawing remains open.
+In Phase 058 or newer, press **Ctrl+F8** to [save a guide layout](docs/PHASE-058.md) as a `.gasguides` file. Press **Ctrl+F7** to apply one to the current page. Your drawing remains open. [Face settings](docs/PHASE-093.md) travel with your layout. Enabling face guides also includes three measured levels in 3D exports.
 
 In Phase 059 or newer, press **Ctrl+R** and choose **Column** to [export an individual reference view](docs/PHASE-059.md) at the full height of the page.
 

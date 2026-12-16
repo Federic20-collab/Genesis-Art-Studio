@@ -19,6 +19,6 @@ On 16 December 2026 hidden Windows dialogs for both face and body settings passe
 
 ## Next check
 
-Saving a figure layout currently leaves the face settings behind. Extend portable layouts to remember those settings and their visibility. Verify that older files still load and malformed values cannot partially overwrite an active layout.
+Saving a figure layout currently leaves the face settings behind. Extend portable layouts to remember those settings and their visibility. Verify that older files still load and malformed values cannot partially overwrite an active layout. [Phase 093](PHASE-093.md) preserves these settings and includes the enabled levels in measured view exports.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

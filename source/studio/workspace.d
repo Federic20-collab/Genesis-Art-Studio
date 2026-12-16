@@ -3424,7 +3424,7 @@ struct Renderer
         const span = head < column ? head : column;
         if (span < 12) return;
         static immutable wstring[3] names = ["Eyes"w,"Nose"w,"Mouth"w];
-        static immutable float[3] extent = [0.40f,0.19f,0.28f];
+        const eyeRadius = cast(float)(face.radius(v.page,g,0)*v.scale());
         foreach (col; 0 .. g.columns)
         {
             const x = cast(float)v.screen(Point(g.axis(v.page,col),0)).x;
@@ -3434,9 +3434,9 @@ struct Renderer
             {
                 const y = cast(float)v.screen(Point(0,face.level(v.page,g,i))).y;
                 if (y < clip.top || y > clip.bottom) continue;
-                const radius = span*extent[i];
+                const radius = cast(float)(face.radius(v.page,g,i)*v.scale());
                 line(x-radius,y,x+radius,y,0x9851ca,1.4f);
-                const start = x+span*extent[0]+4;
+                const start = x+eyeRadius+4;
                 if (head >= 145 && y-last >= 18 && start+48 < x+column/2 && start+48 < clip.right)
                 {
                     label(names[i],keyFont,Box(start,y-9,start+48,y+9),0x6a3193);

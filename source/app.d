@@ -470,14 +470,14 @@ private struct Studio
         }
         else if (op == Command.viewSet || op == Command.planeSet)
         {
-            const layout = GuideLayout(ui.figures,ui.landmarks,ui.landmarksVisible);
+            const layout = GuideLayout(ui.figures,ui.landmarks,ui.landmarksVisible,ui.face,ui.faceVisible);
             if (projects.exportViews(window,ui.editor,layout,op == Command.planeSet))
                 ui.report = op == Command.planeSet ? "3D planes and textures exported to ZIP"w :
                     "Exported transparent views and guides to ZIP"w;
         }
         else if (op == Command.loadGuides || op == Command.saveGuides)
         {
-            auto layout = GuideLayout(ui.figures,ui.landmarks,ui.landmarksVisible);
+            auto layout = GuideLayout(ui.figures,ui.landmarks,ui.landmarksVisible,ui.face,ui.faceVisible);
             if (chooseLayout(window,op,projects.path.ptr,layout))
             {
                 if (op == Command.loadGuides)
@@ -486,6 +486,8 @@ private struct Studio
                     ui.syncReference();
                     ui.landmarks = layout.landmarks;
                     ui.landmarksVisible = layout.showMarks;
+                    ui.face = layout.face;
+                    ui.faceVisible = layout.showFace;
                     ui.showFigures(true);
                     ui.report = "Figure layout loaded   /   F7 to hide"w;
                 }

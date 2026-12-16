@@ -206,6 +206,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 092](PHASE-092.md) checks default and custom face levels on odd page sizes and verifies exact guide colors on all four columns and both panes at 96, 144 and 192 DPI. Clean view, region selection, the eyedropper and exported pixels remain independent.
 
+[Phase 093](PHASE-093.md) round-trips custom visible and hidden face settings, verifies byte-compatible version 1 output, rejects malformed version 2 without replacing a valid preset, and checks nine named crosses in the 3D ZIP against independent calculations.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

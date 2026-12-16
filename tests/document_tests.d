@@ -1642,6 +1642,8 @@ private int viewSetChecks()
         !unchanged(path.ptr,bytes) || e.dirty() || e.canUndo() || e.revision() != rev ||
         e.selected != 0 || e.layers != stack || e.scene() != shapes) return 407;
     layout.figures.columns = 4;
+    layout.showFace = true;
+    layout.face.percent = [42,68,85];
     foreach (bad; [""w,"0"w,"1000000"w,"17.25"w,"-1"w," +2"w,"1mm"w])
         if (PlaneScale.parse(bad).valid()) return 410;
     const scale = PlaneScale.parse("1725"w);

@@ -116,6 +116,37 @@ private int layouts()
     if (parseLayout(excess[],loaded) || loaded != sheet ||
         parseLayout(bytes.bytes[0..$-3],loaded) || loaded != sheet) return 38;
     if (!parseLayout(head~tail,loaded) || loaded.landmarks.percent != [14,41,57,80]) return 39;
+    // Touching no face settings preserves the original body-only format.
+    enum oldBytes = "GenesisArtStudioGuides 1\ncolumns 4\nhalfHeads 16\nmargin 10\ndivisions 0\n" ~
+                    "landmarks 1\nshoulders 18\nwaist 44\nhips 51\nknees 75\n";
+    if (bytes.bytes != oldBytes) return 40;
+    GuideLayout custom = sheet;
+    custom.face.percent = [42,68,85];
+    foreach (visible; [false,true])
+    {
+        custom.showFace = visible;
+        if (!saveLayout(path.ptr,custom) || !loadLayout(path.ptr,loaded) || loaded != custom ||
+            loaded.face.level(Page(800,2000),loaded.figures,0) != 284) return 41;
+    }
+    const prefix = "GenesisArtStudioGuides 2 columns 4 halfHeads 16 margin 10 divisions 0 landmarks 1 "~tail;
+    foreach (bad; ["", " face 1", " face 2 eyes 42 nose 68 mouth 85", " face 1 eyes 0 nose 68 mouth 85",
+                   " face 1 eyes 42 nose 68 mouth 100", " face 1 eyes 42 nose 42 mouth 85",
+                   " face 1 eyes 42 mouth 68 nose 85", " face 1 eyes 42 nose 68 mouth 85 extra"])
+    {
+        char[256] buffer;
+        import studio.document : Writer;
+        auto w = Writer(buffer[]);
+        w.add(prefix); w.add(bad);
+        if (w.failed || parseLayout(buffer[0..w.used],loaded) || loaded != custom) return 42;
+    }
+    Block validFace;
+    scope(exit) validFace.free();
+    if (!readProject(path.ptr,validFace)) return 43;
+    custom.face.percent[0] = 71;
+    if (saveLayout(path.ptr,custom) || !unchanged(path.ptr,validFace) ||
+        !parseLayout(oldBytes,loaded) || loaded != sheet) return 44;
+    // Returning to a body-only layout must remove the extension completely.
+    if (!saveLayout(path.ptr,loaded) || !unchanged(path.ptr,bytes)) return 45;
     return 0;
 }
 

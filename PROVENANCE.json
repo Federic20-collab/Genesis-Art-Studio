@@ -202,7 +202,8 @@
         "Phase 089 include independently importable measured landmarks in the 3D archive",
         "Phase 090 record automatic content provenance in 2D and 3D view exports",
         "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
-        "Phase 092 add adjustable facial construction lines to synchronized figure views"
+        "Phase 092 add adjustable facial construction lines to synchronized figure views",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ]
     },
     {
@@ -307,7 +308,8 @@
         "Phase 089 include independently importable measured landmarks in the 3D archive",
         "Phase 090 record automatic content provenance in 2D and 3D view exports",
         "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
-        "Phase 092 add adjustable facial construction lines to synchronized figure views"
+        "Phase 092 add adjustable facial construction lines to synchronized figure views",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ]
     },
     {
@@ -418,7 +420,8 @@
         "Phase 089 include independently importable measured landmarks in the 3D archive",
         "Phase 090 record automatic content provenance in 2D and 3D view exports",
         "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
-        "Phase 092 add adjustable facial construction lines to synchronized figure views"
+        "Phase 092 add adjustable facial construction lines to synchronized figure views",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ]
     },
     {
@@ -524,7 +527,8 @@
         "Phase 087 export aligned textured reference planes for offline 3D modeling",
         "Phase 088 export measured figure heights and landmarks on the 3D reference planes",
         "Phase 089 include independently importable measured landmarks in the 3D archive",
-        "Phase 090 record automatic content provenance in 2D and 3D view exports"
+        "Phase 090 record automatic content provenance in 2D and 3D view exports",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ]
     },
     {
@@ -561,7 +565,8 @@
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 060 matched reference view navigation and linked position indicators",
         "Phase 062 share guide names with the assistant through the existing view module",
-        "Phase 092 add adjustable facial construction lines to synchronized figure views"
+        "Phase 092 add adjustable facial construction lines to synchronized figure views",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ]
     },
     {
@@ -660,7 +665,8 @@
         "Phase 083 compare a saved drawing beside the working canvas",
         "Phase 084 step through object changes in a saved comparison",
         "Phase 085 restore selected paths from a saved comparison",
-        "Phase 092 add adjustable facial construction lines to synchronized figure views"
+        "Phase 092 add adjustable facial construction lines to synchronized figure views",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ]
     },
     {
@@ -754,7 +760,8 @@
         "Phase 085 restore selected paths from a saved comparison",
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
         "Phase 087 export aligned textured reference planes for offline 3D modeling",
-        "Phase 092 add adjustable facial construction lines to synchronized figure views"
+        "Phase 092 add adjustable facial construction lines to synchronized figure views",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ]
     },
     {
@@ -1032,7 +1039,8 @@
         "Phase 082 save a separate editable copy without changing the open drawing",
         "Phase 090 record automatic content provenance in 2D and 3D view exports",
         "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
-        "Phase 092 add adjustable facial construction lines to synchronized figure views"
+        "Phase 092 add adjustable facial construction lines to synchronized figure views",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1179,7 +1187,8 @@
         "Phase 089 include independently importable measured landmarks in the 3D archive",
         "Phase 090 record automatic content provenance in 2D and 3D view exports",
         "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
-        "Phase 092 add adjustable facial construction lines to synchronized figure views"
+        "Phase 092 add adjustable facial construction lines to synchronized figure views",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1227,7 +1236,8 @@
         "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
         "Phase 087 export aligned textured reference planes for offline 3D modeling",
         "Phase 088 export measured figure heights and landmarks on the 3D reference planes",
-        "Phase 091 skip distant geometry when rasterizing partial pages and Live details"
+        "Phase 091 skip distant geometry when rasterizing partial pages and Live details",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2510,7 +2520,8 @@
         "source/studio/platform/files.d",
         "Phase 027 reusable Pencil brushes, personal slots and targeted Live drawing",
         "Phase 058 reusable guide layouts and independent file validation",
-        "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides"
+        "Phase 086 export the configured figure columns to one ZIP with placement data and portable guides",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ]
     },
     {
@@ -2523,7 +2534,8 @@
         "source/studio/editor.d",
         "source/studio/presets.d",
         "source/studio/platform/swatchfile.d",
-        "Phase 058 reusable guide layouts and independent file validation"
+        "Phase 058 reusable guide layouts and independent file validation",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ]
     },
     {
@@ -4734,7 +4746,8 @@
         "Phase 087 export aligned textured reference planes for offline 3D modeling",
         "Phase 088 export measured figure heights and landmarks on the 3D reference planes",
         "Phase 089 include independently importable measured landmarks in the 3D archive",
-        "Phase 090 record automatic content provenance in 2D and 3D view exports"
+        "Phase 090 record automatic content provenance in 2D and 3D view exports",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
       ]
     },
     {
@@ -5031,6 +5044,57 @@
         "docs/PHASE-056.md",
         "docs/PHASE-071.md",
         "tests/document_tests.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 093 keep custom face levels in portable layouts and measured exports"
+      ]
+    },
+    {
+      "path": "docs/PHASE-093.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Read existing layouts with face guides off. Persist enabled or custom levels in a versioned extension and include the enabled heights in view metadata and Blender wire guides. Verify exact round trips, rejected inputs and measured import alignment.",
+      "inputs": [
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-092.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/platform/dialogs.d",
+        "source/studio/document.d",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/view.d",
+        "source/studio/platform/swatchfile.d",
+        "source/studio/platform/viewset.d",
+        "tests/preset_tests.d",
+        "tests/document_tests.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/recovery.d",
+        "source/studio/platform/link.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/history.d",
+        "source/studio/layers.d",
+        "source/studio/live.d",
+        "docs/PHASE-007.md",
+        "docs/LIVE.md",
+        "source/studio/preview.d",
+        "source/studio/platform/png.d",
+        "docs/PHASE-059.md",
+        "source/studio/ink.d",
+        "source/studio/platform/direct2d.d",
+        "docs/PHASE-058.md",
+        "docs/PHASE-086.md",
+        "source/studio/transform.d",
+        "source/studio/contour.d",
+        "docs/PHASE-052.md",
+        "docs/PHASE-089.md",
+        "docs/PHASE-055.md",
+        "docs/PHASE-056.md",
+        "docs/PHASE-071.md",
+        "docs/PHASE-090.md",
+        "tests/view_tests.d",
+        "tests/workspace_tests.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -7305,6 +7369,56 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 091 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase093-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-092.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/platform/dialogs.d",
+            "source/studio/document.d",
+            "source/app.d",
+            "source/studio/workspace.d",
+            "source/studio/view.d",
+            "source/studio/platform/swatchfile.d",
+            "source/studio/platform/viewset.d",
+            "tests/preset_tests.d",
+            "tests/document_tests.d",
+            "check.ps1",
+            "source/studio/platform/files.d",
+            "source/studio/platform/recovery.d",
+            "source/studio/platform/link.d",
+            "source/studio/curves.d",
+            "source/studio/editor.d",
+            "source/studio/history.d",
+            "source/studio/layers.d",
+            "source/studio/live.d",
+            "docs/PHASE-007.md",
+            "docs/LIVE.md",
+            "source/studio/preview.d",
+            "source/studio/platform/png.d",
+            "docs/PHASE-059.md",
+            "source/studio/ink.d",
+            "source/studio/platform/direct2d.d",
+            "docs/PHASE-058.md",
+            "docs/PHASE-086.md",
+            "source/studio/transform.d",
+            "source/studio/contour.d",
+            "docs/PHASE-052.md",
+            "docs/PHASE-089.md",
+            "docs/PHASE-055.md",
+            "docs/PHASE-056.md",
+            "docs/PHASE-071.md",
+            "docs/PHASE-090.md",
+            "tests/view_tests.d",
+            "tests/workspace_tests.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 092 backup and original verification scripts under 0BSD. Isolated Lagoon Prism copy and derived test archives under CC0-1.0. Optional offline import check using locally installed Blender in a separate empty background process. Blender and its bundled components retain their own terms and are not distributed or required by Studio.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

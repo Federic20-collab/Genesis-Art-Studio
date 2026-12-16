@@ -184,6 +184,27 @@ struct PlaneScale
     }
 }
 
+private double modelFaceHeight(Page page, ref const GuideLayout layout, PlaneScale scale, int index)
+{
+    const g = layout.figures;
+    return (g.level(page,g.halves)-layout.face.level(page,g,index))*scale.metersPerPixel(page,layout);
+}
+
+// Append a sibling to the body landmarks. The caller closes the last set.
+private void facePositions(ref Writer w, Page page, ref const GuideLayout layout, const(PlaneScale)* scale)
+{
+    if (!layout.showFace) return;
+    w.add("},\"face\":{");
+    foreach (i,key; ["eyes","nose","mouth"])
+    {
+        if (i) w.put(',');
+        w.put('"'); w.add(key); w.add("\":");
+        const index = cast(int)i;
+        w.decimal(scale ? modelFaceHeight(page,layout,*scale,index) :
+                          layout.face.level(page,layout.figures,index));
+    }
+}
+
 private void positions(ref Writer w, Page page, ref const GuideLayout layout, bool planes, PlaneScale scale)
 {
     const g = layout.figures;
@@ -198,6 +219,7 @@ private void positions(ref Writer w, Page page, ref const GuideLayout layout, bo
         w.put('"'); w.add(key); w.add("\":");
         w.decimal(layout.landmarks.level(page,g,cast(int)i));
     }
+    facePositions(w,page,layout,null);
     if (planes)
     {
         w.add("},\n  \"model\":{\"unit\":\"m\",\"up\":\"Y\",\"heightMM\":");
@@ -211,6 +233,7 @@ private void positions(ref Writer w, Page page, ref const GuideLayout layout, bo
             w.put('"'); w.add(key); w.add("\":");
             w.decimal(scale.hundredths(layout.landmarks.percent[i])/100000.0);
         }
+        facePositions(w,page,layout,&scale);
         w.put('}');
     }
     w.add("},\n  \"views\":[\n");
@@ -275,12 +298,18 @@ private void referencePlanes(ref Writer obj, ref Writer mtl, Page page, ref cons
 // artwork, or hide just one height. Each cross shares its center vertex.
 private void referenceLevels(ref Writer w, Page page, ref const GuideLayout layout, PlaneScale scale)
 {
-    static immutable string[6] names = ["Crown","Shoulders","Waist","Hips","Knees","Ground"];
-    const radius = scale.metersPerPixel(page,layout)*page.width/(2*layout.figures.columns);
+    static immutable string[9] names = ["Crown","Shoulders","Waist","Hips","Knees","Ground",
+                                        "Eyes","Nose","Mouth"];
+    const unit = scale.metersPerPixel(page,layout);
+    const bodyRadius = unit*page.width/(2*layout.figures.columns);
     w.add("# Genesis Art Studio reference levels in meters, Y up\n");
     foreach (i, name; names)
     {
+        if (i >= 6 && !layout.showFace) break;
+        const index = cast(int)i-6;
+        const radius = i < 6 ? bodyRadius : unit*layout.face.radius(page,layout.figures,index);
         const height = i == 0 ? scale.meters() : i == 5 ? 0.0 :
+            i >= 6 ? modelFaceHeight(page,layout,scale,index) :
             scale.hundredths(layout.landmarks.percent[i-1])/100000.0;
         w.add("\no "); w.add(name); w.put('\n');
         foreach (p; 0 .. 5)

@@ -223,6 +223,15 @@ struct FaceGuides
     enum count = 3;
     int[count] percent = [50,70,82];
 
+    // The edit overlay and optional OBJ guide arms share the same span.
+    double radius(Page page, ref const FigureGuides g, int index) const
+    {
+        static immutable double[count] extent = [0.40,0.19,0.28];
+        const head = g.level(page,2)-g.level(page,0);
+        const column = cast(double)page.width/g.columns;
+        return (head < column ? head : column)*extent[index];
+    }
+
     bool valid() const nothrow { return validLevels(percent[]); }
 
     double level(Page page, ref const FigureGuides g, int index) const

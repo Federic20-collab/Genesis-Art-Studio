@@ -138,6 +138,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 092](PHASE-092.md) maps three ordered percentages into the first head unit of a figure. The working pane and reference pane share the same page coordinates. Two instantiations of the Windows percentage dialog handle body and face levels independently.
 
+[Phase 093](PHASE-093.md) extends the portable guide format only for enabled or customized face levels. Version 1 defaults to hidden face lines. Both view packs carry the layout. Enabled face guides use shared page positions and arm lengths in the overlay, JSON and optional OBJ.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection
