@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
-# Prototype architecture
+# Genesis Art Studio architecture
 
-Two people can refine the same stroke in turn using a versioned drawing file. The editor keeps the source geometry independent of navigation and export.
+The Windows editor stores editable vector paths and a layer stack in a versioned drawing. Navigation, comparison panes and reference guides stay separate from the artwork. Manual edits and accepted Live operations share the editor's undo history.
+
+Phase 099 reads drawing formats 1–18. Figure layouts (`.gasguides`) and saved expressions (`.gaslook`) are separate files. The [artist’s guide](GUIDE.md) covers the controls. The sections below describe the implementation and how it evolved.
 
 ## Boundaries
 
@@ -262,7 +264,7 @@ The [preview protocol](../source/studio/preview.d) accepts bounded document coor
 
 [Groups](../source/studio/groups.d) are flat sets of objects with the same nonempty name. A bounded hash table maps each row to its frontmost representative. Membership leaves drawing order unchanged. The Groups tab aggregates visibility, locks, selection and object counts. `GenesisArtStudio 3` stores a group field alongside the existing state fields on every object. The writer emits the oldest format that preserves the drawing. Recovery, Live and SVG metadata carry the same names. See [Phase 015](PHASE-015.md).
 
-## First checks
+## Original acceptance checks
 
 1. **Blank canvas.** Launch and close cleanly. Resize the window, pan and zoom around the pointer. Verify document-to-screen-to-document round trips and check that navigation leaves document values unchanged.
 2. **One tapered curve.** Drag a control handle, undo the drag and verify that the original values return. Save, reopen and compare the path ID, name, geometry, width and color. Confirm that changing zoom leaves the exported shape unchanged.

@@ -247,10 +247,50 @@ private int expressions()
     return 0;
 }
 
+// check.ps1 runs this binary two directories below the project root.
+private int gallery()
+{
+    import studio.document : Document, loadProject;
+    import studio.layers : Placement;
+    static __gshared Document demo;
+    enum art = "../../art/eye-001/"w;
+    if (!loadProject((art~"Lagoon-Variants.genart"w).ptr,demo) ||
+        demo.layers.count != 7 || demo.count != 184) return 70;
+    const uint[2] initial = [2,5], alternate = [3,6];
+    const current = VariantPreset.capture(demo.layers,demo.content());
+    VariantPreset preset;
+    if (current.choices() != initial[] || !preset.load((art~"Amber-Lift.gaslook"w).ptr,demo.layers) ||
+        preset.choices() != alternate[]) return 71;
+    int[7] counts;
+    foreach (ref path; demo.content())
+    {
+        const rank = demo.layers.find(path.layer);
+        if (rank < 0 || rank >= counts.length) return 72;
+        ++counts[rank];
+        if (path.layer == 5 || path.layer == 6)
+        {
+            // The wing tip rises 90 page pixels. An identical pair would hide a broken demo.
+            if (path.loop.count != 8 || path.loop.nodes[3].anchor != Point(1468,path.layer == 5 ? 324 : 234))
+                return 73;
+        }
+    }
+    const int[7] expected = [19,46,46,35,1,1,36];
+    if (counts != expected || demo.items[22].style.paint.fill == demo.items[68].style.paint.fill) return 74;
+    e.load(demo.content(),demo.layers);
+    if (e.setVariants(preset.choices()) != Placement.ready ||
+        VariantPreset.capture(e.layers,e.scene()).choices() != alternate[]) return 75;
+    foreach (ref path; e.scene())
+        if (path.layerHidden != (path.layer == 2 || path.layer == 5)) return 76;
+    e.undo();
+    if (e.dirty() || e.canUndo() || e.layers != demo.layers || e.scene() != demo.content()) return 77;
+    return 0;
+}
+
 extern(C) void presetTestEntry()
 {
     int code = transfer();
     if (!code) code = storage();
     if (!code) code = layouts();
-    ExitProcess(code ? code : expressions());
+    if (!code) code = expressions();
+    ExitProcess(code ? code : gallery());
 }

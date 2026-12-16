@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Phase 040 · Pencil and layers
 
-This Windows milestone brings together Phases 022 through 039. Choose **File → About Genesis Art Studio** to check for **Phase 040** and **version 0.40.0**. The optional D assistant bridge reports the same version.
+This page records **version 0.40.0** and the work from Phases 022–039. For the latest controls, examples and downloads, see the [project page](../README.md) and [user guide](GUIDE.md).
 
-[Download the Windows x64 editor](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest/download/Genesis-Art-Studio.exe) · [Download Amber Orbit](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/orbit-001/Amber-Orbit.genart) · [Build from source](TOOLCHAIN.md)
+[Phase 040 release and checksum](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/tag/windows-3-ebae528a) · [Download Amber Orbit](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/orbit-001/Amber-Orbit.genart) · [Build from source](TOOLCHAIN.md)
 
 ![The Layers panel shows the three effects clipped to the planet in Amber Orbit](Studio-040.jpg)
 
@@ -35,8 +35,8 @@ Press **N**, then **Shift+B**. Choose the fifth starter brush and press **W**. T
 
 The editor runs on Windows x64 without DMD or an installer. The executable is unsigned. Compare the output of `Get-FileHash .\Genesis-Art-Studio.exe` with the SHA-256 file from the [same release](https://github.com/Federic20-collab/Genesis-Art-Studio/releases).
 
-Keep the original file when moving between releases. Studio opens drawing formats 1 through 16 and writes the earliest compatible format. Amber Orbit uses format 15. Hiding a folder uses format 16. The Phase 021 editor cannot open those files. The current limits are 16 layer rows including masks and 512 objects. Revisit these limits when larger drawings make it hard to keep alternate versions in one file.
+Keep the original file when moving between releases. Phase 040 opens drawing formats 1 through 16 and writes the earliest compatible format. Amber Orbit uses format 15. Hiding a folder uses format 16. The Phase 021 editor cannot open those files. This version supports 16 layer rows including masks and 512 objects. Revisit these limits when larger drawings make it hard to keep alternate versions in one file.
 
-[Live](LIVE.md) saves each accepted assistant change and returns the revision for the next edit. Manual changes need a save before Live resumes. Rebuild the [optional bridge](PHASE-009.md) for all 37 tools. The public download contains the editor alone.
+[Live](LIVE.md) saves each accepted assistant change and returns the revision for the next edit. Manual changes need a save before Live resumes. The Phase 040 [optional bridge](PHASE-009.md) provided 37 tools. The public download contains the editor alone.
 
 The offline checks load the [source example](../art/orbit-001/Amber-Orbit.genart), duplicate the complete folder, undo it and compare the saved drawing byte for byte with the original. The release workflow also launches the executable by itself with only Windows directories on the search path.

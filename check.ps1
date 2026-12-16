@@ -34,9 +34,11 @@ function Get-ProjectChecksums {
             if ($digest -cne $record.sha256) { throw 'The 0BSD license text changed.' }
         } elseif ($path -ceq 'LICENSE-CC0') {
             if ($digest -ne $record.upstream_sha256) { throw 'The CC0 legal text changed.' }
-        } elseif ($path -cmatch '^docs/Studio-(018|019|020|040(?:-Brushes)?)\.jpg$') {
-            $drawing = if ($path -clike 'docs/Studio-040*') { 'art/orbit-001/Amber-Orbit.genart' }
-                       else { 'art/eye-001/Lagoon-Prism.genart' }
+        } elseif ($path -cmatch '^docs/Studio-(018|019|020|040(?:-Brushes)?|099-(?:Variants|Values|Review))\.jpg$') {
+            $drawing = if ($path -clike 'docs/Studio-040*' -or $path -ceq 'docs/Studio-099-Values.jpg') {
+                'art/orbit-001/Amber-Orbit.genart'
+            } elseif ($path -clike 'docs/Studio-099-*') { 'art/eye-001/Lagoon-Variants.genart' }
+            else { 'art/eye-001/Lagoon-Prism.genart' }
             if ($record.format -cne 'jpg' -or $record.inputs[0] -cne $drawing) {
                 throw 'Incorrect Studio screenshot record.'
             }
@@ -48,6 +50,16 @@ function Get-ProjectChecksums {
                     throw 'Studio screenshot format or dimensions changed.'
                 }
             } finally { $capture.Dispose() }
+        } elseif ($path -ceq 'art/eye-001/Lagoon-Variants.genart') {
+            if ($record.format -cne 'genart' -or
+                (Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8) -cne 'GenesisArtStudio 15') {
+                throw 'Expected the Lagoon Variants example in format 15.'
+            }
+        } elseif ($path -ceq 'art/eye-001/Amber-Lift.gaslook') {
+            if ($record.format -cne 'gaslook' -or $record.inputs[0] -cne 'art/eye-001/Lagoon-Variants.genart' -or
+                (Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8) -cne 'GenesisArtStudioVariants 1') {
+                throw 'Expected the Amber Lift expression for Lagoon Variants.'
+            }
         } elseif ($path -ceq 'art/orbit-001/Amber-Orbit.genart') {
             if ($record.format -cne 'genart' -or
                 (Get-Content -LiteralPath $path -TotalCount 1 -Encoding UTF8) -cne 'GenesisArtStudio 15') {
@@ -907,6 +919,7 @@ function Test-StudioFiles([string]$exe, [string]$target) {
             $expected = 'GenesisArtStudioVariants 1 choices 2 base 2 "Eyes" "Blink softly" base 3 "Mouth" "Sourire ' + [char]0xe9 + '"'
             if (($stored -join ' ') -cne $expected) { throw 'Incorrect saved expression.' }
             Write-Host 'PASS  Saved expression, UTF-8 names, layer identity, lock checks and one-step Undo'
+            Write-Host 'PASS  Lagoon Variants and Amber Lift, two folder changes, 90-pixel wing lift and exact Undo'
         }
         if ($target -eq 'eye_tests') {
             foreach ($file in $files) {

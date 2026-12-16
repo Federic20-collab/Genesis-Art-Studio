@@ -93,10 +93,16 @@ jobs:
           $tag = "windows-$env:GITHUB_RUN_NUMBER-$short"
           $exe = Join-Path $env:RUNNER_TEMP 'standalone\Genesis-Art-Studio.exe'
           $checksum = Join-Path $env:RUNNER_TEMP 'Genesis-Art-Studio.exe.sha256'
-          $title = "Genesis Art Studio for Windows x64 · Build $env:GITHUB_RUN_NUMBER"
+          $versionLine = Select-String -LiteralPath 'source/studio/document.d' -Pattern '^enum studioVersion = "(\d+\.\d+\.\d+)";$'
+          if (@($versionLine).Count -ne 1) { throw 'Cannot identify the Studio version.' }
+          $version = $versionLine.Matches[0].Groups[1].Value
+          $repo = "https://github.com/$env:GITHUB_REPOSITORY"
+          $title = "Genesis Art Studio $version · Windows x64 · Build $env:GITHUB_RUN_NUMBER"
           $notes = @"
           Download **Genesis-Art-Studio.exe** and run it on Windows x64. No compiler or installer is needed.
           This build is unsigned. The SHA-256 file lets you verify the download.
+
+          [Recent features and screenshots]($repo/blob/$env:GITHUB_SHA/README.md#recent-features) · [User guide]($repo/blob/$env:GITHUB_SHA/docs/GUIDE.md) · [Try a saved expression]($repo/blob/$env:GITHUB_SHA/README.md#try-a-saved-expression)
 
           [Source and instructions](https://github.com/$env:GITHUB_REPOSITORY/tree/$env:GITHUB_SHA) · [0BSD code](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA/LICENSE) · [CC0 artwork and documentation](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA/LICENSE-CC0)
           "@

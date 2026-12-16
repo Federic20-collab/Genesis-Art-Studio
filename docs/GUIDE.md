@@ -1,0 +1,305 @@
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+# Genesis Art Studio user guide
+
+These controls apply to **Phase 099** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+
+| I want to… | Start here |
+| --- | --- |
+| Make a first drawing | [Shapes and paths](#draw-and-edit) · [Pencil](#draw-freehand) · [Brushes](#save-and-reuse-a-brush) |
+| Work on details | [Canvas size](#choosing-a-canvas-size) · [Navigator and comparisons](#viewing-the-artwork) · [Reference sheets](#drawing-a-reference-sheet) |
+| Organize artwork | [Layers](#organize-a-drawing-with-layers) · [Expressions](#folders-and-expressions) · [Groups](#saving-named-groups) |
+| Adjust color and light | [Reusing colors](#reusing-colors-and-gradients) · [Shadows and light](#add-shadows-and-light) · [Gradient stops](#editing-gradient-stops) |
+| Compare and restore | [Saved versions](#keeping-an-editable-version) · [Recovery](#recovering-unfinished-work) · [Undo a Live edit](#undoing-a-live-edit) |
+| Share a drawing | [Live editing](#live-editing-with-an-assistant) · [Editable files, PNG and SVG](#editable-drawings-and-export) · [3D reference planes](PHASE-087.md) |
+
+## Draw and edit
+
+1. Choose **Oval** (`O`) or **Box** (`R`) and drag on the white page. Hold Shift for a circle or square.
+2. Select **Fill** in the bottom bar and click a swatch. Select **Stroke** to change the outline. **Custom…** opens the Windows RGB picker. Use **Outline**, **Fill** or **Both** at the top to control visibility.
+3. Choose **Path** (`P`) to place your own points. Click for a corner or drag for a smooth point. After three or more points, click the first again or press Enter.
+4. Choose **Edit** (`V`). Move square anchors or pull round handles to reshape the selection. Drag the fill or outline to move the whole shape. Escape clears the selection and Ctrl+Z undoes an edit.
+5. For a tapered line, choose **Curve** (`B`), drag, then bend the line with the round handles. Press **C** to close the selected line with an editable return edge.
+6. Scroll to zoom. Pan by dragging with the middle button, holding **Space** while dragging, or switching to **Pan**. Press **0** for Fit, **1** for actual size or **G** for the alignment grid.
+
+## Live editing with an assistant
+
+Open a saved working copy and press **Ctrl+L**. Studio applies, saves and redraws each accepted assistant edit. You can connect a local tool through the [Live client](LIVE.md) or use the optional [MCP tools](PHASE-009.md) in a compatible assistant such as Qwen Code. The [source build](../README.md#build-and-check) includes the separate assistant bridge. Run `.\build\studio-mcp.exe --config --read-only` for a local inspection-only configuration. Omit `--read-only` to make editing tools available when you choose to enable them.
+
+Assistants can use [`studio_guides`](PHASE-057.md) to read the current figure proportions, view centers and landmark positions. This works in read-only mode.
+
+The bridge [handles brief overlaps between local clients](PHASE-063.md). A free connection opens immediately. The bridge never resends an edit automatically.
+
+Press **Ctrl+Shift+F** to [zoom to the last Live change](PHASE-069.md) while keeping your selection. **Shift+F** frames your selection and **F** fits the page.
+
+**Ctrl+F6** turns [Follow Live edits](PHASE-070.md) on or off. Turn it on to see where an assistant is drawing. The view stays steady for nearby adjustments.
+
+Assistants can [find an exact paint color](PHASE-079.md) with `studio_find_color`. The read-only search includes gradient stops and keeps your selection.
+
+With editing enabled, [`studio_replace_color`](PHASE-081.md) can change one exact color on IDs you choose from the search. All targets must match the source paint. One Undo restores the whole set.
+
+## Choosing a canvas size
+
+Choose **File → New canvas size → Custom…** to start a new drawing with a width and height from 1 to 3200 pixels each. **Swap** exchanges the two numbers. **Ctrl+N** keeps the original 1600 × 1000 page.
+
+[Custom dimensions](PHASE-042.md) use drawing format 18 and need Phase 042 or newer. The five additional [presets](PHASE-041.md) use format 17 and need Phase 041 or newer. Check **File → About Genesis Art Studio** to see which version you have.
+
+To change the page around existing artwork, choose **File → Resize canvas…**. Keep **Center** to split the change across opposite edges or choose **Top left** to keep coordinates fixed. By default the drawing keeps its size and Studio blocks a [canvas resize](PHASE-043.md) that could crop artwork.
+
+Check [**Scale artwork to fit**](PHASE-044.md) to enlarge or reduce the whole page proportionally. Fitting a 1600 × 1000 drawing onto an 800 × 800 square with **Center** leaves 150 pixels above and below it. **Ctrl+Z** restores the original artwork and page in one step.
+
+## Viewing the artwork
+
+Press **F4** for a clean, fitted view with no panels, selection handles or alignment grid. Drag to pan and scroll to zoom independently. **F4** or **Esc** restores the editing view. The optional [assistant preview](PHASE-010.md) renders a page or detail directly from the drawing, even when the editor is zoomed elsewhere. A client with read access to Live can receive the visible artwork as PNG.
+
+Press **F5** or choose **File → [Transparency grid](PHASE-047.md)** to see which parts of the page are clear. A checkerboard shows through gaps and soft edges. Press **F5** again for white. This works in Clean view too. The squares stay out of samples and exports.
+
+Press **Shift+F5** for [Grayscale view](PHASE-073.md) to check light and shadow. Press it again for color. The eyedropper, swatches and exported files keep their original colors.
+
+**Ctrl+F11** shows [the same detail in color and grayscale](PHASE-075.md) side by side. Edit on the left and click **Swap** or press **Shift+F5** to exchange the two displays.
+
+An assistant can request an independent [grayscale preview](PHASE-074.md) with `studio_preview` and `grayscale` set to `true`. Your own display stays as you set it.
+
+Press **F6** for the [Navigator](PHASE-054.md). It shows the whole drawing while you work on a detail. Drag across the thumbnail to move around the page at the current zoom. Scroll over a detail to center it and zoom.
+
+## Drawing a reference sheet
+
+Press **F7** to line up front, side and back views. Press **Shift+F7** for [Figure guides](PHASE-055.md). Choose up to four columns, set the height in head units and adjust the margins. The guides appear behind the artwork and stay out of rendered PNG and SVG files. The reference ZIPs include guide data separately.
+
+Press **F8** to show [landmark lines](PHASE-056.md). Drag the Shoulders, Waist, Hips or Knees label to adjust its height in all views. **Shift+F8** accepts exact percentages.
+
+Use **Ctrl+Shift+F7** to show [face guides](PHASE-092.md) for the eyes, nose and mouth. **Ctrl+Shift+F8** sets the three heights as percentages from crown to chin. They follow the [comparison view](PHASE-071.md) too.
+
+Press **Ctrl+F8** to [save a guide layout](PHASE-058.md) as a `.gasguides` file. Press **Ctrl+F7** to apply one to the current page. Your drawing remains open. [Face settings](PHASE-093.md) travel with your layout. Enabling face guides also includes three measured levels in 3D exports.
+
+Press **Ctrl+R** and choose **Column** to [export an individual reference view](PHASE-059.md) at the full height of the page.
+
+For all configured views at once, press **Ctrl+Shift+P** or choose **File → Export figure views as ZIP**. The [view set](PHASE-086.md) includes one transparent PNG per column, a portable guide layout and exact placement data.
+
+For an offline 3D handoff, press **Ctrl+P** or choose **File → Export 3D reference planes**. Enter the [figure height in millimeters](PHASE-088.md). Extract the ZIP, keep its files together and import `References.obj` in a separate modeling scene. The [reference planes](PHASE-087.md) share a ground line and scale.
+
+To see measured heights in the same scene, import [Landmarks.obj](PHASE-089.md) with the same scale and axis settings. Hide individual guides as you work.
+
+Both ZIP exports include [Origin.json](PHASE-090.md) with the Studio version, filenames, byte counts and SHA-256 checksums. Use it to check that extracted files still belong to the same pack.
+
+[Partial exports and Live detail previews](PHASE-091.md) skip distant paths automatically. This can save time on large sheets with many objects outside the chosen view.
+
+Press **F9** or **Shift+F9** to [compare corresponding details](PHASE-060.md) in the next or previous column. **Ctrl+F9** shows matching pointers in the other views.
+
+**F11** opens the [next column beside the canvas](PHASE-071.md). Work on the left. The reference on the right follows the same height, zoom and horizontal offset. Press **F11** again to close it.
+
+Click the column names above the reference or press **Shift+F11** to [pin a particular column](PHASE-072.md). Choose **Automatic** to return to the next view.
+
+Select one or more objects and press **A** to [align them to a guide](PHASE-061.md). A column sets the horizontal center. A landmark sets the vertical center. Crown and ground use the top and bottom edges.
+
+An assistant can [align several objects in one Live edit](PHASE-062.md) with `studio_align_guide`. The editor checks the target position and drawing revision before saving.
+
+Press **A** to [center selected paths on the eyes, nose or mouth](PHASE-094.md). Assistants can request `face` in `studio_guides` and use the same positions. Use **Front spacing** in **Ctrl+Shift+F8** to set [both eye centers](PHASE-095.md). Press **A** to align paths horizontally to either mark.
+
+Select a detail within one column and press **Shift+A** to [copy it to another view](PHASE-064.md). Its position relative to the column center stays the same. The copy is selected for editing.
+
+For the same operation through Live, [`studio_copy_view`](PHASE-065.md) returns the ID of each new object alongside its original ID.
+
+## Keeping an editable version
+
+Use **Ctrl+Shift+V** or **File → Save a copy** to [keep a separate version](PHASE-082.md) under a new name. The copy includes unsaved edits. Your drawing, Undo history and Live connection stay open. The star still means the working file needs **Ctrl+S**.
+
+Press **Ctrl+Shift+F11** to [compare a saved drawing](PHASE-083.md) with the current one. Edit on the left. The saved version stays on the right as you pan, zoom and watch Live changes. Click **Close** on the filename to return to one view.
+
+While comparing versions, press **F12** for the [next changed object](PHASE-084.md) and **Shift+F12** to go back. Both panes frame the change without disturbing your selection.
+
+Use **Ctrl+F12** to select the reviewed object. **Ctrl+Shift+F12** [restores the selected paths](PHASE-085.md) from the saved version while keeping the current paint, gradients and layer assignments.
+
+## Recovering unfinished work
+
+Studio keeps a local recovery copy of unsaved edits after each completed gesture, including individual Path anchors. The star in the title means the drawing itself still needs **Ctrl+S**. After an interruption use **File → Recover draft** or **Ctrl+Shift+R**. The restored drawing opens as an unsaved copy with Live off. See [Phase 007](PHASE-007.md) for what is preserved and when Studio removes drafts.
+
+## Hiding and locking objects
+
+In **Objects**, click the eye to hide a part from the canvas and exports. Click the padlock to keep it visible and protect it from editing. Select a row to use **Ctrl+H** for visibility and **Ctrl+Shift+L** for locking. Both changes support Undo. The [format and lock guide](PHASE-008.md) explains how Live and older builds handle these states.
+
+## Draw freehand
+
+Choose **Pencil** (`N`) and drag. Hold **Shift** when you start to capture finer detail. Click **Steady** or press **S** to [reduce hand jitter](PHASE-024.md) with Low or High stabilization. Each stroke is one Undo step. Switch to **Edit** (`V`) to refine the resulting curves, or use **Objects → Groups** to move a multi-part stroke together. See the [Pencil guide](PHASE-022.md) for controls and Live drawing.
+
+### Draw both sides together
+
+Choose **Pencil** (`N`) and press **Y** to turn on [symmetry](PHASE-028.md). Draw on either side of the teal guide. **Shift+Y** lets you drag the guide or choose a horizontal axis. Press **Enter** to use it. Both sides appear while you draw and share one Undo step. Press **Y** again to turn symmetry off.
+
+### Draw a radial pattern
+
+Choose **Pencil** (`N`), press **Shift+Y**, then **R** for [Radial](PHASE-029.md). Drag the center and use the minus and plus buttons to choose 2–16 sectors. Press **Enter** and draw one stroke. The other strokes appear around the center as you draw. **Ctrl+Z** removes the whole set and **Y** toggles symmetry.
+
+### Organize a drawing with layers
+
+Press **Shift+F3** to open [Layers](PHASE-031.md). Choose **+ New**, name it with **F2** and start drawing. Use the eye to hide a layer or the lock to protect it. To move existing artwork, select it, choose a destination layer and click **Move selection here**. [Drag a layer name or folder header](PHASE-038.md) to the mint line and release to change the stacking order. **Ctrl+Z** reverses the entire move. Use **Raise** or **Lower** for one step.
+
+To try a variation, [duplicate a layer](PHASE-039.md) with **Ctrl+Shift+D** in Layers. Its mask and any attached clipped layers come with it. For a complete folder, choose **Folders → Duplicate folder**. Switch the folder eyes to compare the versions.
+
+### Folders and expressions
+
+Select a layer and choose **Folders → New folder from layer…**. Name it, then use **Include layer above** or **Include layer below**. Click the [folder header](PHASE-036.md) to collapse or expand the list. Use the [folder eye](PHASE-037.md) to hide or show all members while keeping individual eye settings. Choose **Folders → Raise folder** or **Lower folder** to move the whole stack.
+
+For expressions or alternate colors, put the alternatives in one folder on separate base layers. Choose **Folders → [Show only this variant](PHASE-096.md)** to switch the visible choice. Each variant keeps its masks and clipped shading. Press **Ctrl+Page Down** or **Ctrl+Page Up** to [step through variants](PHASE-097.md), even with the folder collapsed.
+
+Use **Ctrl+Shift+M** to [combine variants](PHASE-098.md) across folders. For example, choose an eye and a mouth together, leave colors alone and undo the whole expression with **Ctrl+Z**.
+
+To [save an expression](PHASE-099.md), open **Layers** with **Shift+F3** and choose **Folders → Save shown variants as…**. Name the `.gaslook` file, then use **Ctrl+M** to recall it. Each eligible folder with one visible base contributes a choice.
+
+Try the [Lagoon Variants walkthrough](../README.md#try-a-saved-expression) before saving your own. The preset stores layer IDs and exact names. Renaming a selected layer or folder can prevent recall. If an included folder is locked, the whole edit stops.
+
+### Fade a sketch for tracing
+
+Open **Layers** with **Shift+F3**, select the sketch and drag [Layer opacity](PHASE-032.md) to 30%. Lock the sketch and choose **+ New** to draw over it. One **Ctrl+Z** reverses an entire slider drag.
+
+### Add shadows and light
+
+Press **Shift+F3**, add a layer above colored artwork and choose [Multiply or Screen](PHASE-033.md). Use **Multiply** for shadows or **Screen** for highlights. Adjust **Layer opacity** to soften the effect.
+
+Select one or more objects and press **Shift+K** to [lighten or darken their colors](PHASE-076.md). Preview a percentage toward white or black and choose Stroke, Fill and stops, or both. **Apply** makes one undoable edit.
+
+An assistant can use [`studio_adjust_tone`](PHASE-077.md) to apply the same change to a list of object IDs in one Live save.
+
+### Paint inside a shape
+
+Draw a filled shape on its own layer. Open **Layers** with **Shift+F3**, choose **+ New** and click [Clip below](PHASE-034.md). Draw a stripe across the shape. The stripe stops at the edge, and you can move it later. Choose **Unclip** to reveal the whole stripe.
+
+### Hide part of a layer
+
+Press **Shift+F3**, select the artwork and choose [+ Mask](PHASE-035.md). Use Pencil to paint away part of the layer. **Reveal** switches the effect to show only the painted area. Click **Bypass** to compare the original. The artwork and mask remain separately editable.
+
+### Draw a kaleidoscope
+
+Choose **Pencil** (`N`), press **Shift+Y**, then **K** for [Kaleidoscope](PHASE-030.md). Choose an even count from 4 to 16, drag the center and press **Enter**. Draw a curve between two guide lines. Studio mirrors it into the next sector and repeats the pair around the center. Press **Ctrl+Z** to undo the entire stroke.
+
+### Save and reuse a brush
+
+[See the six starter brushes in the Phase 040 editor](Studio-040-Brushes.jpg).
+
+Open **Library → Brushes** (`Shift+B`). Click a sample to draw with it. Adjust the width, color, opacity, taper, [pressure](PHASE-026.md) or stabilization, then **Shift-click** a slot to save your brush for other drawings. To restyle an existing line, select it with **Edit** (`V`) and **Ctrl-click** a brush. The [brush guide](PHASE-027.md) covers the six starter settings, replacing slots and assistant tools.
+
+### Vary the width along a stroke
+
+Choose **Pencil** (`N`) and draw with a pressure-sensitive Windows pen. For a mouse, press **W** and drag the nine dots in **Pressure**. The graph runs from the beginning of the line to the end. Raise the dots for thicker ink. Select one open curve with **Edit** (`V`) and press **W** to adjust it afterward. The [pressure guide](PHASE-026.md) covers Reset, pen input, assistant controls and file compatibility.
+
+### Erase part of a line
+
+Choose **Erase** (`E`) and drag through a Pencil or Curve stroke. Adjust the diameter with **Size** or `[` and `]`. Press **Esc** during the drag to cancel, or **Ctrl+Z** afterward to undo the whole cut. The [vector eraser](PHASE-025.md) leaves editable pieces and skips closed shapes, hidden objects and locked strokes.
+
+### Keep translucent lines even
+
+New Pencil strokes apply opacity once, including at corners and crossings. For an older stroke, select its group and click **One coat** or press **Ctrl+J**. Use **Ctrl+Shift+J** for separate paint. [Phase 023](PHASE-023.md) explains how to combine matching curves and when a drawing needs file format 7.
+
+## Mirror a selection
+
+Draw on the left half of the page and press **M** with one or more objects selected. Drag the guide to preview a reflection. Press **Enter** to make independent copies or **Esc** to cancel. **Shift+M** reflects from top to bottom. [Mirror Copy](PHASE-021.md) also works through Live.
+
+## Reusing colors and gradients
+
+Press **Ctrl+K** to [select matching paint](PHASE-078.md). Stroke finds the same outline color. Fill includes flat fills and all active gradient stops. While editing a gradient, the current stop supplies the color.
+
+Use **Ctrl+Shift+K** to [replace one exact color](PHASE-080.md) in the selection. Preview the change, then apply it with one Undo step. You can start with Ctrl+K to find a color across the drawing.
+
+Press **I** and move over the artwork to inspect a color. Click to use it or press **Esc** to cancel. **Shift+I** includes the white page. See the [eyedropper guide](PHASE-020.md).
+
+Press **L** or click **Library**. Select a filled shape, choose **Lagoon → Prism** and press **J** to edit the stops. On **Personal**, Shift-click a color or gradient slot to store the current color or gradient for other drawings. See [Phase 019](PHASE-019.md) for all 18 built-in gradients, personal storage and Live controls.
+
+## Editing gradient stops
+
+Select a filled shape, press **J** and click the top color bar to add a stop. Drag its dot on the bar or canvas. Choose a color below and use the slider to set opacity for that stop. **X** selects the next stop. **Delete** removes an interior stop. Choose **Done** to return to the overall fill controls. [Phase 018](PHASE-018.md) covers the eight-stop limit, keyboard controls and Live editing.
+
+Try [Lagoon Prism](../art/eye-001/Lagoon-Prism.genart) in a working copy. Press **Ctrl+F**, enter `#31`, press **Enter**, then **J** to see the pupil's five colors. Try `#67` for the radial reflection. View the [transparent PNG](../art/eye-001/Lagoon-Prism.png) or [SVG](../art/eye-001/Lagoon-Prism.svg).
+
+Press **Shift+X** to [reverse the gradients](PHASE-066.md) on one or more selected shapes. The handles stay in place. One **Ctrl+Z** restores the whole set.
+
+To [match gradient colors](PHASE-067.md), select the receiving shapes first and add the source last. Press **Shift+J**. The stops match and each shape keeps its own handles, kind and overall opacity.
+
+With multiple gradients selected in Edit, [hold **Ctrl+Shift** and drag](PHASE-068.md) to set both handles on all of them. The gesture preserves each shape’s own colors and opacity.
+
+## Painting a gradient
+
+Select one filled shape and click **Gradient** at bottom right or press **J**. Choose **Linear** for a sweep of color or **Radial** for a highlight. Drag either handle on the canvas. Click **Start** or **End** and choose a swatch. Press **J** again to finish. **Solid** keeps the start color and removes the gradient. See [Phase 017](PHASE-017.md) for examples and assistant controls.
+
+To try the feature, open [Lagoon with a radial reflection](../art/eye-001/Lagoon-Gradient.genart) and use **Save as** to make a working copy. Press **Ctrl+F**, enter `#67`, press **Enter**, then **J**. The guide shows the existing gradient without changing the drawing.
+
+## Softening a shadow or highlight
+
+Select one shape, click **Fill** in the bottom palette and drag **Opacity** toward 50%. The outline keeps its own strength. Choose **Stroke** to adjust it separately. A single **Ctrl+Z** reverses the entire drag. To select a fully transparent object, use **Objects** (**F3**). See [Phase 016](PHASE-016.md) for keyboard controls, file compatibility and assistant editing.
+
+## Saving named groups
+
+Open **Objects → Groups**. Select parts and press **Ctrl+G** to give them a shared name. **Ctrl+Shift+G** clears membership. In a working copy of Lagoon, **By prefix** makes 13 groups from the existing names in one step. The group eye and lock controls affect the entire row. [Phase 015](PHASE-015.md) explains how groups survive saving, Undo, recovery and Live editing.
+
+## Selecting several parts
+
+Press **V** and Shift-click visible parts or drag from empty space around a set. In Objects, Ctrl-click individual rows or Shift-click a range. **Ctrl+F**, type `pupil` in [Lagoon A](../art/eye-001/Lagoon-A.genart), then **Ctrl+Enter** to select all seven matches. Use **T** to transform them together. Assistants can inspect the selected IDs through Live. See [Phase 014](PHASE-014.md).
+
+## Undoing a Live edit
+
+**Ctrl+Z** reverses the most recent accepted change, including a complete file replacement or an assistant transform of several objects. **Ctrl+Y** restores it. Undo puts Live on hold so you can inspect the difference. Press **Ctrl+S** to keep your version. See [Phase 013](PHASE-013.md) for session history limits.
+
+## Refining an outline
+
+Choose **Edit** (**V**) and select a closed shape. Right-click a curved edge to insert a point without changing the curve. Right-click a square to smooth it, make a corner or remove the anchor. **Ctrl** while dragging a round handle aligns its partner. Add **Shift** to mirror the length. See [Phase 012](PHASE-012.md).
+
+## Transforming a selection
+
+Select an object, press **T** and drag a square to resize or the circle to turn it. Hold **Shift** to keep proportions or snap to 15° steps. **Ctrl+arrow** moves by one drawing pixel, or ten with **Shift**. The Objects panel also has flip and quarter-turn buttons. [Phase 011](PHASE-011.md) covers shortcuts and precise assistant transforms.
+
+## Finding and arranging objects
+
+Press **Ctrl+F**, type `iris dark` or `#55` in [Lagoon A](../art/eye-001/Lagoon-A.genart) and press **Enter**. Use **Shift+F** to zoom to the selected part. **F** brings the whole page back. **F3** toggles the object list.
+
+The frontmost object appears first. **Page Up** and **Page Down** step through the matches. **Ctrl+D** makes a copy above the original. **Ctrl+]** moves forward and **Ctrl+[** moves backward. Hold Shift with either shortcut to go all the way. See [Phase 006](PHASE-006.md).
+
+## Lagoon and live editing
+
+![Original Lagoon eye, relaxed and lifted](../art/eye-001/Lagoon-pair.png)
+
+The [first eye study](PHASE-005.md) has two editable versions. The wing on the right is 90 px higher. The other 136 objects match exactly. Open [A](../art/eye-001/Lagoon-A.genart) or [B](../art/eye-001/Lagoon-B.genart) through **File → Open** and use **Save as** to make a working copy outside this repository. Page Up and Page Down select overlapping objects in drawing order.
+
+Click **Live** beside File or press **Ctrl+L** to let a trusted local assistant work on that copy. Studio saves and repaints each accepted Live edit. Direct file saves also refresh the canvas. A local edit pauses assistant writes until you save or return to the saved revision. Live can be turned off at any time.
+
+See [Live editing](LIVE.md) for the PowerShell client, Qwen and other assistant workflows, access limits and the command reference.
+
+## Editable drawings and export
+
+Run the downloaded `Genesis-Art-Studio.exe` on Windows x64. If you [build from source](../README.md#build-and-check), open `build\Genesis Art Studio.exe`.
+
+Use **File** to start a new page, reopen a drawing, save an editable copy or export the whole page. A star in the title marks unsaved edits.
+
+| Action | Shortcut |
+| --- | --- |
+| New / Open | Ctrl+N / Ctrl+O |
+| Save / Save as | Ctrl+S / Ctrl+Shift+S |
+| Save a copy without switching files | Ctrl+Shift+V |
+| Rename the selection | F2 |
+| Export PNG at the page size | Ctrl+E |
+| [Export PNG region…](PHASE-049.md) | Ctrl+R |
+| [Set exact region bounds](PHASE-050.md) | B while framing |
+| [Reuse last region](PHASE-051.md) | R while framing |
+| [Change region export scale](PHASE-052.md) | S while framing |
+| [Set output width or height](PHASE-053.md) | D while framing |
+| [Export PNG at size…](PHASE-045.md) | File menu |
+| Export SVG | Ctrl+Shift+E |
+
+Choose **File → Export PNG at size…** to fit the whole drawing into an image from 1 to 3200 pixels on each side. The page keeps its proportions. Pick one of nine positions for the extra space. The editable page and Undo history stay unchanged.
+
+[Choose a PNG background](PHASE-046.md). **Ctrl+E** opens the file dialog with **Transparent PNG** selected. Switch **Save as type** to **PNG on white** for an opaque image. **Export PNG at size…** also offers both backgrounds alongside the dimensions.
+
+[Trim transparent margins](PHASE-048.md) by pressing **Ctrl+E** and choosing **Trimmed transparent PNG** under **Save as type**. Studio keeps every pixel with visible paint. **File → Export PNG at size…** also offers a trim checkbox. The saved PNG can be smaller than the size you enter.
+
+Press **Ctrl+R** and drag a rectangle to [export a detail](PHASE-049.md). Drag inside to move it or pull a corner to resize it. **Enter** opens the PNG dialog. **Esc** returns to the drawing. The frame uses page pixels at any zoom.
+
+Press **Ctrl+R**, then **B**, to [set exact bounds](PHASE-050.md). Enter X, Y, width and height in page pixels. Choose **Apply** to review the frame, then **Enter** to export.
+
+Press **Ctrl+R**, release Ctrl, then press **R** to [reuse the last region](PHASE-051.md). The rectangle follows the last successful region export. Opening another drawing or changing the page dimensions clears it.
+
+[Export a region at 1×, 2× or 4×](PHASE-052.md). Choose the PNG scale in the footer or press **S** while framing. A 640 × 640 detail at 2× renders directly from the vectors at 1280 × 1280. Each output side can be up to 3200 pixels before trimming.
+
+Press **D** while framing to [choose the exact PNG width or height](PHASE-053.md). Studio keeps the other side proportional. Use **B** to change the rectangle on the page.
+
+**Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit hidden objects, grid and selection. SVG keeps a transparent background. Manual drawing edits still need Ctrl+S. Live commands save their own changes.
+
+For personal drawings, choose a folder outside the source repository and its temporary `build` folder. See the [file format and collaboration guide](PHASE-004.md) before adding work to this project.
+
+[Back to the project](../README.md) · [Live command reference](LIVE.md) · [Build and checks](TOOLCHAIN.md)

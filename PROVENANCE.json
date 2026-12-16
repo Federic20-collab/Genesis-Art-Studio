@@ -41,7 +41,8 @@
         "Phase 020 canvas eyedropper and Live pixel sampling",
         "Owner’s license split for Phase 020 and later, with prior CC0 grants preserved",
         "Phase 021 mirror copies, adjustable guides and atomic Live reflection",
-        "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing"
+        "Phase 022 freehand Pencil, fitted Bézier strokes and single-edit Live drawing",
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
       ]
     },
     {
@@ -209,7 +210,8 @@
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
-        "Phase 099 save and restore named expression choices with guarded layer matching"
+        "Phase 099 save and restore named expression choices with guarded layer matching",
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
       ]
     },
     {
@@ -321,7 +323,8 @@
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
-        "Phase 099 save and restore named expression choices with guarded layer matching"
+        "Phase 099 save and restore named expression choices with guarded layer matching",
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
       ]
     },
     {
@@ -439,7 +442,8 @@
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
         "Phase 098 apply an expression from multiple variant folders in one edit",
-        "Phase 099 save and restore named expression choices with guarded layer matching"
+        "Phase 099 save and restore named expression choices with guarded layer matching",
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
       ]
     },
     {
@@ -548,7 +552,8 @@
         "Phase 090 record automatic content provenance in 2D and 3D view exports",
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 099 save and restore named expression choices with guarded layer matching"
+        "Phase 099 save and restore named expression choices with guarded layer matching",
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
       ]
     },
     {
@@ -559,7 +564,8 @@
       "source": "SHA-256 baseline",
       "inputs": [
         "check.ps1",
-        "Registered files excluding this checksum list"
+        "Registered files excluding this checksum list",
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
       ]
     },
     {
@@ -1663,7 +1669,8 @@
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
         "Phase 096 switch between expression variants within one layer folder",
         "Phase 097 step through folder variants with the keyboard, layer menu and Live",
-        "Phase 098 apply an expression from multiple variant folders in one edit"
+        "Phase 098 apply an expression from multiple variant folders in one edit",
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2153,7 +2160,8 @@
         "Phase 065 copy a selection to a corresponding view in one checked assistant edit",
         "Phase 066 reverse selected gradients in one manual or Live operation",
         "Phase 067 match gradient stops while preserving shape-specific shading",
-        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture"
+        "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
+        "2026-12-16 Phase 099 public guide review against assistant/catalog.d and tests/mcp_tests.d"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2617,7 +2625,8 @@
         "Phase 058 reusable guide layouts and independent file validation",
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 099 save and restore named expression choices with guarded layer matching"
+        "Phase 099 save and restore named expression choices with guarded layer matching",
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
       ]
     },
     {
@@ -2705,7 +2714,8 @@
         "check.ps1",
         "GitHub Actions Windows runners and GitHub CLI",
         "DMD 2.114.0 Windows archive from downloads.dlang.org, checked against the D release signature",
-        "Owner’s request for automatic Windows releases"
+        "Owner’s request for automatic Windows releases",
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
       ]
     },
     {
@@ -3328,7 +3338,8 @@
         "source/studio/platform/dialogs.d",
         "tests/eye_tests.d",
         "check.ps1",
-        ".github/workflows/windows-release.yml"
+        ".github/workflows/windows-release.yml",
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
       ]
     },
     {
@@ -5558,7 +5569,103 @@
         "docs/PHASE-096.md",
         "source/studio/objects.d",
         "docs/PHASE-097.md",
-        "art/eye-001/Lagoon-Prism.genart"
+        "art/eye-001/Lagoon-Prism.genart",
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
+      ]
+    },
+    {
+      "path": "art/eye-001/Lagoon-Variants.genart",
+      "creator": "Codex under the direction of the project owner",
+      "created": "2026-12-16",
+      "spdx": "CC0-1.0",
+      "source": "Editable example assembled from the original Lagoon paths. Iris alternatives use the original colors or swap red and blue in the paint and gradient stops. Upper wing alternatives use the two original outlines.",
+      "inputs": [
+        "art/eye-001/Lagoon-Prism.genart",
+        "art/eye-001/Lagoon-A.genart",
+        "art/eye-001/Lagoon-B.genart",
+        "source/studio/document.d",
+        "source/studio/palette.d",
+        "source/studio/layers.d"
+      ],
+      "format": "genart"
+    },
+    {
+      "path": "art/eye-001/Amber-Lift.gaslook",
+      "creator": "Codex under the direction of the project owner",
+      "created": "2026-12-16",
+      "spdx": "CC0-1.0",
+      "source": "Studio expression selecting the amber iris and lifted wing in Lagoon Variants.",
+      "inputs": [
+        "art/eye-001/Lagoon-Variants.genart",
+        "source/studio/platform/swatchfile.d"
+      ],
+      "format": "gaslook"
+    },
+    {
+      "path": "docs/Studio-099-Variants.jpg",
+      "creator": "Codex under the direction of the project owner",
+      "created": "2026-12-16",
+      "spdx": "CC0-1.0",
+      "source": "Unedited Phase 099 Windows editor capture. Lagoon Variants and its two layer folders. Windows UI elements retain their own terms.",
+      "inputs": [
+        "art/eye-001/Lagoon-Variants.genart",
+        "art/eye-001/Amber-Lift.gaslook",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "Phase 099 local DMD build, SHA-256 7c62a9f072379a2ee291b3add7a7a9b1c64a76e1b9e0fe1bb81d57e15f87319b"
+      ],
+      "format": "jpg",
+      "width": 1266,
+      "height": 853
+    },
+    {
+      "path": "docs/Studio-099-Values.jpg",
+      "creator": "Codex under the direction of the project owner",
+      "created": "2026-12-16",
+      "spdx": "CC0-1.0",
+      "source": "Unedited Phase 099 Windows editor capture. Amber Orbit in the color and grayscale comparison. Windows UI elements retain their own terms.",
+      "inputs": [
+        "art/orbit-001/Amber-Orbit.genart",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "Phase 099 local DMD build, SHA-256 7c62a9f072379a2ee291b3add7a7a9b1c64a76e1b9e0fe1bb81d57e15f87319b"
+      ],
+      "format": "jpg",
+      "width": 1266,
+      "height": 853
+    },
+    {
+      "path": "docs/Studio-099-Review.jpg",
+      "creator": "Codex under the direction of the project owner",
+      "created": "2026-12-16",
+      "spdx": "CC0-1.0",
+      "source": "Unedited Phase 099 Windows editor capture. Current Amber Lift expression beside the saved Lagoon Variants drawing. Windows UI elements retain their own terms.",
+      "inputs": [
+        "art/eye-001/Lagoon-Variants.genart",
+        "art/eye-001/Amber-Lift.gaslook",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "Phase 099 local DMD build, SHA-256 7c62a9f072379a2ee291b3add7a7a9b1c64a76e1b9e0fe1bb81d57e15f87319b"
+      ],
+      "format": "jpg",
+      "width": 1266,
+      "height": 853
+    },
+    {
+      "path": "docs/GUIDE.md",
+      "creator": "Codex under the direction of the project owner",
+      "created": "2026-12-16",
+      "spdx": "CC0-1.0",
+      "source": "User guide reorganized from the project README and checked against the Phase 099 editor, Live commands and format guides.",
+      "inputs": [
+        "README.md at 435ba30",
+        "docs/PHASE-099.md",
+        "docs/PHASE-095.md",
+        "docs/LIVE.md",
+        "source/app.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/workspace.d",
+        "source/studio/document.d"
       ]
     }
   ],
@@ -8250,6 +8357,24 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 098 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/gallery099-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "art/eye-001/Lagoon-Prism.genart",
+            "art/eye-001/Lagoon-A.genart",
+            "art/eye-001/Lagoon-B.genart",
+            "art/orbit-001/Amber-Orbit.genart",
+            "source/studio/document.d",
+            "source/studio/layers.d",
+            "source/studio/platform/swatchfile.d",
+            "tests/preset_tests.d",
+            "check.ps1"
+          ],
+          "source": "Local D example assembler, review copies and isolated verification files for the Phase 099 GitHub guide. Original verification code under 0BSD. Original drawings and preset data under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

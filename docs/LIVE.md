@@ -23,6 +23,8 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 ## Connecting another assistant
 
+Studio 0.99.0 provides [49 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 11 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers`, then use `studio_set_variants` to choose several bases in one edit. The [preset file picker](PHASE-099.md) stays in the editor.
+
 For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
 
 Studio does not run a model or require a cloud account. A local assistant such as a tool-enabled Qwen session can use the PowerShell client or the pipe directly. A chat interface without access to files or tools cannot control the canvas. No API credentials are stored. No model-specific integration or third-party service was used in the tests.
