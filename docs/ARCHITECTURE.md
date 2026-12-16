@@ -56,6 +56,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 051](PHASE-051.md) stores one PageRegion in Workspace, separate from the temporary frame and document. A successful region write captures the requested page rectangle before the framing view closes. Recall uses the same applyBounds path as numeric entry. A successful New, Open or Recover resets the drawing view and clears the remembered frame. Page synchronization also clears it on a dimension change, including Live and history changes. Save as keeps the current drawing in memory.
 
+[Phase 052](PHASE-052.md) stores output scale in the temporary framing view. PageRegion computes the pixel dimensions for Studio, Live and the D assistant bridge. The input rectangle must fit the drawing and the scaled output must satisfy the 3200-pixel limit on each axis. The PNG writer and Live use the same RasterFrame scale with the origin in page coordinates. Each renders vectors at output resolution before optional trimming.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

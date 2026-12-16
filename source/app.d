@@ -354,7 +354,7 @@ private struct Studio
         else if (op == Command.search) beginSearch();
         else if (op == Command.live) toggleLive();
         else if (op == Command.rename) beginRename();
-        else if (projects.execute(window,ui.editor,op,pngReport,ui.region.bounds))
+        else if (projects.execute(window,ui.editor,op,pngReport,ui.region.bounds,ui.region.scale))
         {
             if (op == Command.pngRegion) ui.regionExported();
             if (newCanvas(op) || op == Command.open || generation != projects.pathGeneration) link.stop();
@@ -910,8 +910,12 @@ private struct Studio
         {
             case 'B': editRegionBounds(); break;
             case 'R': ui.activate(Action.reuseRegion); break;
+            case 'S':
+                ui.activate(ui.region.scale == 100 ? Action.region2x :
+                            ui.region.scale == 200 ? Action.region4x : Action.region1x);
+                break;
             case VK_RETURN:
-                if (ui.region.ready()) command(Command.pngRegion);
+                if (ui.enabled(Action.exportRegion)) command(Command.pngRegion);
                 break;
             case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN:
                 ui.region.nudge(ui.view.page,code == VK_LEFT ? -1 : code == VK_RIGHT ? 1 : 0,

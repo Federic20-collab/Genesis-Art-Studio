@@ -29,6 +29,15 @@ private bool expect(const(char)[] line, string reply, bool change = false, bool 
 
 private bool fakeImage(ref Block pixels, const(Stroke)[] items, ref const RasterFrame frame, PngResult* info)
 {
+    if (frame.zoom == 2)
+    {
+        if (frame.x || frame.y || frame.width != 3200 || frame.height != 2000 ||
+            frame.clipPage || !frame.paper || frame.trim || frame.page != Page.init ||
+            !pixels.allocate(3)) return false;
+        *info = PngResult(frame.width,frame.height);
+        pixels.bytes[] = 'a';
+        return true;
+    }
     if (frame.x == 37)
     {
         if (frame.y != 13 || frame.width != 91 || frame.height != 61 ||
@@ -186,7 +195,10 @@ private int runTests()
         !expect("preview-next 61 10\n","invalid 61") ||
         !expect("preview-next 61 6000\n","ok 61 png 800 500 6001 6000 YQ==") ||
         !expect("preview-next 61 6000\n","invalid 61") || session.revision != 61) return 40;
-    foreach (bad; ["preview 0 0 1600 1000 200 white\n", "preview 1000 0 900 400 100 white\n",
+    if (!expect("preview 0 0 1600 1000 200 white\n","ok 61 png 3200 2000 3 0 YWFh") ||
+        session.revision != 61 || e.dirty() || !unchanged(project.ptr,baseline)) return 221;
+    foreach (bad; ["preview 0 0 801 1 400 white\n","preview 0 0 1 801 400 transparent trim\n",
+        "preview 1000 0 900 400 100 white\n",
         "preview 0 0 0 1 50 white\n","preview -1 0 40 40 50 white\n",
         "preview 0 0 40 40 51 white\n","preview 0 0 400 500 100 path.png\n",
         "preview 0 0 40 40 100 white extra\n","preview-next 61 0\n"])

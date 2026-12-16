@@ -184,6 +184,7 @@ Use **File** to start a new page, reopen a drawing, save an editable copy or exp
 | [Export PNG region…](docs/PHASE-049.md) | Ctrl+R |
 | [Set exact region bounds](docs/PHASE-050.md) | B while framing |
 | [Reuse last region](docs/PHASE-051.md) | R while framing |
+| [Change region export scale](docs/PHASE-052.md) | S while framing |
 | [Export PNG at size…](docs/PHASE-045.md) | File menu |
 | Export SVG | Ctrl+Shift+E |
 
@@ -198,6 +199,8 @@ In Phase 049 or newer, press **Ctrl+R** and drag a rectangle to [export a detail
 In Phase 050 or newer, press **Ctrl+R**, then **B**, to [set exact bounds](docs/PHASE-050.md). Enter X, Y, width and height in page pixels. Choose **Apply** to review the frame, then **Enter** to export.
 
 In Phase 051 or newer, press **Ctrl+R**, release Ctrl, then press **R** to [reuse the last region](docs/PHASE-051.md). The rectangle follows the last successful region export. Opening another drawing or changing the page dimensions clears it.
+
+In Phase 052 or newer, [export a region at 1×, 2× or 4×](docs/PHASE-052.md). Choose the PNG scale in the footer or press **S** while framing. A 640 × 640 detail at 2× renders directly from the vectors at 1280 × 1280. Each output side can be up to 3200 pixels before trimming.
 
 **Keep the `.genart` file for editing.** It preserves the original control points, taper, colors, names and drawing order. SVG expands tapered lines into outlines. Both exports omit hidden objects, grid and selection. SVG keeps a transparent background. Manual drawing edits still need Ctrl+S. Live commands save their own changes.
 

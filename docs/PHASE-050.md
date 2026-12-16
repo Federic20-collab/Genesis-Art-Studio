@@ -8,7 +8,7 @@ Press **Ctrl+R**, then **B**, to define a PNG region using page pixels. You can 
 1. Open [Lagoon Prism](../art/eye-001/Lagoon-Prism.genart) and press **Ctrl+R**, then **B**.
 2. Enter the values below. Use **Tab** to move between fields.
 3. Press **Enter** or choose **Apply** to review the rectangle. Press **0** to see it on the whole page or **1** for actual size. The coordinates stay the same at every zoom.
-4. Press **Enter** again to export. Choose **Transparent PNG** to keep the 640 × 640 dimensions and clear pixels.
+4. Press **Enter** again to export. Choose **Transparent PNG** at the default 1× scale to keep the 640 × 640 dimensions and clear pixels. In [Phase 052](PHASE-052.md) the same frame at 2× produces a 1280 × 1280 PNG.
 
 | Field | Value | How to measure |
 | --- | ---: | --- |

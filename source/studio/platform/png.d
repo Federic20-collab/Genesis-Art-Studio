@@ -520,10 +520,10 @@ bool writePngAtSize(const(wchar)* path, const(Stroke)[] items, Page canvas, Page
 }
 
 bool writePngRegion(const(wchar)* path, const(Stroke)[] items, Page canvas, PageRegion region,
-                    PngMode mode = PngMode.transparent, PngResult* result = null)
+                    PngMode mode = PngMode.transparent, PngResult* result = null, uint scale = 100)
 {
     RasterFrame area;
-    if (!area.crop(canvas,region))
+    if (!area.crop(canvas,region,scale))
     {
         if (result) *result = PngResult.init;
         return false;

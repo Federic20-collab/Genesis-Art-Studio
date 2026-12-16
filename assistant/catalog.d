@@ -110,7 +110,8 @@ J[] catalog(bool readOnly)
     add("preview", "Inspect the rendered drawing",
         "Return PNG pixels of the visible artwork only. The default is a half-size white page. Crop in " ~
         "document coordinates to magnify a detail. To match Export PNG region use crop with the " ~
-        "displayed x, y, width and height, scale 100 and background transparent or white. " ~
+        "displayed x, y, width and height, the same scale (100, 200 or 400) and background transparent or white. " ~
+        "Studio 0.52.0+ allows scaled output up to 3200 pixels per side, even beyond the page size. " ~
         "In Studio 0.45.0+ use output alone for an exact " ~
         "PNG size. It fits the page proportionally and centers it by default. Set background to " ~
         "transparent (default for output) or white to match the editor's PNG export options. " ~
@@ -126,7 +127,7 @@ J[] catalog(bool readOnly)
             "height", integer(1, 3200, "Crop height.")),
         "required", ["x", "y", "width", "height"], "additionalProperties", false),
             "scale", obj("type", "integer", "minimum", 50, "maximum", 400, "enum", [50,100,200,400],
-        "description", "Percent. Output must fit within the current page dimensions."),
+        "description", "Percent. Keep the crop on the page and each scaled side within 3200 pixels."),
             "trim", obj("type","boolean","description","Trim transparent margins. Defaults to false."),
             "background", choices("white", "transparent")),
         []);

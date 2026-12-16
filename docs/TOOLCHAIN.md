@@ -124,6 +124,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 051](PHASE-051.md) checks region recall at 96, 144 and 192 DPI, the footer control in a narrow window, cancellation, replacement, offscreen recall, same-size drawing resets, page changes and Undo and Redo. For a Windows check, export the Phase 050 iris, cancel a different frame and reuse the iris. Compare the two transparent PNGs. Open a drawing of the same size and check that recall is disabled.
 
+[Phase 052](PHASE-052.md) compares scaled PNG files with Live renders, including a masked gradient at 2×. An independent PNG decoder checks that a five-pixel stroke at 2× covers exactly ten full rows, and verifies white paper, trimmed pixels and a 4× page corner. Workspace and protocol tests cover the 3200-pixel limit, a crop enlarged beyond the page dimensions, independent zoom, region reuse and scale resets.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

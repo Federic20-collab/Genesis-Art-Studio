@@ -23,7 +23,7 @@ Call it without arguments for a half-size view on white, or 800 × 500 on the de
 }
 ```
 
-This returns 720 × 800 pixels. The scale is a percentage. Choose 50, 100, 200 or 400. A scaled crop must fit within the current page dimensions. The crop must fit the page. At half scale an odd size rounds up to the next output pixel. Choose `transparent` to see the same alpha as a PNG export. The preview excludes hidden objects, toolbars, controls, grid and guides. It does not navigate the artist's viewport, write a file or advance the drawing revision.
+This returns 720 × 800 pixels. The scale is a percentage. Choose 50, 100, 200 or 400. The source rectangle must fit the page. [Phase 052](PHASE-052.md) allows the scaled output to reach 3200 pixels per side. Older versions also limit it to the page dimensions. At half scale an odd size rounds up to the next output pixel. Choose `transparent` to see the same alpha as a PNG export. The preview excludes hidden objects, toolbars, controls, grid and guides. It does not navigate the artist's viewport, write a file or advance the drawing revision.
 
 For [exact PNG dimensions](PHASE-045.md) in Studio 0.45.0 or newer, send an `output` object with `width`, `height` and an optional `anchor`. Omit `crop` and `scale`. This mode defaults to a transparent background and centers the whole page. The Live command is `preview fit WIDTH HEIGHT ANCHOR BACKGROUND`. Both modes use the same response and transfer limits.
 

@@ -614,6 +614,38 @@ function Test-DocumentExports([string]$exe) {
         } finally { $region.Dispose(); $paper.Dispose(); $detail.Dispose(); $corner.Dispose() }
         Test-TrimmedPng 'phase049-crop.png' 'phase049-trim.png'
         Write-Host 'PASS  PNG region coordinates, edge pixel, white, trim and masked gradient'
+
+        $scaled = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase052-crop.png'))
+        $paper = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase052-white.png'))
+        $detail = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase052-mask.png'))
+        $corner = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'phase052-edge.png'))
+        try {
+            if ($scaled.Width -ne 182 -or $scaled.Height -ne 122 -or $paper.Width -ne 182 -or $paper.Height -ne 122 -or
+                $corner.Width -ne 4 -or $corner.Height -ne 4 -or $corner.GetPixel(3,3).A -ne 255) {
+                throw 'Scaled crop dimensions or bottom-right corner changed.'
+            }
+            # At 2x the original half-covered edges land on whole pixel boundaries.
+            # Enlarging the 1x PNG would leave partially transparent rows here.
+            for ($y=0; $y -lt 122; ++$y) {
+                $alpha = if ($y -ge 69 -and $y -lt 79) { 255 } else { 0 }
+                for ($x=0; $x -lt 182; ++$x) {
+                    $ink = $scaled.GetPixel($x,$y)
+                    $white = $paper.GetPixel($x,$y)
+                    if ($ink.A -ne $alpha -or $white.A -ne 255 -or
+                        (!$alpha -and $white.ToArgb() -ne [Drawing.Color]::White.ToArgb()) -or
+                        ($alpha -and $ink.ToArgb() -ne $white.ToArgb())) {
+                        throw "Scaled stroke coverage changed at $x, $y."
+                    }
+                }
+            }
+            if ($detail.Width -ne 360 -or $detail.Height -ne 240 -or
+                $detail.GetPixel(39,140).A -or $detail.GetPixel(40,140).A -ne 255 -or
+                $detail.GetPixel(40,140).ToArgb() -eq $detail.GetPixel(220,140).ToArgb()) {
+                throw 'The 2x region lost its mask or gradient.'
+            }
+        } finally { $scaled.Dispose(); $paper.Dispose(); $detail.Dispose(); $corner.Dispose() }
+        Test-TrimmedPng 'phase052-crop.png' 'phase052-trim.png'
+        Write-Host 'PASS  2x vector stroke, white, trim, masked gradient and 4x corner'
         Write-Host 'PASS  Drawing formats 1 to 18, custom sizes, canvas presets, folder visibility and movement, masks, clipping, blending, opacity, shared coats, gradients, SVG, PNG and previews'
     } finally {
         Pop-Location
@@ -632,7 +664,9 @@ function Test-DocumentExports([string]$exe) {
                           'phase048-full.png','phase048-trim.png','phase048-square.png','phase048-mask.png',
                           'phase048-blends.png','phase048-blends-trim.png','phase048-one.png','phase048-full-bleed.png',
                           'phase049-crop.png','phase049-white.png','phase049-mask.png',
-                          'phase049-edge.png','phase049-trim.png') {
+                          'phase049-edge.png','phase049-trim.png',
+                          'phase052-crop.png','phase052-white.png','phase052-mask.png',
+                          'phase052-edge.png','phase052-trim.png') {
             $file = Join-Path $fixture $name
             if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
         }

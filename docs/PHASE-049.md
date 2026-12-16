@@ -17,6 +17,7 @@ Use **Ctrl+R** or **File → Export PNG region…** to save a detail while keepi
 | --- | --- |
 | B | [Set exact bounds](PHASE-050.md) in Phase 050 or newer. |
 | R | [Reuse the last exported region](PHASE-051.md) in Phase 051 or newer. |
+| S | Cycle the [PNG scale](PHASE-052.md) in Phase 052 or newer. |
 | Arrow keys | Move the rectangle by one page pixel. |
 | Shift + arrow keys | Adjust the right or bottom edge by one pixel. |
 | Ctrl+A | Frame the whole page. |
@@ -29,7 +30,7 @@ The frame stays within the page. Zoom in to reach the corner handles on a tiny r
 
 ## Choose a background
 
-**Transparent PNG** and **PNG on white** use the exact dimensions shown in the top bar. **Trimmed transparent PNG** [removes clear borders](PHASE-048.md) inside the rectangle. An empty trimmed region leaves the destination untouched. The output excludes the frame, handles and grids.
+At 1×, **Transparent PNG** and **PNG on white** use the dimensions in the top bar. At 2× or 4×, the footer shows the scaled dimensions. **Trimmed transparent PNG** [removes clear borders](PHASE-048.md) inside the rectangle. An empty trimmed region leaves the destination untouched. The output excludes the frame, handles and grids.
 
 ## Match the region in Live
 

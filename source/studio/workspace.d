@@ -44,7 +44,8 @@ enum Action
     layerMask, maskHide, maskReveal, maskBypass, cycleMask, releaseMask,
     layerClip, layerOpacity, layerAdd, layerDuplicate, layerRename, layerRemove, layerMove, layerRaise, layerLower, groupName, ungroup, byPrefix,
     frame, duplicate, mirror, raise, lower,
-    transformBox, flipX, flipY, turn, cancelRegion, exportRegion, regionBounds, reuseRegion
+    transformBox, flipX, flipY, turn, cancelRegion, exportRegion, regionBounds, reuseRegion,
+    region1x, region2x, region4x
 }
 enum header = 114;
 enum footer = 94;
@@ -81,6 +82,7 @@ struct ExportRegion
     enum Part { none, draw, move, nw, ne, sw, se }
     bool active;
     PageRegion bounds;
+    uint scale = 100; // Output percentage, independent of the framing view.
     private PageRegion previous;
     private Point anchor;
     private Part drag;
@@ -610,10 +612,12 @@ struct Workspace
         const r = w - 20;
         if (region.active)
         {
-            if (action == Action.reuseRegion)
+            const y = cast(float)(view.top+view.height);
+            if (action == Action.reuseRegion) return Box(16,y+5,178,y+35);
+            if (action >= Action.region1x && action <= Action.region4x)
             {
-                const y = cast(float)(view.top+view.height);
-                return Box(16,y+5,178,y+35);
+                const x = w-360+(cast(int)action-Action.region1x)*42;
+                return Box(x,y+5,x+38,y+35);
             }
             if (action == Action.regionBounds) return Box(r-336,14,r-224,50);
             if (action == Action.cancelRegion) return Box(r-214,14,r-130,50);
@@ -914,7 +918,9 @@ struct Workspace
     bool enabled(Action action) const
     {
         if (action == Action.cancelRegion || action == Action.regionBounds) return region.active;
-        if (action == Action.exportRegion) return region.active && region.ready();
+        if (action >= Action.region1x && action <= Action.region4x) return region.active;
+        if (action == Action.exportRegion)
+            return region.active && view.page == editor.layers.page && region.bounds.pixels(view.page,region.scale).valid();
         if (action == Action.reuseRegion)
             return region.active && view.page == editor.layers.page && lastRegion.valid(view.page);
         if (region.active) return false;
@@ -1148,6 +1154,11 @@ struct Workspace
     void activate(Action action)
     {
         if (!enabled(action)) return;
+        if (action >= Action.region1x && action <= Action.region4x)
+        {
+            region.scale = 100u << (cast(int)action-Action.region1x);
+            return;
+        }
         if (action == Action.reuseRegion)
         {
             applyBounds(view.page,lastRegion);
@@ -1759,8 +1770,9 @@ struct Renderer
         label("Set bounds…"w,buttonFont,bounds,light);
         panel(cancel,6,over == Action.cancelRegion ? 0x484953 : 0x35363f);
         label("Cancel"w,buttonFont,cancel,light);
-        panel(save,6,!ui.region.ready() ? 0x383940 : over == Action.exportRegion ? 0xffb18d : accent);
-        label("Export PNG…"w,buttonFont,save,ui.region.ready() ? 0x231b1a : 0x999ba7);
+        const canSave = ui.enabled(Action.exportRegion);
+        panel(save,6,!canSave ? 0x383940 : over == Action.exportRegion ? 0xffb18d : accent);
+        label("Export PNG…"w,buttonFont,save,canSave ? 0x231b1a : 0x999ba7);
 
         rect(Box(0,h,w,h+ExportRegion.bottom),chrome);
         const reuse = ui.button(Action.reuseRegion);
@@ -1773,28 +1785,57 @@ struct Renderer
         else label("R"w,keyFont,Box(reuse.right-27,h,reuse.right-7,h+40),0x999ba7);
 
         const left = reuse.right+16;
-        const right = w >= 1100 ? w-255 : w-110;
-        if (hover && available)
+        const right = w-410;
+        const pixels = ui.region.bounds.pixels(ui.view.page,ui.region.scale);
+        const tooLarge = ui.region.ready() && !pixels.valid();
+        if (hover)
         {
-            Label origin, dims;
-            regionLabels(ui.lastRegion,origin,dims);
-            label(dims.text(),buttonFont,Box(left,h,left+128,h+40),accent);
-            label(origin.text(),caption,Box(left+140,h,right,h+40),muted);
+            // In a narrow window the output controls occupy most of the strip.
+            const popup = right-left < 280;
+            const x = popup ? 24 : left;
+            const y = popup ? h-46 : h;
+            if (popup) panel(Box(12,y,316,y+40),6,chrome,true);
+            if (available)
+            {
+                Label origin, dims;
+                regionLabels(ui.lastRegion,origin,dims);
+                label(dims.text(),buttonFont,Box(x,y,x+128,y+40),accent);
+                label(origin.text(),caption,Box(x+140,y,x+280,y+40),muted);
+            }
+            else label("Export a region to reuse its frame here."w,caption,Box(x,y,x+280,y+40),muted);
         }
+        else if (right-left >= 170)
+        {
+            const wide = right-left >= 550;
+            const hint = tooLarge ? (wide ? "Reduce the frame or scale to fit 3200 px per side"w : "Reduce frame or scale"w) :
+                wide ? (ui.region.ready() ?
+                    "B for bounds   /   S for scale   /   Enter to export   /   Esc to cancel   /   F5 for grid"w :
+                    "Space + drag to pan   /   B for bounds   /   S for scale   /   Ctrl + A for the whole page"w) :
+                    "B for bounds   /   S for scale"w;
+            label(hint,caption,Box(left,h,right,h+40),tooLarge ? 0xff9689 : muted);
+        }
+        label("PNG"w,keyFont,Box(w-400,h,w-365,h+40),muted);
+        foreach (i,name; ["1×"w,"2×"w,"4×"w])
+        {
+            const action = cast(Action)(Action.region1x+i);
+            const b = ui.button(action);
+            const selected = ui.region.scale == (100u << i);
+            panel(b,5,selected ? 0x603e34 : over == action ? 0x484953 : 0x35363f);
+            label(name,buttonFont,b,selected ? 0xffaf86 : light);
+        }
+        const output = Box(w-233,h,w-94,h+40);
+        if (!ui.region.ready()) label("No frame"w,caption,output,muted);
+        else if (tooLarge) label("Max 3200 px"w,buttonFont,output,0xff9689);
         else
         {
-            const hint = hover ? "Export a region to reuse its frame here."w :
-                ui.region.ready() ?
-                (w >= 920 ? "Drag inside to move   /   Corners resize   /   B for bounds   /   Enter to export   /   Esc to cancel"w :
-                            "B for bounds   /   Enter exports   /   Esc cancels"w) :
-                (w >= 920 ? "Scroll to zoom   /   Space + drag to pan   /   B for bounds   /   Ctrl + A for the whole page   /   Esc to cancel"w :
-                            "B for bounds   /   Ctrl + A for the whole page"w);
-            label(hint,caption,Box(left,h,right,h+40),muted);
+            Label outputSize;
+            outputSize.number(pixels.width); outputSize.add(" × "w); outputSize.number(pixels.height); outputSize.add(" px"w);
+            label(outputSize.text(),buttonFont,output,light);
         }
-        if (w >= 1100) label("F5   Transparency"w,caption,Box(w-247,h,w-110,h+40),muted);
+        rect(Box(w-90,h+10,w-89,h+30),border);
         Label zoom;
         zoom.percent(ui.view.zoom);
-        label(zoom.text(),buttonFont,Box(w-103,h,w-12,h+40),light);
+        label(zoom.text(),buttonFont,Box(w-86,h,w-4,h+40),muted);
     }
 
     private void radialGuide(ref const Workspace ui, PencilGuide layout, bool drawing)

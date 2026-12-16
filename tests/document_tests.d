@@ -43,20 +43,21 @@ private bool trimExport(const(wchar)* path, Page pixels)
            disk.width <= pixels.width && disk.height <= pixels.height && unchanged(path,preview);
 }
 
-// Match the assistant's 100% crop, including encoded dimensions and background.
-private bool regionExport(const(wchar)* path, PageRegion box, PngMode mode)
+// Match the assistant's scaled crop, including encoded dimensions and background.
+private bool regionExport(const(wchar)* path, PageRegion box, PngMode mode, uint scale = 100)
 {
     RasterFrame frame;
-    if (!frame.crop(e.layers.page,box) || frame.zoom != 1 || frame.x != box.x || frame.y != box.y ||
-        frame.width != box.width || frame.height != box.height || frame.clipPage || frame.offset != Point.init) return false;
+    const w = (box.width*scale+99)/100, h = (box.height*scale+99)/100;
+    if (!frame.crop(e.layers.page,box,scale) || frame.zoom != scale/100.0 || frame.x != box.x || frame.y != box.y ||
+        frame.width != w || frame.height != h || frame.clipPage || frame.offset != Point.init) return false;
     frame.paper = mode == PngMode.white;
     frame.trim = mode == PngMode.trimmed;
     Block preview;
     scope(exit) preview.free();
     PngResult disk, live;
-    if (!writePngRegion(path,e.scene(),e.layers.page,box,mode,&disk) ||
+    if (!writePngRegion(path,e.scene(),e.layers.page,box,mode,&disk,scale) ||
         !renderPng(preview,e.scene(),frame,&live) || disk != live || !unchanged(path,preview)) return false;
-    return mode == PngMode.trimmed || disk == PngResult(box.width,box.height);
+    return mode == PngMode.trimmed || disk == PngResult(w,h);
 }
 
 private int decimals()
@@ -1310,6 +1311,7 @@ private int resizeArt()
         !whiteExport("phase046-mask.png"w.ptr,Page(800,800)) ||
         !trimExport("phase048-mask.png"w.ptr,Page(800,800)) ||
         !regionExport("phase049-mask.png"w.ptr,PageRegion(180,240,180,120),PngMode.transparent) ||
+        !regionExport("phase052-mask.png"w.ptr,PageRegion(180,240,180,120),PngMode.transparent,200) ||
         e.canUndo() || e.dirty() || !e.onMask() || e.activeLayer != 2 || e.selected != 0 ||
         e.layers != stack || e.scene() != doc.content()) return 285;
     // The mask extends beyond the artwork. A late failure must not move any earlier object.
@@ -1440,6 +1442,23 @@ private int sizedPng()
         !regionExport("phase049-white.png"w.ptr,box,PngMode.white) ||
         !regionExport("phase049-trim.png"w.ptr,box,PngMode.trimmed) ||
         !regionExport("phase049-edge.png"w.ptr,PageRegion(159,99,1,1),PngMode.transparent)) return 301;
+    if (!regionExport("phase052-crop.png"w.ptr,box,PngMode.transparent,200) ||
+        !regionExport("phase052-white.png"w.ptr,box,PngMode.white,200) ||
+        !regionExport("phase052-trim.png"w.ptr,box,PngMode.trimmed,200) ||
+        !regionExport("phase052-edge.png"w.ptr,PageRegion(159,99,1,1),PngMode.transparent,400)) return 304;
+    // A scaled image may be larger than its page. The limit applies before trimming.
+    const large = Page(3200,3200);
+    if (!frame.crop(large,PageRegion(2400,2400,800,800),400) || frame.width != 3200 ||
+        frame.height != 3200 || frame.zoom != 4 ||
+        !frame.crop(stack.page,box,50) || frame.width != 46 || frame.height != 31) return 305;
+    foreach (tooBig; [PageRegion(0,0,801,1),PageRegion(0,0,1,801)])
+        if (frame.crop(large,tooBig,400) ||
+            writePngRegion(square.ptr,e.scene(),large,tooBig,PngMode.trimmed,null,400) ||
+            !unchanged(square.ptr,preview)) return 306;
+    foreach (badScale; [0u,99u,300u,uint.max])
+        if (frame.crop(stack.page,box,badScale) ||
+            writePngRegion(square.ptr,e.scene(),stack.page,box,PngMode.transparent,null,badScale) ||
+            !unchanged(square.ptr,preview)) return 307;
     foreach (invalid; [PageRegion.init,PageRegion(0,0,0,5),PageRegion(0,-1,50,2),PageRegion(-1,5,7,3),
                        PageRegion(1,1,160,50),PageRegion(5,2,20,99),PageRegion(int.max,2,10,10)])
         if (frame.crop(stack.page,invalid) || writePngRegion(square.ptr,e.scene(),stack.page,invalid)) return 302;

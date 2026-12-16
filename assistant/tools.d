@@ -5,7 +5,7 @@ import assistant.catalog;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, blendNames, maskNames;
-import studio.view : Point, Page, maxPageEdge;
+import studio.view : Point, Page, PageRegion, maxPageEdge;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
 import std.ascii : isDigit;
@@ -594,10 +594,13 @@ private struct Client
             auto scale = asUint(a.field("scale", J(50)));
             auto x = asUint(crop["x"]), y = asUint(crop["y"]);
             auto width = asUint(crop["width"]), height = asUint(crop["height"]);
-            w = (width*scale+99)/100;
-            h = (height*scale+99)/100;
-            check(x+width <= fullWidth && y+height <= fullHeight && w <= fullWidth && h <= fullHeight,
-                  "Keep the crop and scaled output within the current page dimensions.");
+            const page = Page(fullWidth,fullHeight);
+            const region = PageRegion(x,y,width,height);
+            check(region.valid(page),"Keep the crop inside the current page.");
+            const pixels = region.pixels(page,scale);
+            check(pixels.valid(),"Keep each output dimension at or below 3200 pixels before trimming.");
+            w = pixels.width;
+            h = pixels.height;
             command = format!"preview %s %s %s %s %s %s"(x,y,width,height,scale,background);
             result["crop"] = crop;
             result["scale"] = scale;

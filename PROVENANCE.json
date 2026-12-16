@@ -161,7 +161,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 050 exact PNG region coordinates, validation and verification",
-        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ]
     },
     {
@@ -225,7 +226,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 050 exact PNG region coordinates, validation and verification",
-        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ]
     },
     {
@@ -295,7 +297,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 050 exact PNG region coordinates, validation and verification",
-        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ]
     },
     {
@@ -393,7 +396,8 @@
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
-        "Phase 049 interactive PNG region export and verification against Live crops"
+        "Phase 049 interactive PNG region export and verification against Live crops",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ]
     },
     {
@@ -422,7 +426,8 @@
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 049 interactive PNG region export and verification against Live crops",
-        "Phase 050 exact PNG region coordinates, validation and verification"
+        "Phase 050 exact PNG region coordinates, validation and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ]
     },
     {
@@ -497,7 +502,8 @@
         "Phase 048 report final dimensions for a trimmed PNG in the editor",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 050 exact PNG region coordinates, validation and verification",
-        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ]
     },
     {
@@ -561,7 +567,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 050 exact PNG region coordinates, validation and verification",
-        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ]
     },
     {
@@ -883,7 +890,8 @@
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
-        "Phase 049 interactive PNG region export and verification against Live crops"
+        "Phase 049 interactive PNG region export and verification against Live crops",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -920,7 +928,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 050 exact PNG region coordinates, validation and verification",
-        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -961,7 +970,8 @@
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
-        "Phase 049 interactive PNG region export and verification against Live crops"
+        "Phase 049 interactive PNG region export and verification against Live crops",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1223,7 +1233,8 @@
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
-        "Phase 049 interactive PNG region export and verification against Live crops"
+        "Phase 049 interactive PNG region export and verification against Live crops",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1281,7 +1292,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 050 exact PNG region coordinates, validation and verification",
-        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1465,7 +1477,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 050 exact PNG region coordinates, validation and verification",
-        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1504,7 +1517,8 @@
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
-        "Phase 049 interactive PNG region export and verification against Live crops"
+        "Phase 049 interactive PNG region export and verification against Live crops",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1554,7 +1568,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
-        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification"
+        "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1616,7 +1631,8 @@
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 046 transparent and white PNG backgrounds, matching Live previews and pixel checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
-        "Phase 049 interactive PNG region export and verification against Live crops"
+        "Phase 049 interactive PNG region export and verification against Live crops",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1684,7 +1700,8 @@
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
-        "Phase 049 interactive PNG region export and verification against Live crops"
+        "Phase 049 interactive PNG region export and verification against Live crops",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1698,7 +1715,8 @@
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
-        "Phase 049 interactive PNG region export and verification against Live crops"
+        "Phase 049 interactive PNG region export and verification against Live crops",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2460,7 +2478,8 @@
         "Phase 047 transparency grid in the editor and Clean view, independent sampling and output checks",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 050 exact PNG region coordinates, validation and verification",
-        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ]
     },
     {
@@ -2851,7 +2870,8 @@
         "tests/mcp_tests.d",
         "tests/recovery_tests.d",
         "tests/view_tests.d",
-        "tests/workspace_tests.d"
+        "tests/workspace_tests.d",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ]
     },
     {
@@ -3074,7 +3094,8 @@
         "tests/mcp_tests.d",
         "tests/workspace_tests.d",
         "Phase 050 exact PNG region coordinates, validation and verification",
-        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ]
     },
     {
@@ -3102,7 +3123,8 @@
         "source/studio/workspace.d",
         "tests/view_tests.d",
         "tests/workspace_tests.d",
-        "Phase 051 reuse of the last successful PNG region on the current drawing and verification"
+        "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
       ]
     },
     {
@@ -3128,6 +3150,42 @@
         "source/app.d",
         "source/studio/platform/dialogs.d",
         "source/studio/workspace.d",
+        "tests/workspace_tests.d",
+        "Phase 052 scaled PNG regions and matching Live previews with output limits"
+      ]
+    },
+    {
+      "path": "docs/PHASE-052.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Render a page region at 1x, 2x or 4x from the vector drawing, validate PNG dimensions before saving and verify the corresponding Live previews.",
+      "inputs": [
+        "docs/PHASE-010.md",
+        "docs/PHASE-041.md",
+        "docs/PHASE-049.md",
+        "docs/PHASE-050.md",
+        "docs/PHASE-051.md",
+        "docs/PHASE-045.md",
+        "docs/PHASE-048.md",
+        "source/studio/editor.d",
+        "source/studio/live.d",
+        "source/studio/platform/files.d",
+        "source/studio/ink.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "assistant/catalog.d",
+        "assistant/server.d",
+        "assistant/tools.d",
+        "check.ps1",
+        "source/app.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/platform/png.d",
+        "source/studio/preview.d",
+        "source/studio/view.d",
+        "source/studio/workspace.d",
+        "tests/document_tests.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
         "tests/workspace_tests.d"
       ]
     }
@@ -4014,6 +4072,41 @@
             "tests/workspace_tests.d"
           ],
           "source": "Local Phase 050 editor backup and test binaries under 0BSD. Isolated Lagoon Prism working copies and region exports under CC0-1.0. Reference crop from build/phase050-check.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase052-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-010.md",
+            "docs/PHASE-041.md",
+            "docs/PHASE-049.md",
+            "docs/PHASE-050.md",
+            "docs/PHASE-051.md",
+            "docs/PHASE-045.md",
+            "docs/PHASE-048.md",
+            "source/studio/editor.d",
+            "source/studio/live.d",
+            "source/studio/platform/files.d",
+            "source/studio/ink.d",
+            "art/eye-001/Lagoon-Prism.genart",
+            "assistant/catalog.d",
+            "assistant/server.d",
+            "assistant/tools.d",
+            "check.ps1",
+            "source/app.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/platform/png.d",
+            "source/studio/preview.d",
+            "source/studio/view.d",
+            "source/studio/workspace.d",
+            "tests/document_tests.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "tests/workspace_tests.d"
+          ],
+          "source": "Local Phase 051 editor backup and test binaries under 0BSD. Isolated Lagoon Prism working copy, scaled region verification and PNG data under CC0-1.0. Reference export in build/phase051-check.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

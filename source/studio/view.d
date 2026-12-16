@@ -46,6 +46,16 @@ struct PageRegion
         return page.valid() && x >= 0 && y >= 0 && width > 0 && height > 0 &&
                x <= page.width-width && y <= page.height-height;
     }
+
+    // The rectangle must fit the drawing. The output has its own pixel limit.
+    // Validate before multiplying so malformed input cannot wrap the size.
+    Page pixels(Page source, uint percent) const nothrow
+    {
+        if (!valid(source) || (percent != 50 && percent != 100 && percent != 200 && percent != 400))
+            return Page(0,0);
+        const scale = cast(int)percent;
+        return Page((width*scale+99)/100,(height*scale+99)/100);
+    }
 }
 
 // Row-major positions keep the chosen point on the old and new pages aligned.

@@ -18,7 +18,7 @@ The five additional choices start fresh drawings. Save any current work when pro
 
 On an empty, saved drawing with Live enabled, use [studio_status](PHASE-009.md) to read the revision and canvas dimensions. Send `studio_canvas` with that revision and a supported `width` and `height`. For example, choose width 1000 and height 1600 for portrait. Use the returned revision for the first stroke. The [Live protocol](LIVE.md) accepts `REV canvas 1000 1600`.
 
-Each size change saves immediately and can be undone in the editor. An unchanged size leaves the revision alone. Any existing object, even a hidden one, or a locked layer prevents the command. The default assistant preview shows the full page at half size. For a detailed area use a crop within the page. Output must fit within the page dimensions and the encoded PNG must fit in 8 MiB.
+Each size change saves immediately and can be undone in the editor. An unchanged size leaves the revision alone. Any existing object, even a hidden one, or a locked layer prevents the command. The default assistant preview shows the full page at half size. For a detailed area use a crop within the page. Before Phase 052 the scaled crop must fit the page dimensions. [Phase 052](PHASE-052.md) allows up to 3200 pixels per output side. The encoded Live PNG must fit in 8 MiB.
 
 ## Compatibility and checks
 

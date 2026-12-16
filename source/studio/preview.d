@@ -19,10 +19,9 @@ struct RasterFrame
 
     bool crop(Page source, PageRegion region, uint scale = 100)
     {
-        if (!region.valid(source) || (scale != 50 && scale != 100 && scale != 200 && scale != 400)) return false;
-        const w = (region.width*scale+99)/100, h = (region.height*scale+99)/100;
-        if (w > source.width || h > source.height) return false;
-        this = RasterFrame(region.x,region.y,w,h,scale/100.0,false,source);
+        const output = region.pixels(source,scale);
+        if (!output.valid()) return false;
+        this = RasterFrame(region.x,region.y,output.width,output.height,scale/100.0,false,source);
         return true;
     }
 

@@ -453,7 +453,7 @@ private void documentsFolder(ref FilePath folder)
 }
 
 private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* current,
-                    bool afterRecovery = false, PngMode* mode = null)
+                    bool afterRecovery = false, PngMode* mode = null, uint scale = 100)
 {
     const recovery = cmd == Command.recover;
     const open = cmd == Command.open || recovery;
@@ -470,7 +470,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
             else end = n;
         }
         foreach (i; 0 .. end) path[i] = current[i];
-        enum suffix = " - Region"w;
+        const suffix = scale == 400 ? " - Region 4x"w : scale == 200 ? " - Region 2x"w : " - Region"w;
         if (cmd == Command.pngRegion && end+suffix.length+ext.length+2 < path.length)
             foreach (c; suffix) path[end++] = c;
         if ((svg || png) && end+ext.length+2 < path.length)
@@ -661,11 +661,11 @@ struct Projects
     }
 
     bool execute(HWND owner, ref Editor e, Command cmd, out const(wchar)[] pngReport,
-                 PageRegion region = PageRegion.init)
+                 PageRegion region = PageRegion.init, uint scale = 100)
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 051\r\nWindows x64   ·   Version 0.51.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 052\r\nWindows x64   ·   Version 0.52.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
@@ -708,15 +708,15 @@ struct Projects
             return true;
         }
         const cropped = cmd == Command.pngRegion;
-        if (cropped && !region.valid(e.layers.page)) return false;
+        if (cropped && !region.pixels(e.layers.page,scale).valid()) return false;
         if (!cropped && cmd != Command.png && cmd != Command.pngSize && cmd != Command.svg) return false;
         auto output = CanvasDialog.Request(e.layers.page,Command.pngSize);
         if (cmd == Command.pngSize && !CanvasDialog.chooseSize(owner,output)) return false;
         const format = cropped || cmd == Command.pngSize ? Command.png : cmd;
-        if (!choose(owner,cropped ? cmd : format,target,path.ptr,afterRecovery,&output.png)) return false;
+        if (!choose(owner,cropped ? cmd : format,target,path.ptr,afterRecovery,&output.png,scale)) return false;
         const items = e.strokes[0..e.count];
         PngResult size;
-        const ok = cropped ? writePngRegion(target.ptr,items,e.layers.page,region,output.png,&size) :
+        const ok = cropped ? writePngRegion(target.ptr,items,e.layers.page,region,output.png,&size,scale) :
             format == Command.png ? writePngAtSize(target.ptr,items,e.layers.page,output.page,output.anchor,output.png,&size) :
             writeSvg(target.ptr,items,e.layers.page);
         if (size.empty)

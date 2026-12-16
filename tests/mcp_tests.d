@@ -407,6 +407,11 @@ private void runTests()
     render(obj("scale",100,"background","transparent"), 1600, 1000);
     render(obj("scale",100,"trim",true),1600,1000);
     render(obj("crop",obj("x",100,"y",160,"width",240,"height",150),"scale",400), 960, 600);
+    // The full page is 1600 x 1000. A square detail can be taller than it at 2x.
+    render(obj("crop",obj("x",417,"y",185,"width",640,"height",640),
+               "scale",200,"background","transparent"),1280,1280);
+    render(obj("crop",obj("x",0,"y",0,"width",800,"height",4),"scale",400),3200,16);
+    call("preview",obj("crop",obj("x",0,"y",0,"width",801,"height",4),"scale",400,"trim",true),true);
     call("preview", obj("scale",400), true);
     call("preview", obj("scale",72), true);
     call("preview", obj("crop",obj("x",1560,"y",0,"width",50,"height",80)), true);

@@ -24,8 +24,8 @@ Studio remembers the four page coordinates of the last successful region export 
 
 On 16 December 2026, a 640 × 640 region of Lagoon Prism at X 417, Y 185 was exported at 100% viewing zoom. Trimming a different 88 × 79 rectangle with no visible pixels wrote no file. At 64.5% zoom, **R** restored the original frame. After cancelling a whole-page selection, the footer button also restored the iris. Both transparent exports matched the Phase 050 reference byte for byte. The original drawing and working copy kept their checksums. Reopening the same file disabled the button and **R** left the frame empty.
 
-## Next check
+## Change the output scale
 
-A region currently exports at one PNG pixel per page pixel before optional trimming. A small detail may need a higher resolution for print. A useful next step is scaled region export from the original vectors. Compare a 2× render of a masked gradient against the matching Live preview and check the page limits before saving.
+[Phase 052](PHASE-052.md) adds **1×**, **2×** and **4×**. Reuse restores the original rectangle at the scale selected in the current framing session.
 
 [Back to the guide](../README.md) · [Exact bounds](PHASE-050.md) · [Verification](TOOLCHAIN.md)
