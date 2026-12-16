@@ -182,7 +182,8 @@
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
-        "Phase 072 choose a reference independently of the working column"
+        "Phase 072 choose a reference independently of the working column",
+        "Phase 073 inspect light and shadow with grayscale display"
       ]
     },
     {
@@ -267,7 +268,8 @@
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
-        "Phase 072 choose a reference independently of the working column"
+        "Phase 072 choose a reference independently of the working column",
+        "Phase 073 inspect light and shadow with grayscale display"
       ]
     },
     {
@@ -358,7 +360,8 @@
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
-        "Phase 072 choose a reference independently of the working column"
+        "Phase 072 choose a reference independently of the working column",
+        "Phase 073 inspect light and shadow with grayscale display"
       ]
     },
     {
@@ -585,7 +588,8 @@
         "Phase 068 draw a shared gradient axis across multiple shapes in one gesture",
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
-        "Phase 072 choose a reference independently of the working column"
+        "Phase 072 choose a reference independently of the working column",
+        "Phase 073 inspect light and shadow with grayscale display"
       ]
     },
     {
@@ -667,7 +671,8 @@
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
-        "Phase 072 choose a reference independently of the working column"
+        "Phase 072 choose a reference independently of the working column",
+        "Phase 073 inspect light and shadow with grayscale display"
       ]
     },
     {
@@ -999,7 +1004,8 @@
         "Phase 048 optional transparent PNG trimming, Live previews and pixel verification",
         "Phase 049 interactive PNG region export and verification against Live crops",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 073 inspect light and shadow with grayscale display"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1057,7 +1063,8 @@
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
-        "Phase 072 choose a reference independently of the working column"
+        "Phase 072 choose a reference independently of the working column",
+        "Phase 073 inspect light and shadow with grayscale display"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1658,7 +1665,8 @@
         "Phase 069 frame the last saved Live edit without changing the selection",
         "Phase 070 follow Live edits in the editor",
         "Phase 071 compare two reference columns at the same scale",
-        "Phase 072 choose a reference independently of the working column"
+        "Phase 072 choose a reference independently of the working column",
+        "Phase 073 inspect light and shadow with grayscale display"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2718,7 +2726,8 @@
         "Phase 061 align a selection to figure guides in one undoable move",
         "Phase 064 copy an editable selection to another view on a reference sheet",
         "Phase 071 compare two reference columns at the same scale",
-        "Phase 072 choose a reference independently of the working column"
+        "Phase 072 choose a reference independently of the working column",
+        "Phase 073 inspect light and shadow with grayscale display"
       ]
     },
     {
@@ -4025,6 +4034,39 @@
         "docs/PHASE-060.md",
         "live.ps1",
         "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 073 inspect light and shadow with grayscale display"
+      ]
+    },
+    {
+      "path": "docs/PHASE-073.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Show temporary grayscale after blending across the canvas, comparison and Navigator. Preserve alpha, original colors for samples and exports, drawing bytes, selection and history.",
+      "inputs": [
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-072.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "source/studio/platform/png.d",
+        "source/studio/editor.d",
+        "source/studio/curves.d",
+        "source/studio/view.d",
+        "source/studio/ink.d",
+        "source/studio/platform/direct2d.d",
+        "source/studio/objects.d",
+        "source/studio/preview.d",
+        "docs/PHASE-060.md",
+        "live.ps1",
+        "source/studio/document.d",
+        "source/studio/palette.d",
+        "docs/PHASE-047.md",
+        "docs/PHASE-071.md",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -5524,6 +5566,38 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 071 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase073-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-072.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/workspace.d",
+            "source/studio/platform/dialogs.d",
+            "tests/workspace_tests.d",
+            "source/studio/platform/png.d",
+            "source/studio/editor.d",
+            "source/studio/curves.d",
+            "source/studio/view.d",
+            "source/studio/ink.d",
+            "source/studio/platform/direct2d.d",
+            "source/studio/objects.d",
+            "source/studio/preview.d",
+            "docs/PHASE-060.md",
+            "live.ps1",
+            "source/studio/document.d",
+            "source/studio/palette.d",
+            "docs/PHASE-047.md",
+            "docs/PHASE-071.md",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 072 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

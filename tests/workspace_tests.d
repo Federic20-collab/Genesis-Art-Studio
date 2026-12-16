@@ -411,6 +411,10 @@ private int navigatorChecks()
         if (!ui.editor.begin(ui.view,ui.view.screen(Point(300,500)),false,true)) return 195;
         ui.editor.move(ui.view,ui.view.screen(Point(1300,500)));
         if (!painted(0x1268a0)) return 196;
+        ui.toggleGrayscale();
+        if (!painted(0x5a5a5a)) return 340;
+        ui.toggleGrayscale();
+        if (!painted(0x1268a0)) return 341;
         ui.editor.finish();
         ui.editor.markSaved();
         const revision = ui.editor.revision();
@@ -881,6 +885,10 @@ private int comparisonChecks()
         ui.editor.accept(items[],false,&layers);
         if (!renderer.paint(null,size,ui) || sample(false) != 0xc36a27 ||
             sample(true) != 0x087d82) return 312;
+        ui.toggleGrayscale();
+        if (!renderer.paint(null,size,ui) || sample(false) != 0x787878 || sample(true) != 0x646464) return 342;
+        ui.toggleGrayscale();
+        if (!renderer.paint(null,size,ui) || sample(true) != 0x087d82) return 343;
         foreach (ref s; items) s.layerBlend = Blend.normal;
         if (!ui.chooseReference(2)) return 321;
         ui.toggleReference();
@@ -894,6 +902,91 @@ private int comparisonChecks()
         ui.toggleReference();
         if (ui.comparing || ui.view.width != 960) return 313;
         ui.figures.columns = 4;
+    }
+    return 0;
+}
+
+private int grayscaleChecks()
+{
+    import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+    import studio.platform.direct2d : Pixels;
+    import studio.platform.png : CanvasProbe, renderPng;
+    import studio.curves : Stroke;
+    import studio.preview : RasterFrame;
+    import studio.platform.files : Block;
+    import studio.document : Writer, serialize, matchesDocument;
+    if (CoInitializeEx(null,2) < 0) return 330;
+    scope(exit) CoUninitialize();
+    static __gshared Stroke[3] items;
+    foreach (i, ref s; items)
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        s.style.width = 80;
+    }
+    items[0].span(Point(400,500),Point(1200,500));
+    items[0].style.paint.stroke = 0xff0000;
+    items[1].span(Point(400,800),Point(1200,800));
+    items[1].style.paint.stroke = 0x0000ff;
+    items[1].style.paint.strokeOpacity = 50;
+    items[2].span(Point(600,500),Point(1000,500));
+    items[2].style.paint.stroke = 0x00ff00;
+    items[2].layer = 2;
+    LayerStack layers;
+    layers.count = 2;
+    layers.rows[1].id = 2;
+    import studio.layers : layerName;
+    layers.rows[1].name = layerName("Overlay"w);
+    const size = Pixels(960,688);
+    CanvasProbe probe;
+    scope(exit) { renderer.discard(); probe.close(); }
+    ui.resize(size.w,size.h,96);
+    ui.view.fit();
+    ui.showFigures(false);
+    ui.showList(false);
+    if (!renderer.attachProbe(probe,size) || ui.grayscale) return 331;
+    uint sample(double x, double y)
+    {
+        const p = ui.view.screen(Point(x,y));
+        return probe.rgb(cast(uint)p.x,cast(uint)p.y);
+    }
+    foreach (mode; [Blend.multiply,Blend.screen])
+    {
+        items[2].layerBlend = layers.rows[1].blend = mode;
+        ui.editor.load(items[],layers);
+        const revision = ui.editor.revision();
+        const view = ui.view;
+        const color = mode == Blend.multiply ? 0u : 0xffff00u;
+        const gray = mode == Blend.multiply ? 0u : 0xedededu;
+        RasterFrame frame;
+        Block before, after;
+        scope(exit) { before.free(); after.free(); }
+        char[8192] data;
+        auto saved = Writer(data);
+        if (!serialize(saved,ui.editor.scene(),ui.editor.layers) ||
+            !frame.fitPage(ui.view.page,Page(160,100),ResizeAnchor.center) ||
+            !renderPng(before,ui.editor.scene(),frame)) return 332;
+        if (!renderer.paint(null,size,ui) || sample(800,500) != color ||
+            sample(500,500) != 0xff0000) return 333;
+        ui.toggleGrayscale();
+        if (!renderer.paint(null,size,ui) || sample(800,500) != gray ||
+            sample(500,500) != 0x363636 || sample(800,200) != 0xffffff) return 334;
+        const soft = sample(800,800);
+        if (soft != 0x888888 && soft != 0x898989) return 335;
+        ui.togglePreview();
+        if (!renderer.paint(null,size,ui) || sample(800,500) != gray) return 336;
+        ui.togglePreview();
+        Pixel p;
+        if (!ui.dropper.prepare(&renderPixels,ui.editor.scene(),false) ||
+            !ui.dropper.read(Point(500,500),p) || p != Pixel(0xff0000,255)) return 337;
+        ui.dropper.clear();
+        if (!renderPng(after,ui.editor.scene(),frame) || before.bytes != after.bytes ||
+            !matchesDocument(data[0..saved.used],ui.editor.scene(),ui.editor.layers) ||
+            ui.editor.dirty() || ui.editor.revision() != revision || ui.editor.canUndo() ||
+            ui.view != view) return 338;
+        ui.toggleGrayscale();
+        if (!renderer.paint(null,size,ui) || sample(800,500) != color ||
+            sample(500,500) != 0xff0000) return 339;
     }
     return 0;
 }
@@ -1307,6 +1400,7 @@ private int runTests()
     if (const result = columnChecks()) return result;
     if (const result = matchedViewChecks()) return result;
     if (const result = comparisonChecks()) return result;
+    if (const result = grayscaleChecks()) return result;
     return alignmentChecks();
 }
 

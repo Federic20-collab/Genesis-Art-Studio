@@ -166,6 +166,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 072](PHASE-072.md) checks the pinned reference and actual rendered colors at three display scales. Tests cover invalid choices, automatic fallback, a layout with fewer columns, new drawings, a closed pane, narrow windows, preview and region export.
 
+[Phase 073](PHASE-073.md) checks grayscale pixels for overlapping red and green paint in Multiply and Screen, a translucent blue stroke over white, a clear area, the Navigator and both comparison panes. Checks include Clean view, returning to color, sampled RGB, stable revision, serialized drawing data and byte-for-byte identical PNG output.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

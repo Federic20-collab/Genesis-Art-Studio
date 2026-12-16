@@ -21,7 +21,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale }
 
 bool newCanvas(Command cmd)
 {
@@ -30,7 +30,7 @@ bool newCanvas(Command cmd)
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi,
-                 bool transparency, bool navigator, bool figures, bool landmarks, bool matching, bool gradients, bool lastEdit, bool following, bool comparing)
+                 bool transparency, bool grayscale, bool navigator, bool figures, bool landmarks, bool matching, bool gradients, bool lastEdit, bool following, bool comparing)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
@@ -71,6 +71,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,multi && gradients ? 0 : MF_GRAYED,Command.matchShading,"Match gradient sto&ps\tShift+J"w.ptr);
     AppendMenuW(menu,0,Command.preview,"&Clean view\tF4"w.ptr);
     AppendMenuW(menu,transparency ? MF_CHECKED : 0,Command.transparency,"Transparency &grid\tF5"w.ptr);
+    AppendMenuW(menu,grayscale ? MF_CHECKED : 0,Command.grayscale,"Grayscale view\tShift+F5"w.ptr);
     AppendMenuW(menu,navigator ? MF_CHECKED : 0,Command.navigator,"Navigator\tF6"w.ptr);
     auto guides = CreatePopupMenu();
     if (guides)
@@ -916,21 +917,23 @@ struct Projects
     private Pending pending;
     private bool afterRecovery;
     Block baseline;
-    private bool titleDirty, initialized, cleanView, liveView, onHold;
+    private bool titleDirty, initialized, cleanView, liveView, onHold, grayView;
 
     bool named() const { return path[0] != 0; }
 
-    void updateTitle(HWND owner, bool dirty, bool preview, bool linked, bool paused)
+    void updateTitle(HWND owner, bool dirty, bool preview, bool linked, bool paused, bool grayscale)
     {
         if (initialized && titleDirty == dirty && cleanView == preview &&
-            liveView == linked && onHold == paused) return;
+            liveView == linked && onHold == paused && grayView == grayscale) return;
+        grayView = grayscale;
         cleanView = preview;
         liveView = linked;
         onHold = paused;
         titleDirty = dirty;
         initialized = true;
-        wchar[pathLimit+96] text = void;
+        wchar[pathLimit+128] text = void;
         size_t i;
+        if (grayscale) foreach (c; "Grayscale  ·  Shift+F5 for color  ·  "w) text[i++] = c;
         if (preview)
         {
             foreach (c; "Clean view  ·  Esc to exit  ·  "w) text[i++] = c;
@@ -1046,7 +1049,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 072\r\nWindows x64   ·   Version 0.72.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 073\r\nWindows x64   ·   Version 0.73.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

@@ -98,6 +98,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 072](PHASE-072.md) stores an optional reference index in the workspace. The right camera resolves that choice against the working column on each redraw. Menu cancellation, automatic pairing and selecting a column have distinct results.
 
+[Phase 073](PHASE-073.md) applies a display-only weighted grayscale conversion to the premultiplied bitmap after the layer composite. The display mode is part of the bitmap cache key for the working view, Navigator and reference. Sampling and export take their normal color paths.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

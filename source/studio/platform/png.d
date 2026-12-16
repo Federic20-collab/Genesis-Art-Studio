@@ -315,12 +315,33 @@ private bool compose(Imaging imaging, Factory factory, Bitmap output, ref InkCac
     return true;
 }
 
+// PBGRA channels already contain coverage. A weighted sum keeps that
+// coverage intact. Apply it once after all color blending and masking.
+private bool grayscaleBitmap(Bitmap bitmap, uint width, uint height)
+{
+    Access pixels;
+    scope(exit) release(pixels.handle);
+    if (!pixels.open(bitmap,3,width,height)) return false;
+    foreach (y; 0 .. height)
+    {
+        auto row = pixels.data+y*pixels.stride;
+        foreach (x; 0 .. width)
+        {
+            auto p = row+4*x;
+            const gray = cast(ubyte)((2126*p[2]+7152*p[1]+722*p[0]+5000)/10000);
+            p[0] = p[1] = p[2] = gray;
+        }
+    }
+    return true;
+}
+
 // The interactive bitmap covers the viewport at physical pixel resolution.
 // Hover, selection handles and guides reuse it until the view or ink changes.
 struct BlendCanvas
 {
     private IUnknown image;
     private View last;
+    private bool lastGray;
     private Stroke[maxCurves] saved;
     private size_t count;
 
@@ -334,13 +355,13 @@ struct BlendCanvas
     }
 
     bool draw(Factory factory, WindowTarget target, ref InkCache cache,
-              ref const View view, const(Stroke)[] items)
+              ref const View view, const(Stroke)[] items, bool grayscale)
     {
         const ratio = view.pixelRatio;
         const width = cast(uint)(view.width*ratio+0.99999);
         const height = cast(uint)(view.height*ratio+0.99999);
         if (!width || !height || items.length > maxCurves) return false;
-        if (!matches(view,items))
+        if (lastGray != grayscale || !matches(view,items))
         {
             clear();
             if (CoInitializeEx(null,2) < 0) return false;
@@ -358,8 +379,10 @@ struct BlendCanvas
             page.zoom = view.zoom;
             page.center = view.document(Point(width/(2*ratio),view.top+height/(2*ratio)));
             if (!compose(imaging,factory,output,cache,page,items,false) ||
+                (grayscale && !grayscaleBitmap(output,width,height)) ||
                 target.createFromWic(output,null,&image) < 0) return false;
             last = view;
+            lastGray = grayscale;
             count = items.length;
             foreach (i,ref s; items) saved[i] = s;
         }

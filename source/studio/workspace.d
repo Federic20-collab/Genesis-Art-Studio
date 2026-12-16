@@ -554,7 +554,7 @@ struct Workspace
     Channel channel;
     private uint channelObject;
     Point pointer;
-    bool inside, grid, transparency, dragging, space, named;
+    bool inside, grid, transparency, grayscale, dragging, space, named;
     const(wchar)[] report;
     bool linked, paused, following, hasDraft, backupFailed, protectedDraft;
     uint changes;
@@ -724,6 +724,13 @@ struct Workspace
             editing.page = view.page;
             editing.fit();
         }
+    }
+
+    void toggleGrayscale()
+    {
+        grayscale = !grayscale;
+        report = grayscale ? "Grayscale view   /   Shift + F5 for color"w :
+                             "Color view   /   Shift + F5 for grayscale"w;
     }
 
     void toggleTransparency()
@@ -2037,9 +2044,9 @@ struct Renderer
         }
         const scene = ui.mirroring && !ui.placingAxis && ui.fitsMirror ?
             ui.editor.mirrorPreview() : ui.editor.scene();
-        const mix = needsBlend(scene);
+        const mix = ui.grayscale || needsBlend(scene);
         if (!mix) blended.clear();
-        const ok = mix ? blended.draw(factory,target,paths,ui.view,scene) :
+        const ok = mix ? blended.draw(factory,target,paths,ui.view,scene,ui.grayscale) :
                          paths.draw(factory,target,ink(0x1b1b25),ui.view,scene);
         if (ok && !ui.mirroring && !ui.preview && !ui.region.active && ui.editor.multiple() && !ui.dragging && !ui.isPan() && !ui.editor.transforming())
             paths.highlight(target,ink(0xe64a14,0.93f),ui.view,ui.editor.selectedMask());
@@ -2171,11 +2178,11 @@ struct Renderer
                 }
             const scene = ui.editor.scene();
             bool ok;
-            if (needsBlend(scene))
+            if (ui.grayscale || needsBlend(scene))
             {
                 const shift = Matrix(1,0,0,1,x,0);
                 target.transform(&shift);
-                ok = referenceBlend.draw(factory,target,paths,local,scene);
+                ok = referenceBlend.draw(factory,target,paths,local,scene,ui.grayscale);
                 const identity = Matrix.init;
                 target.transform(&identity);
             }
@@ -2292,7 +2299,7 @@ struct Renderer
         target.transform(&shift);
         // Reuse the artwork bitmap while panning. A different scene, including
         // an in-progress stroke or Live replacement, immediately recomposes it.
-        const ok = overview.draw(factory,target,overviewInk,n.mini,ui.editor.scene());
+        const ok = overview.draw(factory,target,overviewInk,n.mini,ui.editor.scene(),ui.grayscale);
         const identity = Matrix.init;
         target.transform(&identity);
         target.popClip();

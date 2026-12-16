@@ -15,6 +15,6 @@ On 16 December 2026 the Windows candidate opened a working copy of Lagoon Prism 
 
 ## Next check
 
-When adjacent colors differ strongly in hue, it can be hard to compare the light and shadow of two views. Test a temporary grayscale display for the completed layer composite. Verify that shadows, highlights and transparency keep their relative strength, that both panes agree, and that original colors survive sampling, saving and export.
+When adjacent colors differ strongly in hue, it can be hard to compare the light and shadow of two views. Test a temporary grayscale display for the completed layer composite. Verify that shadows, highlights and transparency keep their relative strength, that both panes agree, and that original colors survive sampling, saving and export. [Phase 073](PHASE-073.md) adds grayscale viewing and checks alpha, compositing, sampling and exported data.
 
 [Drawing a reference sheet](../README.md#drawing-a-reference-sheet) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

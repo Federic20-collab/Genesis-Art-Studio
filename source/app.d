@@ -385,6 +385,7 @@ private struct Studio
         else if (op == Command.reverseShading) ui.reverseShading();
         else if (op == Command.preview) ui.togglePreview();
         else if (op == Command.transparency) ui.toggleTransparency();
+        else if (op == Command.grayscale) ui.toggleGrayscale();
         else if (op == Command.navigator) ui.toggleNavigator();
         else if (op == Command.compareViews) ui.toggleReference();
         else if (op == Command.chooseReference)
@@ -612,7 +613,7 @@ private struct Studio
             const b = ui.button(action);
             command(fileMenu(window,cast(int)(b.left*dpi/96),cast(int)((b.bottom+4)*dpi/96),
                              ui.editor.selected >= 0 && !ui.editor.protectedSelection(),link.active(),ui.list.opened,
-                             recovery.failed,ui.editor.multiple(),ui.transparency,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.matching(),
+                             recovery.failed,ui.editor.multiple(),ui.transparency,ui.grayscale,ui.navigatorOpen,ui.figuresVisible,ui.showLandmarks(),ui.matching(),
                              ui.editor.canReverseSelection(),link.session.lastEdit.available(ui.view.page),ui.following,ui.comparing));
         }
         else if (action == Action.reference) command(Command.chooseReference);
@@ -653,7 +654,7 @@ private struct Studio
         ui.backupFailed = recovery.failed;
         ui.protectedDraft = recovery.current() !is null && !recovery.failed;
         if (!ui.preview && !ui.region.active) ui.list.sync(ui.editor,ui.view.height);
-        projects.updateTitle(window,ui.editor.dirty(),ui.preview,ui.linked,ui.paused);
+        projects.updateTitle(window,ui.editor.dirty(),ui.preview,ui.linked,ui.paused,ui.grayscale);
         InvalidateRect(window, null, FALSE);
     }
 
@@ -1153,11 +1154,12 @@ private struct Studio
         ui.report = null;
         ui.paletteNotice = null;
         // Keep the current sample map and tool, even in Clean view or guide placement.
-        if (code == VK_F5 && GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_SHIFT) >= 0)
+        if (code == VK_F5 && GetKeyState(VK_CONTROL) >= 0)
         {
             if (!held)
             {
-                ui.toggleTransparency();
+                if (GetKeyState(VK_SHIFT) < 0) ui.toggleGrayscale();
+                else ui.toggleTransparency();
                 refresh();
             }
             return true;
