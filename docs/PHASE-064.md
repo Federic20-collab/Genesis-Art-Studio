@@ -22,6 +22,6 @@ On 16 December 2026 the standalone candidate opened a working copy of Lagoon Pri
 
 ## Next check
 
-An assistant needs the same placement rules and the new IDs for immediate editing. Add one saved operation that verifies the source view and column count, preserves the originals and returns the correspondence between source and copy IDs.
+An assistant needs the same placement rules and the new IDs for immediate editing. Add one saved operation that verifies the source view and column count, preserves the originals and returns the correspondence between source and copy IDs. [Phase 065](PHASE-065.md) adds checked copying through Live and returns the new IDs.
 
 [Align instead](PHASE-061.md) · [Back to the guide](../README.md) · [Verification](TOOLCHAIN.md)

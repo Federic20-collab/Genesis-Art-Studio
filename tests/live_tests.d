@@ -176,7 +176,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 align-guide 1 10 side 800\n","57 mirror-copy 1 10 vertical\n","57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 copy-view 1 10 3 front side\n","57 align-guide 1 10 side 800\n","57 mirror-copy 1 10 vertical\n","57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -920,6 +920,27 @@ private int runTests()
         !expect("176 align-guide 1 10 waist 364.8","ok 177 saved",true) ||
         !expect("177 align-guide 1 10 waist 364.8","ok 177 unchanged") ||
         !loadProject(project.ptr,doc) || !doc.items[0].equivalent(e.strokes[0])) return 244;
+    const source = e.strokes[0];
+    const seed = e.copySeed();
+    foreach (cmd; ["177 copy-view 1 10 3 front front","177 copy-view 1 10 3 front three-quarter",
+                   "177 copy-view 1 10 3 waist back","177 copy-view 1 10 3 front back extra",
+                   "177 copy-view 1 10 1 front back","177 copy-view 1 88 3 front back"])
+        if (!expect(cmd,"invalid 177")) return 245;
+    session.guides.figures.columns = 4;
+    if (!expect("177 copy-view 1 10 3 front back","guide-changed 177")) return 246;
+    session.guides.figures.columns = 3;
+    if (!expect("177 copy-view 1 10 3 side back","wrong-view 177") ||
+        !expect("177 copy-view 1 10 3 front back","paused 177",false,true) ||
+        e.count != 1 || e.strokes[0] != source || e.copySeed() != seed || !unchanged(project.ptr,baseline)) return 247;
+    if (!expect("177 copy-view 1 10 3 front back","ok 178 copies 1 10 ",true) ||
+        !expect("177 copy-view 1 10 3 front back","stale 178") || e.dirty() || e.count != 2 ||
+        e.strokes[0] != source || e.strokes[1].id == source.id || e.selected != 0 ||
+        e.strokes[1].a != Point(source.a.x+1600.0/3,source.a.y) || !loadProject(project.ptr,doc) ||
+        doc.count != 2 || !doc.items[1].equivalent(e.strokes[1])) return 248;
+    e.undo();
+    if (e.count != 1 || e.strokes[0] != source || !e.dirty()) return 249;
+    e.redo();
+    if (e.count != 2 || e.dirty() || !doc.items[1].equivalent(e.strokes[1])) return 250;
     return 0;
 }
 

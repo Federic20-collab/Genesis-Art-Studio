@@ -174,7 +174,8 @@
         "Phase 061 align a selection to figure guides in one undoable move",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 063 handle a brief busy Live connection before sending a request",
-        "Phase 064 copy an editable selection to another view on a reference sheet"
+        "Phase 064 copy an editable selection to another view on a reference sheet",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ]
     },
     {
@@ -251,7 +252,8 @@
         "Phase 061 align a selection to figure guides in one undoable move",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 063 handle a brief busy Live connection before sending a request",
-        "Phase 064 copy an editable selection to another view on a reference sheet"
+        "Phase 064 copy an editable selection to another view on a reference sheet",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ]
     },
     {
@@ -334,7 +336,8 @@
         "Phase 061 align a selection to figure guides in one undoable move",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 063 handle a brief busy Live connection before sending a request",
-        "Phase 064 copy an editable selection to another view on a reference sheet"
+        "Phase 064 copy an editable selection to another view on a reference sheet",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ]
     },
     {
@@ -1009,7 +1012,8 @@
         "Phase 061 align a selection to figure guides in one undoable move",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 063 handle a brief busy Live connection before sending a request",
-        "Phase 064 copy an editable selection to another view on a reference sheet"
+        "Phase 064 copy an editable selection to another view on a reference sheet",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1235,7 +1239,8 @@
         "Phase 043 canvas resize with nine anchors, artwork bounds, Undo and saved Live edits",
         "Phase 044 proportional scaling of artwork to fit a resized canvas",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1321,7 +1326,8 @@
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1384,7 +1390,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
-        "Phase 063 handle a brief busy Live connection before sending a request"
+        "Phase 063 handle a brief busy Live connection before sending a request",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1581,7 +1588,8 @@
         "Phase 061 align a selection to figure guides in one undoable move",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
         "Phase 063 handle a brief busy Live connection before sending a request",
-        "Phase 064 copy an editable selection to another view on a reference sheet"
+        "Phase 064 copy an editable selection to another view on a reference sheet",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1625,7 +1633,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
         "Phase 059 single-column PNG region framing for reference sheets",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1680,7 +1689,8 @@
         "Phase 053 exact proportional region output and matching Live renders",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
         "Phase 059 single-column PNG region framing for reference sheets",
-        "Phase 062 align explicit IDs to a checked guide position through Live and MCP"
+        "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1749,7 +1759,8 @@
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
         "Phase 059 single-column PNG region framing for reference sheets",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
-        "Phase 063 handle a brief busy Live connection before sending a request"
+        "Phase 063 handle a brief busy Live connection before sending a request",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1803,7 +1814,8 @@
         "Phase 045 custom PNG export sizes, proportional alignment and read-only assistant previews",
         "Phase 057 read-only guide coordinates for Live and the assistant bridge",
         "Phase 062 align explicit IDs to a checked guide position through Live and MCP",
-        "Phase 063 handle a brief busy Live connection before sending a request"
+        "Phase 063 handle a brief busy Live connection before sending a request",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3650,6 +3662,41 @@
         "docs/PHASE-060.md",
         "docs/PHASE-061.md",
         "source/studio/platform/png.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 065 copy a selection to a corresponding view in one checked assistant edit"
+      ]
+    },
+    {
+      "path": "docs/PHASE-065.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Reuse the editable cross-view copy and return verified source and copy IDs to one Live or MCP caller. Check sheet changes, fractional placement, repeat protection, disk state and Undo.",
+      "inputs": [
+        "assistant/catalog.d",
+        "assistant/server.d",
+        "assistant/tools.d",
+        "docs/ARCHITECTURE.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-064.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/live.d",
+        "source/studio/platform/dialogs.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "source/studio/view.d",
+        "source/studio/transform.d",
+        "source/studio/selection.d",
+        "source/studio/layers.d",
+        "source/studio/mirror.d",
+        "source/studio/editor.d",
+        "source/studio/workspace.d",
+        "source/app.d",
+        "live.ps1",
+        "tests/bridge_fixture.d",
+        "assistant/pipe.d",
+        "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -4884,6 +4931,40 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 063 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase065-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/catalog.d",
+            "assistant/server.d",
+            "assistant/tools.d",
+            "docs/ARCHITECTURE.md",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "docs/PHASE-064.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/live.d",
+            "source/studio/platform/dialogs.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "source/studio/view.d",
+            "source/studio/transform.d",
+            "source/studio/selection.d",
+            "source/studio/layers.d",
+            "source/studio/mirror.d",
+            "source/studio/editor.d",
+            "source/studio/workspace.d",
+            "source/app.d",
+            "live.ps1",
+            "tests/bridge_fixture.d",
+            "assistant/pipe.d",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 064 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

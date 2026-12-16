@@ -36,6 +36,7 @@ The available tools have typed fields. Coordinates are absolute document pixels 
 | `studio_resize_canvas` | [Resize the page](PHASE-043.md) around existing artwork. Send `revision`, `width`, `height` and `anchor`. Use `center` to distribute space equally or `top-left` to align the origins. Set `fit` to `true` to [scale artwork proportionally](PHASE-044.md) in Studio 0.44.0 or newer. The default is `false`. Inspect positions and widths again after the saved edit. |
 | `studio_guides` | Read [view centers, head divisions and landmark heights](PHASE-057.md) in page coordinates. Read again before aligning artwork because the artist can move a guide without changing the drawing revision. |
 | `studio_align_guide` | [Move explicit object IDs to one guide](PHASE-062.md). Pass `revision`, `ids`, `guide` and the measured `position` from `studio_guides`. Reassess the edit if the target has moved. |
+| `studio_copy_view` | [Copy a set to another view](PHASE-065.md) with `revision`, `ids`, `columns`, `from` and `to`. Use the returned pairs to identify the new objects before further editing. |
 | `studio_status`, `studio_objects`, `studio_get` | Read the revision, find names or inspect geometry, colors, locks and visibility. |
 | `studio_create_curve`, `studio_create_shape` | Construct a fresh cubic stroke or closed shape. Studio returns a new ID. Missing shape handles sit on the anchor. |
 | `studio_move`, `studio_point` | Translate an object or adjust one anchor or handle. Moving an anchor carries its handles. |

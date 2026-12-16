@@ -313,6 +313,16 @@ J[] catalog(bool readOnly)
             "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);
 
+    auto view = choices(guideNames[0..4]);
+    add("copy_view", "Copy objects to a corresponding reference view",
+        "Use studio_guides first. Copy visible, unlocked objects entirely within one view to another column. " ~
+        "Each copy keeps its offset and height. Returns source and copy IDs in drawing order. One save and " ~
+        "one Undo. Requires Studio 0.65.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,1,256,"Unique source IDs, all within the source view."),
+            "columns",integer(2,4,"Number of columns in the latest studio_guides response."),
+            "from",view, "to",view),
+        ["revision","ids","columns","from","to"],true);
+
     add("mirror_copy", "Make reflected copies across a guide",
         "Reflect visible, unlocked objects in one saved edit. Use vertical for left/right or horizontal " ~
         "for top/bottom. The guide defaults to the page center. Copies have new IDs and independent groups. " ~

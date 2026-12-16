@@ -38,7 +38,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 008](PHASE-008.md) extends the object, document, Live and recovery tests. An opaque hidden rectangle covers the export fixture. The SVG path list and decoded PNG pixels must still match the three visible objects. A filled locked shape must remain visible. No new runtime or DLL is needed.
 
-[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 41 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
+[Phase 009](PHASE-009.md) adds an isolated D Live session. Every build checks the compiled bridge on standard streams, then exercises all 42 tools against a temporary drawing. The fixture reopens the saved file after each request. The checks work without an open user drawing, assistant client, model or account.
 
 [Phase 010](PHASE-010.md) extends the bridge fixture to use the real renderer. Its direct dependencies are now KERNEL32.dll, d2d1.dll and ole32.dll, the same as the document test. The tests check scaled and cropped PNG pixels, ordered transfer and the MCP image result. The application adds no new imports.
 
@@ -149,6 +149,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 063](PHASE-063.md) opens a private, process-specific Windows pipe, holds its sole instance, checks timeout and cancellation and confirms that no bytes reached the server. The normal assistant checks still exercise all 41 tools.
 
 [Phase 064](PHASE-064.md) tests fractional translation on a 1601-pixel page, independent groups, gradient handles, two layers, a control point outside the source, a return copy, document round-trip, Undo and Redo. A selection across a divider or beyond the object limit produces no copy.
+
+[Phase 065](PHASE-065.md) checks a new guide layout at the same revision, wrong and unavailable views, malformed requests, a locked source, an old revision, a saved fractional translation, independent follow-up edits and Undo. The MCP fixture covers 42 tools in total with the same ten available in read-only mode.
 
 ## Windows downloads
 

@@ -82,6 +82,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 064](PHASE-064.md) shares the copy operation between reflection and view-to-view translation. The source must fit in one column by path extrema. A translation uses the fractional column pitch, with fresh IDs, independent group names and separate coat IDs. Layer order is restored before committing the new selection.
 
+[Phase 065](PHASE-065.md) checks explicit source IDs, column count and view names before using the editor’s column copy function. The transaction records source and destination IDs before restoring layer order. The bridge validates the returned pairs for membership, uniqueness and separation between originals and copies.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

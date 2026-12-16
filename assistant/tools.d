@@ -24,7 +24,8 @@ private string reason(string code)
     switch (code)
     {
         case "paused": return "A manual edit or a gesture is in progress. Wait for the artist to finish.";
-        case "guide-changed": return "The guide changed. Call studio_guides and reassess the alignment.";
+        case "wrong-view": return "Inspect the objects and studio_guides. The paths must fit in the stated source view.";
+        case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
         case "stale": return "The revision changed. Read the drawing and reassess the edit.";
         case "conflict": return "The file changed on disk. Ask the artist to resolve the conflict.";
         case "locked": return "An object or layer is locked. The artist controls locks in Studio.";
@@ -493,6 +494,7 @@ private string editCommand(string tool, J a)
         case "group":
         case "erase":
         case "coat":
+        case "copy_view":
         case "mirror_copy":
         case "align_guide":
         case "transform_set":
@@ -518,6 +520,11 @@ private string editCommand(string tool, J a)
                 if (tool == "coat") return "coat " ~ ids ~ values("mode");
                 if (tool == "group")
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
+                if (tool == "copy_view")
+                {
+                    check(val("from") != val("to"),"Choose two different views.");
+                    return "copy-view " ~ ids ~ values("columns from to");
+                }
                 if (tool == "mirror_copy")
                 {
                     return "mirror-copy " ~ ids ~ values("axis") ~ (a.has("position") ? values("position") : "");
@@ -783,7 +790,7 @@ J callTool(Send send, J tool, J args)
     }
     const layersCopied = name == "layer" &&
         (args["action"].str == "duplicate" || args["action"].str == "duplicate-folder");
-    if (name == "mirror_copy" || layersCopied)
+    if (name == "mirror_copy" || name == "copy_view" || layersCopied)
     {
         check(take(saved.body) == (layersCopied ? "layer-copies" : "copies"));
         const count = number(saved.body);
@@ -795,7 +802,17 @@ J callTool(Send send, J tool, J args)
             const source = number(saved.body);
             const id = number(saved.body);
             check(source && source < uint.max && id && id < uint.max && source != id);
-            if (layersCopied) foreach (ref pair; copies)
+            if (!layersCopied)
+            {
+                bool requested;
+                foreach (ref item; args["ids"].array)
+                {
+                    if (asUint(item) == source) requested = true;
+                    check(asUint(item) != id);
+                }
+                check(requested);
+            }
+            foreach (ref pair; copies)
                 check(source != asUint(pair["source"]) && source != asUint(pair["id"]) &&
                       id != asUint(pair["source"]) && id != asUint(pair["id"]));
             copies ~= obj("source", source, "id", id);

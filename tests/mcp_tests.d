@@ -175,7 +175,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 41);
+    assert(tools.length == 42);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -291,6 +291,26 @@ private void runTests()
     render(obj("crop",views[1]["crop"],"scale",100),513,911);
     render(obj(),769,456);
     auto oddStroke = cast(int)edit("pencil",obj("color","#1053AF","points",[[1,880],[1,910]]))["ids"][0].integer;
+    // An actual fractional edit on the odd sheet, independently of its PNG crop.
+    server.finish();
+    server = new Server(false, execute, emit);
+    auto viewRequest = obj("ids",[oddStroke],"columns",3,"from","front","to","side");
+    auto wrongSheet = obj("revision",revision,"ids",[oddStroke],"columns",4,"from","front","to","side");
+    const sheetBefore = drawing();
+    assert(call("copy_view",wrongSheet,true).str.canFind("studio_guides"));
+    reject("copy_view",obj("ids",[oddStroke],"columns",3,"from","front","to","front"));
+    reject("copy_view",obj("ids",[oddStroke],"columns",3,"from","side","to","back"));
+    reject("copy_view",obj("ids",[oddStroke,oddStroke],"columns",3,"from","front","to","side"));
+    assert(drawing() == sheetBefore);
+    const sentCopy = sends;
+    auto viewPairs = edit("copy_view",viewRequest)["copies"].array;
+    assert(sends == sentCopy+1 && viewPairs.length == 1 && viewPairs[0]["source"].integer == oddStroke);
+    const copiedViewId = cast(int)viewPairs[0]["id"].integer;
+    point(get(copiedViewId)["nodes"][0]["anchor"],1+1537.0/3,880);
+    edit("move",obj("id",copiedViewId,"dx",10,"dy",0));
+    point(get(oddStroke)["nodes"][0]["anchor"],1,880);
+    edit("remove",obj("id",copiedViewId));
+    assert(drawing() == sheetBefore);
     auto oddCopy = edit("mirror_copy",obj("ids",[oddStroke],"axis","vertical"));
     auto reflectedId = cast(int)oddCopy["copies"][0]["id"].integer;
     point(get(reflectedId)["nodes"][0]["anchor"],1536,880);

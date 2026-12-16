@@ -57,6 +57,13 @@ private bool readSet(ref Reader r, ref const Editor e, out Members parts, out bo
     return true;
 }
 
+private int readView(ref Reader r)
+{
+    const token = r.token();
+    static foreach (i; 0 .. 4) if (equal(token,guideNames[i])) return i;
+    return -1;
+}
+
 private bool alignGuide(ref Reader r, ref Document next, ref const Editor e, ref const GuideState guides,
                         out bool locked, out string error)
 {
@@ -365,7 +372,7 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
 // Commands operate on a private candidate. Only valid, saved changes reach
 // the canvas. No client command takes a filename or invokes an external tool.
 private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Session session,
-                    out string error, out Members mirrored, out int penciled, out EraseResult erased, out int insertion,
+                    out string error, out Members copySources, out int penciled, out EraseResult erased, out int insertion,
                     out LayerCopy copied)
 {
     bool locked;
@@ -434,9 +441,31 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         insertion = next.layers.place(next.items[0..next.count],e.count,layer);
         return insertion >= 0;
     }
+    if (equal(op,"copy-view"))
+    {
+        if (!session.guides.valid() || !readSet(r,e,copySources,locked)) return false;
+        const columns = r.number(4);
+        const from = readView(r);
+        const to = readView(r);
+        if (!complete(r) || columns < 2 || from < 0 || to < 0 || from == to ||
+            from >= columns || to >= columns) return false;
+        const g = session.guides.figures;
+        if (g.columns != columns) { error = "guide-changed"; return false; }
+        const items = e.strokes[0..e.count];
+        if (sourceColumn(copySources.bounds(items),next.layers.page,g) != from)
+        {
+            error = "wrong-view";
+            return false;
+        }
+        Selection copies;
+        uint seed;
+        if (!columnCopies(items,next.items,copySources,next.layers.page,g,to,e.copySeed(),copies,seed)) return false;
+        next.count += copySources.count;
+        return true;
+    }
     if (equal(op,"mirror-copy"))
     {
-        if (!readSet(r,e,mirrored,locked)) return false;
+        if (!readSet(r,e,copySources,locked)) return false;
         const direction = r.token();
         MirrorAxis axis;
         axis.page = next.layers.page;
@@ -446,9 +475,9 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
         if (r.pos < r.text.length) axis.position = r.number(axis.extent());
         Selection copies;
         uint seed;
-        if (!complete(r) || !reflectCopies(e.strokes[0..e.count],next.items,mirrored,axis,
+        if (!complete(r) || !reflectCopies(e.strokes[0..e.count],next.items,copySources,axis,
                                            e.copySeed(),copies,seed)) return false;
-        next.count += mirrored.count;
+        next.count += copySources.count;
         return true;
     }
     if (equal(op,"align-guide")) return alignGuide(r,next,e,session.guides,locked,error);
@@ -973,19 +1002,19 @@ struct Session
         next.layers = e.layers;
         foreach (j; 0 .. e.count) next.items[j] = e.strokes[j];
         string error;
-        Members mirrored;
+        Members copySources;
         int penciled;
         EraseResult erased;
         int insertion;
         LayerCopy copied;
-        if (!modify(r,next,e,this,error,mirrored,penciled,erased,insertion,copied))
+        if (!modify(r,next,e,this,error,copySources,penciled,erased,insertion,copied))
         { answer(w,error.length ? error : "invalid"); return false; }
         uint[maxCurves] copyIds = void;
-        if (mirrored.count)
+        if (copySources.count)
         {
             int pos = e.count;
-            while (pos && !mirrored.has(pos-1)) --pos;
-            foreach (k; 0 .. mirrored.count) copyIds[k] = next.items[pos+k].id;
+            while (pos && !copySources.has(pos-1)) --pos;
+            foreach (k; 0 .. copySources.count) copyIds[k] = next.items[pos+k].id;
             if (!next.layers.regroup(next.items[0..next.count])) { answer(w,"invalid"); return false; }
         }
         if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
@@ -996,9 +1025,9 @@ struct Session
         if (!saveProject(path,next.content(),&baseline,true,next.layers)) { answer(w,"write-failed"); return false; }
         uint[maxCurves] sourceIds = void;
         int sourceCount;
-        if (mirrored.count) foreach (i; 0 .. e.count)
-            if (mirrored.has(i)) sourceIds[sourceCount++] = e.strokes[i].id;
-        e.accept(next.content(),mirrored.count != 0 || penciled != 0 || erased.applied,&next.layers);
+        if (copySources.count) foreach (i; 0 .. e.count)
+            if (copySources.has(i)) sourceIds[sourceCount++] = e.strokes[i].id;
+        e.accept(next.content(),copySources.count != 0 || penciled != 0 || erased.applied,&next.layers);
         advance();
         ++updates;
         disk = Disk.current;
@@ -1029,9 +1058,9 @@ struct Session
                 w.put(' '); w.number(next.items[i].id);
             }
         }
-        if (mirrored.count)
+        if (copySources.count)
         {
-            w.add(" copies "); w.number(mirrored.count);
+            w.add(" copies "); w.number(copySources.count);
             foreach (k; 0 .. sourceCount)
             {
                 w.put(' '); w.number(sourceIds[k]);
