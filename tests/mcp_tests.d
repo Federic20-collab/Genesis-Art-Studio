@@ -1205,8 +1205,23 @@ private void runTests()
     const switched = call("layers")["layers"];
     assert(switched[6]["effectiveVisible"].boolean && !switched[10]["visible"].boolean &&
            switched[8]["visible"].boolean == foam[8]["visible"].boolean);
+    edit("layer",obj("action","add","layer",12,"name","Twilight"));
+    edit("layer",obj("action","folder","layer",12,"name","Coast copy"));
+    edit("layer",obj("action","show-only","layer",7));
+    edit("layer",obj("action","collapse","layer",11));
+    edit("layer",obj("action","next-variant","layer",8));
+    auto last = call("layers")["layers"];
+    assert(last[11]["visible"].boolean && !last[6]["visible"].boolean && !last[10]["visible"].boolean &&
+           last[11]["collapsed"].boolean);
+    edit("layer",obj("action","next-variant","layer",9));
+    auto middle = call("layers")["layers"];
+    assert(middle[10]["visible"].boolean && middle[8]["clipBase"].integer == 7 &&
+           !middle[11]["visible"].boolean && !middle[6]["visible"].boolean);
+    edit("layer",obj("action","previous-variant","layer",11));
+    assert(call("layers")["layers"] == last);
     edit("layer",obj("action","lock","layer",8));
     const guarded = drawing();
+    reject("layer",obj("action","previous-variant","layer",12));
     reject("layer",obj("action","show-only","layer",11));
     assert(drawing() == guarded);
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);

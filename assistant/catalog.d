@@ -189,6 +189,8 @@ J[] catalog(bool readOnly)
         "to exchange neighboring blocks without splitting a folder, moving locked rows or changing clipping bases. " ~
         "Use show-only on an independent base to show that variant and hide sibling bases in its folder. " ~
         "Needs two or more bases, no locks and complete clipping stacks. Preserves mask and clip eyes. Studio 0.96.0+. " ~
+        "Use previous-variant (up) or next-variant (down) on a folder member to cycle through bases in panel order. " ~
+        "The single visible base wins over the given starting layer. The order wraps. Studio 0.97.0+. " ~
         "Use duplicate for a layer with masks and attached clips, duplicate-folder for a whole folder. " ~
         "Supply an artwork ID. Unlock the contents first. The copies array returns source and new layer IDs including masks. " ~
         "For direct ordering use above, below, folder-above or folder-below with target set to an artwork ID. " ~
@@ -197,7 +199,7 @@ J[] catalog(bool readOnly)
         "Use opacity to fade the entire layer once. Supply percent only for opacity, name only for add, rename, folder or rename-folder, ids only for assign. Limit 16 layers.",
         obj("revision",revision,"layer",layerId,"action",choices("add","rename","hide","show","raise","lower","lock","remove","assign","opacity","blend","clip","unclip",
             "mask","conceal","reveal","release","folder","unfile","rename-folder","collapse","expand","dissolve",
-            "hide-folder","show-folder","show-only","raise-folder","lower-folder","above","below","folder-above","folder-below","duplicate","duplicate-folder"),
+            "hide-folder","show-folder","show-only","previous-variant","next-variant","raise-folder","lower-folder","above","below","folder-above","folder-below","duplicate","duplicate-folder"),
             "target",integer(1,4294967294,"Artwork ID for direct ordering only. An outside folder is targeted as a unit."),
             "mode",choices("normal","multiply","screen"),
             "percent",integer(0,100,"Whole-layer opacity from fully transparent to fully opaque."),

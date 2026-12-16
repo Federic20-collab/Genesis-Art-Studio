@@ -207,7 +207,7 @@ private struct Studio
         auto menu = CreatePopupMenu();
         if (!menu) return;
         scope(exit) DestroyMenu(menu);
-        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve, eye, raise, lower, duplicateFolder, showOnly }
+        enum Choice { cancel, create, above, below, rename, toggle, unfile, dissolve, eye, raise, lower, duplicateFolder, showOnly, previousVariant, nextVariant }
         const rank = ui.editor.folderOwner();
         const owner = &ui.editor.layers.rows[rank];
         const id = owner.id;
@@ -220,6 +220,10 @@ private struct Studio
             const variant = ui.editor.layers.variantStatus(id,ui.editor.scene());
             AppendMenuW(menu,variant == Placement.ready ? 0 : variant == Placement.unchanged ?
                         MF_GRAYED | MF_CHECKED : MF_GRAYED,Choice.showOnly,"Show only this &variant"w.ptr);
+            uint target;
+            const canStep = ui.editor.layers.adjacentVariant(id,false,ui.editor.scene(),target) == Placement.ready;
+            AppendMenuW(menu,canStep ? 0 : MF_GRAYED,Choice.previousVariant,"Previous variant\tCtrl+Page Up"w.ptr);
+            AppendMenuW(menu,canStep ? 0 : MF_GRAYED,Choice.nextVariant,"Next variant\tCtrl+Page Down"w.ptr);
             AppendMenuW(menu,MF_SEPARATOR,0,null);
             AppendMenuW(menu,ui.editor.copyStatus(true) == CopyStatus.ready ? 0 : MF_GRAYED,
                         Choice.duplicateFolder,"Du&plicate folder"w.ptr);
@@ -249,6 +253,9 @@ private struct Studio
             case Choice.create: case Choice.rename: beginRename(false,false,true); return;
             case Choice.above: case Choice.below: ui.editor.includeNeighbor(choice == Choice.above); break;
             case Choice.eye: ui.editor.toggleFolderEye(rank); break;
+            case Choice.previousVariant: case Choice.nextVariant:
+                ui.stepVariant(choice == Choice.previousVariant);
+                return;
             case Choice.showOnly:
                 if (ui.editor.changeLayer(LayerOp.showOnly,id))
                     ui.report = "Variant shown   /   Ctrl + Z to restore the previous layers"w;
@@ -1389,6 +1396,10 @@ private struct Studio
             const shift = GetKeyState(VK_SHIFT) < 0;
             switch (code)
             {
+                case VK_PRIOR: case VK_NEXT:
+                    if (!shift) ui.stepVariant(code == VK_PRIOR);
+                    refresh();
+                    return true;
                 case VK_RETURN:
                     if (ui.focus < Action.brush0 || ui.focus > Action.brush5 || !ui.enabled(ui.focus))
                         return false;
@@ -1768,7 +1779,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
                 wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == VK_F12 || wp == 'A' ||
                 ((wp == 'B' || wp == 'R' || wp == 'D' || wp == 'C') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X' || wp == 'J' || wp == 'K') && GetKeyState(VK_SHIFT) < 0) ||
-                ((wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J' || wp == 'K' || wp == 'V' || wp == 'P') && GetKeyState(VK_CONTROL) < 0))) return 0;
+                ((wp == VK_PRIOR || wp == VK_NEXT || wp == 'D' || wp == 'G' || wp == 'H' || wp == 'J' || wp == 'K' || wp == 'V' || wp == 'P') && GetKeyState(VK_CONTROL) < 0))) return 0;
             if (host.key(wp)) return 0;
             break;
         case WM_CLOSE:

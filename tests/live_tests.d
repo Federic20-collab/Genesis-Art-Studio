@@ -795,6 +795,9 @@ private int runTests()
         !expect("149 layer 4 hide-folder\n","paused 149",false,true) ||
         !expect("149 layer 2 lower-folder\n","invalid 149") ||
         !expect("149 layer 4 raise-folder\n","invalid 149") ||
+        !expect("149 layer 4 next-variant extra\n","invalid 149") ||
+        !expect("148 layer 4 previous-variant\n","stale 149") ||
+        !expect("149 layer 4 next-variant\n","paused 149",false,true) ||
         !expect("149 layer 4 show-only extra\n","invalid 149") ||
         !expect("148 layer 4 show-only\n","stale 149") ||
         !expect("149 layer 4 show-only\n","paused 149",false,true) ||
@@ -815,6 +818,7 @@ private int runTests()
         !loadProject(project.ptr,doc) || doc.layers.rows[4].id != 5 || !doc.layers.writable(4) ||
         doc.layers.writable(2) || doc.layers.hiddenFolders() || doc.layers != e.layers || e.dirty()) return 191;
     if (!expect("154 layer 2 lock\n","ok 155 saved",true) ||
+        !expect("155 layer 4 previous-variant\n","locked 155") ||
         !expect("155 layer 4 show-only\n","locked 155") ||
         !expect("155 layer 4 hide-folder\n","locked 155") ||
         !expect("155 layer 4 raise-folder\n","locked 155") ||

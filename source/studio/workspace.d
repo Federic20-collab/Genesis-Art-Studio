@@ -1169,6 +1169,32 @@ struct Workspace
         return true;
     }
 
+    private wchar[nameLimit+10] variantReport;
+
+    bool stepVariant(bool above)
+    {
+        if (preview || region.active || mirroring || picking() || dragging || movingLandmark >= 0 ||
+            editor.busy() || editor.plotting() || layerDrag.index >= 0) return false;
+        uint target;
+        const status = editor.layers.adjacentVariant(editor.activeLayer,above,editor.scene(),target);
+        if (status != Placement.ready || !editor.changeLayer(LayerOp.showOnly,target))
+        {
+            report = status == Placement.locked ? "Unlock the variants and masks first"w :
+                     status == Placement.clipping ? "Keep clipped shading inside the folder"w :
+                     "Choose a folder with two or more independent layers"w;
+            return false;
+        }
+        editor.chooseLayer(target);
+        if (list.opened) list.sync(editor,view.height,true);
+        const name = editor.layers.rows[editor.layers.find(target)].label();
+        enum prefix = "Variant   "w;
+        variantReport[0..prefix.length] = prefix[];
+        variantReport[prefix.length..prefix.length+name.length] = name[];
+        report = variantReport[0..prefix.length+name.length];
+        focus = Action.none;
+        return true;
+    }
+
     void finishLayerDrag(bool cancel)
     {
         const drag = layerDrag;

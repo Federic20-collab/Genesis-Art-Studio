@@ -282,6 +282,15 @@ private bool editLayer(ref Reader r, ref Document next, ref const Editor e, ref 
         locked = true;
         return false;
     }
+    if (equal(action,"previous-variant") || equal(action,"next-variant"))
+    {
+        if (!complete(r)) return false;
+        uint target;
+        const status = next.layers.adjacentVariant(id,equal(action,"previous-variant"),next.content(),target);
+        if (status == Placement.locked) locked = true;
+        return status == Placement.ready &&
+            next.layers.edit(next.items[0..next.count],LayerOp.showOnly,target,ObjectName.init);
+    }
     if (equal(action,"duplicate") || equal(action,"duplicate-folder"))
     {
         if (!complete(r)) return false;

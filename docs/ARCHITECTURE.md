@@ -146,6 +146,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 096](PHASE-096.md) uses the existing layer stack and a single history entry to switch folder alternatives. A shared validation step rejects partial clipping chains and locked content. Only the independent bases change row visibility. The folder is shown and the mask and clipping settings remain intact.
 
+[Phase 097](PHASE-097.md) finds adjacent independent bases in panel order. A sole enabled base establishes the starting point. Otherwise the supplied row resolves to its owner or clipping base. The workspace changes its active layer after a successful history commit. Live uses the same lookup without changing the user’s focus.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

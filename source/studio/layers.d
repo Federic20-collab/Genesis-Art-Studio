@@ -579,6 +579,38 @@ struct LayerStack
         return change ? Placement.ready : Placement.unchanged;
     }
 
+    // Panel order is front to back. When only one base eye is on, step
+    // from it even if the active member is a mask or a different layer.
+    Placement adjacentVariant(uint member, bool above, const(Stroke)[] items, out uint target) const
+    {
+        const rank = find(member);
+        if (rank < 0) return Placement.invalid;
+        const owner = artwork(rank);
+        if (!rows[owner].folder[0]) return Placement.invalid;
+        const first = folderBottom(owner), top = folderTop(owner);
+        int start = rows[owner].clipped ? find(clipBase(owner)) : owner;
+        if (start < first) return Placement.clipping;
+        const status = variantStatus(rows[start].id,items);
+        if (status != Placement.ready && status != Placement.unchanged) return status;
+        int visible, sole;
+        foreach (i; first .. top+1)
+        {
+            if (rows[i].mask != Mask.none || rows[i].clipped || rows[i].hidden) continue;
+            sole = i;
+            ++visible;
+        }
+        if (visible == 1) start = sole;
+        int next = start;
+        foreach (i; first .. top+1)
+        {
+            next = above ? (next == top ? first : next+1) : (next == first ? top : next-1);
+            if (rows[next].mask != Mask.none || rows[next].clipped) continue;
+            target = rows[next].id;
+            return Placement.ready;
+        }
+        return Placement.invalid;
+    }
+
     // Apply to a private candidate only. Assignment affects the explicit
     // object IDs, leaving the underlying object names, flags and groups intact.
     bool edit(Stroke[] items, LayerOp op, uint id, ObjectName name, const(uint)[] ids = null)

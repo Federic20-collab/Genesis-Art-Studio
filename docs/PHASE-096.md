@@ -25,6 +25,6 @@ On 16 December 2026 Windows render tests checked the pixels of a masked base, a 
 
 ## Next check
 
-Selecting a layer and reopening the menu for every comparison interrupts drawing. Try stepping forward or backward through variants in a folder, including from the keyboard. Check wraparound, active layer selection, one-step Undo and the same behavior on a collapsed folder.
+Selecting a layer and reopening the menu for every comparison interrupts drawing. Try stepping forward or backward through variants in a folder, including from the keyboard. Check wraparound, active layer selection, one-step Undo and the same behavior on a collapsed folder. [Phase 097](PHASE-097.md) adds keyboard, menu and Live stepping through alternatives.
 
 [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

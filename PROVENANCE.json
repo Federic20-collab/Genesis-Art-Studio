@@ -206,7 +206,8 @@
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ]
     },
     {
@@ -315,7 +316,8 @@
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ]
     },
     {
@@ -430,7 +432,8 @@
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ]
     },
     {
@@ -680,7 +683,8 @@
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 094 read and align to current facial levels from the canvas and Live",
-        "Phase 095 support adjustable front eye spacing in layouts, export and alignment"
+        "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ]
     },
     {
@@ -777,7 +781,8 @@
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 094 read and align to current facial levels from the canvas and Live",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ]
     },
     {
@@ -1060,7 +1065,8 @@
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1211,7 +1217,8 @@
         "Phase 093 keep custom face levels in portable layouts and measured exports",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1458,7 +1465,8 @@
         "Phase 081 replace one exact RGB value through Live and MCP",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1559,7 +1567,8 @@
         "Phase 081 replace one exact RGB value through Live and MCP",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1635,7 +1644,8 @@
         "Phase 081 replace one exact RGB value through Live and MCP",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1917,7 +1927,8 @@
         "Phase 081 replace one exact RGB value through Live and MCP",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2062,7 +2073,8 @@
         "Phase 081 replace one exact RGB value through Live and MCP",
         "Phase 094 read and align to current facial levels from the canvas and Live",
         "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2971,7 +2983,8 @@
         "Phase 085 restore selected paths from a saved comparison",
         "Phase 092 add adjustable facial construction lines to synchronized figure views",
         "Phase 094 read and align to current facial levels from the canvas and Live",
-        "Phase 095 support adjustable front eye spacing in layouts, export and alignment"
+        "Phase 095 support adjustable front eye spacing in layouts, export and alignment",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ]
     },
     {
@@ -3044,7 +3057,8 @@
         "Phase 038 drag and drop for layers and folders, placement previews and direct Live ordering",
         "Phase 039 layer and folder duplication including masks and clipping",
         "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
-        "Phase 096 switch between expression variants within one layer folder"
+        "Phase 096 switch between expression variants within one layer folder",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
       ]
     },
     {
@@ -5330,6 +5344,68 @@
         "docs/PHASE-037.md",
         "docs/PHASE-039.md",
         "tests/workspace_tests.d",
+        "assistant/tools.d",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 097 step through folder variants with the keyboard, layer menu and Live"
+      ]
+    },
+    {
+      "path": "docs/PHASE-097.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Cycle only independent alternatives, following panel order with wraparound and retaining the active folder when collapsed. Test choosing a visible base, changing direction, masks, clips, locked members and one-step history.",
+      "inputs": [
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-096.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/platform/dialogs.d",
+        "source/studio/document.d",
+        "assistant/catalog.d",
+        "docs/LIVE.md",
+        "source/app.d",
+        "source/studio/live.d",
+        "source/studio/layers.d",
+        "source/studio/workspace.d",
+        "tests/workspace_tests.d",
+        "tests/live_tests.d",
+        "tests/mcp_tests.d",
+        "source/studio/platform/files.d",
+        "source/studio/platform/recovery.d",
+        "source/studio/platform/link.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/history.d",
+        "source/studio/view.d",
+        "check.ps1",
+        "docs/PHASE-007.md",
+        "source/studio/preview.d",
+        "source/studio/platform/png.d",
+        "source/studio/platform/swatchfile.d",
+        "docs/PHASE-059.md",
+        "source/studio/ink.d",
+        "source/studio/platform/direct2d.d",
+        "docs/PHASE-058.md",
+        "docs/PHASE-086.md",
+        "source/studio/platform/viewset.d",
+        "source/studio/transform.d",
+        "source/studio/contour.d",
+        "docs/PHASE-052.md",
+        "docs/PHASE-089.md",
+        "docs/PHASE-055.md",
+        "docs/PHASE-056.md",
+        "docs/PHASE-071.md",
+        "tests/document_tests.d",
+        "docs/PHASE-061.md",
+        "docs/PHASE-062.md",
+        "docs/PHASE-092.md",
+        "tests/bridge_fixture.d",
+        "assistant/server.d",
+        "assistant/pipe.d",
+        "source/studio/selection.d",
+        "docs/PHASE-035.md",
+        "docs/PHASE-037.md",
+        "docs/PHASE-039.md",
         "assistant/tools.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
@@ -7837,6 +7913,67 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 095 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase097-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-096.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/platform/dialogs.d",
+            "source/studio/document.d",
+            "assistant/catalog.d",
+            "docs/LIVE.md",
+            "source/app.d",
+            "source/studio/live.d",
+            "source/studio/layers.d",
+            "source/studio/workspace.d",
+            "tests/workspace_tests.d",
+            "tests/live_tests.d",
+            "tests/mcp_tests.d",
+            "source/studio/platform/files.d",
+            "source/studio/platform/recovery.d",
+            "source/studio/platform/link.d",
+            "source/studio/curves.d",
+            "source/studio/editor.d",
+            "source/studio/history.d",
+            "source/studio/view.d",
+            "check.ps1",
+            "docs/PHASE-007.md",
+            "source/studio/preview.d",
+            "source/studio/platform/png.d",
+            "source/studio/platform/swatchfile.d",
+            "docs/PHASE-059.md",
+            "source/studio/ink.d",
+            "source/studio/platform/direct2d.d",
+            "docs/PHASE-058.md",
+            "docs/PHASE-086.md",
+            "source/studio/platform/viewset.d",
+            "source/studio/transform.d",
+            "source/studio/contour.d",
+            "docs/PHASE-052.md",
+            "docs/PHASE-089.md",
+            "docs/PHASE-055.md",
+            "docs/PHASE-056.md",
+            "docs/PHASE-071.md",
+            "tests/document_tests.d",
+            "docs/PHASE-061.md",
+            "docs/PHASE-062.md",
+            "docs/PHASE-092.md",
+            "tests/bridge_fixture.d",
+            "assistant/server.d",
+            "assistant/pipe.d",
+            "source/studio/selection.d",
+            "docs/PHASE-035.md",
+            "docs/PHASE-037.md",
+            "docs/PHASE-039.md",
+            "assistant/tools.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 096 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

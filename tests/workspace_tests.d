@@ -1671,7 +1671,55 @@ private int runTests()
     if (const result = reviewChecks()) return result;
     if (const result = grayscaleChecks()) return result;
     if (const result = selectPaintChecks()) return result;
-    return alignmentChecks();
+    if (const result = alignmentChecks()) return result;
+    return variantSteps();
+}
+
+private int variantSteps()
+{
+    import studio.layers : Layer, layerName;
+    auto e = &ui.editor;
+    LayerStack stack;
+    stack.count = 7;
+    foreach (i,name; ["Outside"w,"Open"w,"Mask"w,"Light"w,"Half"w,"Closed"w,"Above"w])
+    {
+        auto layer = Layer(cast(uint)i+1,layerName(name));
+        if (i == 2) layer.mask = Mask.reveal;
+        else if (i >= 1 && i <= 5)
+        {
+            layer.folder = layerName("Expression"w);
+            layer.collapsed = true;
+        }
+        if (i == 3) layer.clipped = true;
+        stack.rows[i] = layer;
+    }
+    if (!stack.valid()) return 435;
+    e.load(null,stack);
+    ui.syncPage();
+    ui.resize(1080,800,96);
+    ui.showList(true);
+    ui.activate(Action.layerTab);
+    if (!e.chooseLayer(3) || !ui.stepVariant(false) || e.activeLayer != 6 ||
+        !ui.list.foldedActive(*e) || e.layers.rows[5].hidden || !e.layers.rows[4].hidden ||
+        !e.layers.rows[1].hidden || ui.report != "Variant   Closed"w) return 436;
+    const first = e.layers;
+    e.undo();
+    if (e.activeLayer != 3 || e.layers != stack || e.dirty()) return 437;
+    e.redo();
+    if (e.activeLayer != 6 || e.layers != first || !ui.stepVariant(false) || e.activeLayer != 5) return 438;
+    if (!e.chooseLayer(4) || !ui.stepVariant(false) || e.activeLayer != 2 || !ui.stepVariant(true) ||
+        e.activeLayer != 5 || !ui.stepVariant(true) || e.activeLayer != 6 ||
+        !ui.stepVariant(true) || e.activeLayer != 2 || e.layers.rows[3].hidden ||
+        e.layers.maskFor(2) != 2 || e.layers.clipBase(3) != 2) return 439;
+    if (!e.changeLayer(LayerOp.expand,2) || !e.changeLayer(LayerOp.hideFolder,2) ||
+        !ui.stepVariant(false) || e.activeLayer != 6 || ui.list.foldedActive(*e) ||
+        e.layers.hiddenFolders()) return 440;
+    if (!e.changeLayer(LayerOp.lock,3)) return 441;
+    const locked = e.layers;
+    const rev = e.revision();
+    if (ui.stepVariant(true) || e.layers != locked || e.revision() != rev || e.activeLayer != 6 ||
+        !e.chooseLayer(1) || ui.stepVariant(false) || e.revision() != rev) return 442;
+    return 0;
 }
 
 extern(C) void workspaceTestEntry()
