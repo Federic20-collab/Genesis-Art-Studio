@@ -25,6 +25,6 @@ All objects must be visible, editable and outside mask rows. Use a separate sour
 
 ## Next check
 
-The recent drawing and selection shortcuts are hard to discover from inside the editor. Give them an in-app entry point that also works offline with just the executable.
+The recent drawing and selection shortcuts are hard to discover from inside the editor. Give them an in-app entry point that also works offline with just the executable. [Phase 130](PHASE-130.md) adds an offline menu and a compact shortcut reference.
 
 [User guide](GUIDE.md) · [Verification](TOOLCHAIN.md) · [Project page](../README.md)

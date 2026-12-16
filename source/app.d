@@ -406,6 +406,26 @@ private struct Studio
         return true;
     }
 
+    void drawingActions()
+    {
+        if (occupied() || searchBox || ui.region.active || ui.preview || ui.picking() || ui.space) return;
+        // Pause Live writes while the menu refers to this selection.
+        choosingNode = true;
+        scope(exit) choosingNode = false;
+        const choices = ui.drawingChoices();
+        const point = ui.inside ? ui.pointer : Point(12,48);
+        const item = drawingMenu(window,cast(int)(point.x*ui.view.pixelRatio),
+                                 cast(int)(point.y*ui.view.pixelRatio),choices);
+        if (item == DrawingAction.shortcuts) drawingShortcuts(window);
+        else if (item != DrawingAction.none)
+        {
+            ui.focus = Action.none;
+            ui.runDrawingAction(item,choices);
+        }
+        setCursor();
+        refresh();
+    }
+
     void command(Command op)
     {
         ui.dropper.clear();
@@ -418,6 +438,7 @@ private struct Studio
             link.stop();
             refresh();
         }
+        if (op == Command.drawingActions) { drawingActions(); return; }
         if (op == Command.pngRegion && !ui.region.active)
         {
             ui.beginRegion();
@@ -1334,6 +1355,11 @@ private struct Studio
     {
         ui.report = null;
         ui.paletteNotice = null;
+        if (code == VK_F1 && GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_SHIFT) >= 0)
+        {
+            drawingActions();
+            return true;
+        }
         // Keep the current sample map and tool, even in Clean view or guide placement.
         if (code == VK_F5 && GetKeyState(VK_CONTROL) >= 0)
         {
@@ -1945,7 +1971,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
                 return 0;
             }
             if ((lp & (1L << 30)) && (wp == VK_SPACE || wp == VK_DELETE ||
-                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'D' || wp == 'Q' || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == VK_F12 || wp == 'A' ||
+                wp == VK_BACK || wp == VK_INSERT || wp == VK_RETURN || wp == 'D' || wp == 'Q' || wp == 'M' || wp == 'I' || wp == 'L' || wp == 'W' || wp == 'T' || wp == 'S' || (wp == 'Y' && GetKeyState(VK_CONTROL) >= 0) || wp == VK_F1 || wp == VK_F3 || wp == VK_F4 || wp == VK_F5 || wp == VK_F6 || wp == VK_F7 || wp == VK_F8 || wp == VK_F9 || wp == VK_F11 || wp == VK_F12 || wp == 'A' ||
                 ((wp == 'B' || wp == 'R' || wp == 'C') && host.ui.region.active) ||
                 ((wp == 'H' || wp == 'V' || wp == 'R' || wp == 'X' || wp == 'J' || wp == 'K' || wp == 'U') && GetKeyState(VK_SHIFT) < 0) ||
                 ((wp == VK_PRIOR || wp == VK_NEXT || wp == 'B' || wp == 'C' || wp == 'X' || wp == 'G' || wp == 'H' || wp == 'J' || wp == 'K' || wp == 'U' || wp == 'V' || wp == 'P') && GetKeyState(VK_CONTROL) < 0))) return 0;

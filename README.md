@@ -13,6 +13,8 @@ Run `Genesis-Art-Studio.exe` directly. The standalone download is unsigned and n
 
 Press **N** to sketch, **Shift+B** to choose a brush or **V** to edit a path. Scroll to zoom, hold **Space** and drag to pan, then press **F** to fit the page. [Draw your first shape](docs/GUIDE.md#draw-and-edit).
 
+In **Phase 130** and later, press **F1** on the page for [Drawing actions and shortcuts](docs/PHASE-130.md). Copy a detail, paste it at the pointer or step through overlapping paths. The shortcut guide works offline.
+
 ## Try a saved expression
 
 1. Download [**Lagoon-Variants.genart**](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/eye-001/Lagoon-Variants.genart) and [**Amber-Lift.gaslook**](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/eye-001/Amber-Lift.gaslook). Keep both extensions. Open the `.genart` drawing with **Ctrl+O**.

@@ -16,6 +16,14 @@ import studio.mirror;
 import studio.pencil;
 import studio.eraser;
 
+enum DrawingAction { none, copy, cut, paste, place, appearance, next, previous, shortcuts }
+
+struct DrawingChoices
+{
+    Point target;
+    bool selection, paste, place, appearance, overlap;
+}
+
 enum Tool { curve, pencil, eraser, edit, pan, ellipse, box, path, transformBox }
 enum Part { none, draw, pencil, eraser, pressure, start, end, first, second, body, width, vertex, incoming, outgoing, place, transformBox, marquee, opacity, layerOpacity, fillStart, fillEnd, fillAxis, stopStrip, stopCanvas, bend }
 

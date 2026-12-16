@@ -1507,6 +1507,16 @@ private int overlapChecks()
     desk.inside = true;
     auto e = &desk.editor;
     e.load(art[]);
+    const menu = desk.drawingChoices();
+    if (!menu.overlap || menu.selection || menu.paste || menu.place || menu.appearance) return 505;
+    desk.pointer = Point(0,0);
+    desk.inside = false;
+    if (!desk.runDrawingAction(DrawingAction.next,menu) || e.selected != maxCurves-1 ||
+        !desk.runDrawingAction(DrawingAction.previous,menu) || e.selected != 0 ||
+        desk.pointer != Point(0,0) || desk.inside) return 506;
+    desk.pointer = menu.target;
+    desk.inside = true;
+    e.load(art[]);
     if (e.pick(desk.view,desk.pointer) != maxCurves-1 ||
         !desk.pickUnder(false) || e.selected != maxCurves-1 || desk.report[0..9] != "1 of 1024"w ||
         !desk.pickUnder(false) || e.selected != maxCurves-2 ||
@@ -1561,14 +1571,17 @@ private int transferChecks()
     src[2].loop.box(Point(900,310),Point(1000,400),false);
     src[2].gradient = Gradient(FillKind.linear,0x1166cc,Point(910,320),Point(970,380));
     e.load(src[]);
-    if (!e.toggleMember(0) || !e.toggleMember(2) || !desk.copyPaths(true) ||
+    if (!e.toggleMember(0) || !e.toggleMember(2)) return 507;
+    const cut = desk.drawingChoices();
+    if (!cut.selection || !desk.runDrawingAction(DrawingAction.cut,cut) ||
         e.count != 1 || e.strokes[0] != src[1] || !e.dirty()) return 488;
     e.undo();
     if (e.scene() != src[] || e.dirty() || !e.multiple() || e.selected != 2) return 489;
     e.redo();
     if (e.count != 1 || !e.selectId(11)) return 490;
     e.strokes[0].locked = true;
-    if (desk.copyPaths(true) || e.count != 1) return 491;
+    if (desk.drawingChoices().selection || desk.runDrawingAction(DrawingAction.cut,cut) ||
+        desk.copyPaths(true) || e.count != 1) return 491;
     LayerStack target;
     target.page = Page(440,320);
     e.load(null,target);
@@ -1578,10 +1591,16 @@ private int transferChecks()
     if (desk.pastePaths() || desk.pastePaths(true) || e.dirty()) return 492;
     desk.inside = true;
     desk.pointer = desk.view.screen(Point(220,160));
-    if (!desk.pastePaths(true) || e.count != 2 || !e.multiple() || e.selected != 1 ||
+    const placement = desk.drawingChoices();
+    desk.pointer = Point(0,0);
+    desk.inside = false;
+    if (!placement.place || !placement.paste || placement.selection || desk.drawingChoices().place ||
+        !desk.runDrawingAction(DrawingAction.place,placement) || desk.inside || desk.pointer != Point(0,0) ||
+        e.count != 2 || !e.multiple() || e.selected != 1 ||
         e.strokes[0].a != Point(120,110) || e.strokes[1].loop.nodes[0].anchor != Point(220,120) ||
         e.strokes[1].gradient.start != Point(230,130)) return 493;
     e.undo();
+    desk.inside = true;
     desk.pointer = desk.view.screen(Point(15,309));
     if (!desk.pastePaths(true) || e.strokes[0].a != Point(0,220) ||
         e.strokes[1].loop.nodes[0].anchor != Point(100,230) ||
@@ -1618,10 +1637,19 @@ private int clipboardPaint()
     }
     src[0].gradient = Gradient(FillKind.linear,0x638d82,Point(20,50),Point(120,150));
     e.load(src[]);
-    if (desk.pasteAppearance() || !e.toggleMember(1) || !e.toggleMember(0) ||
-        !desk.copyPaths()) return 500;
+    if (desk.pasteAppearance() || !e.toggleMember(1) || !e.toggleMember(0)) return 500;
+    const selection = desk.drawingChoices();
+    if (!desk.runDrawingAction(DrawingAction.copy,selection)) return 508;
+    const actions = desk.drawingChoices();
+    desk.preview = true;
+    if (desk.drawingChoices().selection || desk.drawingChoices().paste ||
+        desk.runDrawingAction(DrawingAction.cut,actions) || e.dirty()) return 509;
+    desk.preview = false;
+    if (!desk.runDrawingAction(DrawingAction.paste,actions) || e.count != 6) return 510;
     e.load(src[2..4]);
-    if (!e.selectAll() || !desk.pasteAppearance() || e.count != 2 ||
+    if (!e.selectAll()) return 511;
+    const paint = desk.drawingChoices();
+    if (!paint.appearance || !desk.runDrawingAction(DrawingAction.appearance,paint) || e.count != 2 ||
         e.strokes[0].gradient.start != Point(420,50) || e.strokes[1].gradient.start != Point(620,50) ||
         e.strokes[0].style != src[0].style || e.strokes[1].style != src[0].style ||
         e.strokes[1].loop != src[3].loop || e.strokes[0].id != 3) return 501;

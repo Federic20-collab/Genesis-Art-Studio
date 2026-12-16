@@ -25,7 +25,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions }
 
 bool newCanvas(Command cmd)
 {
@@ -132,10 +132,59 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,objects ? MF_CHECKED : 0,Command.objects,"O&bjects\tF3"w.ptr);
     AppendMenuW(menu,0,Command.search,"&Find object…\tCtrl+F"w.ptr);
     AppendMenuW(menu,MF_SEPARATOR,0,null);
+    AppendMenuW(menu,0,Command.drawingActions,"Drawing actions…\tF1"w.ptr);
     AppendMenuW(menu,0,Command.about,"Ab&out Genesis Art Studio…"w.ptr);
     POINT p = POINT(x,y);
     ClientToScreen(owner,&p);
     return cast(Command)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
+}
+
+package HMENU createDrawingMenu(ref const DrawingChoices choices)
+{
+    auto menu = CreatePopupMenu();
+    if (!menu) return null;
+    if (AppendMenuW(menu,choices.selection ? 0 : MF_GRAYED,DrawingAction.copy,"&Copy paths\tCtrl+C"w.ptr) &&
+        AppendMenuW(menu,choices.selection ? 0 : MF_GRAYED,DrawingAction.cut,"Cu&t paths\tCtrl+X"w.ptr) &&
+        AppendMenuW(menu,choices.paste ? 0 : MF_GRAYED,DrawingAction.paste,"&Paste in place\tCtrl+V"w.ptr) &&
+        AppendMenuW(menu,choices.place ? 0 : MF_GRAYED,DrawingAction.place,"Paste at p&ointer\tCtrl+Alt+V"w.ptr) &&
+        AppendMenuW(menu,choices.appearance ? 0 : MF_GRAYED,DrawingAction.appearance,"Paste &appearance\tCtrl+Shift+B"w.ptr) &&
+        AppendMenuW(menu,MF_SEPARATOR,0,null) &&
+        AppendMenuW(menu,choices.overlap ? 0 : MF_GRAYED,DrawingAction.next,"Select &next under pointer\tQ"w.ptr) &&
+        AppendMenuW(menu,choices.overlap ? 0 : MF_GRAYED,DrawingAction.previous,"Select pre&vious under pointer\tShift+Q"w.ptr) &&
+        AppendMenuW(menu,MF_SEPARATOR,0,null) &&
+        AppendMenuW(menu,0,DrawingAction.shortcuts,"Drawing &shortcuts…"w.ptr)) return menu;
+    DestroyMenu(menu);
+    return null;
+}
+
+DrawingAction drawingMenu(HWND owner, int x, int y, ref const DrawingChoices choices)
+{
+    auto menu = createDrawingMenu(choices);
+    if (!menu) return DrawingAction.none;
+    scope(exit) DestroyMenu(menu);
+    POINT p = POINT(x,y);
+    ClientToScreen(owner,&p);
+    return cast(DrawingAction)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,p.x,p.y,0,owner,null);
+}
+
+void drawingShortcuts(HWND owner)
+{
+    enum help = "Draw\r\n"w ~
+        "N   Pencil      S   Steady      W   Pressure      Shift+B   Brushes\r\n"w ~
+        "B   Curve      P   Path      Hold Shift to snap to 15° steps\r\n"w ~
+        "O   Oval      R   Box      D   Switch between center and corner\r\n"w ~
+        "Hold Shift for a circle or square.\r\n\r\n"w ~
+        "Select and move\r\n"w ~
+        "V   Edit      Q or Shift+Q   Step through overlapping paths\r\n"w ~
+        "Start moving, then hold Shift to stay on one axis.\r\n"w ~
+        "Ctrl+arrow   Nudge 1 px      Add Shift for 10 px\r\n"w ~
+        "F   Fit page      Shift+F   Frame selection      F3   Objects\r\n\r\n"w ~
+        "Reuse artwork\r\n"w ~
+        "Ctrl+C   Copy      Ctrl+X   Cut      Ctrl+V   Paste in place\r\n"w ~
+        "Ctrl+Alt+V   Paste at pointer      Ctrl+Shift+B   Paste appearance\r\n"w ~
+        "Ctrl+Z   Undo      Ctrl+Y   Redo\r\n\r\n"w ~
+        "Point at the page before pressing F1 for actions at that spot."w;
+    MessageBoxW(owner,help.ptr,"Drawing shortcuts"w.ptr,MB_OK);
 }
 
 ObjectAlignment objectAlignmentMenu(HWND owner, int x, int y, ref const Stroke fixed,
@@ -2179,7 +2228,7 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 129\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Phase 130\r\nWindows x64   ·   Version "w ~
                            buildVersion ~ "\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~

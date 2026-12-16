@@ -370,8 +370,40 @@ private int handleControls()
     return 0;
 }
 
+// Inspect real popup items without displaying a menu or sending input.
+private int drawingMenuControls()
+{
+    import studio.editor : DrawingAction, DrawingChoices;
+    import studio.platform.dialogs : createDrawingMenu;
+    alias A = DrawingAction;
+    DrawingChoices choices;
+    foreach (enabled; [false,true])
+    {
+        choices.selection = choices.paste = choices.place = choices.appearance = choices.overlap = enabled;
+        auto menu = createDrawingMenu(choices);
+        if (!menu) return 170;
+        scope(exit) DestroyMenu(menu);
+        if (GetMenuItemCount(menu) != 10) return 171;
+        static immutable DrawingAction[8] ids = [A.copy,A.cut,A.paste,A.place,A.appearance,A.next,A.previous,A.shortcuts];
+        static immutable wstring[8] suffixes = ["\tCtrl+C"w,"\tCtrl+X"w,"\tCtrl+V"w,"\tCtrl+Alt+V"w,
+            "\tCtrl+Shift+B"w,"\tQ"w,"\tShift+Q"w,"shortcuts…"w];
+        foreach (i,id; ids)
+        {
+            const state = GetMenuState(menu,id,MF_BYCOMMAND);
+            if (state == uint.max || !!(state & MF_GRAYED) != (!enabled && id != A.shortcuts)) return 172;
+            wchar[96] label = void;
+            const size = GetMenuStringW(menu,id,label.ptr,cast(int)label.length,MF_BYCOMMAND);
+            const tail = suffixes[i];
+            if (size <= 0 || size < tail.length || label[size-tail.length..size] != tail) return 173;
+        }
+    }
+    return 0;
+}
+
 extern(C) void dialogCheckEntry()
 {
+    const menu = drawingMenuControls();
+    if (menu) ExitProcess(menu);
     const code = dialogControls();
     if (code) ExitProcess(code);
     const bend = handleControls();

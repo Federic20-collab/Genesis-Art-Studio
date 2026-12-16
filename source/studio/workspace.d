@@ -1238,6 +1238,57 @@ struct Workspace
                movingLandmark < 0 && !editor.busy() && !editor.plotting() && layerDrag.index < 0;
     }
 
+    DrawingChoices drawingChoices() const
+    {
+        DrawingChoices menu;
+        menu.target = pointer;
+        if (!transferReady() || space) return menu;
+        const canvas = inside && view.contains(pointer) && !navigator().contains(pointer);
+        menu.overlap = canvas && editor.tool == Tool.edit && landmarkAt(pointer) < 0;
+        menu.paste = copied.length && copied.length <= maxCurves-editor.count &&
+                     editor.layers.writable(editor.activeLayer);
+        menu.place = menu.paste && canvas && inPage(view.document(pointer),editor.layers.page);
+        menu.selection = canAlign();
+        menu.appearance = menu.selection && copied.length && !copied[copiedPrimary].maskFor;
+        if (menu.appearance)
+        {
+            foreach (i; 0 .. editor.count) if (editor.selectedAt(i) &&
+                (editor.strokes[i].maskFor || editor.strokes[i].closed() != copied[copiedPrimary].closed()))
+            {
+                menu.appearance = false;
+                break;
+            }
+        }
+        return menu;
+    }
+
+    bool runDrawingAction(DrawingAction action, ref const DrawingChoices menu)
+    {
+        if (!transferReady() || space) return false;
+        final switch (action)
+        {
+            case DrawingAction.copy:
+            case DrawingAction.cut: return menu.selection && copyPaths(action == DrawingAction.cut);
+            case DrawingAction.paste: return menu.paste && pastePaths();
+            case DrawingAction.appearance: return menu.appearance && pasteAppearance();
+            case DrawingAction.place:
+            case DrawingAction.next:
+            case DrawingAction.previous:
+                // A popup can move the mouse or trigger WM_MOUSELEAVE. Use
+                // the opening position for the command, then resume tracking.
+                const place = action == DrawingAction.place;
+                if (!(place ? menu.place : menu.overlap)) return false;
+                const current = pointer;
+                const wasInside = inside;
+                scope(exit) { pointer = current; inside = wasInside; }
+                pointer = menu.target;
+                inside = true;
+                return place ? pastePaths(true) : pickUnder(action == DrawingAction.previous);
+            case DrawingAction.none:
+            case DrawingAction.shortcuts: return false;
+        }
+    }
+
     bool copyPaths(bool cut = false)
     {
         if (!transferReady()) return false;

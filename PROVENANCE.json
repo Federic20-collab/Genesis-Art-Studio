@@ -72,7 +72,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ]
     },
     {
@@ -271,7 +272,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ]
     },
     {
@@ -414,7 +416,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ]
     },
     {
@@ -563,7 +566,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ]
     },
     {
@@ -719,7 +723,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ]
     },
     {
@@ -872,7 +877,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ]
     },
     {
@@ -994,7 +1000,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ]
     },
     {
@@ -1147,7 +1154,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 130 share drawing actions and their availability with native dialogs without importing rendering modules"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1339,7 +1347,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1527,7 +1536,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2017,7 +2027,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2572,7 +2583,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3478,7 +3490,8 @@
         "2026-12-16 Phase 125 draw boxes and ovals from a fixed center with symmetric page limits",
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
-        "2026-12-16 Phase 128 paste vector appearance without replacing geometry"
+        "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ]
     },
     {
@@ -6158,7 +6171,8 @@
         "2026-12-16 Phase 126 copy and paste editable paths through a private workspace buffer",
         "2026-12-16 Phase 127 cut artwork safely and paste a selection around the canvas pointer",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP"
+        "2026-12-16 Phase 129 apply the appearance of a drawing object through Live and MCP",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ]
     },
     {
@@ -6345,7 +6359,8 @@
         "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
         "2026-12-16 Phase 114 preview and apply exact selection dimensions in Studio and Live",
         "2026-12-16 Phase 115 position a single anchor numerically with immediate preview for open curves and closed shapes",
-        "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement"
+        "2026-12-16 Phase 116 edit exact Bézier handle positions and preview independent, aligned and mirrored partner movement",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
       ]
     },
     {
@@ -7144,6 +7159,43 @@
         "source/studio/workspace.d",
         "assistant/server.d",
         "tests/selection_tests.d",
+        "check.ps1",
+        "2026-12-16 Phase 130 add a keyboard and File menu for drawing actions and an offline shortcut guide"
+      ]
+    },
+    {
+      "path": "docs/PHASE-130.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Native F1 drawing menu, clipboard operations and overlap selection using the same workspace functions as the keyboard. Consolidated shortcuts, guards and verification for the local drawing milestone.",
+      "inputs": [
+        "docs/PHASE-129.md",
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "source/studio/document.d",
+        "source/studio/platform/dialogs.d",
+        "source/app.d",
+        "source/studio/workspace.d",
+        "tests/workspace_tests.d",
+        "tests/expression_tests.d",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "source/studio/editor.d",
+        "source/studio/selection.d",
+        "source/studio/curves.d",
+        "source/studio/view.d",
+        "docs/PHASE-119.md",
+        "docs/PHASE-120.md",
+        "docs/PHASE-121.md",
+        "docs/PHASE-122.md",
+        "docs/PHASE-123.md",
+        "docs/PHASE-124.md",
+        "docs/PHASE-125.md",
+        "docs/PHASE-126.md",
+        "docs/PHASE-127.md",
+        "docs/PHASE-128.md",
         "check.ps1"
       ]
     }
@@ -10852,6 +10904,44 @@
             "tests/selection_tests.d",
             "check.ps1",
             "Local verified Phase 128 editor and bridge",
+            "Registered project inputs in this revision"
+          ],
+          "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase130-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "docs/PHASE-129.md",
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "source/studio/document.d",
+            "source/studio/platform/dialogs.d",
+            "source/app.d",
+            "source/studio/workspace.d",
+            "tests/workspace_tests.d",
+            "tests/expression_tests.d",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "source/studio/editor.d",
+            "source/studio/selection.d",
+            "source/studio/curves.d",
+            "source/studio/view.d",
+            "docs/PHASE-119.md",
+            "docs/PHASE-120.md",
+            "docs/PHASE-121.md",
+            "docs/PHASE-122.md",
+            "docs/PHASE-123.md",
+            "docs/PHASE-124.md",
+            "docs/PHASE-125.md",
+            "docs/PHASE-126.md",
+            "docs/PHASE-127.md",
+            "docs/PHASE-128.md",
+            "check.ps1",
+            "Local verified Phase 129 editor and bridge",
             "Registered project inputs in this revision"
           ],
           "source": "Isolated build, verification tools and previous editor backup. Original code under 0BSD. Original test data and documentation under CC0-1.0. Third-party terms stay with their inputs.",
