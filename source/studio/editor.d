@@ -1486,15 +1486,34 @@ struct Editor
         if (editingGradient()) applySample(Channel.fill,rgb & 0xffffff);
     }
 
-    void swapStops()
+    bool canReverseSelection() const
     {
-        if (busy() || !editingGradient()) return;
+        return !busy() && !plotting() && canReverseFills(strokes[0..count],chosen.parts);
+    }
+
+    bool reverseSelection()
+    {
+        if (!canReverseSelection()) return false;
+        if (multiple())
+        {
+            snapshot();
+            if (!reverseFills(staged[0..count],chosen.parts)) return false;
+            if (staged[0..count] == strokes[0..count]) return true;
+            return commitAs(staged[0..count],chosen);
+        }
         auto s = &strokes[selected];
         const old = *s;
         s.gradient.reverse(s.style.paint.fill);
+        if (*s == old) return true;
         pen.paint.fill = s.style.paint.fill;
         if (innerStop()) stopChoice = s.gradient.count()-1-stopIndex();
         record(selected,old,*s);
+        return true;
+    }
+
+    void swapStops()
+    {
+        if (editingGradient()) reverseSelection();
     }
 
     private int hitStop(ref const View view, Point p) const

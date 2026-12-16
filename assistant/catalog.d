@@ -313,6 +313,13 @@ J[] catalog(bool readOnly)
             "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);
 
+    add("reverse_gradients", "Reverse one or more gradient fills",
+        "Reverse colors, stop positions and individual stop opacities on all listed shapes in one edit. " ~
+        "Each shape must have a visible, unlocked gradient fill. Keeps handles and overall fill opacity. " ~
+        "Requires Studio 0.66.0 or newer.",
+        obj("revision",revision, "ids",arrayOf(id,1,512,"Unique IDs of shapes with gradient fills.")),
+        ["revision","ids"],true);
+
     auto view = choices(guideNames[0..4]);
     add("copy_view", "Copy objects to a corresponding reference view",
         "Use studio_guides first. Copy visible, unlocked objects entirely within one view to another column. " ~

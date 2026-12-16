@@ -21,7 +21,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading }
 
 bool newCanvas(Command cmd)
 {
@@ -30,7 +30,7 @@ bool newCanvas(Command cmd)
 private enum title = "Genesis Art Studio"w;
 
 Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool objects, bool failed, bool multi,
-                 bool transparency, bool navigator, bool figures, bool landmarks, bool matching)
+                 bool transparency, bool navigator, bool figures, bool landmarks, bool matching, bool gradients)
 {
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
@@ -65,6 +65,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,live ? MF_CHECKED : 0,Command.live,"&Live edits\tCtrl+L"w.ptr);
     AppendMenuW(menu,selected && !multi ? 0 : MF_GRAYED,Command.rename,"&Rename object…\tF2"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.transformBox,"&Transform selection\tT"w.ptr);
+    AppendMenuW(menu,gradients ? 0 : MF_GRAYED,Command.reverseShading,"Reverse &gradients\tShift+X"w.ptr);
     AppendMenuW(menu,0,Command.preview,"&Clean view\tF4"w.ptr);
     AppendMenuW(menu,transparency ? MF_CHECKED : 0,Command.transparency,"Transparency &grid\tF5"w.ptr);
     AppendMenuW(menu,navigator ? MF_CHECKED : 0,Command.navigator,"Navigator\tF6"w.ptr);
@@ -1023,7 +1024,7 @@ struct Projects
     {
         if (cmd == Command.about)
         {
-            enum details = "Genesis Art Studio   ·   Phase 065\r\nWindows x64   ·   Version 0.65.0\r\n\r\n"w ~
+            enum details = "Genesis Art Studio   ·   Phase 066\r\nWindows x64   ·   Version 0.66.0\r\n\r\n"w ~
                            "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
                            "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;

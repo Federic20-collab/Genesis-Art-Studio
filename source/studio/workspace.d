@@ -307,6 +307,14 @@ struct Workspace
         return true;
     }
 
+    void reverseShading()
+    {
+        if (preview || region.active || mirroring || picking() || dragging || movingLandmark >= 0) return;
+        const before = editor.revision();
+        if (!editor.reverseSelection()) report = "Select only editable shapes with gradient fills"w;
+        else report = before == editor.revision() ? "Gradient unchanged"w : "Gradients reversed   /   Ctrl + Z to undo"w;
+    }
+
     int copySource() const
     {
         if (!canAlign() || figures.columns < 2) return -1;
@@ -4105,7 +4113,7 @@ struct Renderer
                 "Fill opacity   /   Drag or scroll to adjust"w) :
             ui.editor.editingGradient() && hit == Action.solid ? "Keep the start color as a solid fill"w :
             ui.editor.editingGradient() && hit == Action.resetAxis ? "Fit the gradient to the shape"w :
-            ui.editor.editingGradient() && hit == Action.swapColors ? "Reverse all colors, positions and opacities"w :
+            ui.editor.editingGradient() && hit == Action.swapColors ? "Reverse colors, positions and opacities   /   Shift + X"w :
             ui.editor.editingGradient() ? "Click the color bar to add a stop. X selects next."w :
             hit == Action.steady ? "Pencil stabilizer   /   S cycles Off, Low and High"w :
             hit == Action.closePath && ui.editor.closedSelection() ?

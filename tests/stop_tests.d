@@ -104,7 +104,54 @@ private int runTests()
     return 0;
 }
 
+private int reverseSetChecks()
+{
+    static __gshared Stroke[3] set;
+    foreach (i; 0 .. 3)
+    {
+        auto s = &set[i];
+        s.id = i+1;
+        s.defaultName();
+        s.loop.box(Point(20,40),Point(260,300),false);
+        s.style.paint.fill = 0x112233;
+        s.style.paint.solid = true;
+        s.style.paint.fillOpacity = 72;
+        if (i == 2) continue;
+        s.gradient = Gradient(i ? FillKind.radial : FillKind.linear,0xaabbcc,Point(90,110),Point(190,130));
+        s.gradient.startOpacity = 15;
+        s.gradient.endOpacity = 95;
+        s.gradient.interior = 2;
+        s.gradient.middle[0] = ColorStop(17,0x336699,35);
+        s.gradient.middle[1] = ColorStop(63,0x00aabb,80);
+    }
+    e.load(set[]);
+    if (e.reverseSelection() || !e.selectAll() || e.reverseSelection() || e.dirty() || e.canUndo() ||
+        e.strokes[0..3] != set[]) return 40;
+    if (!e.toggleMember(2) || !e.reverseSelection() || e.strokes[2] != set[2] || e.selectionCount() != 2) return 41;
+    foreach (i; 0 .. 2)
+    {
+        const s = &e.strokes[i];
+        if (s.gradient.kind != set[i].gradient.kind || s.gradient.start != set[i].gradient.start ||
+            s.gradient.end != set[i].gradient.end || s.style.paint.fillOpacity != 72 ||
+            s.style.paint.fill != 0xaabbcc || s.gradient.endColor != 0x112233 ||
+            s.gradient.startOpacity != 95 || s.gradient.endOpacity != 15 ||
+            s.gradient.middle[0] != ColorStop(37,0x00aabb,80) ||
+            s.gradient.middle[1] != ColorStop(83,0x336699,35)) return 42;
+    }
+    e.undo();
+    if (e.dirty() || e.canUndo() || e.strokes[0..3] != set[] || e.selectionCount() != 2) return 43;
+    e.redo();
+    if (!e.reverseSelection() || e.strokes[0..3] != set[]) return 44;
+    e.strokes[0].locked = true;
+    if (e.canReverseSelection() || e.reverseSelection() || e.strokes[1] != set[1]) return 45;
+    set[0].gradient = Gradient(FillKind.linear,0x112233,Point(20,30),Point(90,90));
+    e.load(set[]);
+    if (!e.selectId(1) || !e.reverseSelection() || e.dirty() || e.canUndo()) return 46;
+    return 0;
+}
+
 extern(C) void stopTestEntry()
 {
-    ExitProcess(runTests());
+    const result = runTests();
+    ExitProcess(result ? result : reverseSetChecks());
 }

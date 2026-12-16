@@ -84,6 +84,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 065](PHASE-065.md) checks explicit source IDs, column count and view names before using the editor’s column copy function. The transaction records source and destination IDs before restoring layer order. The bridge validates the returned pairs for membership, uniqueness and separation between originals and copies.
 
+[Phase 066](PHASE-066.md) extends the existing gradient stop reversal to a complete selection. Only editable closed paths with enabled gradient fills qualify. The editor and Live both validate the set before swapping endpoint colors and opacity, reversing the interiors and reflecting their positions. The gradient axes and overall fill opacity stay fixed.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

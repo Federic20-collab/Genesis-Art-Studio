@@ -175,7 +175,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 42);
+    assert(tools.length == 43);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -469,6 +469,21 @@ private void runTests()
     assert(layered["fill"]["color"].str == "#00CCAA" && layered["fill"]["opacity"].integer == 65);
     assert(layered["gradient"]["stops"] == J(stops) && layered["gradient"]["endColor"].str == "#FFAAAA");
     assert(drawing.startsWith("GenesisArtStudio 6\n"));
+    const rampBefore = drawing();
+    reject("reverse_gradients",obj("ids",[2,2]));
+    reject("reverse_gradients",obj("ids",[2,1]));
+    reject("reverse_gradients",obj("ids",[2],"revision",1));
+    assert(drawing() == rampBefore);
+    const sentRamp = sends;
+    assert(edit("reverse_gradients",obj("ids",[2]))["ids"] == J([2]) && sends == sentRamp+1);
+    auto reversedFill = get(2);
+    assert(reversedFill["fill"]["opacity"].integer == 65 && reversedFill["fill"]["color"].str == "#FFAAAA" &&
+           reversedFill["gradient"]["stops"][1]["position"].integer == 55 &&
+           reversedFill["gradient"]["stops"][0]["opacity"].integer == 0 &&
+           reversedFill["gradient"]["start"] == layered["gradient"]["start"] &&
+           reversedFill["gradient"]["end"] == layered["gradient"]["end"]);
+    edit("reverse_gradients",obj("ids",[2]));
+    assert(drawing() == rampBefore);
     auto linear = radial(2);
     linear["mode"] = "linear";
     linear["endColor"] = "#FFAAAA";

@@ -176,7 +176,7 @@ private int runTests()
         !expect("57 order 10 0\n","locked 57") || !expect("57 visible 10 off\n","locked 57") ||
         !expect("57 put curve 10 \"Bad\" width 4 taper even stroke #004f8f on fill #ffaa66 off cubic 0 0 40 40 80 80 120 120\n","locked 57") ||
         !unchanged(project.ptr,baseline)) return 34;
-    foreach (cmd; ["57 copy-view 1 10 3 front side\n","57 align-guide 1 10 side 800\n","57 mirror-copy 1 10 vertical\n","57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
+    foreach (cmd; ["57 reverse-gradients 1 10\n","57 copy-view 1 10 3 front side\n","57 align-guide 1 10 side 800\n","57 mirror-copy 1 10 vertical\n","57 preset 10 studio stroke 1\n","57 stops 10 2 0 #000000 100 100 #ffffff 100\n","57 gradient 10 solid\n","57 opacity 10 stroke 42\n","57 group 1 10 \"Bad\"\n","57 transform-set 1 10 1 1 0 2 3\n","57 node 10 0 split 0.5\n","57 transform 10 1 1 45\n","57 width 10 5\n","57 taper 10 end\n","57 stroke 10 #010203 on\n",
         "57 fill 10 #040506 off\n","57 rename 10 \"Bad\"\n","57 in 10 1 43 2\n",
         "57 out 10 0 42 17\n","57 anchor 10 1 1300 600\n"])
         if (!expect(cmd,"locked 57") || !unchanged(project.ptr,baseline)) return 39;
@@ -941,6 +941,25 @@ private int runTests()
     if (e.count != 1 || e.strokes[0] != source || !e.dirty()) return 249;
     e.redo();
     if (e.count != 2 || e.dirty() || !doc.items[1].equivalent(e.strokes[1])) return 250;
+    enum loopShape = " \"Tone\" width 4 taper even stroke #004f8f off fill #ffaa66 on nodes 2 node 100 100 110 90 140 140 node 300 300 200 200 210 210\n";
+    if (!expect("178 put shape 1001" ~ loopShape,"ok 179 saved",true) ||
+        !expect("179 put shape 1002" ~ loopShape,"ok 180 saved",true) ||
+        !expect("180 gradient 1001 radial #0000ff 60 60 160 60 #ff0000 stops " ~ ramp,"ok 181 saved",true) ||
+        !expect("181 reverse-gradients 2 1001 1002","needs-gradients 181") ||
+        !expect("181 gradient 1002 linear #0000ff 60 60 160 60 #ff0000 stops " ~ ramp,"ok 182 saved",true)) return 251;
+    const one = e.strokes[2], two = e.strokes[3];
+    if (!expect("181 reverse-gradients 2 1001 1002","stale 182") ||
+        !expect("182 reverse-gradients 2 1001 1002","paused 182",false,true) ||
+        !expect("182 reverse-gradients 2 1001 1001","invalid 182") ||
+        !expect("182 reverse-gradients 1 1001 extra","invalid 182") ||
+        !expect("182 reverse-gradients 2 1001 10","needs-gradients 182") ||
+        e.strokes[2] != one || !unchanged(project.ptr,baseline)) return 252;
+    if (!expect("182 reverse-gradients 2 1002 1001","ok 183 saved",true) ||
+        !loadProject(project.ptr,doc) || e.dirty() || e.strokes[2].gradient.middle[0] != ColorStop(55,0x00ff00,60) ||
+        e.strokes[3].gradient.endOpacity != 90 || !doc.items[2].equivalent(e.strokes[2]) ||
+        !doc.items[3].equivalent(e.strokes[3])) return 253;
+    e.undo();
+    if (!e.dirty() || e.strokes[2] != one || e.strokes[3] != two) return 254;
     return 0;
 }
 

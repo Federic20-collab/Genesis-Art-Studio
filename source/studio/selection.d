@@ -169,6 +169,28 @@ void copyCoats(const(Stroke)[] originals, Stroke[] copies)
     }
 }
 
+// Validate the full set before changing the first ramp. A disabled fill
+// can retain gradient data, but reversing it would have no visible target.
+bool canReverseFills(const(Stroke)[] items, ref const Members parts)
+{
+    if (!parts.count || items.length > maxCurves) return false;
+    int seen;
+    foreach (i, ref s; items) if (parts.has(cast(int)i))
+    {
+        if (!s.editable() || !s.closed() || !s.style.paint.solid || !s.gradient.active()) return false;
+        ++seen;
+    }
+    return seen == parts.count;
+}
+
+bool reverseFills(Stroke[] items, ref const Members parts)
+{
+    if (!canReverseFills(items,parts)) return false;
+    foreach (i, ref s; items) if (parts.has(cast(int)i))
+        s.gradient.reverse(s.style.paint.fill);
+    return true;
+}
+
 enum CoatState { invalid, separate, combined }
 
 CoatState coatState(const(Stroke)[] items, ref const Members parts)

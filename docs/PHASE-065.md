@@ -27,6 +27,6 @@ On 16 December 2026 the compiled bridge and Windows candidate used an isolated c
 
 ## Next check
 
-Turning to shading, a highlight or shadow often needs the same gradient in a different direction. Check whether an artist can reverse a multi-stop gradient and its opacity profile in one Undo while preserving its handles, then give the assistant the same operation.
+Turning to shading, a highlight or shadow often needs the same gradient in a different direction. Check whether an artist can reverse a multi-stop gradient and its opacity profile in one Undo while preserving its handles, then give the assistant the same operation. The existing single-shape Swap control is extended to multiple shapes and assistants in [Phase 066](PHASE-066.md).
 
 [Assistant guide](PHASE-009.md) · [Verification](TOOLCHAIN.md) · [Back to the guide](../README.md)

@@ -24,6 +24,7 @@ private string reason(string code)
     switch (code)
     {
         case "paused": return "A manual edit or a gesture is in progress. Wait for the artist to finish.";
+        case "needs-gradients": return "Use visible, unlocked shapes with gradient fills. Check each ID with studio_get.";
         case "wrong-view": return "Inspect the objects and studio_guides. The paths must fit in the stated source view.";
         case "guide-changed": return "The guide changed. Call studio_guides and reassess the edit.";
         case "stale": return "The revision changed. Read the drawing and reassess the edit.";
@@ -494,6 +495,7 @@ private string editCommand(string tool, J a)
         case "group":
         case "erase":
         case "coat":
+        case "reverse_gradients":
         case "copy_view":
         case "mirror_copy":
         case "align_guide":
@@ -520,6 +522,7 @@ private string editCommand(string tool, J a)
                 if (tool == "coat") return "coat " ~ ids ~ values("mode");
                 if (tool == "group")
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
+                if (tool == "reverse_gradients") return "reverse-gradients " ~ ids;
                 if (tool == "copy_view")
                 {
                     check(val("from") != val("to"),"Choose two different views.");
