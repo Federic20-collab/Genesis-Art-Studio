@@ -36,6 +36,6 @@ The local Live request `preview 417 185 640 640 width 1024 transparent` returned
 
 ## Next check
 
-When editing an enlarged detail, it is easy to lose its position on the page. A synchronized overview would let an artist check composition and move to another area without repeatedly zooming out. Check that the overview follows the active drawing, shows the visible page area and leaves the drawing and export pixels unchanged.
+When editing an enlarged detail, it is easy to lose its position on the page. A synchronized overview would let an artist check composition and move to another area without repeatedly zooming out. Check that the overview follows the active drawing, shows the visible page area and leaves the drawing and export pixels unchanged. [Phase 054](PHASE-054.md) adds the Navigator.
 
 [Back to the guide](../README.md) · [Preset scales](PHASE-052.md) · [Verification](TOOLCHAIN.md)

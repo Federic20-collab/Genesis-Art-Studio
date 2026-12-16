@@ -178,11 +178,54 @@ struct ExportRegion
     }
 }
 
+// The overview uses its own page transform, independent of the edit zoom.
+// The same bounds drive the bitmap, the locator and pointer input.
+struct Navigator
+{
+    Box card, paper;
+    View mini;
+
+    bool visible() const { return mini.width > 0; }
+
+    bool contains(Point p) const
+    {
+        return visible() && p.x >= card.left && p.x < card.right &&
+            p.y >= card.top && p.y < card.bottom;
+    }
+
+    bool closeAt(Point p) const
+    {
+        return contains(p) && p.x >= card.right-30 && p.y < card.top+30;
+    }
+
+    bool surface(Point p) const
+    {
+        return contains(p) && p.y >= card.top+30;
+    }
+
+    Point position(Point p) const
+    {
+        const d = mini.document(Point(p.x-paper.left,p.y-paper.top));
+        return Point(clamp(d.x,0,mini.page.width),clamp(d.y,0,mini.page.height));
+    }
+
+    Box locator(ref const View view) const
+    {
+        const a = mini.screen(view.document(Point(0,view.top)));
+        const b = mini.screen(view.document(Point(view.width,view.top+view.height)));
+        return Box(paper.left+cast(float)clamp(a.x,0,mini.width),
+                   paper.top+cast(float)clamp(a.y,0,mini.height),
+                   paper.left+cast(float)clamp(b.x,0,mini.width),
+                   paper.top+cast(float)clamp(b.y,0,mini.height));
+    }
+}
+
 struct Workspace
 {
     View view;
     private View editing;
     bool preview;
+    bool navigatorOpen, navigating;
     ExportRegion region;
     private PageRegion lastRegion;
     Editor editor;
@@ -440,6 +483,44 @@ struct Workspace
         region = ExportRegion.init;
         space = false;
         focus = Action.none;
+    }
+
+    Navigator navigator() const
+    {
+        Navigator n;
+        if (!navigatorOpen || preview || region.active || mirroring || picking() ||
+            view.width < 230 || view.height < 152) return n;
+        const w = cast(float)clamp(view.width*0.25,132,208);
+        const h = cast(float)clamp(view.height*0.32,68,132);
+        const top = cast(float)view.top+12, right = cast(float)view.width-12;
+        n.card = Box(right-w-20,top,right,top+h+40);
+        n.mini.page = view.page;
+        const sx = cast(double)w/view.page.width, sy = cast(double)h/view.page.height;
+        const scale = sx < sy ? sx : sy;
+        n.mini.width = scale*view.page.width;
+        n.mini.height = scale*view.page.height;
+        n.mini.pixelRatio = view.pixelRatio;
+        n.mini.zoom = scale*view.pixelRatio;
+        n.mini.center = view.page.middle();
+        const left = n.card.left+10+(w-cast(float)n.mini.width)/2;
+        const y = top+30+(h-cast(float)n.mini.height)/2;
+        n.paper = Box(left,y,left+cast(float)n.mini.width,y+cast(float)n.mini.height);
+        return n;
+    }
+
+    void navigate(Point p, int delta = 0)
+    {
+        const n = navigator();
+        if (!n.visible()) return;
+        view.center = n.position(p);
+        view.fitted = false;
+        if (delta) view.wheel(view.midpoint(),delta);
+    }
+
+    void toggleNavigator()
+    {
+        navigatorOpen = !navigatorOpen;
+        report = navigatorOpen ? "Navigator   /   Drag to move   /   F6 to hide"w : "Navigator hidden"w;
     }
 
     void togglePreview()
@@ -1427,6 +1508,8 @@ struct Renderer
     private Pixels size;
     private InkCache paths;
     private BlendCanvas blended;
+    private BlendCanvas overview;
+    private InkCache overviewInk;
 
     bool initialize()
     {
@@ -1444,6 +1527,7 @@ struct Renderer
         paths.trim(0);
         paths.clearTips();
         blended.clear();
+        discardOverview();
         release(checks);
         release(brush);
         release(target);
@@ -1698,8 +1782,64 @@ struct Renderer
             else if (s.closed()) contourControls(ui,s.loop,false);
             else controls(ui,*s);
         }
+        const n = ui.navigator();
+        if (n.visible()) drawNavigator(ui,n);
+        else discardOverview();
         target.popClip();
         return ok;
+    }
+
+    private void discardOverview()
+    {
+        overview.clear();
+        overviewInk.trim(0);
+    }
+
+    private void drawNavigator(ref const Workspace ui, ref const Navigator n)
+    {
+        const c = n.card, b = n.paper;
+        panel(Box(c.left-2,c.top+2,c.right+2,c.bottom+4),9,0x15161a);
+        panel(c,8,chrome);
+        panel(c,8,0x575963,true);
+        label("Navigator"w,buttonFont,Box(c.left+4,c.top,c.left+86,c.top+30),light);
+        label("F6"w,keyFont,Box(c.right-62,c.top,c.right-30,c.top+30),muted);
+        const x = c.right-15, y = c.top+15;
+        const tint = ui.inside && n.closeAt(ui.pointer) ? accent : muted;
+        line(x-4,y-4,x+4,y+4,tint);
+        line(x-4,y+4,x+4,y-4,tint);
+        rect(Box(c.left+10,c.top+30,c.right-10,c.bottom-10),pad);
+        rect(b,0xffffff);
+        target.pushClip(&b,1);
+        const shift = Matrix(1,0,0,1,b.left,b.top);
+        target.transform(&shift);
+        // Reuse the artwork bitmap while panning. A different scene, including
+        // an in-progress stroke or Live replacement, immediately recomposes it.
+        const ok = overview.draw(factory,target,overviewInk,n.mini,ui.editor.scene());
+        const identity = Matrix.init;
+        target.transform(&identity);
+        target.popClip();
+        if (!ok)
+        {
+            rect(b,pad);
+            label("View unavailable"w,keyFont,c,muted);
+            return;
+        }
+        const f = n.locator(ui.view);
+        if (f.right <= f.left || f.bottom <= f.top)
+        {
+            rect(b,pad,0.36f);
+            panel(Box(c.left+32,y+24,c.right-32,y+48),5,chrome);
+            label("Off page"w,keyFont,Box(c.left+32,y+24,c.right-32,y+48),accent);
+            return;
+        }
+        target.antialias(1);
+        if (f.top > b.top) rect(Box(b.left,b.top,b.right,f.top),pad,0.30f);
+        if (f.bottom < b.bottom) rect(Box(b.left,f.bottom,b.right,b.bottom),pad,0.30f);
+        if (f.left > b.left) rect(Box(b.left,f.top,f.left,f.bottom),pad,0.30f);
+        if (f.right < b.right) rect(Box(f.right,f.top,b.right,f.bottom),pad,0.30f);
+        target.antialias(0);
+        target.rectangle(&f,ink(0x191a1f),3,null);
+        target.rectangle(&f,ink(accent),1.5f,null);
     }
 
     private void regionOverlay(ref const Workspace ui, Box page)
@@ -3475,6 +3615,8 @@ struct Renderer
         const hint =
             ui.backupFailed ? "Recovery failed. Save or use File to retry."w :
             ui.layerDrag.moving ? ui.layerDrag.hint() :
+            ui.navigating || (ui.inside && ui.navigator().contains(ui.pointer)) ?
+                "Navigator   /   Drag to move   /   Scroll to zoom   /   F6 to hide"w :
             ui.placingRadial() ? "Arrows move center   /   C recenter   /   Esc cancel"w :
             ui.placingAxis ? "M vertical  /  Shift + M horizontal  /  R radial  /  K kaleidoscope"w :
             ui.mirroring && !ui.fitsMirror ? "Outside the page. Move the guide or choose Center."w :
@@ -3732,8 +3874,9 @@ struct Renderer
             label("Clean view    F4"w,keyFont,b,hit == Action.preview ? accent : light);
         }
         if (ui.showSymmetry() && w < 796) return;
-        const p = ui.view.document(ui.pointer);
-        const active = ui.inside && ui.view.contains(ui.pointer) &&
+        const map = ui.navigator();
+        const p = map.surface(ui.pointer) ? map.position(ui.pointer) : ui.view.document(ui.pointer);
+        const active = ui.inside && (!map.contains(ui.pointer) || map.surface(ui.pointer)) && ui.view.contains(ui.pointer) &&
             p.x >= 0 && p.x < ui.view.page.width && p.y >= 0 && p.y < ui.view.page.height;
         foreach (axis; 0 .. 2)
         {

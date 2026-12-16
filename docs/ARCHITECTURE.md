@@ -60,6 +60,8 @@ The [SVG writer](../source/studio/svg.d) and Direct2D renderer use the same path
 
 [Phase 053](PHASE-053.md) adds an exact width or height to RegionScale. The last edited dimension fixes one side. The other uses integer rounding with a minimum of one pixel. RasterFrame computes one uniform zoom from the fixed side and clips a rounded-up fractional edge to the original rectangle. The editor and both assistant interfaces share the sizing rules. The temporary dialog updates its partner field without reinterpreting a rounded value as a second size change.
 
+[Phase 054](PHASE-054.md) adds a Navigator to the editing workspace. A second View fits the page into a fixed area in display units. Drawing and pointer input share that transform. A dedicated BlendCanvas and InkCache keep the thumbnail independent of the main view. The normal scene comparison catches temporary edits and Live replacements even when the object count stays the same. The viewport outline is clipped to the page and redrawn on top. Pointer capture restores the previous view on cancellation.
+
 See [Phase 004](PHASE-004.md) for the grammar and collaboration workflow.
 
 ## Local assistant connection

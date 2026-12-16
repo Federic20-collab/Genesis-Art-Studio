@@ -128,6 +128,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 053](PHASE-053.md) checks exact width, exact height, half-pixel rounding, the minimum of one output pixel, invalid sizes and unchanged destination files. A separate PNG decoder checks two odd-aspect regions, the trim result, and a 1.5× mask and gradient. Live and assistant tests cover both dimensions, incompatible arguments and an oversized calculated side.
 
+[Phase 054](PHASE-054.md) checks the Navigator at 96, 144 and 192 DPI with pixels from the workspace render target. It follows an unfinished stroke, Undo, Redo and a same-size document replacement. Tests cover panning, wheel zoom, a completely off-page view, a tall page beside Objects, temporary modes and identical PNG bytes before and after navigation.
+
 ## Windows downloads
 
 The [release workflow](../.github/workflows/windows-release.yml) runs after changes land on `main`. It fetches that commit into a fresh Windows runner, checks the SHA-256 of the DMD 2.114.0 archive, then runs the full project build. The pinned digest comes from the archive verified with the [D release keyring](https://dlang.org/gpg_keys.html). Check the new release signature before changing the compiler pin.

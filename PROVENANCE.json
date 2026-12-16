@@ -163,7 +163,8 @@
         "Phase 050 exact PNG region coordinates, validation and verification",
         "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 054 synchronized whole-page Navigator and viewport navigation"
       ]
     },
     {
@@ -229,7 +230,8 @@
         "Phase 050 exact PNG region coordinates, validation and verification",
         "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 054 synchronized whole-page Navigator and viewport navigation"
       ]
     },
     {
@@ -301,7 +303,8 @@
         "Phase 050 exact PNG region coordinates, validation and verification",
         "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 054 synchronized whole-page Navigator and viewport navigation"
       ]
     },
     {
@@ -509,7 +512,8 @@
         "Phase 050 exact PNG region coordinates, validation and verification",
         "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 054 synchronized whole-page Navigator and viewport navigation"
       ]
     },
     {
@@ -575,7 +579,8 @@
         "Phase 050 exact PNG region coordinates, validation and verification",
         "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 054 synchronized whole-page Navigator and viewport navigation"
       ]
     },
     {
@@ -938,7 +943,8 @@
         "Phase 050 exact PNG region coordinates, validation and verification",
         "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 054 synchronized whole-page Navigator and viewport navigation"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1491,7 +1497,8 @@
         "Phase 050 exact PNG region coordinates, validation and verification",
         "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 054 synchronized whole-page Navigator and viewport navigation"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2498,7 +2505,8 @@
         "Phase 050 exact PNG region coordinates, validation and verification",
         "Phase 051 reuse of the last successful PNG region on the current drawing and verification",
         "Phase 052 scaled PNG regions and matching Live previews with output limits",
-        "Phase 053 exact proportional region output and matching Live renders"
+        "Phase 053 exact proportional region output and matching Live renders",
+        "Phase 054 synchronized whole-page Navigator and viewport navigation"
       ]
     },
     {
@@ -3243,6 +3251,28 @@
         "source/studio/platform/files.d",
         "docs/PHASE-050.md",
         "docs/PHASE-051.md",
+        "art/eye-001/Lagoon-Prism.genart",
+        "Phase 054 synchronized whole-page Navigator and viewport navigation"
+      ]
+    },
+    {
+      "path": "docs/PHASE-054.md",
+      "created": "2026-12-16",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Follow edits on the whole page, show the current view and move it by clicking or dragging the Navigator. Check the same scene at several display densities.",
+      "inputs": [
+        "assistant/server.d",
+        "docs/ARCHITECTURE.md",
+        "docs/PHASE-053.md",
+        "docs/TOOLCHAIN.md",
+        "source/app.d",
+        "source/studio/platform/dialogs.d",
+        "source/studio/workspace.d",
+        "tests/workspace_tests.d",
+        "source/studio/view.d",
+        "source/studio/ink.d",
+        "source/studio/platform/png.d",
         "art/eye-001/Lagoon-Prism.genart"
       ]
     }
@@ -4200,6 +4230,27 @@
             "art/eye-001/Lagoon-Prism.genart"
           ],
           "source": "Local Phase 052 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and proportional PNG exports under CC0-1.0.",
+          "spdx": "0BSD AND CC0-1.0",
+          "created": "2026-12-16"
+        },
+        {
+          "path": "build/phase054-*",
+          "creator": "Genesis Art Studio verification and development tools",
+          "inputs": [
+            "assistant/server.d",
+            "docs/ARCHITECTURE.md",
+            "docs/PHASE-053.md",
+            "docs/TOOLCHAIN.md",
+            "source/app.d",
+            "source/studio/platform/dialogs.d",
+            "source/studio/workspace.d",
+            "tests/workspace_tests.d",
+            "source/studio/view.d",
+            "source/studio/ink.d",
+            "source/studio/platform/png.d",
+            "art/eye-001/Lagoon-Prism.genart"
+          ],
+          "source": "Local Phase 053 editor backup and verification tools under 0BSD. Isolated Lagoon Prism copy and local verification outputs under CC0-1.0.",
           "spdx": "0BSD AND CC0-1.0",
           "created": "2026-12-16"
         }

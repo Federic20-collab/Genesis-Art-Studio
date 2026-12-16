@@ -368,6 +368,103 @@ private int regionChecks()
     return 0;
 }
 
+private int navigatorChecks()
+{
+    import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+    import studio.platform.direct2d : Pixels;
+    import studio.platform.png : CanvasProbe, renderPng;
+    import studio.preview : RasterFrame;
+    import studio.platform.files : Block;
+
+    if (CoInitializeEx(null,2) < 0) return 191;
+    scope(exit) CoUninitialize();
+    if (ui.navigatorOpen || ui.navigator().visible()) return 192;
+    ui.showList(false);
+    ui.toggleNavigator();
+    foreach (uint dpi; [96u,144u,192u])
+    {
+        CanvasProbe probe;
+        scope(exit) { renderer.discard(); probe.close(); }
+        ui.editor.load(null);
+        ui.syncPage();
+        const size = Pixels(960*dpi/96,688*dpi/96);
+        ui.resize(size.w,size.h,dpi);
+        ui.view.fit();
+        const n = ui.navigator();
+        const middle = Point(n.paper.left+n.mini.width/2,n.paper.top+n.mini.height/2);
+        const corner = Point(n.paper.left+n.mini.width/4,n.paper.top+n.mini.height/4);
+        const close = Point(n.card.right-14,n.card.top+14);
+        if (!n.visible() || !n.closeAt(close) || n.surface(close) || !n.surface(middle) ||
+            n.position(middle) != Sheet.middle || n.contains(Point(n.card.right+1,middle.y)) ||
+            n.locator(ui.view) != n.paper) return 193;
+        uint sample(Point p)
+        {
+            return probe.rgb(cast(uint)(p.x*dpi/96),cast(uint)(p.y*dpi/96));
+        }
+        bool painted(uint rgb)
+        {
+            return renderer.paint(null,size,ui) && sample(middle) == rgb;
+        }
+        if (!renderer.attachProbe(probe,size) || !painted(0xffffff)) return 194;
+        ui.editor.pen.paint.stroke = 0x1268a0;
+        ui.editor.pen.width = 80;
+        if (!ui.editor.begin(ui.view,ui.view.screen(Point(300,500)),false,true)) return 195;
+        ui.editor.move(ui.view,ui.view.screen(Point(1300,500)));
+        if (!painted(0x1268a0)) return 196;
+        ui.editor.finish();
+        ui.editor.markSaved();
+        const revision = ui.editor.revision();
+        const selected = ui.editor.selected;
+        RasterFrame frame;
+        Block before, after;
+        scope(exit) { before.free(); after.free(); }
+        if (!frame.fitPage(ui.view.page,Page(160,100),ResizeAnchor.center) ||
+            !renderPng(before,ui.editor.scene(),frame)) return 197;
+        ui.view.zoomAt(ui.view.midpoint(),2*ui.view.pixelRatio);
+        const zoom = ui.view.zoom;
+        const f = n.locator(ui.view);
+        if (f.right-f.left < 62.39 || f.right-f.left > 62.41 ||
+            f.bottom-f.top < 31.19 || f.bottom-f.top > 31.21 || !painted(0x1268a0) ||
+            sample(corner) == 0xffffff) return 198;
+        ui.navigate(corner);
+        if (ui.view.zoom != zoom || ui.view.fitted || ui.view.center != Point(400,250)) return 199;
+        if (!renderer.paint(null,size,ui) || sample(corner) != 0xffffff) return 211;
+        ui.navigate(Point(-20,5000));
+        if (ui.view.center != Point(0,1000)) return 200;
+        ui.view.pan(-50000,50000);
+        const outside = n.locator(ui.view);
+        if (outside.left != outside.right || !renderer.paint(null,size,ui)) return 201;
+        ui.navigate(middle,120);
+        if (ui.view.center != Sheet.middle || ui.view.zoom <= zoom || !painted(0x1268a0)) return 202;
+        const editing = ui.view;
+        ui.togglePreview();
+        if (ui.navigator().visible()) return 203;
+        ui.togglePreview();
+        ui.beginRegion();
+        if (ui.navigator().visible()) return 204;
+        ui.endRegion();
+        if (editing != ui.view || !ui.navigator().visible() || ui.editor.revision() != revision ||
+            ui.editor.selected != selected || ui.editor.dirty() || !renderPng(after,ui.editor.scene(),frame) ||
+            before.bytes != after.bytes) return 205;
+        ui.view.fit();
+        ui.editor.undo();
+        if (!painted(0xffffff) || !ui.editor.canRedo()) return 206;
+        ui.editor.redo();
+        if (!painted(0x1268a0) || ui.editor.dirty()) return 207;
+        // A same-size document replacement must invalidate the cached artwork.
+        ui.editor.load(null);
+        if (!painted(0xffffff)) return 208;
+    }
+    ui.showList(true);
+    ui.editor.layers.page = Page(1000,3200);
+    ui.syncPage();
+    const tall = ui.navigator();
+    if (tall.card.right >= ui.view.width || tall.mini.width >= tall.mini.height ||
+        tall.position(Point(tall.card.left,tall.card.top)) != Point()) return 209;
+    ui.toggleNavigator();
+    return ui.navigator().visible() ? 210 : 0;
+}
+
 private int runTests()
 {
     scope(exit) renderer.close();
@@ -772,7 +869,7 @@ private int runTests()
     ui.nudgeGuide(-1,true);
     if (ui.radialCenter != Point(768.5,454.5)) return 77;
     ui.activate(Action.cancelMirror);
-    return 0;
+    return navigatorChecks();
 }
 
 extern(C) void workspaceTestEntry()
