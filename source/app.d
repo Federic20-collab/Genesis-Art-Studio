@@ -176,7 +176,7 @@ private struct Studio
         dialog.lpstrDefExt = preset ? "gasbrush"w.ptr : vector ? "genart"w.ptr : png ? "png"w.ptr : "gaspaint"w.ptr;
         dialog.lpstrTitle = preset ? (save ? "Save a new brush"w.ptr : "Open a paint brush"w.ptr) :
             vector ? "Choose an editable vector drawing to preserve"w.ptr :
-            png ? "Export current view to a new PNG"w.ptr :
+            png ? (save?"Export current view to a new PNG"w.ptr:"Import PNG as an editable painting"w.ptr) :
             save ? "Choose a new painting filename"w.ptr : "Open a painting or material"w.ptr;
         if (localDraft && sketchFolder()) dialog.lpstrInitialDir = drafts.ptr;
         dialog.Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY |
@@ -205,11 +205,13 @@ private struct Studio
             AppendMenuW(menu,0,DeskAction.open,"Open painting or material…\tCtrl+O"w.ptr);
             AppendMenuW(menu,0,201,"Open local draft…"w.ptr);
             AppendMenuW(menu,0,DeskAction.underlay,"Paint over a vector copy…"w.ptr);
+            AppendMenuW(menu,0,DeskAction.loadPng,"Import PNG as painting…"w.ptr);
             AppendMenuW(menu,0,DeskAction.save,"Save as new painting…\tCtrl+S"w.ptr);
             AppendMenuW(menu,0,DeskAction.png,"Export PNG…\tCtrl+E"w.ptr);
             AppendMenuW(menu,MF_SEPARATOR,0,null);
             AppendMenuW(menu,0,DeskAction.selection,"Rectangular selection\tR"w.ptr);
             AppendMenuW(menu,0,DeskAction.clearSelection,"Clear selection\tCtrl+D"w.ptr);
+            AppendMenuW(menu,0,DeskAction.layers,"Layers, area and history\tL"w.ptr);
             AppendMenuW(menu,0,DeskAction.screenMode,desk.screen ? "Exit full screen\tF11"w.ptr : "Full screen\tF11"w.ptr);
             AppendMenuW(menu,0,DeskAction.vector,"Vector studio\tCtrl+Tab"w.ptr);
         }
@@ -270,6 +272,7 @@ private struct Studio
     {
         if (desk.drag != DeskAction.none) return;
         scope(exit) InvalidateRect(window,null,FALSE);
+        if (desk.book.file.preview) { desk.resolveArea(op); return; }
         if (op == DeskAction.assistant) { startPaintLive(); return; }
         if (desk.sharing)
         {
@@ -303,6 +306,13 @@ private struct Studio
         }
         switch (op)
         {
+            case DeskAction.revise:
+                if (desk.revisionReady && deskPath(path,true)) desk.revise(path.ptr);
+                break;
+            case DeskAction.patch: case DeskAction.effect: case DeskAction.adjust:
+            case DeskAction.editMask: case DeskAction.mixMode:
+                if (sketch()) desk.choose(op,arg);
+                break;
             case DeskAction.screenMode:
                 if (!monitorView(!desk.screen)) desk.report = "Windows could not change display mode."w;
                 break;
@@ -322,6 +332,12 @@ private struct Studio
                 break;
             case DeskAction.open:
                 if (deskPath(path,false,false,false,draft)) desk.open(path.ptr);
+                break;
+            case DeskAction.loadPng:
+                FilePath inputPath=0;
+                if (deskPath(inputPath,false,true) && deskPath(path,true) &&
+                    !desk.fromPng(inputPath.ptr,path.ptr))
+                    desk.report="Choose a PNG up to 8192 per side and an unused painting filename."w;
                 break;
             case DeskAction.underlay:
                 FilePath vectorPath = 0;
@@ -493,6 +509,7 @@ private struct Studio
                 if (wp == VK_ESCAPE)
                 {
                     if (desk.drag != DeskAction.none) endPaint(true);
+                    else if (desk.book.file.preview) paintCommand(DeskAction.decline);
                     else if (desk.sharing) stopPaintLive();
                     else if (desk.full) paintCommand(DeskAction.full);
                     else if (desk.screen) paintCommand(DeskAction.screenMode);
@@ -522,6 +539,8 @@ private struct Studio
                     case VK_F11: if (!(lp & (1L<<30))) paintCommand(DeskAction.screenMode); break;
                     case VK_TAB: if (!(lp & (1L<<30))) paintCommand(DeskAction.full); break;
                     case 'P': if (!(lp & (1L<<30))) paintCommand(DeskAction.settings); break;
+                    case 'L': if (!(lp & (1L<<30))) paintCommand(DeskAction.layers); break;
+                    case VK_RETURN: if (desk.book.file.preview && !(lp & (1L<<30))) paintCommand(DeskAction.accept); break;
                     case 'B': paintCommand(DeskAction.pen); break;
                     case 'E': paintCommand(DeskAction.erase); break;
                     case 'I': paintCommand(DeskAction.sampler); break;

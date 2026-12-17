@@ -44,7 +44,7 @@ J[] paintCatalog(bool readOnly)
     add("stroke","Paint one timed stroke",
         "Paint the granted plane. IDs increase within the session. Use ordered points with elapsed ms. Pressure defaults to 1. Tip indices are 0 ink, 1 soft, 2 grain, 3 fine, 4 flat, 5 timed air, 6 smudge, 7 wet paint, 8 split nib, 9 pencil. Use rgb for color or value for a numerical plane. Smudge and wet paint need a color layer. A proposal awaits a human decision. Inspect after conflicts.",
         obj("session",session,"revision",rev,"id",number(1,uint.max,"Increasing edit ID.",true),
-            "plane",number(0,23,"Granted target.",true),"tip",number(0,9,"Brush tip.",true),
+            "plane",number(0,39,"Granted target. Planes 24–39 are layer masks. Value 65535 hides, 0 reveals, reversed for an inverted mask.",true),"tip",number(0,9,"Brush tip.",true),
             "pickup",unit,"scatter",unit,"smooth",number(0,.95,"Stroke stabilization."),
             "angle",number(0,7,"Nib rotation in steps of 22.5 degrees.",true),
             "teeth",number(1,65535,"Sixteen-bit nib pattern for split nib and pencil.",true),

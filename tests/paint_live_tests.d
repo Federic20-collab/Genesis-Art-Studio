@@ -4,7 +4,7 @@ module paint_live_tests;
 import studio.desktop;
 import studio.paintlive;
 import studio.document : Writer;
-import studio.raster : Area, Plane, Status;
+import studio.raster : Area, Plane, Status, Effect, Finish, maskBase;
 import core.sys.windows.winbase : ExitProcess;
 import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
 import studio.platform.png : CanvasProbe;
@@ -116,6 +116,29 @@ private int exercise()
     link.stop();
     d.close();
     if (!d.open("session.gaspaint"w.ptr) || d.book.display(180,120,false)!=tip) return 40;
+    Finish f;
+    f.flags=Effect.mask|Effect.keepAlpha|Effect.protectMask|Effect.grade;
+    f.light=-20;
+    auto file=&d.book.file;
+    if (file.finish(1004,0,f)!=Status.ok || file.image.scalar(Plane.height,104,84)!=33768) return 41;
+    d.book.layer=maskBase;
+    if (!link.start(d,Permission.live,18) || request("paint-info") ||
+        !reply("\"onMask\":true") || !reply("\"masked\":true") || !reply("\"protectMask\":true") ||
+        !reply("\"alphaLocked\":true") || !reply("\"graded\":true")) return 42;
+    if (!request("paint-stroke 18 1005 1 24 0 #000000 65535 20 1 1 1 0.1 12 0 1 180 120 1 0") ||
+        request("paint-sample 18 1006 180 120") || !reply("\"planeValue\":65535") ||
+        !reply("\"argb\":0") || !file.image.pixel(0,180,120).a) return 43;
+    link.stop();
+    d.book.layer=0;
+    if (!link.start(d,Permission.live,19)) return 44;
+    const saved=file.image.pixel(0,180,120);
+    if (request("paint-stroke 19 1006 1 0 0 #ff3300 0 8 1 1 1 0.1 12 0 1 180 120 1 0") ||
+        saved!=file.image.pixel(0,180,120) || file.image.revision!=1006) return 45;
+    link.stop();
+    f.flags=Effect.grade|Effect.adjustment;
+    d.book.layer=1;
+    if (file.finish(1006,1,f)!=Status.ok || link.start(d,Permission.live,20) ||
+        !link.start(d,Permission.inspect,21)) return 46;
     return 0;
 }
 extern(C) void paintLiveEntry() { ExitProcess(exercise()); }

@@ -7,7 +7,7 @@ import studio.platform.png : CanvasProbe, writePixels;
 import studio.platform.direct2d : Pixels;
 import studio.platform.files : Block;
 import studio.view : Point;
-import studio.raster : Plane, Tip;
+import studio.raster : Plane, Tip, Effect, RegionOp, maskBase;
 import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
 import core.sys.windows.winbase : ExitProcess;
 private __gshared Desktop desk;
@@ -45,6 +45,14 @@ private int run()
     scope(exit) { desk.close(); renderer.close(); }
     foreach (i;0..2)
     {
+        foreach (p;1u..4u)
+        {
+            desk.choose(DeskAction.pane,p);
+            if (auto q=layout(Pixels(624,440),96)) return q+110;
+            if (auto q=layout(Pixels(1280,800),96)) return q+120;
+            if (auto q=layout(Pixels(1200,768),144)) return q+130;
+        }
+        desk.choose(DeskAction.layers);
         desk.choose(DeskAction.settings);
         if (auto q = layout(Pixels(624,440),96)) return q+80;
         if (auto q = layout(Pixels(1280,790),96)) return q+90;
@@ -144,6 +152,45 @@ private int run()
     desk.choose(DeskAction.fit);
     desk.zoom(2,center);
     if (!renderer.paintDesktop(null,window,desk)) return 50;
+    desk.choose(DeskAction.full);
+    desk.choose(DeskAction.fit);
+    desk.choose(DeskAction.lock,2);
+    desk.choose(DeskAction.pane,2);
+    const initial=desk.book.selection;
+    desk.choose(DeskAction.resizeSelection,1);
+    desk.choose(DeskAction.resizeSelection,0);
+    if (desk.book.selection!=initial) return 140;
+    desk.choose(DeskAction.feather,1);
+    desk.choose(DeskAction.patch,RegionOp.clear);
+    if (!desk.book.file.preview || !renderer.paintDesktop(null,window,desk)) return 141;
+    desk.choose(DeskAction.compare);
+    desk.choose(DeskAction.accept);
+    if (!desk.book.file.preview || !desk.compareOriginal) return 142;
+    desk.choose(DeskAction.decline);
+    if (desk.book.file.preview || desk.compareOriginal) return 143;
+    desk.choose(DeskAction.shift,1);
+    desk.choose(DeskAction.accept);
+    if (desk.book.selection.left!=initial.left+8) return 144;
+    desk.choose(DeskAction.pageGroup,1);
+    if (desk.book.layer!=6) return 145;
+    desk.choose(DeskAction.pageGroup,0);
+    desk.choose(DeskAction.pane,1);
+    desk.choose(DeskAction.editMask);
+    if (desk.book.layer!=maskBase+2 || !desk.book.file.image.style(2).has(Effect.mask)) return 146;
+    desk.choose(DeskAction.editMask);
+    desk.choose(DeskAction.effect,Effect.keepAlpha);
+    desk.choose(DeskAction.effect,Effect.protectMask);
+    if (!renderer.paintDesktop(null,window,desk) || !probe.capture(capture) ||
+        !writePixels("layers.png"w.ptr,(cast(uint*)capture.bytes.ptr)[0..window.w*window.h],window.w,window.h)) return 147;
+    capture.free();
+    desk.choose(DeskAction.plane,1);
+    desk.choose(DeskAction.pane,3);
+    desk.choose(DeskAction.browse,3);
+    if (!desk.revisionReady || desk.chosen.id!=1) return 148;
+    desk.choose(DeskAction.recall);
+    desk.brush.rgb=0xf5ae43;
+    if (!desk.revise("replay.gaspaint"w.ptr) || desk.book.display(1200,1600,true)!=0xfff5ae43 ||
+        !desk.book.file.source.bytes.length) return 149;
     return 0;
 }
 extern(C) void desktopEntry() { ExitProcess(run()); }

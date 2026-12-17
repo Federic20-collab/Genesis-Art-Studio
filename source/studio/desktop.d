@@ -5,7 +5,7 @@ import core.sys.windows.unknwn : IUnknown;
 import studio.platform.direct2d;
 import studio.platform.directwrite : TextFormat;
 import studio.platform.files : Block, FilePath, readProject;
-import studio.platform.png : renderPixels, writePixels;
+import studio.platform.png : renderPixels, writePixels, readPixels;
 import studio.document : Document, parse;
 import studio.view : Point;
 import studio.raster;
@@ -15,12 +15,15 @@ import core.math : sqrt;
 enum DeskAction
 {
     none, file, newPage, open, save, png, vector, figure, paint, material,
-    underlay, undo, redo, smaller, larger, less, more, pen, erase, move,
+    underlay, loadPng, undo, redo, smaller, larger, less, more, pen, erase, move,
     sampler, selection, clearSelection, fit, zoomOut, zoomIn, full, color, pick,
     assistant, stop, accept, decline, compare, screenMode, navigator,
     settings, tweak, tooth, sampleAll, loadPreset, savePreset, resetPreset, shelf, tilt,
-    tip, plane, visible, lock, palette, strength, popup, swap, controls, value
+    tip, plane, visible, lock, palette, strength, popup, swap, controls, value,
+    layers, pane, pageGroup, effect, mixMode, adjust, editMask, changeLayer,
+    resizeSelection, feather, patch, shift, distance, browse, recall, revise
 }
+static assert(DeskAction.max < 101);
 private enum panel = 0x26282E, band = 0x1F2126, well = 0x17181C, coal = 0x111215;
 private enum light = 0xF2F3F6, muted = 0xBEC1CA, accent = 0xFFA269, teal = 0x80DFCD;
 enum wstring[10] tips = ["Studio ink"w,"Soft round"w,"Dry grain"w,"Fine liner"w,"Flat bristle"w,
@@ -101,7 +104,7 @@ struct Book
 
     bool background()
     {
-        if (!file.source.bytes.length) return true;
+        if (!file.source.bytes.length || file.imported) return true;
         return parse(file.source.bytes,vectorSource) && vectorSource.layers.page.width == w &&
             vectorSource.layers.page.height == h &&
             renderPixels(backdrop,vectorSource.content(),false,vectorSource.layers.page);
@@ -110,7 +113,7 @@ struct Book
     {
         if (!file.opened) return 0xffffffff;
         auto r = &file.image;
-        if (!lit && layer >= colorCount)
+        if (!lit && layer >= colorCount && layer<maskBase)
         {
             const v = r.scalar(layer,x,y,original)/257u;
             return 0xff000000u | v*0x010101u;
@@ -169,7 +172,7 @@ struct Book
             foreach (i;0..n)
             {
                 const x = intLimit(cast(int)(left+sx*(i+.5)/n),0,w-1);
-                if (layer >= colorCount) red += file.image.scalar(layer,x,y,original);
+                if (layer >= colorCount && layer<maskBase) red += file.image.scalar(layer,x,y,original);
                 else
                 {
                     const p = color(x,y,true,original);
@@ -177,7 +180,7 @@ struct Book
                 }
             }
         }
-        if (layer >= colorCount) return 0xff000000u | ((red/div)/257u)*0x10101u;
+        if (layer >= colorCount && layer<maskBase) return 0xff000000u | ((red/div)/257u)*0x10101u;
         auto lut = file.image.transfer.srgb.ptr;
         return 0xff000000u | (lut[(red+div/2)/div]<<16) |
                (lut[(green+div/2)/div]<<8) | lut[(blue+div/2)/div];
@@ -203,6 +206,10 @@ struct Desktop
     private uint spare = 2;
     bool maps, full, swap, collapsed, screen;
     bool settings, extraTips, sampleAll, autoTilt;
+    uint pane, feather, moveBy=8;
+    StrokeRef chosen;
+    private uint choiceRevision;
+    private Patch proposedArea;
     // Lock nib orientation on pen down. A mouse, a vertical pen or a
     // tablet without tilt keeps the angle selected by the artist.
     uint penAngle(int x,int y,bool available) const
@@ -323,6 +330,18 @@ struct Desktop
         b.draft = draft;
         return install(material);
     }
+    bool fromPng(const(wchar)* input,const(wchar)* destination)
+    {
+        if (drag!=DeskAction.none || book.file.image.active || sharing) return false;
+        Block data;
+        scope(exit) data.free();
+        uint w,h;
+        auto b=&books[spare];
+        if (!readPixels(input,data,w,h) || !b.remember(destination) ||
+            b.file.create(destination,w,h,false,data.bytes,128,true)!=Status.ok)
+        { b.close(); return false; }
+        return install(false);
+    }
     bool fromVector(const(wchar)* input, const(wchar)* destination)
     {
         Block bytes;
@@ -337,6 +356,7 @@ struct Desktop
         const old = active[maps?1:0];
         active[maps?1:0] = spare; spare = old;
         books[spare].close();
+        chosen=StrokeRef.init; compareOriginal=false;
         tool = DeskAction.pen; invalid = true;
         report = book.file.interrupted ? "Interrupted tail. Save a copy to continue."w : null;
         layout();
@@ -395,20 +415,182 @@ struct Desktop
         foreach_reverse (ref hit; hits[0..hitCount]) if (inside(hit.area,p)) return hit;
         return DeskHit.init;
     }
+    void resolveArea(DeskAction op)
+    {
+        auto b=book;
+        if (!b.file.preview) return;
+        if (op==DeskAction.compare) { compareOriginal=!compareOriginal; invalid=true; return; }
+        if (op==DeskAction.accept && !compareOriginal)
+        {
+            const code=b.file.commit();
+            if (code==Status.ok && proposedArea.transform) b.selection=proposedArea.destination;
+            result(code);
+        }
+        else if (op==DeskAction.decline) { b.file.cancel(); report="Preview discarded"w; }
+        else { report="Apply or discard this preview first."w; return; }
+        compareOriginal=false; invalid=true;
+    }
+
+    bool revisionReady() { return chosen.id && chosen.brush.plane==book.layer &&
+        choiceRevision==book.file.image.revision && !book.file.image.active; }
+
+    bool revise(const(wchar)* path)
+    {
+        auto b=book;
+        if (!revisionReady) { report="Select the recorded stroke again."w; return false; }
+        const code=b.file.revise(path,choiceRevision,b.layer,chosen.id,brush);
+        if (code!=Status.ok)
+        {
+            report=code==Status.empty?"Change the color, size or opacity first."w :
+                code==Status.locked?"Unlock the layers before replay."w :
+                "Could not replay the edit or create a new copy. Your original stays open."w;
+            return false;
+        }
+        const layer=b.layer,hidden=b.hidden,selection=b.selection,zoom=b.zoom,pan=b.pan;
+        if (!open(path)) return false;
+        book.layer=layer; book.hidden=hidden; book.selection=selection;
+        book.zoom=zoom; book.pan=pan; layout();
+        report="Replayed the later edits in a new copy. Original kept."w;
+        return true;
+    }
+
+    private void finishing(DeskAction op,uint arg)
+    {
+        auto b=book;
+        auto r=&b.file.image;
+        const at=owner(b.layer);
+        const area=b.selection.valid(b.w,b.h)?b.selection:r.page;
+        if (op==DeskAction.layers || op==DeskAction.pane)
+        {
+            pane=op==DeskAction.layers?(pane?0:1):(arg<=3?arg:0);
+            settings=false;
+            if (full) { full=false; layout(); }
+            return;
+        }
+        if (op==DeskAction.pageGroup || op==DeskAction.changeLayer)
+        {
+            if (at>=colorCount || maps) return;
+            const step=op==DeskAction.pageGroup?4u:1u;
+            b.layer=(at+(arg?step:16-step))%16; invalid=true;
+            chosen=StrokeRef.init;
+            return;
+        }
+        if (op==DeskAction.feather) { feather=intLimit(cast(int)feather+(arg?2:-2),0,512); return; }
+        if (op==DeskAction.distance) { moveBy=moveBy>=128?1:moveBy*2; return; }
+        if (op==DeskAction.resizeSelection)
+        {
+            if (!b.selection.valid(b.w,b.h)) { report="Draw a rectangle first."w; return; }
+            int step=cast(int)moveBy*(arg?1:-1);
+            auto a=Area(intLimit(area.left-step,0,b.w),intLimit(area.top-step,0,b.h),
+                        intLimit(area.right+step,0,b.w),intLimit(area.bottom+step,0,b.h));
+            if (a.valid(b.w,b.h)) b.selection=a;
+            else report="Use a smaller step."w;
+            return;
+        }
+        if (!b.file.opened) { report="Start a painting first."w; return; }
+        if (op==DeskAction.browse)
+        {
+            StrokeRef picked;
+            const pivot=arg<2 && revisionReady ? chosen.id:0;
+            const code=b.file.findStroke(b.layer,pivot,(arg&1)!=0,picked);
+            if (code==Status.ok) { chosen=picked; choiceRevision=r.revision; }
+            else report=code==Status.empty ? "No more brush strokes on this layer."w : "Unable to read recorded marks."w;
+            return;
+        }
+        if (op==DeskAction.recall)
+        {
+            if (!revisionReady) return;
+            brush=chosen.brush; brush.plane=0; brush.clip=Area.init;
+            brush.dynamics.visible=0; extraTips=brush.tip>=Tip.air;
+            return;
+        }
+        if (op==DeskAction.patch || op==DeskAction.shift)
+        {
+            if ((b.hidden&layerBit(b.layer)) || b.lit) { report="Show the layer and turn off Light preview first."w; return; }
+            Patch q;
+            q.area=area; q.plane=b.layer;
+            q.op=op==DeskAction.shift?RegionOp.move:cast(RegionOp)arg;
+            q.rgb=brush.rgb; q.value=brush.value;
+            if (q.transform)
+            {
+                if (!b.selection.valid(b.w,b.h)) {report="Draw a rectangle to transform."w; return;}
+                const step=cast(int)moveBy;
+                if (op==DeskAction.shift)
+                {
+                    q.dx=arg==0?-step:arg==1?step:0;
+                    q.dy=arg==2?-step:arg==3?step:0;
+                }
+                if (!q.destination.valid(b.w,b.h)) {report="The patch would cross the page edge."w;return;}
+            }
+            else
+            {
+                q.feather=feather;
+                if (q.op==RegionOp.fill) q.opacity=cast(uint)(brush.opacity*65535+.5);
+            }
+            const status=b.file.stage(r.revision,q);
+            if (status==Status.ok) { proposedArea=q; compareOriginal=false; invalid=true; }
+            result(status);
+            return;
+        }
+        if (at>=colorCount) { report="Choose a color layer first."w; return; }
+        auto f=r.style(at);
+        if (op==DeskAction.editMask)
+        {
+            if (b.layer>=maskBase) { b.layer=at; invalid=true; return; }
+            if (!f.has(Effect.mask))
+            {
+                f.flags|=Effect.mask;
+                const status=b.file.finish(r.revision,at,f);
+                if (status!=Status.ok) {result(status);return;}
+            }
+            b.layer=maskBase+at; tool=DeskAction.pen; b.lit=false; invalid=true;
+            brush.value=65535;
+            if (brush.tip==Tip.wet || brush.tip==Tip.smudge) brush.tip=Tip.soft;
+            report="Editing mask. Brush hides and eraser reveals. Invert reverses this."w;
+            return;
+        }
+        if (op==DeskAction.effect)
+        {
+            if (!at && (arg==Effect.clipped || arg==Effect.adjustment))
+            {report="Choose a layer above Layer 1."w; return;}
+            f.flags^=arg;
+            if (arg==Effect.adjustment && f.has(Effect.adjustment))
+            { f.flags=(f.flags|Effect.grade)&~Effect.clipped; }
+            if (arg==Effect.clipped && f.has(Effect.clipped)) f.flags&=~Effect.adjustment;
+            if (arg==Effect.invert || arg==Effect.protectMask) f.flags|=Effect.mask;
+        }
+        else if (op==DeskAction.mixMode) f.mode=cast(Mode)((f.mode+1)%modeNames.length);
+        else if (op==DeskAction.adjust)
+        {
+            const change=(arg&1)?5:-5;
+            if (arg<2) f.opacity=intLimit(cast(int)f.opacity+change,0,100);
+            else
+            {
+                f.flags|=Effect.grade;
+                if (arg<4) f.light=intLimit(f.light+change,-100,100);
+                else if (arg<6) f.contrast=intLimit(f.contrast+change,-100,100);
+                else f.saturation=intLimit(f.saturation+change,-100,100);
+            }
+        }
+        else return;
+        result(b.file.finish(r.revision,at,f)); invalid=true;
+    }
     void choose(DeskAction op, uint arg = 0)
     {
         if (drag != DeskAction.none) return;
         auto b = book;
         auto r = &b.file.image;
         report = null;
+        if (b.file.preview) { resolveArea(op); return; }
+        if (op>=DeskAction.layers) { finishing(op,arg); return; }
         switch (op)
         {
             case DeskAction.paint: case DeskAction.material:
-                maps = op == DeskAction.material; tool = DeskAction.pen; layout(); break;
+                maps = op == DeskAction.material; tool = DeskAction.pen; chosen=StrokeRef.init; layout(); break;
             case DeskAction.full: full = !full; layout(); break;
             case DeskAction.swap: swap = !swap; layout(); break;
             case DeskAction.controls: collapsed = !collapsed; layout(); break;
-            case DeskAction.settings: settings=!settings; break;
+            case DeskAction.settings: pane=0; settings=!settings; break;
             case DeskAction.shelf: extraTips=!extraTips; break;
             case DeskAction.resetPreset:
                 auto rgb=brush.rgb;
@@ -455,13 +637,13 @@ struct Desktop
                 break;
             case DeskAction.plane:
                 if (maps && arg == uint.max) b.lit = !b.lit;
-                else if (arg < (maps ? planeCount : colorCount)) { b.layer = arg; b.lit = false; }
+                else if (validPlane(arg,maps)) { if (b.layer!=arg) chosen=StrokeRef.init; b.layer = arg; b.lit = false; }
                 invalid = true; break;
             case DeskAction.visible:
                 if (arg < colorCount) b.hidden ^= 1u << arg;
                 invalid = true; break;
             case DeskAction.lock:
-                if (arg < planeCount) r.locked ^= 1u << arg;
+                if (arg < planeCount) r.locked ^= layerBit(arg);
                 break;
             default: break;
         }
@@ -477,7 +659,7 @@ struct Desktop
     }
     bool down(Point p, uint time, float pressure = 1, bool middle = false, uint tiltAngle=uint.max)
     {
-        if (drag != DeskAction.none || !inside(canvas,p)) return false;
+        if (drag != DeskAction.none || !inside(canvas,p) || book.file.preview) return false;
         auto b = book;
         if (middle || tool == DeskAction.move)
         {
@@ -496,7 +678,7 @@ struct Desktop
             else brush.rgb = b.display(x,y,false)&0xffffff;
             tool = DeskAction.pen; return false;
         }
-        if (!b.file.opened || (b.hidden & (1u << b.layer)))
+        if (!b.file.opened || (b.hidden & layerBit(b.layer)))
         {
             report = "Open a painting and show its layer before painting."w;
             return false;
@@ -571,7 +753,7 @@ struct Desktop
         auto b = book;
         if (drag == DeskAction.selection && cancel) b.selection = savedClip;
         if (drag == DeskAction.move && cancel) { b.pan = origin; layout(); }
-        if (b.file.image.active && !proposed)
+        if (b.file.image.active && !proposed && !b.file.preview)
         {
             if (cancel) { b.file.cancel(); invalid = true; }
             else
@@ -692,7 +874,8 @@ struct Desktop
         const big = width >= 820;
         const start = big ? 175f : 48f;
         if (big) label(Box(43,0,168,39),"Genesis Art Studio"w);
-        if (!sharing)
+        const preview=book.file.preview;
+        if (!sharing && !preview)
         {
             button(Box(start,2,start+52,37),DeskAction.file,"File"w);
             button(Box(start+52,2,start+114,37),DeskAction.open,"Open"w);
@@ -702,7 +885,15 @@ struct Desktop
         const edge = width-8;
         const span = width < 720 ? 67f : 82f;
         const first = edge-span*5;
-        if (sharing)
+        if (preview)
+        {
+            rect(Box(36,0,width,39),band);
+            label(Box(47,0,width-301,39),"Selection preview"w,accent);
+            button(Box(width-296,1,width-191,37),DeskAction.compare,compareOriginal?"Edited"w:"Original"w,compareOriginal);
+            button(Box(width-191,1,width-99,37),DeskAction.accept,"Apply"w,true,0,!compareOriginal);
+            button(Box(width-99,1,width-6,37),DeskAction.decline,"Discard"w);
+        }
+        else if (sharing)
         {
             rect(Box(36,0,width,39),band);
             label(Box(47,0,width-390,39),access,accent);
@@ -746,12 +937,13 @@ struct Desktop
             if (width >= 980) button(Box(505,42,580,74),DeskAction.controls,"Brushes"w,wide);
             const startSettings=width>=980?584f:505f;
             button(Box(startSettings,42,startSettings+96,74),DeskAction.settings,"Settings"w,settings);
+            if (width>=980) button(Box(684,42,772,74),DeskAction.layers,"Layers"w,pane!=0);
             if (width>=1120)
             {
                 Label flow; flow.add("Flow  "w); flow.number(cast(uint)(brush.flow*100+.5)); flow.add("%"w);
-                button(Box(695,42,725,74),DeskAction.tweak,"−"w,false,0);
-                label(Box(725,42,818,74),flow.value,light,true);
-                button(Box(818,42,848,74),DeskAction.tweak,"+"w,false,1);
+                button(Box(781,42,811,74),DeskAction.tweak,"−"w,false,0);
+                label(Box(811,42,904,74),flow.value,light,true);
+                button(Box(904,42,934,74),DeskAction.tweak,"+"w,false,1);
             }
         }
         button(Box(width-155,42,width-105,74),DeskAction.zoomOut,"−"w);
@@ -903,6 +1095,148 @@ struct Desktop
         }
     }
 
+    private void finishPanel(float x)
+    {
+        const w=rightSize, edge=x+w;
+        auto b=book;
+        const at=owner(b.layer), mask=b.layer>=maskBase, data=at>=colorCount;
+        const f=b.file.image.style(at);
+        const step=cast(float)limit((height-174)/12,21,35);
+        const l=x+5, r=edge-5, mid=x+w*.5f;
+        rect(Box(x,77,edge,height-27),panel);
+        rect(Box(x,77,edge,110),band);
+        enum tabs=["Layer"w,"Area"w,"History"w];
+        foreach (i,t;tabs)
+            button(Box(x+i*w/3,77,x+(i+1)*w/3,110),DeskAction.pane,t,pane==i+1,cast(uint)i+1);
+        Label name;
+        if (data) name.add(at<20?fields[at-15]:"Map"w);
+        else { name.add(mask?"Mask "w:"Layer "w); name.number(at+1); }
+        float y=113;
+        if (!maps) button(Box(l,y,l+28,y+step),DeskAction.changeLayer,"‹"w,false,0);
+        label(Box(l+28,y,r-28,y+step),name.value,accent,true);
+        if (!maps) button(Box(r-28,y,r,y+step),DeskAction.changeLayer,"›"w,false,1);
+        y+=step+3;
+        if (pane==1 && !data)
+        {
+            button(Box(l,y,mid,y+step-1),DeskAction.effect,"Keep alpha"w,f.has(Effect.keepAlpha),Effect.keepAlpha);
+            button(Box(mid,y,r,y+step-1),DeskAction.effect,"Clip below"w,f.has(Effect.clipped),Effect.clipped,at!=0);
+            y+=step;
+            button(Box(l,y,r,y+step-1),DeskAction.mixMode,modeNames[f.mode],f.mode!=Mode.normal,0,!f.has(Effect.adjustment));
+            y+=step;
+            enum controls=["Opacity"w,"Light"w,"Contrast"w,"Chroma"w];
+            int[4] values=[cast(int)f.opacity,f.light,f.contrast,f.saturation];
+            foreach (i,title;controls)
+            {
+                Label number;
+                if (values[i]<0) number.add("−"w);
+                number.number(values[i]<0?-values[i]:values[i]);
+                label(Box(l+3,y,r-87,y+step),title,muted);
+                button(Box(r-87,y,r-62,y+step-1),DeskAction.adjust,"−"w,false,cast(uint)i*2);
+                label(Box(r-62,y,r-25,y+step),number.value,light,true);
+                button(Box(r-25,y,r,y+step-1),DeskAction.adjust,"+"w,false,cast(uint)i*2+1);
+                y+=step;
+            }
+            button(Box(l,y,mid,y+step-1),DeskAction.effect,"Grade"w,f.has(Effect.grade),Effect.grade);
+            button(Box(mid,y,r,y+step-1),DeskAction.effect,"Grade below"w,f.has(Effect.adjustment),Effect.adjustment,at!=0);
+            y+=step;
+            rect(Box(l,y,r,y+1),well);
+            button(Box(l,y+1,mid,y+step-1),DeskAction.effect,"Mask"w,f.has(Effect.mask),Effect.mask);
+            button(Box(mid,y+1,r,y+step-1),DeskAction.effect,"Invert"w,f.has(Effect.invert),Effect.invert);
+            y+=step;
+            button(Box(l,y,r,y+step-1),DeskAction.effect,"Protect hidden paint"w,f.has(Effect.protectMask),Effect.protectMask);
+            y+=step;
+            button(Box(l,y,r,y+step-1),DeskAction.editMask,mask?"Return to paint"w:"Paint mask"w,mask);
+            y+=step;
+            if (mask && height>y+step+68)
+            {
+                button(Box(l,y,mid,y+step),DeskAction.strength,"Black"w,brush.value==0,0);
+                button(Box(mid,y,r,y+step),DeskAction.strength,"White"w,brush.value==65535,65535);
+            }
+        }
+        else if (pane==1)
+        {
+            label(Box(l+4,y,r,y+step),"Linear data"w,teal);
+            label(Box(l+4,y+step,r,y+2*step),"Use Area to fill"w,muted);
+            label(Box(l+4,y+2*step,r,y+3*step),"or move values."w,muted);
+        }
+        else if (pane==2)
+        {
+            const selected=b.selection.valid(b.w,b.h);
+            button(Box(l,y,mid,y+step-1),DeskAction.selection,"Select"w,tool==DeskAction.selection);
+            button(Box(mid,y,r,y+step-1),DeskAction.clearSelection,"Deselect"w,false,0,selected);
+            y+=step;
+            Label distance; distance.add("Step    "w); distance.number(moveBy); distance.add(" px"w);
+            button(Box(l,y,r,y+step-1),DeskAction.distance,distance.value);
+            y+=step;
+            button(Box(l,y,mid,y+step-1),DeskAction.resizeSelection,"Shrink"w,false,0,selected);
+            button(Box(mid,y,r,y+step-1),DeskAction.resizeSelection,"Grow"w,false,1,selected);
+            y+=step;
+            Label softness; softness.add("Feather   "w); softness.number(feather);
+            button(Box(l,y,l+28,y+step-1),DeskAction.feather,"−"w,false,0);
+            label(Box(l+28,y,r-28,y+step),softness.value,muted,true);
+            button(Box(r-28,y,r,y+step-1),DeskAction.feather,"+"w,false,1);
+            y+=step;
+            if (!data && !mask) rect(Box(l+1,y+4,l+14,y+step-4),brush.rgb);
+            button(Box(l+14,y,mid,y+step-1),DeskAction.patch,"Fill"w,false,RegionOp.fill);
+            button(Box(mid,y,r,y+step-1),DeskAction.patch,"Clear"w,false,RegionOp.clear);
+            y+=step;
+            label(Box(l,y,r,y+step),selected?"Move selected pixels"w:"Select to transform"w,muted,true);
+            y+=step;
+            enum arrows=["←"w,"→"w,"↑"w,"↓"w];
+            foreach (i,arrow;arrows)
+                button(Box(l+i*(r-l)/4,y,l+(i+1)*(r-l)/4,y+step-1),DeskAction.shift,arrow,false,cast(uint)i,selected);
+            y+=step;
+            button(Box(l,y,mid,y+step-1),DeskAction.patch,"Flip H"w,false,RegionOp.flipX,selected);
+            button(Box(mid,y,r,y+step-1),DeskAction.patch,"Flip V"w,false,RegionOp.flipY,selected);
+            y+=step;
+            button(Box(l,y,mid,y+step-1),DeskAction.patch,"−90°"w,false,RegionOp.counterClockwise,selected);
+            button(Box(mid,y,r,y+step-1),DeskAction.patch,"+90°"w,false,RegionOp.clockwise,selected);
+            y+=step;
+            if (mask) button(Box(l,y,r,y+step-1),DeskAction.patch,"Mask from alpha"w,false,RegionOp.silhouette);
+        }
+        else
+        {
+            button(Box(l,y,mid,y+step-1),DeskAction.browse,"First"w,false,3);
+            button(Box(mid,y,r,y+step-1),DeskAction.browse,"Latest"w,false,2);
+            y+=step;
+            button(Box(l,y,mid,y+step-1),DeskAction.browse,"Earlier"w,false,0,revisionReady);
+            button(Box(mid,y,r,y+step-1),DeskAction.browse,"Later"w,false,1,revisionReady);
+            y+=step;
+            if (revisionReady)
+            {
+                Label id;
+                id.add("Edit "w);id.number(chosen.id);id.add("   /   "w);id.add(tips[chosen.brush.tip]);
+                label(Box(l+2,y,r,y+step),id.value,accent);
+                y+=step;
+                Label input;
+                input.number(chosen.points); input.add(" pts    "w); input.number(cast(uint)(chosen.brush.size+.5f)); input.add(" px"w);
+                label(Box(l+2,y,r,y+step),input.value,muted);
+                y+=step;
+                button(Box(l,y,r,y+step-1),DeskAction.recall,"Use recorded brush"w);
+                y+=step;
+                if (data || mask)
+                {
+                    Label amount; amount.add("Current   "w); amount.number(brush.value);
+                    label(Box(l+4,y,r,y+step),amount.value,light);
+                }
+                else
+                {
+                    rect(Box(l,y+4,l+22,y+step-4),chosen.brush.rgb);
+                    rect(Box(l+26,y+4,l+48,y+step-4),brush.rgb);
+                    button(Box(l+52,y,r,y+step-1),DeskAction.color,"New color"w);
+                }
+                y+=step;
+                label(Box(l+2,y,r,y+step),"Current size, opacity"w,muted);
+                label(Box(l+2,y+step,r,y+2*step),"and paint will replace"w,muted);
+                label(Box(l+2,y+step*2,r,y+3*step),"this mark in a copy."w,muted);
+                y+=step*3;
+                button(Box(l,y,r,y+step-1),DeskAction.revise,"Save revision…"w,true);
+            }
+            else label(Box(l+2,y,r,y+step),"Choose a brush stroke"w,muted);
+        }
+        button(Box(l,height-60,r,height-30),DeskAction.layers,"Back to tools"w);
+    }
+
     private void properties(float x)
     {
         auto b = book;
@@ -946,17 +1280,31 @@ struct Desktop
         }
         const top = shortView ? 236f : 277f;
         rect(Box(x,top,x+w,top+29),band);
-        label(Box(x+11,top,edge,top+29),maps ? "Material channels"w : "Paint layers"w);
+        if (maps) button(Box(x+4,top,edge,top+29),DeskAction.layers,"Channels  /  Edit"w);
+        else
+        {
+            button(Box(x+2,top,x+31,top+29),DeskAction.pageGroup,"‹"w,false,0);
+            button(Box(x+31,top,x+w-31,top+29),DeskAction.layers,"Layer controls"w);
+            button(Box(x+w-31,top,x+w-2,top+29),DeskAction.pageGroup,"›"w,false,1);
+        }
         const count = maps ? 6 : 4;
         const step = cast(float)limit((height-top-64)/count,20,39);
         foreach (i;0..count)
         {
             const t = top+32+i*step;
-            const index = maps ? targets[i] : cast(uint)(3-i);
-            const sel = maps && index==uint.max ? b.lit : index==b.layer;
+            const index = maps ? targets[i] : owner(b.layer)/4*4+cast(uint)(3-i);
+            const sel = maps && index==uint.max ? b.lit : index==owner(b.layer);
             Label name;
             if (maps) name.add(fields[i]);
-            else { name.add("Layer "w); name.number(index+1); }
+            else
+            {
+                const f=b.file.image.style(index);
+                if (sel && b.layer>=maskBase) name.add("Mask "w);
+                else if (f.has(Effect.adjustment)) name.add("Grade "w);
+                else name.add(f.has(Effect.clipped)?"↳ L"w:"Layer "w);
+                name.number(index+1);
+                if (f.has(Effect.mask)) name.add(" •"w);
+            }
             const bit = index == uint.max ? 0u : (1u<<index);
             const visible = !(b.hidden & bit), locked = (b.file.image.locked & bit) != 0;
             const left = x+(maps?5:42);
@@ -980,7 +1328,8 @@ struct Desktop
         if (!full)
         {
             if (wide) brushShelf(swap ? width-leftSize : 0);
-            if (settings) settingsPanel(swap ? 0 : width-rightSize);
+            if (pane) finishPanel(swap ? 0 : width-rightSize);
+            else if (settings) settingsPanel(swap ? 0 : width-rightSize);
             else properties(swap ? 0 : width-rightSize);
         }
         artwork();
@@ -989,7 +1338,9 @@ struct Desktop
         const info = report.length ? report : proposed ?
             (compareOriginal ? "Original visible   /   edits paused"w : "Proposed stroke   /   waiting for your decision"w) :
             sharing ? "Assistant enabled   /   Esc to take over"w :
+            b.file.preview ? "Preview   /   Enter to apply    Esc to discard"w :
             b.file.image.active ? "Painting  /  pending release"w :
+            b.layer>=maskBase ? "Mask target   /   L for layer controls"w :
             !b.file.opened ? "Ready  /  automatic local draft on first stroke"w :
             !b.file.writable ? "Read only  /  save a copy"w :
             b.draft ? "Local draft saved  /  File > Open local draft  /  Ctrl+S to name"w :

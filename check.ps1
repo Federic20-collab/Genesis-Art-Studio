@@ -172,7 +172,7 @@ function Invoke-ProjectBuild {
     $editor = 'source/studio/editor.d'
     $geometry = @('source/studio/pose.d', 'source/studio/presets.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d', 'source/studio/groups.d', 'source/studio/mirror.d', 'source/studio/pencil.d', 'source/studio/eraser.d', 'source/studio/brushes.d', 'source/studio/layers.d')
     $testInputs = @($curves, $editor, $view, $startup) + $geometry
-    $paint = @('source/studio/raster.d','source/studio/paintfile.d')
+    $paint = @('source/studio/raster.d','source/studio/paintfile.d','source/studio/finish.d')
     Invoke-Target 'raster_tests' 'rasterEntry' (@('tests/raster_tests.d','source/studio/document.d',"$platform/files.d") + $paint + $testInputs) @('kernel32')
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
@@ -198,6 +198,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'workspace_tests' 'workspaceTestEntry' $workspaceTests @('kernel32','d2d1','dwrite','ole32')
     $paintDesk = @('source/studio/desktop.d') + $paint
     $paintSession = @('source/studio/paintlive.d') + $paintDesk
+    Invoke-Target 'finish_tests' 'finishEntry' (@('tests/finish_tests.d') + $paintSession + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','ole32') -LinkOnly @('dwrite')
     Invoke-Target 'paint_live_tests' 'paintLiveEntry' (@('tests/paint_live_tests.d') + $paintSession + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','dwrite','ole32')
     Invoke-Target 'desktop_tests' 'desktopEntry' (@('tests/desktop_tests.d') + $paintDesk + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','dwrite','ole32')
     Invoke-Target 'production_tests' 'productionEntry' (@('tests/production_tests.d') + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','dwrite','ole32')
@@ -1234,6 +1235,15 @@ function Invoke-Target {
         # Test-DetailProfile runs these together in a fresh directory.
     } elseif ($name -in 'phase156-1024','phase156-2048') {
         # Test-CapacityProfile runs these together in a fresh directory.
+    } elseif ($name -eq 'finish_tests') {
+        $finishRoot = Join-Path $out ('paint-finish-' + [guid]::NewGuid().ToString('N'))
+        [void](New-Item -ItemType Directory -Path $finishRoot)
+        $child = Start-Process -FilePath $exe -WorkingDirectory $finishRoot -WindowStyle Hidden -PassThru -Wait
+        if ($child.ExitCode) { throw "Layer / replay check $($child.ExitCode) failed in $finishRoot" }
+        foreach ($leaf in 'layer.gaspaint','base.gaspaint','branch.gaspaint','fresh.gaspaint','finish.png','imported.gaspaint') {
+            Remove-Item -LiteralPath (Join-Path $finishRoot $leaf)
+        }
+        [IO.Directory]::Delete($finishRoot,$false)
     } elseif ($name -eq 'paint_live_tests') {
         $sessionRoot = Join-Path $out ('paint-live-' + [guid]::NewGuid().ToString('N'))
         [void](New-Item -ItemType Directory -Path $sessionRoot)
@@ -1255,7 +1265,8 @@ function Invoke-Target {
         } finally { $image.Dispose() }
         Copy-Item -LiteralPath (Join-Path $deskRoot 'desktop.png') -Destination (Join-Path $out 'paint-desktop.png')
         Copy-Item -LiteralPath (Join-Path $deskRoot 'brush.png') -Destination (Join-Path $out 'paint-brush.png')
-        foreach ($leaf in 'vector.genart','hybrid.gaspaint','copy.gaspaint','material.gaspaint','desktop.png','hybrid.png','brush.png','nib.gasbrush') {
+        Copy-Item -LiteralPath (Join-Path $deskRoot 'layers.png') -Destination (Join-Path $out 'paint-layers.png')
+        foreach ($leaf in 'vector.genart','hybrid.gaspaint','copy.gaspaint','material.gaspaint','desktop.png','hybrid.png','brush.png','nib.gasbrush','layers.png','replay.gaspaint') {
             Remove-Item -LiteralPath (Join-Path $deskRoot $leaf)
         }
         [IO.Directory]::Delete($deskRoot,$false)

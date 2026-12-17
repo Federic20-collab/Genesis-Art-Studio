@@ -31,6 +31,12 @@ The first entry offers three inspection tools. The second adds a stroke tool. St
 
 Use the returned session and revision on each request. Positions start at the upper left. Right and bottom edges of rectangles are exclusive. For preview column i, the source column is floor(x + (i + 0.5) × width / pixelWidth). Use the same rule with y, height and pixelHeight. The longest output edge is at most 1,024. Request a smaller crop for one-to-one inspection. Full-page previews use nearest pixel sampling and can omit small marks.
 
+### Masks and layer state
+
+The plane index in `paint_info` is zero-based. Color planes run from 0 to 15. Material planes occupy 16 through 23. Masks use 24 plus the color layer number. Check `plane`, `layer` and `onMask` before sending paint. Use `value` from 0 to 65535 on a mask. Zero reveals and 65535 hides, reversed by `inverted`. The selection still bounds the operation. Mode 2 of `paint_view` shows raw mask values in grayscale, or an isolated color layer with local opacity, grade and mask applied before clipping. Use mode 0 to see the result against the other layers.
+
+The artist chooses the target, [layer effects](FINISH.md) and protection before granting a session. The response includes `alphaLocked`, `masked`, `protectMask`, `clipped`, `adjustment`, `graded`, `layerOpacity` in percent and `blend` in the order listed in the layer guide, starting at zero. Erasing alpha-locked paint is refused. Fully protected strokes can return an empty edit. An adjustment layer can be inspected and its mask can be painted. Choose an ordinary color layer to paint pigment.
+
 ### Use the same brush as the artist
 
 The `brush` object from `paint_info` contains the current color and brush settings. Copy its fields to the top level of `paint_stroke` and add the target plane, session, revision, ID and points. The active preset stays under human control. The client can set individual stroke parameters without opening files. Inspection shares preset values including the foreground color. The tilt switch on a physical pen is local to the artist.

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-The [painting and material guide](PAINT.md) covers the new desktop in development build 0.283.0. Select **Vector** for the Phase 280 controls described below. Open **File → About Genesis Art Studio** there to check your version. The [project page](../README.md) has the Windows download and a worked example.
+The [painting and material guide](PAINT.md) covers the new desktop in development build 0.284.0. Select **Vector** for the Phase 280 controls described below. Open **File → About Genesis Art Studio** there to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 ## Start with a working copy
 

@@ -31,12 +31,27 @@ private extern(Windows)
 
     interface Imaging : IUnknown
     {
-        void _filename(); void _stream(); void _handle(); void _info(); void _decoder();
+        int fromFile(const(wchar)*,const(GUID)*,uint,uint,Decoder*);
+        void _stream(); void _handle(); void _info(); void _decoder();
         int encoder(const(GUID)*,const(GUID)*,Encoder*);
         void _palette();
         int converter(Converter*);
         void _scale(); void _clip(); void _flip(); void _newStream(); void _color(); void _transform();
         int bitmap(uint,uint,const(GUID)*,uint,Bitmap*);
+    }
+
+    interface Decoder : IUnknown
+    {
+        void _capability(); void _init();
+        int format(GUID*);
+        void _info(); void _palette(); void _meta(); void _preview(); void _profiles(); void _thumb();
+        int count(uint*);
+        int frame(uint,Decoded*);
+    }
+
+    interface Decoded : IUnknown
+    {
+        int size(uint*,uint*);
     }
 
     interface Bitmap : IUnknown
@@ -681,6 +696,35 @@ bool renderOverview(ref Block result, const(Stroke)[] items, bool paper, Page ca
 
 // The paint renderer supplies straight-alpha BGRA. Use the same Windows
 // encoder as vector documents, without a second premultiplication round trip.
+// Read one local PNG as straight-alpha, eight-bit sRGB samples. Profiles
+// and auxiliary metadata are deliberately not transferred to the project.
+bool readPixels(const(wchar)* path,ref Block data,out uint width,out uint height)
+{
+    if (!path || data.bytes.length || CoInitializeEx(null,2)<0) return false;
+    scope(exit) CoUninitialize();
+    Imaging factory;
+    auto cls=factoryClass,iid=factoryInterface;
+    if (CoCreateInstance(&cls,null,1,&iid,cast(void**)&factory)<0) return false;
+    scope(exit) release(factory);
+    Decoder source;
+    if (factory.fromFile(path,null,0x80000000u,0,&source)<0) return false;
+    scope(exit) release(source);
+    GUID format;
+    uint count;
+    if (source.format(&format)<0 || format!=png || source.count(&count)<0 || count!=1) return false;
+    Decoded frame;
+    if (source.frame(0,&frame)<0) return false;
+    scope(exit) release(frame);
+    if (frame.size(&width,&height)<0 || !width || !height || width>8192 || height>8192) return false;
+    Converter pixels;
+    if (factory.converter(&pixels)<0) return false;
+    scope(exit) release(pixels);
+    if (pixels.initialize(frame,&bgra,0,null,0,0)<0 || !data.allocate(width*height*4)) return false;
+    if (pixels.copyPixels(null,4*width,4*width*height,cast(ubyte*)data.bytes.ptr)<0)
+    { data.free(); return false; }
+    return true;
+}
+
 bool writePixels(const(wchar)* path, const(uint)[] rgba, uint width, uint height, Block* memory = null)
 {
     if (!width || !height || width > 8192 || height > 8192 ||

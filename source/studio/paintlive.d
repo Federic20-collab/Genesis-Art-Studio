@@ -49,9 +49,10 @@ struct PaintSession
             workspace.drag != DeskAction.none || !workspace.book.file.opened ||
             workspace.book.file.image.active || workspace.book.lit) return false;
         auto b = workspace.book;
-        const bit = 1u << b.layer;
+        const bit = layerBit(b.layer);
         if ((b.hidden & bit) || (mode != Permission.inspect &&
-            (!b.file.writable || (b.file.image.locked & bit)))) return false;
+            (!b.file.writable || (b.file.image.locked & bit) ||
+            (b.layer<colorCount && b.file.image.style(b.layer).has(Effect.adjustment))))) return false;
         desk = &workspace; doc = b;
         plane = b.layer; grant = token; permission = mode;
         restricted = b.selection.valid(b.w,b.h);
@@ -70,8 +71,8 @@ struct PaintSession
     private bool current()
     {
         if (!desk || desk.book != doc || desk.drag != DeskAction.none || doc.layer != plane ||
-            doc.lit || (doc.hidden & (1u<<plane))) return false;
-        if (permission != Permission.inspect && doc.file.image.locked & (1u<<plane)) return false;
+            doc.lit || (doc.hidden & layerBit(plane))) return false;
+        if (permission != Permission.inspect && doc.file.image.locked & layerBit(plane)) return false;
         return restricted ? doc.selection == clip : !doc.selection.valid(doc.w,doc.h);
     }
     void stop()
@@ -109,6 +110,18 @@ struct PaintSession
         w.add(",\"revision\":");w.number(doc.file.image.revision);
         w.add(",\"width\":");w.number(doc.w); w.add(",\"height\":");w.number(doc.h);
         w.add(",\"plane\":");w.number(plane);
+        const f=doc.file.image.style(owner(plane));
+        w.add(",\"layer\":");w.number(owner(plane));
+        w.add(",\"onMask\":");w.add(plane>=maskBase?"true":"false");
+        w.add(",\"blend\":");w.number(f.mode);
+        w.add(",\"layerOpacity\":");w.number(f.opacity);
+        w.add(",\"alphaLocked\":");w.add(f.has(Effect.keepAlpha)?"true":"false");
+        w.add(",\"masked\":");w.add(f.has(Effect.mask)?"true":"false");
+        w.add(",\"inverted\":");w.add(f.has(Effect.invert)?"true":"false");
+        w.add(",\"protectMask\":");w.add(f.has(Effect.protectMask)?"true":"false");
+        w.add(",\"clipped\":");w.add(f.has(Effect.clipped)?"true":"false");
+        w.add(",\"adjustment\":");w.add(f.has(Effect.adjustment)?"true":"false");
+        w.add(",\"graded\":");w.add(f.has(Effect.grade)?"true":"false");
         w.add(",\"scope\":");bounds(w,clip);
         w.add(",\"mode\":\"");
         w.add(permission==Permission.inspect?"inspect":permission==Permission.propose?"propose":"live");
@@ -137,7 +150,9 @@ struct PaintSession
     {
         const prior = mode==3;
         if (mode == 2 && plane < colorCount)
-            return doc.file.image.transfer.display(doc.file.image.pixel(plane,x,y));
+            return doc.file.image.transfer.display(doc.file.image.isolated(plane,x,y));
+        if (mode==2 && plane>=maskBase)
+            return 0xff000000u|(doc.file.image.scalar(plane,x,y)/257u)*0x010101u;
         const c = doc.display(x,y,false,prior);
         if (mode != 1) return c;
         const v = (((c>>16)&255)*54+((c>>8)&255)*183+(c&255)*19+128)>>8;

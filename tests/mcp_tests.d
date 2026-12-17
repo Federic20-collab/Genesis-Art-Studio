@@ -199,6 +199,9 @@ private void runTests()
         }
         auto info = runPaint("info",obj());
         assert(info["mode"].str=="live" && info["revision"].integer==0 && info["session"].integer==713);
+        assert(info["plane"].integer==0 && info["layer"].integer==0 && !info["onMask"].boolean &&
+            !info["alphaLocked"].boolean && !info["masked"].boolean && !info["graded"].boolean &&
+            info["blend"].integer==0 && info["layerOpacity"].integer==100);
         auto mark = obj("session",713,"revision",0,"id",1,"plane",0,"size",512,
             "tip",2,"rgb","#BA3300","points",[obj("x",256,"y",256,"pressure",1)]);
         assert(runPaint("stroke",mark)["revision"].integer==1);
