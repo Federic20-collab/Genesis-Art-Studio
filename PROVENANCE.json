@@ -11,7 +11,8 @@
       "spdx": "CC0-1.0",
       "source": "File origin and license register",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.1 metadata correction. Owner requested current version, language and license information. Sources at 98038737, public equivalents of the earlier local inputs and registered screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "Owner's Phase 000 instructions",
         "Project file plan",
         "Owner's Phase 001 instructions",
@@ -204,7 +205,8 @@
       "spdx": "CC0-1.0",
       "source": "Project purpose, dedication and setup",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.1 metadata correction. Owner requested current version, language and license information. Sources at 98038737, public equivalents of the earlier local inputs and registered screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "Owner's project goals",
         "Local verification workflow",
         "Phase 001 implementation and local test results",
@@ -426,7 +428,8 @@
       "spdx": "CC0-1.0",
       "source": "Prototype design and acceptance criteria",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.1 metadata correction. Owner requested current version, language and license information. Sources at 98038737, public equivalents of the earlier local inputs and registered screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "Owner's collaborative drawing goals",
         "Local platform capabilities",
         "Phase 001 implementation and local test results",
@@ -630,7 +633,8 @@
       "spdx": "CC0-1.0",
       "source": "Development inventory and dependency notes",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.1 metadata correction. Owner requested current version, language and license information. Sources at 98038737, public equivalents of the earlier local inputs and registered screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "Installed tool versions and license files",
         "Windows SDK headers",
         "Probe import report",
@@ -873,7 +877,8 @@
       "spdx": "CC0-1.0",
       "source": "SHA-256 baseline",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.1 metadata correction. Owner requested current version, language and license information. Sources at 98038737, public equivalents of the earlier local inputs and registered screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "check.d",
         "Registered files excluding this checksum list",
         "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
@@ -1671,6 +1676,7 @@
       "path": "source/studio/document.d",
       "source": "Versioned editable document grammar, decimal codec and validation",
       "inputs": [
+        "2026-12-17 Studio 0.289.1 metadata correction. Owner requested current version, language and license information. Sources at 98038737, public equivalents of the earlier local inputs and registered screenshots.",
         "Phase 004 goals",
         "source/studio/curves.d",
         "UTF-8 conversion via Windows API",
@@ -1900,6 +1906,7 @@
       "path": "source/studio/platform/dialogs.d",
       "source": "File menu, project dialogs and save workflow",
       "inputs": [
+        "2026-12-17 Studio 0.289.1 metadata correction. Owner requested current version, language and license information. Sources at 98038737, public equivalents of the earlier local inputs and registered screenshots.",
         "DMD Win32 declarations",
         "Microsoft OPENFILENAMEW contract",
         "source/studio/document.d",
@@ -2480,7 +2487,8 @@
       "path": "docs/LIVE.md",
       "source": "AI and local tool integration guide and protocol reference",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.1 metadata correction. Owner requested current version, language and license information. Sources at 98038737, public equivalents of the earlier local inputs and registered screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "Owner's live editing request",
         "Local Windows test results",
         "Windows API documentation",
@@ -7038,7 +7046,8 @@
       "spdx": "CC0-1.0",
       "source": "User guide reorganized from the project README and checked against the Phase 099 editor, Live commands and format guides.",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.1 metadata correction. Owner requested current version, language and license information. Sources at 98038737, public equivalents of the earlier local inputs and registered screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "README.md at 435ba30",
         "docs/PHASE-099.md",
         "docs/PHASE-095.md",
@@ -13369,7 +13378,8 @@
       "spdx": "CC0-1.0",
       "source": "Native painting workflow, acceptance evidence and limits.",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.1 metadata correction. Owner requested current version, language and license information. Sources at 98038737, public equivalents of the earlier local inputs and registered screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "2026-12-17 Painting M1. Shared tiled strokes, numerical maps, journal, replay and old drawing preservation.",
         "source/studio/platform/files.d",
         "source/studio/view.d",
@@ -13498,7 +13508,7 @@
       "spdx": "CC0-1.0",
       "source": "Local paint protocol and tool permissions.",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "source/studio/paintfile.d",
         "source/studio/desktop.d",
@@ -13644,7 +13654,7 @@
       "inputs": [
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools",
+        "Project sources at public revision ca77032 and prior build and verification tools",
         "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks."
       ]
     },
@@ -13657,7 +13667,7 @@
       "inputs": [
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools"
+        "Project sources at public revision ca77032 and prior build and verification tools"
       ]
     },
     {
@@ -13667,10 +13677,10 @@
       "spdx": "0BSD",
       "source": "D validation of tracked inputs, rights, hashes and examples.",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools"
+        "Project sources at public revision ca77032 and prior build and verification tools"
       ]
     },
     {
@@ -13682,7 +13692,7 @@
       "inputs": [
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools",
+        "Project sources at public revision ca77032 and prior build and verification tools",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands."
       ]
     },
@@ -13695,7 +13705,7 @@
       "inputs": [
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools",
+        "Project sources at public revision ca77032 and prior build and verification tools",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
         "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks.",
         "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
@@ -13708,10 +13718,10 @@
       "spdx": "0BSD",
       "source": "D native image, archive, SVG, interchange and drawing export checks.",
       "inputs": [
-        "tests/document_tests.d at 7c0f4dc. Fixed SVG, model file and decoded ARGB expectations from verified 0.286.0 fixtures.",
+        "tests/document_tests.d at ca77032. Fixed SVG, model file and decoded ARGB expectations from verified 0.286.0 fixtures.",
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools"
+        "Project sources at public revision ca77032 and prior build and verification tools"
       ]
     },
     {
@@ -13723,7 +13733,7 @@
       "inputs": [
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools"
+        "Project sources at public revision ca77032 and prior build and verification tools"
       ]
     },
     {
@@ -13735,7 +13745,7 @@
       "inputs": [
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools"
+        "Project sources at public revision ca77032 and prior build and verification tools"
       ]
     },
     {
@@ -13745,10 +13755,10 @@
       "spdx": "0BSD",
       "source": "D checks for release staging, standalone Windows launch and publishing at a verified revision.",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools"
+        "Project sources at public revision ca77032 and prior build and verification tools"
       ]
     },
     {
@@ -13760,7 +13770,7 @@
       "inputs": [
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools"
+        "Project sources at public revision ca77032 and prior build and verification tools"
       ]
     },
     {
@@ -13772,7 +13782,7 @@
       "inputs": [
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools"
+        "Project sources at public revision ca77032 and prior build and verification tools"
       ]
     },
     {
@@ -13784,7 +13794,7 @@
       "inputs": [
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
-        "Project sources at local revision 7c0f4dc and prior build and verification tools",
+        "Project sources at public revision ca77032 and prior build and verification tools",
         "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks."
       ]
     },
@@ -13823,7 +13833,8 @@
       "spdx": "CC0-1.0",
       "source": "Material projection, cutouts, map inspection, supported geometry and limits.",
       "inputs": [
-        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
+        "2026-12-17 Studio 0.289.1 metadata correction. Owner requested current version, language and license information. Sources at 98038737, public equivalents of the earlier local inputs and registered screenshots.",
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at the source tree published as 9f5fb1d, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
         "source/studio/surface.d",
         "source/studio/raster.d",
@@ -13931,7 +13942,7 @@
   ],
   "lineage": {
     "date": "2026-12-17",
-    "previous_revision": "7c0f4dcd85f90113031b4a537343aa2cee1fcc7f",
+    "previous_revision": "ca7703239786fff64bf433e701ac4c6a6fdd5332",
     "terms": "Original implementations and D ports under 0BSD. Original reference data under CC0-1.0.",
     "source": "Input paths below and in files refer to the current D successors of the build, Live, recovery, character and scene tools. The previous revision preserves the precise input paths, creators, sources and terms at the time.",
     "successors": ["check.d", "assistant/live.d", "tools/journals.d", "tools/sheets.d", "assistant/scene.d"]

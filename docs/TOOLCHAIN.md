@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Studio 0.289.0 checks 89 Vector tools, including 17 read-only tools. The separate Paint mode has three inspection tools and one stroke tool.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Studio 0.289.1 checks 89 Vector tools, including 17 read-only tools. The separate Paint mode has three inspection tools and one stroke tool.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -379,6 +379,10 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phases 176–179](PHASE-179.md) check both card orders on mirrored straight and bent fingers, 16 reachable and 16 short thumbs, 20 shoe edge points at two scales and eight rolls. Check both floor levels, fixed pivots, leg lengths within 0.02 px, Plant, rejected edits and exact Undo. Test combined and separate version 17 records, version 16 recovery and the contact controls at 96, 144 and 192 DPI. Exercise the writable tool against the D Live fixture and confirm the read-only list stays at 16.
 
 [Phases 180–181](PHASE-181.md) exercise a rigid frame and its inverse, a quarter turn of a cubic and a gradient-filled shape, selection scope, a locked neighbor, a collapsed axis, off-page geometry, stale inputs, drawing Undo and guide Undo. Check preview pixels and button hits at 618 and 1080 logical pixels across 96, 144 and 192 DPI with the offscreen workspace probes.
+
+## Painting and materials checks
+
+Studio 0.289.1 uses the [D driver](D-BUILD.md) for all 48 build targets, including comparison builds and fixtures. The paint checks cover journal replay, brushes, linked maps, masks, block projection, terrain export and checkpoint handoff. The local `--keyboard` check exercises the actual window with an isolated user profile. The release job runs the standalone launch check. Physical pen behavior, display differences and imports into a game engine still require separate testing.
 
 ## Windows downloads
 

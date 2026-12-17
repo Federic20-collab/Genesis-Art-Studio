@@ -9,7 +9,9 @@ Paint an illustration, draw editable curves, plan a pose or make a seamless text
 
 *Studio 0.289.0 • Neri at 22% zoom • 2640 × 3840 • 15 painted layers.* [See the original-size detail and how the painting was tested](docs/PAINT.md#neri-at-drawing-scale).
 
-## Highlights in 0.289.0
+## Highlights in 0.289.1
+
+This update corrects the version and license information in the About dialog. It also links the source register to the public commit history. The painting tools shown in the 0.289.0 screenshots are unchanged.
 
 - Paint on 16 layers with ten brush tips, including wet paint, smudge, airbrush and custom nibs. Use masks and adjustments, revise a stroke and export a transparent PNG.
 - Wrap a brush around a texture, link material channels, work across four terrain tiles or paint across the edges of a built-in 3D block.
@@ -174,7 +176,7 @@ Use **Ctrl+S** to keep editable paths, layers, masks and gradients in a `.genart
 
 ## Build and check
 
-Install [DMD for Windows](https://dlang.org/download.html), the only development tool you need to install. Clone or extract this repository and run the following command from the project folder.
+The editor, companion tools, build driver and tests are written in D. The [Windows workflow](.github/workflows/windows-release.yml) sets up the compiler on GitHub and calls the same D driver. Install [DMD for Windows](https://dlang.org/download.html) to build locally. Clone or extract this repository and run the following command from the project folder.
 
 ```text
 dmd.exe -m64 -i=tools -run check.d

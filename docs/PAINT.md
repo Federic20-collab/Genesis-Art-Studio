@@ -2,7 +2,7 @@
 
 # Painting and materials on Windows
 
-Studio 0.289.0 opens maximized in Paint. The original drawing editor remains available through **Vector**. **Figure** opens its pose tools. Exit the pose editor before returning with **File → Painting studio** or **Ctrl+Tab**. Finish any active vector operation and stop the vector Live session before switching. Both workspaces retain their open documents.
+Studio 0.289.1 opens maximized in Paint. The original drawing editor remains available through **Vector**. **Figure** opens its pose tools. Exit the pose editor before returning with **File → Painting studio** or **Ctrl+Tab**. Finish any active vector operation and stop the vector Live session before switching. Both workspaces retain their open documents.
 
 Use **F6** to find visible controls, **F2** to move a keyboard cursor and **Layout** to save or reset the panels. See [workspace controls](WORKSPACE.md).
 

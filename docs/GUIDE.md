@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-Studio 0.289.0 starts in **Paint**. [Download the editor](../README.md#get-started) or [build it with DMD](D-BUILD.md).
+Studio 0.289.1 starts in **Paint**. [Download the editor](../README.md#get-started) or [build it with DMD](D-BUILD.md).
 
 | Workspace | First steps |
 | --- | --- |

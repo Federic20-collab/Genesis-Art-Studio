@@ -2,7 +2,7 @@
 
 # Painting a material on a block
 
-Use **Materials → Surface → 3D** in Studio 0.289.0. Start on a new material or a copy. The texture you already have becomes the surface of the block. Edits change that texture. A 3∶2 document such as 1536 × 1024 gives each face a square region.
+Use **Materials → Surface → 3D** in Studio 0.289.1. Start on a new material or a copy. The texture you already have becomes the surface of the block. Edits change that texture. A 3∶2 document such as 1536 × 1024 gives each face a square region.
 
 ## Try a seam
 

@@ -2921,10 +2921,10 @@ struct Projects
         if (cmd == Command.about)
         {
             enum wstring buildVersion = studioVersion;
-            enum details = "Genesis Art Studio   ·   Phase 160\r\nWindows x64   ·   Version "w ~
+            enum details = "Genesis Art Studio   ·   Windows x64\r\nVersion "w ~
                            buildVersion ~ "\r\n\r\n"w ~
-                           "Pencil   N      Brushes   Shift+B      Layers   Shift+F3\r\n\r\n"w ~
-                           "Original code   0BSD\r\nOriginal documentation and sample art   CC0 1.0\r\n"w ~
+                           "Paint   ·   Materials   ·   Vector   ·   Figure\r\n\r\n"w ~
+                           "Original code and tools   0BSD\r\nOriginal art, documentation and project data   CC0 1.0\r\n"w ~
                            "Your drawings are yours to license."w;
             MessageBoxW(owner,details.ptr,"About Genesis Art Studio"w.ptr,MB_OK);
             return false;

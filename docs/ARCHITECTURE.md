@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio architecture
 
-Studio 0.289.0 starts in [Paint](PAINT.md). The [desktop](../source/studio/desktop.d) keeps separate Paint and Materials documents. Both use a [tiled raster engine](../source/studio/raster.d), a [checksummed journal](../source/studio/paintfile.d) and [scoped client requests](../source/studio/paintlive.d). The same engine handles brush samples from the artist and authorized Live strokes. [Layer effects](FINISH.md), [material channels](MATERIALS.md), [terrain](TERRAIN.md) and [projection](PROJECTION.md) share that history. A [task checkpoint](HANDOFF.md) stores the journal and editing context for a new working copy.
+Studio 0.289.1 starts in [Paint](PAINT.md). The [desktop](../source/studio/desktop.d) keeps separate Paint and Materials documents. Both use a [tiled raster engine](../source/studio/raster.d), a [checksummed journal](../source/studio/paintfile.d) and [scoped client requests](../source/studio/paintlive.d). The same engine handles brush samples from the artist and authorized Live strokes. [Layer effects](FINISH.md), [material channels](MATERIALS.md), [terrain](TERRAIN.md) and [projection](PROJECTION.md) share that history. A [task checkpoint](HANDOFF.md) stores the journal and editing context for a new working copy.
 
 ## Vector and Figure architecture
 
