@@ -8,4 +8,4 @@ Save the drawing, reopen and compare the colored shapes against a Live preview a
 
 The technical sheet uses six treatments on circles and rounded panels with separate contact patches. The linked edit touches two of eighteen shapes. The saved PNG and matched preview agree byte for byte. SVG output is checked for repeatability. Color on another monitor or SVG viewer still requires visual review.
 
-[Previous](PHASE-208.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)
+[Previous](PHASE-208.md) · [Next](PHASE-210.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)

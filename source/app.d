@@ -558,6 +558,12 @@ private struct Studio
                               ui.replacementSource(),customColors.ptr))
                 ui.report = "Select visible, unlocked artwork outside masks"w;
         }
+        else if (op == Command.parts || op == Command.importStack)
+        {
+            if (occupied() || ui.preview || ui.region.active) return;
+            ui.report = op == Command.parts ? attachedParts(window,ui.editor) : projects.importStack(window,ui.editor);
+            ui.list.reset();
+        }
         else if (op == Command.lighting)
         {
             if (occupied() || ui.preview || ui.region.active || !adjustLighting(window,ui.editor))

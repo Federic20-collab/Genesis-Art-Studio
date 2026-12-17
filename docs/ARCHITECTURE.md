@@ -561,3 +561,7 @@ Live builds the same candidate in its private document. A successful save return
 ## Editable lighting
 
 Format 21 includes `light` before the format 20 dynamics row. Keep base RGB separate from generated stops. Project cubic extrema onto the clockwise light direction, then resolve each preset into an ordinary linear or radial fill. Independent vector editing remains possible. Rebuilding replaces manual stop edits. Bake before preserving a hand-adjusted gradient. A [linked change](PHASE-208.md) requires set equality with all paths carrying the same positive link. The preview and Live write both start from the committed drawing.
+
+## Attached paths
+
+Native format 22 adds a part record before lighting. The record carries a source ID, piece index and count, layout parameters, biased signed offsets, rest length and local appearance flag. A 128-segment distance table samples the source curve. Edge curves use local tangents. Strand handles use the original cubic derivative. Refresh reads independent sources only and rebuilds a staged selection. A failed operation discards the candidate. A [stack transfer](PHASE-218.md) rebinds layers and remaps internal references before a single history commit.

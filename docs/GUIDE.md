@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 209** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 219** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -142,6 +142,10 @@ Use **W** for pressure. Press **Shift+W** to cycle [width](PHASE-190.md), respon
 ### Light filled shapes
 
 Use **File → Light and material** for [direction](PHASE-200.md), [cel shadows](PHASE-201.md), [highlights](PHASE-202.md), [contact](PHASE-203.md) and [feathering](PHASE-204.md). Try [skin or hair](PHASE-205.md), [material presets](PHASE-206.md) and [surface variation](PHASE-207.md). **Link** assigns a group for explicit [recoloring](PHASE-208.md). Apply replaces existing fill gradients. Bake preserves the visible result without the recipe. Check the [final colors](PHASE-209.md) after export.
+
+### Attach and reuse parts
+
+Choose **File → Attached parts** on one open reference. Add a [sleeve](PHASE-210.md), [seam](PHASE-211.md), [folds](PHASE-212.md), [pendant](PHASE-213.md), [hair](PHASE-214.md) or [pin](PHASE-215.md). Select the reference again for each new group. After editing the guide, select the resulting parts and **Refresh**. Use **Instance** for a [linked copy](PHASE-216.md), **Local paint** for overrides or **Detach** for [independent art](PHASE-217.md). Move complete same-size stacks with [Insert layered drawing](PHASE-218.md). Check [recovery and transfer](PHASE-219.md) before relying on a complex layout.
 
 With Head open, choose [Face](PHASE-168.md) or press **M**. Adjust **Nose**, **Mouth**, **Width** (mouth span), **Ears** (center level) or **Ear size** with **J / K** or **− / +**. The eyes, nose and mouth stay at least four percentage points apart vertically in the head frame. **Back**, **M** or **Esc** returns to Head. **Remove** in Face removes only the new marks. **Remove** in Head removes the entire head guide. With Face enabled and head pitch at zero, **Ctrl+F8** saves a separate version 9 layout for Studio 0.168.0 or later.
 

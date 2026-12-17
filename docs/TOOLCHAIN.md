@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 209 checks 87 MCP tools, including 16 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 219 checks 88 MCP tools, including 16 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -399,3 +399,5 @@ Before distributing any future binary, review its linked libraries, bundled file
 [Phases 190–199](PHASE-199.md) check interpolation, response, tapers, variation, gesture joins, the first and last samples at two simulated speeds, cuts, exact readback, invalid input and stale named brush saves. Test all seven control pages at three DPI settings and two window widths. Inspect a partial bridge edit and reset.
 
 [Phases 200–209](PHASE-209.md) run the native dialog in a hidden window and exercise seven treatments at six angles, two positions and two feather settings. Validate gradient structure, repeatable seeds, Cancel, invalid inputs, one drawing Undo, locked neighbors and full group membership. Inspect linked edits, Bake and Flat over the bridge.
+
+[Phases 210–219](PHASE-219.md) test seven attachment kinds, dialog validation, negative offsets, compression, gravity, local paint, inheritance and detachment. Insert a masked, clipped stack with name, layer, path and link collisions. Reject mismatched pages. Recover attached art and move the restored reference. Exercise the writable bridge against an independent Live drawing.

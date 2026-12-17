@@ -9,7 +9,7 @@ import studio.contour;
 import studio.platform.files;
 
 // Shared producer version for the editor, assistant and exported records.
-enum studioVersion = "0.209.0";
+enum studioVersion = "0.219.0";
 // One complete UTF-8 Live line including its newline. Allow full ID sets
 // with ten-digit IDs, plus coordinates for an eraser stroke.
 enum liveLineBytes = 32*1024;
@@ -207,7 +207,7 @@ void writeLayers(ref Writer w, ref const LayerStack layers, bool full = false)
 bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerStack.init)
 {
     if (items.length > maxCurves || !layers.valid() || !layers.ordered(items)) return false;
-    bool halves, dynamics, lighting;
+    bool halves, dynamics, lighting, parts;
     bool states, groups, opacity, gradients, stops, coats, ranges, pressures;
     foreach (ref s; items)
     {
@@ -220,6 +220,8 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         if (s.gradient.active()) states = groups = opacity = gradients = true;
         if (s.gradient.extended()) stops = true;
         if (s.coat > maxCurves || (s.closed() && s.coat)) return false;
+        if (!s.component.valid() || (s.component.source && s.id == s.component.source)) return false;
+        if (s.component.kind != Attachment.none) parts = lighting = dynamics = halves = true;
         if (!s.lighting.valid()) return false;
         if (s.lighting.material != Finish.none)
         {
@@ -235,7 +237,7 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
     }
     const layered = halves || layers != LayerStack.init;
     if (layered) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
-    w.add(lighting ? "GenesisArtStudio 21" : dynamics ? "GenesisArtStudio 20" : halves ? "GenesisArtStudio 19" :
+    w.add(parts ? "GenesisArtStudio 22" : lighting ? "GenesisArtStudio 21" : dynamics ? "GenesisArtStudio 20" : halves ? "GenesisArtStudio 19" :
           !layers.page.preset() ? "GenesisArtStudio 18" : layers.page != Page.init ? "GenesisArtStudio 17" :
           layers.hiddenFolders() ? "GenesisArtStudio 16" :
           layers.folders() ? "GenesisArtStudio 15" : layers.masked() ? "GenesisArtStudio 14" : layers.clipping() ? "GenesisArtStudio 13" :
@@ -288,6 +290,20 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         {
             w.add("pressure "); w.decimal(s.pressure.start); w.put(' '); w.decimal(s.pressure.end);
             foreach (level; s.pressure.levels) { w.put(' '); w.number(level); }
+            w.add("\n  ");
+        }
+        if (parts)
+        {
+            const c = s.component;
+            w.add("part "); w.add(attachmentKeys[c.kind]);
+            if (c.kind != Attachment.none)
+            {
+                w.put(' '); w.number(c.source);
+                foreach (v; [c.index,c.pieces,c.width,c.spacing,c.density,c.gravity,c.dx+8192,c.dy+8192])
+                { w.put(' '); w.number(v); }
+                w.put(' '); w.decimal(c.rest);
+                w.put(' '); w.number(c.local);
+            }
             w.add("\n  ");
         }
         if (lighting)
@@ -591,7 +607,7 @@ struct Reader
         return true;
     }
 
-    bool item(ref Stroke s, RecordForm form = RecordForm.plain, Page page = Page.init, bool allowPreset = false, bool halves = false, bool dynamicInk = false, bool lighting = false)
+    bool item(ref Stroke s, RecordForm form = RecordForm.plain, Page page = Page.init, bool allowPreset = false, bool halves = false, bool dynamicInk = false, bool lighting = false, bool parts = false)
     {
         size_t start = pos;
         const shape = take("shape");
@@ -676,6 +692,31 @@ struct Reader
         {
             if (form == RecordForm.pressures) return false;
             pos = start;
+        }
+        if (parts)
+        {
+            if (!take("part")) return false;
+            const key = token();
+            int mode = -1;
+            foreach (i,k; attachmentKeys) if (key == k) mode = cast(int)i;
+            if (mode < 0) return false;
+            if (mode)
+            {
+                auto c = &s.component;
+                c.kind = cast(Attachment)mode;
+                c.source = number(uint.max-1);
+                c.index = number(64);
+                c.pieces = number(65);
+                c.width = number(320);
+                c.spacing = number(160);
+                c.density = number(12);
+                c.gravity = number(100);
+                c.dx = cast(int)number(16384)-8192;
+                c.dy = cast(int)number(16384)-8192;
+                c.rest = decimal();
+                c.local = number(1)!=0;
+                if (failed || !c.valid() || c.source==s.id) return false;
+            }
         }
         if (lighting)
         {
@@ -838,7 +879,8 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    const lighting = n == "21";
+    const parts = n == "22";
+    const lighting = parts || n == "21";
     const dynamicInk = lighting || n == "20";
     const layered = dynamicInk || (n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '9');
     if (!layered && (n.length != 1 || n[0] < '1' || n[0] > '9')) return false;
@@ -868,7 +910,7 @@ bool parse(const(char)[] bytes, ref Document doc)
             if (next < rank) return false;
             rank = next;
         }
-        if (!r.item(doc.items[i],form,page,false,dynamicInk || (layered && n[1] == '9'),dynamicInk,lighting)) return false;
+        if (!r.item(doc.items[i],form,page,false,dynamicInk || (layered && n[1] == '9'),dynamicInk,lighting,parts)) return false;
         doc.layers.bind(rank,doc.items[i]);
         if (!ids.add(doc.items[i].id,cast(int)i)) return false;
     }

@@ -5,7 +5,7 @@ import assistant.catalog;
 import studio.pose : contactFields, shapeFields, thumbFields, fingerBendFields, fingerFields, baseFields, palmKeys, palmFields, HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
-import studio.curves : Finish, Lighting, finishKeys, lightFields, Dynamics, ObjectName, Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
+import studio.curves : Attachment, attachmentKeys, Finish, Lighting, finishKeys, lightFields, Dynamics, ObjectName, Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
 import studio.view : Point, Page, PageRegion, RegionScale, maxPageEdge, FigureGuides, Landmarks, FaceGuides;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
@@ -142,6 +142,14 @@ private J describe(ref const Stroke s, bool summary)
     }
     item["stroke"] = obj("color", rgb(p.stroke), "enabled", p.outline, "opacity", p.strokeOpacity);
     item["fill"] = obj("color", rgb(p.fill), "enabled", p.solid, "opacity", p.fillOpacity);
+    item["component"] = J.init;
+    if (s.component.kind != Attachment.none)
+    {
+        const c = s.component;
+        item["component"] = obj("source",c.source,"kind",attachmentKeys[c.kind],"index",c.index,
+            "pieces",c.pieces,"width",c.width,"spacing",c.spacing,"density",c.density,
+            "gravity",c.gravity,"dx",c.dx,"dy",c.dy,"rest",c.rest,"local",c.local);
+    }
     item["lighting"] = J.init;
     if (s.lighting.material != Finish.none)
     {
@@ -946,6 +954,7 @@ private string editCommand(string tool, J a)
         case "group":
         case "erase":
         case "coat":
+        case "parts":
         case "lighting":
         case "replace_color":
         case "adjust_tone":
@@ -1003,6 +1012,21 @@ private string editCommand(string tool, J a)
                 if (tool == "coat") return "coat " ~ ids ~ values("mode");
                 if (tool == "group")
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
+                if (tool == "parts")
+                {
+                    const action = val("action");
+                    auto spec = "parts " ~ ids ~ " " ~ action;
+                    if (action != "create")
+                    {
+                        check(a.object.length == 3,"Only revision, ids and action apply to existing parts.");
+                        return spec;
+                    }
+                    check(used.length == 1 && a.has("kind"),"Choose a kind and a single source.");
+                    spec ~= " " ~ val("kind");
+                    foreach (i,k; ["width","spacing","density","gravity","dx","dy"])
+                        spec ~= " " ~ a.field(k,J([64,18,5,85,80,0][i])).integer.to!string;
+                    return spec;
+                }
                 if (tool == "lighting")
                 {
                     const action = val("action");
@@ -1809,7 +1833,7 @@ J callTool(Send send, J tool, J args)
     if (args.has("layer") && name != "layer") command = "on " ~ token(args["layer"]) ~ " " ~ command;
 
     auto saved = client.request(revision.to!string ~ " " ~ command);
-    if (name == "pencil" || name == "brush_stroke" || (name == "erase" && saved.body != "unchanged"))
+    if ((name == "parts" && args["action"].str == "create") || name == "pencil" || name == "brush_stroke" || (name == "erase" && saved.body != "unchanged"))
     {
         check(take(saved.body) == (name == "erase" ? "erased" : "pencil"));
         const n = number(saved.body);

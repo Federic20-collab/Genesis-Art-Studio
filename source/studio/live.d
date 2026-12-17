@@ -10,7 +10,7 @@ import studio.transform;
 import studio.mirror;
 import studio.pencil;
 import studio.eraser;
-import studio.selection : LightChange, LightOp, lightActions, applyAppearance, AppearanceResult, Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis,
+import studio.selection : changeParts, LightChange, LightOp, lightActions, applyAppearance, AppearanceResult, Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis,
                           Tone, HueShift, Saturation, toneChannels, matchingPaint, usesColor, ColorReplacement;
 import studio.palette : Channel;
 import studio.presets;
@@ -579,6 +579,36 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     }
     if (equal(op,"align-guide")) return alignGuide(r,next,e,session.guides,locked,error);
     if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
+    if (equal(op,"parts"))
+    {
+        Members parts;
+        if (!readSet(r,e,parts,locked)) return false;
+        const key = r.token();
+        int mode = -1;
+        foreach (i,k; partKeys) if (equal(key,k)) mode = cast(int)i;
+        if (mode<0) return false;
+        Component spec;
+        if (mode==PartAction.create)
+        {
+            const kind = r.token();
+            foreach (i,k; attachmentKeys) if (equal(kind,k)) spec.kind = cast(Attachment)i;
+            spec.width = r.number(320);
+            spec.spacing = r.number(160);
+            spec.density = r.number(12);
+            spec.gravity = r.number(100);
+            const offset = r.point();
+            if (!(offset.x>=-8192 && offset.x<=8192 && offset.y>=-8192 && offset.y<=8192) ||
+                offset.x!=cast(int)offset.x || offset.y!=cast(int)offset.y) return false;
+            spec.dx = cast(int)offset.x;
+            spec.dy = cast(int)offset.y;
+        }
+        auto seed = e.copySeed();
+        const old = next.count;
+        if (!complete(r) || !changeParts(next.items,next.count,parts,cast(PartAction)mode,spec,next.layers,seed,insertion))
+            return false;
+        penciled = next.count-old;
+        return true;
+    }
     if (equal(op,"lighting"))
     {
         Members parts;

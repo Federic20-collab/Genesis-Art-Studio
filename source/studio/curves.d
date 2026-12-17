@@ -144,6 +144,47 @@ bool validName(const(wchar)[] s)
 
 // A lighting recipe keeps the source paint separate from its editable
 // output gradient. Linked color changes are explicit document edits.
+enum Attachment : int { none, sleeve, seam, folds, pendant, hair, pin, instance }
+enum string[8] attachmentKeys = ["none","sleeve","seam","folds","pendant","hair","pin","instance"];
+enum PartAction : int { create, refresh, local, inherit, detach }
+enum string[5] partKeys = ["create","refresh","local","inherit","detach"];
+
+// Each generated path is still editable. Its recipe is consulted only on
+// explicit refresh. Copies never depend on an external path or file name.
+struct Component
+{
+    Attachment kind;
+    uint source;
+    int index;
+    int pieces = 1;
+    int width = 64;
+    int spacing = 18;
+    int density = 5;
+    int gravity = 85;
+    int dx = 80, dy;
+    double rest = 0;
+    bool local;
+
+    bool valid() const nothrow
+    {
+        if (kind == Attachment.none) return this == Component.init;
+        if (kind < Attachment.sleeve || kind > Attachment.max || !source || source == uint.max ||
+            index < 0 || index >= pieces || pieces > 65 || width < 8 || width > 320 ||
+            spacing < 4 || spacing > 160 || density < 1 || density > 12 || gravity < 0 || gravity > 100 ||
+            dx < -8192 || dx > 8192 || dy < -8192 || dy > 8192 || !(rest >= 0 && rest <= 1e8)) return false;
+        if (kind != Attachment.instance && rest < 1) return false;
+        final switch (kind)
+        {
+            case Attachment.none: return false;
+            case Attachment.sleeve: case Attachment.pendant: return pieces == 2;
+            case Attachment.seam: return pieces >= 2;
+            case Attachment.hair: return pieces == density+1;
+            case Attachment.folds: return pieces == density;
+            case Attachment.pin: case Attachment.instance: return pieces == 1;
+        }
+    }
+}
+
 enum Finish : int { none, cel, skin, hair, cloth, leather, metal, contact }
 enum string[8] finishKeys = ["none","cel","skin","hair","cloth","leather","metal","contact"];
 enum string[11] lightFields = ["angle","split","feather","shadow","shine","rim","bounce","texture","seed","link","grade"];
@@ -508,6 +549,7 @@ struct Stroke
     Style style;
     Gradient gradient;
     Lighting lighting;
+    Component component;
     Contour loop;
     bool hidden, locked;
     uint layer = 1;
@@ -564,7 +606,7 @@ struct Stroke
             layerOpacity != other.layerOpacity || layerBlend != other.layerBlend || clipBase != other.clipBase ||
             maskFor != other.maskFor || layerMask != other.layerMask ||
             id != other.id || coat != other.coat || name != other.name || group != other.group || style != other.style ||
-            lighting != other.lighting || gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
+            component != other.component || lighting != other.lighting || gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;
         if (!closed()) return a == other.a && b == other.b && h1 == other.h1 && h2 == other.h2;
         foreach (i; 0 .. loop.count) if (loop.nodes[i] != other.loop.nodes[i]) return false;

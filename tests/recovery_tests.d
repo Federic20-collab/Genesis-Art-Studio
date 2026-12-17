@@ -240,6 +240,29 @@ private int runTests()
         e.count != 1 || !fitted.equivalent(e.strokes[0]) || !e.dirty()) return 72;
     b.close(true);
     if (b.find() || exists(path.ptr)) return 73;
+
+    // Recover both the editable source and its linked geometry.
+    Stroke guide;
+    guide.id = 72;
+    guide.defaultName();
+    guide.span(Point(150,300),Point(420,300));
+    guide.dynamics.levels[2] = 45;
+    e.load((&guide)[0..1]);
+    if (!e.selectId(72) || !e.components(PartAction.create,Component(Attachment.sleeve)) ||
+        e.count!=3 || !e.components(PartAction.local)) return 74;
+    const cuff = e.strokes[2];
+    a.sync(e,title.ptr,true);
+    if (a.failed || !capture(a.current(),path)) return 75;
+    a.close(false);
+    e.load(null);
+    if (!b.read(path.ptr,draft) || !b.install(draft,e) || !e.dirty() || e.count!=3 ||
+        !cuff.equivalent(e.strokes[2]) || !guide.equivalent(e.strokes[0])) return 76;
+    if (!e.selectId(72) || !e.nudge(Point(0,40)) || !e.selectId(cuff.id) ||
+        !e.components(PartAction.refresh) || e.strokes[2].loop == cuff.loop) return 77;
+    e.undo();
+    if (e.strokes[2]!=cuff) return 78;
+    b.close(true);
+    if (b.find() || exists(path.ptr)) return 79;
     return 0;
 }
 

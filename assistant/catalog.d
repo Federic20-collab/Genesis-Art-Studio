@@ -653,6 +653,21 @@ J[] catalog(bool readOnly)
             "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);
 
+    add("parts","Attach or refresh paths",
+        "Create from one source curve or an instance of one editable path. Returns the attached IDs. " ~
+        "Other actions take attached IDs only. Refresh rebuilds geometry. Local preserves paint. " ~
+        "Inherit refreshes with source paint. Detach keeps the current paths. Studio 0.219.0+.",
+        obj("revision",revision,"ids",arrayOf(id,1,maxCurves,"One source for create or the attached paths to edit."),
+            "action",choices("create","refresh","local","inherit","detach"),
+            "kind",choices("sleeve","seam","folds","pendant","hair","pin","instance"),
+            "width",integer(8,320,"Width or hanging length. Default 64."),
+            "spacing",integer(4,160,"Target stitch spacing. Default 18."),
+            "density",integer(1,12,"Folds or hair strands. Default 5."),
+            "gravity",integer(0,100,"Downward pull or pin position. Default 85."),
+            "dx",integer(-8192,8192,"Instance X offset. Default 80."),
+            "dy",integer(-8192,8192,"Instance Y offset. Default 0.")),
+        ["revision","ids","action"],true);
+
     add("lighting","Light selected shapes",
         "Replace the selected fill gradients with editable lighting. Shade uses defaults for omitted numbers. " ~
         "Linked needs link, color and every member ID. Bake detaches the gradient. Flat restores base color. " ~

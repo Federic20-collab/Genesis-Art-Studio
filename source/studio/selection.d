@@ -5,6 +5,7 @@ import studio.curves;
 import studio.palette : Channel;
 import studio.transform;
 import studio.view;
+import studio.layers : LayerStack;
 
 // Row indices are valid only for the current drawing order. The primary
 // member supplies the shown style and the starting point of a range.
@@ -250,6 +251,321 @@ struct ColorReplacement
         }
         return changed;
     }
+}
+
+// Sample by distance, not uniform cubic parameter. The same source
+// drives the edges, stitches, folds and attachments on each refresh.
+private struct Track
+{
+    const(Stroke)* path;
+    double[129] distance;
+    double span;
+
+    bool measure(ref const Stroke s)
+    {
+        if (s.closed()) return false;
+        path = &s;
+        distance[0] = 0;
+        Point p = s.a;
+        foreach (i; 1 .. 129)
+        {
+            const q = s.at(i/128.0);
+            distance[i] = distance[i-1]+length(minus(q,p));
+            p = q;
+        }
+        span = distance[128];
+        return span >= 1 && span <= 1e8;
+    }
+
+    double parameter(double t) const
+    {
+        if (t <= 0) return 0;
+        if (t >= 1) return 1;
+        const x = t*span;
+        int low, high = 128;
+        while (high-low > 1)
+        {
+            const mid = (low+high)/2;
+            if (distance[mid] > x) high=mid; else low=mid;
+        }
+        const w = distance[high]-distance[low];
+        return (low+(w>0 ? (x-distance[low])/w : 0))/128;
+    }
+
+    Point axis(double t) const { return path.at(parameter(t)); }
+
+    Point tangent(double t) const
+    {
+        const u = 1-t;
+        return plus(plus(times(minus(path.h1,path.a),u*u),times(minus(path.h2,path.h1),2*t*u)),
+                    times(minus(path.b,path.h2),t*t));
+    }
+
+    Point along(double t) const
+    {
+        const d = minus(axis(t+0.002),axis(t-0.002));
+        const l = length(d);
+        return l < 1e-8 ? Point(1,0) : times(d,1/l);
+    }
+
+    Point at(double t,double offset = 0) const
+    {
+        const u = along(t);
+        return plus(axis(t),Point(-u.y*offset,u.x*offset));
+    }
+
+    Point edge(double t, double w, Attachment kind, double side) const
+    {
+        const factor = kind == Attachment.hair ? (1-t)*(0.58+2*t) : 1-0.27*t;
+        return at(t,side*w*factor*0.5);
+    }
+
+    void ribbon(ref Stroke s, Component spec, double from, double to)
+    {
+        const steps = 6;
+        foreach (side; 0 .. 2) foreach (j; 0 .. steps+1)
+        {
+            const sign = side ? 1 : -1;
+            const i = side ? steps-j : j;
+            const dt = (to-from)/steps;
+            const t = from+i*dt;
+            // A single shared node closes the hair tip.
+            if (spec.kind == Attachment.hair && side && !j) continue;
+            const k = s.loop.count++;
+            auto n = &s.loop.nodes[k];
+            const w = spec.width*(spec.kind == Attachment.sleeve && spec.index ? 1.12 : 1.0);
+            n.anchor = edge(t,w,spec.kind,sign);
+            n.incoming = n.outgoing = n.anchor;
+            const v = times(minus(edge(t+0.001,w,spec.kind,sign),edge(t-0.001,w,spec.kind,sign)),
+                            (side ? -1 : 1)*dt/0.006);
+            if (j) n.incoming = minus(n.anchor,v);
+            if (j != steps) n.outgoing = plus(n.anchor,v);
+        }
+    }
+
+    void line(ref Stroke s, double a, double b, double offset, double endOffset)
+    {
+        s.span(at(a,offset),at(b,endOffset));
+        // Use the exact subcurve's derivative at the two ends before
+        // applying the endpoint offsets. Long arcs can turn twice.
+        const lo = parameter(a), hi = parameter(b);
+        s.h1 = plus(s.a,times(tangent(lo),hi-lo));
+        s.h2 = minus(s.b,times(tangent(hi),hi-lo));
+    }
+
+    void build(ref Stroke s, Component c, uint color)
+    {
+        const n = c.index, w = cast(double)c.width;
+        const dark = tint(color,0x151d36,65), pale = tint(color,0xfffcde,76);
+        s.style.profile = Profile.even;
+        s.style.width = 2;
+        s.style.paint.stroke = dark;
+        s.style.paint.fill = color;
+        final switch (c.kind)
+        {
+            case Attachment.sleeve:
+                ribbon(s,c,n ? 0.82 : 0,n ? 1.0 : 0.92);
+                if (n) s.style.paint.fill = tint(color,0x18202d,45);
+                break;
+            case Attachment.seam:
+                if (!n)
+                {
+                    line(s,0.06,0.81,w*0.27,w*0.20);
+                    s.style.width = 3;
+                }
+                else
+                {
+                    const d = 0.75/(c.pieces-1);
+                    const t = 0.06+(n-1)*d;
+                    line(s,t,t+0.53*d,w*(0.27-0.07*(t-0.06)/0.75),w*(0.27-0.07*(t+0.53*d-0.06)/0.75));
+                    s.style.width = 1.5f;
+                    s.style.paint.stroke = pale;
+                }
+                break;
+            case Attachment.folds:
+                const depth = clamp(0.55+(1-span/c.rest)*1.6,0.12,1.0);
+                const t = 0.08+0.64*(n+0.5)/c.pieces;
+                const sign = n%2 ? 1 : -1;
+                s.span(at(t,w*sign*0.33),at(t+0.08,w*sign*(0.33-0.58*depth)));
+                s.h1 = at(t+0.04,w*sign*0.27);
+                s.h2 = at(t+0.04,w*sign*(0.33-0.5*depth));
+                s.style.profile = Profile.both;
+                s.style.width = cast(float)cast(int)(2+depth*5);
+                s.style.paint.strokeOpacity = 58;
+                break;
+            case Attachment.pendant:
+                const u = along(1);
+                const a = c.gravity/100.0;
+                const tip = plus(path.b,Point(w*u.x*(1-a),w*(u.y*(1-a)+a)));
+                if (!n)
+                {
+                    s.span(path.b,tip);
+                    s.h1 = plus(s.a,times(u,w*0.26));
+                    s.h2.y += w*0.19*a;
+                }
+                else
+                {
+                    s.loop.box(minus(tip,Point(w*0.14,w*0.17)),plus(tip,Point(w*0.14,w*0.17)),true);
+                    s.style.paint.fill = pale;
+                }
+                break;
+            case Attachment.hair:
+                if (!n) ribbon(s,c,0,1);
+                else
+                {
+                    const v = (n/(c.pieces+0.0)-0.5)*w*0.63;
+                    const first = 0.03+(n%3)*0.065, last = 0.96-(n%4)*0.043;
+                    line(s,first,last,v*0.65,v*(1-last));
+                    s.style.width = n%3 ? 1.5f : 3.0f;
+                    s.style.profile = Profile.both;
+                    s.style.paint.stroke = n%2 ? pale : dark;
+                    s.style.paint.strokeOpacity = 65;
+                }
+                break;
+            case Attachment.pin:
+                const center = at(c.gravity/100.0);
+                const dir = along(c.gravity/100.0);
+                const across = Point(-dir.y,dir.x);
+                s.loop.add(plus(center,times(dir,w*0.32)));
+                s.loop.add(plus(center,times(across,w*0.24)));
+                s.loop.add(minus(center,times(dir,w*0.32)));
+                s.loop.add(minus(center,times(across,w*0.24)));
+                s.style.paint.fill = pale;
+                break;
+            case Attachment.none: case Attachment.instance: break;
+        }
+        s.style.paint.solid = s.closed();
+    }
+}
+
+private bool makePart(ref const Stroke src, ref Stroke dest, Component c, Page page, bool keep)
+{
+    if (!c.valid() || c.kind == Attachment.none || src.component.kind != Attachment.none ||
+        src.id != c.source || !src.editable() || src.maskFor) return false;
+    Stroke s;
+    if (c.kind == Attachment.instance)
+    {
+        Mapping map;
+        map.page = page;
+        map.offset = Point(c.dx,c.dy);
+        if (!map.apply(src,s)) return false;
+        s.coat = 0;
+    }
+    else
+    {
+        Track track;
+        if (!track.measure(src)) return false;
+        track.build(s,c,src.style.paint.stroke);
+    }
+    if (s.closed())
+    {
+        foreach (ref n; s.loop.nodes[0..s.loop.count]) if (!inPage(n.anchor,page)) return false;
+    }
+    else if (!inPage(s.a,page) || !inPage(s.b,page) || length(minus(s.a,s.b))<0.01) return false;
+    if (keep)
+    {
+        if (s.closed()!=dest.closed()) return false;
+        s.id = dest.id;
+        s.name = dest.name;
+        s.group = dest.group;
+        if (c.local)
+        {
+            s.style = dest.style;
+            s.dynamics = dest.dynamics;
+            s.pressure = dest.pressure;
+            s.taperFrom = dest.taperFrom;
+            s.taperTo = dest.taperTo;
+            s.gradient = dest.gradient;
+            s.lighting = dest.lighting;
+            if (s.gradient.active())
+            {
+                const move = minus(boundsOf(s).center(),boundsOf(dest).center());
+                s.gradient.start = plus(s.gradient.start,move);
+                s.gradient.end = plus(s.gradient.end,move);
+                if (!s.gradient.valid()) return false;
+            }
+        }
+    }
+    s.component = c;
+    dest = s;
+    return true;
+}
+
+
+// Apply to a disposable candidate. The editor and Live both discard
+// the whole buffer if a dependency, lock or page check fails.
+bool changeParts(Stroke[] items, ref int count, ref const Members parts, PartAction action,
+                 Component spec, ref LayerStack stack, ref uint seed, out int insertion)
+{
+    insertion = -1;
+    if (!parts.count || count < 1 || count > items.length) return false;
+    if (action == PartAction.create)
+    {
+        if (parts.count != 1 || spec.kind == Attachment.none) return false;
+        int k;
+        while (k < count && !parts.has(k)) ++k;
+        if (k == count) return false;
+        const src = items[k];
+        spec.source = src.id;
+        if (spec.kind != Attachment.instance)
+        {
+            Track track;
+            if (!track.measure(src)) return false;
+            spec.rest = track.span;
+        }
+        if (spec.spacing < 4 || spec.spacing > 160 || spec.density < 1 || spec.density > 12) return false;
+        final switch (spec.kind)
+        {
+            case Attachment.sleeve: case Attachment.pendant: spec.pieces = 2; break;
+            case Attachment.seam: spec.pieces = 1+cast(int)clamp(spec.rest*0.75/spec.spacing+0.5,1,64); break;
+            case Attachment.hair: spec.pieces = spec.density+1; break;
+            case Attachment.folds: spec.pieces = spec.density; break;
+            case Attachment.pin: case Attachment.instance: spec.pieces = 1; break;
+            case Attachment.none: return false;
+        }
+        if (count+spec.pieces > items.length) return false;
+        enum wstring[8] names = [""w,"Sleeve"w,"Seam"w,"Fold"w,"Pendant"w,"Hair"w,"Pin"w,"Instance"w];
+        ObjectName group = 0;
+        foreach (j; 0 .. spec.pieces)
+        {
+            spec.index = j;
+            auto dest = &items[count+j];
+            if (!makePart(src,*dest,spec,stack.page,false)) return false;
+            for (;; ++seed)
+            {
+                if (!seed || seed==uint.max) seed=1;
+                if (!j) labelWithId(names[spec.kind],group,seed);
+                bool taken;
+                foreach (ref other;items[0..count+j])
+                    if (other.id==seed || (!j && other.group==group)) { taken=true; break; }
+                if (!taken) break;
+            }
+            dest.id = seed++;
+            dest.group = group;
+            labelWithId(names[spec.kind],dest.name,dest.id);
+        }
+        insertion = stack.place(items[0..count+spec.pieces],count,src.layer);
+        if (insertion < 0) return false;
+        count += spec.pieces;
+        return true;
+    }
+    int matched;
+    foreach (i; 0 .. count) if (parts.has(i))
+    {
+        auto dst = &items[i];
+        auto recipe = dst.component;
+        if (!dst.editable() || dst.maskFor || recipe.kind == Attachment.none) return false;
+        ++matched;
+        if (action == PartAction.detach) { dst.component = Component.init; continue; }
+        if (action == PartAction.local) { dst.component.local = true; continue; }
+        if (action == PartAction.inherit) recipe.local = false;
+        const rank = stack.find(dst.layer);
+        int root;
+        while (root < count && items[root].id!=recipe.source) ++root;
+        if (rank<0 || root==count || root==i || !makePart(items[root],*dst,recipe,stack.page,true)) return false;
+        stack.bind(rank,*dst);
+    }
+    return matched==parts.count;
 }
 
 // The generated stops stay ordinary vector paint. Rebuilding always

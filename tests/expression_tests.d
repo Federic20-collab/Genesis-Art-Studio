@@ -192,6 +192,117 @@ private int exportCheck()
     return 0;
 }
 
+private int partsDialog()
+{
+    import studio.platform.dialogs : PartsDialog;
+    import studio.curves : Component, Attachment, PartAction, Stroke, Mask, Blend, Finish, Lighting;
+    import studio.layers : Layer, LayerStack, layerName;
+    import studio.selection : illuminate;
+    import studio.view : Point, Page;
+    alias D = PartsDialog;
+    D.Draft draft;
+    auto layout = D.build();
+    auto window = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+                                              null,&D.respond,cast(LPARAM)&draft);
+    if (!window) return 210;
+    scope(exit) DestroyWindow(window);
+    auto apply=GetDlgItem(window,IDOK);
+    if (IsWindowVisible(window) || !IsWindowEnabled(apply) || draft.spec.kind!=Attachment.sleeve) return 211;
+    SetDlgItemInt(window,D.field,321,false);
+    if (IsWindowEnabled(apply)) return 212;
+    SetDlgItemInt(window,D.field,66,false);
+    CheckRadioButton(window,D.preset,D.preset+6,D.preset+6);
+    SendMessageW(window,WM_COMMAND,D.preset+6,0);
+    SetDlgItemTextW(window,D.field+4,"-120"w.ptr);
+    if (!IsWindowEnabled(apply) || draft.spec.kind!=Attachment.instance || draft.spec.dx!=-120) return 213;
+    Stroke root;
+    root.id=1;
+    root.defaultName();
+    root.span(Point(300,300),Point(540,300));
+    root.style.paint.stroke=0x284974;
+    foreach (kind; 1 .. 8)
+    {
+        model.load((&root)[0..1]);
+        Component spec;
+        spec.kind=cast(Attachment)kind;
+        spec.gravity=100;
+        spec.density=4;
+        spec.spacing=15;
+        if (!model.selectId(1) || !model.components(PartAction.create,spec)) return 214;
+        int[8] expected=[0,2,13,4,2,5,1,1];
+        const n = expected[kind];
+        if (model.count!=n+1 || model.selectionCount()!=n) return 215;
+        foreach (i; 1 .. n+1)
+        {
+            const c=model.strokes[i].component;
+            if (c.source!=1 || c.pieces!=n || c.index!=i-1 || !c.valid()) return 216;
+        }
+        if (kind==Attachment.pendant && model.strokes[1].b!=Point(540,364)) return 217;
+        const old = model.strokes[1];
+        model.undo();
+        if (model.count!=1 || model.dirty() || model.strokes[0]!=root) return 218;
+        model.redo();
+        if (model.strokes[1]!=old || !model.selectId(1) || !model.nudge(Point(0,40)) ||
+            !model.selectId(old.id) || !model.components(PartAction.refresh) || model.strokes[1]==old) return 219;
+        model.undo();
+        if (model.strokes[1]!=old) return 220;
+    }
+    // Changing reach deepens the compressed fold and alters the cuff.
+    model.load((&root)[0..1]);
+    if (!model.selectId(1) || !model.components(PartAction.create,Component(Attachment.folds))) return 221;
+    const narrow=model.strokes[1].style.width;
+    model.strokes[0].span(Point(300,300),Point(420,300));
+    if (!model.components(PartAction.refresh) || model.strokes[1].style.width<=narrow) return 222;
+    model.load((&root)[0..1]);
+    if (!model.selectId(1) || !model.components(PartAction.create,Component(Attachment.instance)) ||
+        !model.components(PartAction.local)) return 223;
+    model.strokes[1].style.paint.stroke=0xa3932b;
+    model.strokes[0].span(Point(200,340),Point(390,360));
+    if (!model.components(PartAction.refresh) || model.strokes[1].a!=Point(280,340) ||
+        model.strokes[1].style.paint.stroke!=0xa3932b || !model.components(PartAction.inherit) ||
+        model.strokes[1].style.paint.stroke!=root.style.paint.stroke) return 224;
+    if (!model.components(PartAction.detach) || model.strokes[1].component.source ||
+        model.components(PartAction.refresh)) return 225;
+
+    LayerStack stack;
+    stack.count=3;
+    stack.rows[1]=Layer(2,layerName("Mask"w));
+    stack.rows[1].mask=Mask.reveal;
+    stack.rows[2]=Layer(3,layerName("Detail"w));
+    stack.rows[2].clipped=true;
+    stack.rows[2].opacity=72;
+    stack.rows[2].blend=Blend.multiply;
+    stack.rows[0].folder=stack.rows[2].folder=layerName("Parts"w);
+    static __gshared Stroke[3] source;
+    foreach (i, ref s; source)
+    {
+        s.id=cast(uint)i+1;
+        s.defaultName();
+        s.loop.box(Point(20,20),Point(240,190),false);
+        s.style.paint.solid=true;
+        stack.bind(cast(int)i,s);
+    }
+    auto light=Lighting(Finish.cel,0x356780);
+    light.link=2;
+    if (!illuminate(source[0],light) || !illuminate(source[2],light)) return 226;
+    source[2].component=Component(Attachment.instance,1);
+    model.load(source[],stack);
+    if (!model.insertStack(source[],stack) || model.count!=6 || model.layers.count!=6 ||
+        model.scene()[0..3]!=source[] || model.layers.rows[3].folder==stack.rows[0].folder ||
+        model.strokes[4].maskFor!=model.strokes[3].layer || model.strokes[5].clipBase!=model.strokes[3].layer ||
+        model.strokes[5].layerBlend!=Blend.multiply || model.strokes[5].layerOpacity!=72 ||
+        model.strokes[5].lighting.link==2 || model.strokes[5].lighting.link!=model.strokes[3].lighting.link ||
+        model.strokes[5].component.source!=model.strokes[3].id) return 227;
+    model.undo();
+    if (model.count!=3 || model.layers!=stack || model.dirty() || model.canUndo()) return 228;
+    auto wrong=stack;
+    wrong.page=Page(2000,1100);
+    if (model.insertStack(source[],wrong) || model.count!=3 || !model.canRedo()) return 229;
+    model.redo();
+    if (model.count!=6 || model.strokes[5].component.source!=model.strokes[3].id) return 230;
+    return 0;
+}
+
 private int lightDialog()
 {
     import studio.platform.dialogs : LightingDialog;
@@ -759,6 +870,8 @@ extern(C) void dialogCheckEntry()
     if (repeated) ExitProcess(repeated);
     const sized = sizeControls();
     if (sized) ExitProcess(sized);
+    const parts = partsDialog();
+    if (parts) ExitProcess(parts);
     const light = lightDialog();
     if (light) ExitProcess(light);
     const hue = hueDialog();

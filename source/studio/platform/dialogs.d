@@ -26,7 +26,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths, pathsPng, pathsSvg, capacity, pose, lighting }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths, pathsPng, pathsSvg, capacity, pose, lighting, parts, importStack }
 
 bool newCanvas(Command cmd)
 {
@@ -79,6 +79,8 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,selected && multi ? 0 : MF_GRAYED,Command.alignObjects,"Align or distribute objects…\tCtrl+Shift+A"w.ptr);
     AppendMenuW(menu,0,Command.sameColor,"Select matching color\tCtrl+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.replaceColor,"Replace color in selection…\tCtrl+Shift+K"w.ptr);
+    AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.parts,"Attached parts…"w.ptr);
+    AppendMenuW(menu,0,Command.importStack,"Insert layered drawing…"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.lighting,"Light and material…"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.tone,"Lighten or darken selection…\tShift+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.hue,"Shift hue of selection…\tShift+U"w.ptr);
@@ -1013,6 +1015,112 @@ bool adjustLighting(HWND owner, ref Editor editor)
     if (result == -1) error(owner,"Windows could not open the lighting panel."w);
     if (result == IDOK && !changed) error(owner,"Lighting could not be applied."w);
     return true;
+}
+
+package struct PartsDialog
+{
+    enum preset = 810, field = 830, hint = 850, operation = 860;
+    enum wstring[7] names = ["Sleeve"w,"Seam"w,"Folds"w,"Pendant"w,"Hair"w,"Pin"w,"Instance"w];
+    enum wstring[6] labels = ["Width  8–320"w,"Spacing  4–160"w,"Count  1–12"w,"Gravity / pin %"w,"Copy X"w,"Copy Y"w];
+    enum string[6] fields = ["width","spacing","density","gravity","dx","dy"];
+    enum wstring[5] actions = ["Create"w,"Refresh"w,"Local paint"w,"Inherit"w,"Detach"w];
+    struct Draft { Component spec; PartAction action; }
+
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("Attached parts"w,230,300);
+        d.control(d.label,0xffff,SS_LEFT,12,10,276,13,"Create on one curve, or update selected attached paths."w);
+        foreach (i,name; names)
+            d.control(d.button,cast(uint)(preset+i),BS_AUTORADIOBUTTON | (i ? 0 : WS_GROUP|WS_TABSTOP),
+                cast(uint)(12+i%4*69),cast(uint)(30+i/4*17),68,14,name);
+        foreach (i,name; labels)
+        {
+            const x = cast(uint)(12+i%2*141), y = cast(uint)(70+i/2*23);
+            d.control(d.label,0xffff,SS_LEFT,x,y+3,79,14,name);
+            d.control(d.edit,cast(uint)(field+i),WS_TABSTOP | ES_AUTOHSCROLL,x+79,y,52,16,""w);
+        }
+        foreach (i,name; actions)
+            d.control(d.button,cast(uint)(operation+i),BS_AUTORADIOBUTTON | (i ? 0 : WS_GROUP|WS_TABSTOP),
+                cast(uint)(12+i*56),146,56,14,name);
+        d.control(d.label,hint,SS_LEFT,12,172,278,48,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,156,230,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,222,230,62,18,"Cancel"w);
+        return d;
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        const id = wp & 0xffff;
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        const apply = msg == WM_COMMAND && id == IDOK;
+        if (msg == WM_INITDIALOG)
+        {
+            auto d = cast(Draft*)lp;
+            const kind = d.spec.kind == Attachment.none ? Attachment.sleeve : d.spec.kind;
+            CheckRadioButton(window,preset,preset+6,preset+kind-1);
+            CheckRadioButton(window,operation,operation+4,operation+d.action);
+            static foreach (i,f; fields) SetDlgItemInt(window,field+i,__traits(getMember,d.spec,f),true);
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+        }
+        else if (!apply && !(msg == WM_COMMAND && ((wp >> 16) == EN_CHANGE || (wp >> 16) == BN_CLICKED))) return 0;
+        auto draft = cast(Draft*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!draft) return 0;
+        foreach (i; 0 .. 7) if (IsDlgButtonChecked(window,preset+i)==BST_CHECKED)
+            draft.spec.kind = cast(Attachment)(i+1);
+        foreach (i; 0 .. 5) if (IsDlgButtonChecked(window,operation+i)==BST_CHECKED)
+            draft.action = cast(PartAction)i;
+        const create = draft.action == PartAction.create;
+        bool valid = true;
+        foreach (i; 0..7) EnableWindow(GetDlgItem(window,preset+i),create);
+        static foreach (i,f; fields)
+        {{
+            const k = draft.spec.kind;
+            const on = create && (i==0 ? k!=Attachment.instance : i==1 ? k==Attachment.seam :
+                i==2 ? k==Attachment.folds || k==Attachment.hair : i==3 ? k==Attachment.pendant || k==Attachment.pin :
+                k==Attachment.instance);
+            EnableWindow(GetDlgItem(window,field+i),on);
+            if (on)
+            {
+                wchar[16] input = void;
+                const n = GetDlgItemTextW(window,field+i,input.ptr,input.length);
+                const neg = n && input[0]=='-';
+                const value = n<15 && n>neg ? pageNumber(input[neg..n]) : -1;
+                enum int[6] low = [8,4,1,0,-8192,-8192], high = [320,160,12,100,8192,8192];
+                const result = neg ? -value : value;
+                if (value<0 || result<low[i] || result>high[i]) valid=false;
+                else __traits(getMember,draft.spec,f) = result;
+            }
+        }}
+        if (apply && valid) { EndDialog(window,IDOK); return 1; }
+        EnableWindow(GetDlgItem(window,IDOK),valid);
+        const info = !valid ? "Check the ranges. Gravity and pin position are 0–100. Copy offsets are signed pixels up to 8192."w :
+            create ? "Create uses the selected curve as a guide. Instance takes any single path. New paths stay on the same layer."w :
+            draft.action == PartAction.detach ? "Remove source links and keep the current artwork."w :
+            draft.action == PartAction.local ? "Keep current paint during future refreshes."w :
+            draft.action == PartAction.inherit ? "Refresh and replace local paint from the source."w :
+            "Rebuild selected parts from their source. Manual geometry edits are replaced. Local paint is preserved."w;
+        SetDlgItemTextW(window,hint,info.ptr);
+        return 1;
+    }
+}
+
+wstring attachedParts(HWND owner, ref Editor editor)
+{
+    if (editor.busy() || editor.plotting() || editor.selected < 0) return "Select a source or attached artwork"w;
+    static immutable layout = PartsDialog.build();
+    PartsDialog.Draft draft;
+    const c = editor.strokes[editor.selected].component;
+    if (c.kind != Attachment.none) { draft.spec = c; draft.action = PartAction.refresh; }
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+        owner,&PartsDialog.respond,cast(LPARAM)&draft);
+    if (result != IDOK) return result==-1 ? "Cannot open the attachment controls"w : "Drawing unchanged"w;
+    return editor.components(draft.action,draft.spec) ? "Attached parts updated   /   Ctrl + Z undoes changes"w :
+        "Check source, locks, drawing limits and page edges"w;
 }
 
 private struct ReplaceDialog
@@ -2236,7 +2344,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     const recovery = cmd == Command.recover;
     const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
     const look = cmd == Command.loadLook || cmd == Command.saveLook || cmd == Command.compareLook || cmd == Command.saveComparedLook;
-    const open = cmd == Command.open || cmd == Command.insertPaths || recovery || cmd == Command.loadGuides || cmd == Command.loadLook || cmd == Command.compareLook || cmd == Command.compareDrawing;
+    const open = cmd == Command.open || cmd == Command.importStack || cmd == Command.insertPaths || recovery || cmd == Command.loadGuides || cmd == Command.loadLook || cmd == Command.compareLook || cmd == Command.compareDrawing;
     const svg = cmd == Command.svg || cmd == Command.pathsSvg;
     const png = cmd == Command.png || cmd == Command.pathsPng || cmd == Command.pngRegion || cmd == Command.pngComparison;
     const set = cmd == Command.viewSet || cmd == Command.planeSet;
@@ -2322,6 +2430,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
                          cmd == Command.compareDrawing ? "Compare a saved drawing"w.ptr :
                          cmd == Command.pathsPng ? "Export selected paths as PNG"w.ptr :
                          cmd == Command.pathsSvg ? "Export selected paths as SVG"w.ptr :
+                         cmd == Command.importStack ? "Insert all layers from a same-size drawing"w.ptr :
                          cmd == Command.insertPaths ? "Insert paths from a single-layer drawing"w.ptr :
                          cmd == Command.savePaths ? "Save selected paths on one new layer"w.ptr :
                          copy ? "Save a copy under a new name"w.ptr :
@@ -2659,6 +2768,15 @@ struct Projects
             incoming.layers.bind(0,incoming.items[incoming.count++]);
         }
         return incoming.count > 0;
+    }
+
+    wstring importStack(HWND owner, ref Editor e)
+    {
+        FilePath source = 0;
+        if (!choose(owner,Command.importStack,source,path.ptr,afterRecovery)) return "Drawing unchanged"w;
+        return loadProject(source.ptr,incoming) && e.insertStack(incoming.content(),incoming.layers) ?
+            "Layers inserted above the drawing   /   Ctrl + Z undoes"w :
+            "Use a valid drawing of the same size and check layer and path limits"w;
     }
 
     package bool insertPathsFrom(const(wchar)* source, ref Editor e, bool here, Point target,

@@ -216,6 +216,14 @@ struct Editor
             }
             copy.id = seed++;
         }
+        // Keep only links for which the source made the same trip.
+        foreach (i, ref src; source) if (src.component.source)
+        {
+            int parent;
+            while (parent<source.length && source[parent].id!=src.component.source) ++parent;
+            if (parent==source.length) copies[i].component=Component.init;
+            else copies[i].component.source=copies[parent].id;
+        }
         copyCoats(original,copies);
     }
 
@@ -258,6 +266,97 @@ struct Editor
         foreach (i; first .. first+cast(int)source.length) result.add(i);
         result.primary = first+primary;
         if (!commitAs(staged[0..n],result)) return false;
+        nextId = seed;
+        use(Tool.edit);
+        return true;
+    }
+
+    bool components(PartAction action, Component spec = Component.init)
+    {
+        if (busy() || plotting() || selected < 0) return false;
+        snapshot();
+        int n = count, inserted;
+        auto seed = nextId;
+        if (!changeParts(staged,n,chosen.parts,action,spec,layers,seed,inserted)) return false;
+        auto next = chosen;
+        if (inserted >= 0)
+        {
+            next = Selection.init;
+            foreach (i; inserted .. inserted+n-count) next.add(i);
+        }
+        if (staged[0..n] == scene()) return true;
+        if (!commitAs(staged[0..n],next)) return false;
+        nextId = seed;
+        use(Tool.edit);
+        return true;
+    }
+
+    // Bring a complete layer stack onto the current page. Names and
+    // document-local light IDs must never join unrelated destination groups.
+    bool insertStack(const(Stroke)[] source, ref const LayerStack original)
+    {
+        if (busy() || plotting() || !source.length || count+source.length > maxCurves ||
+            !original.valid() || !original.ordered(source) || original.page != layers.page ||
+            original.count+layers.count > maxLayers) return false;
+        auto stack = layers;
+        bool collision(ref const ObjectName name, bool folder)
+        {
+            foreach (ref row; stack.rows[0..stack.count])
+                if ((folder ? row.folder : row.name)==name) return true;
+            return false;
+        }
+        ObjectName unique(ObjectName name, bool folder)
+        {
+            if (!collision(name,folder)) return name;
+            const prefix = folder ? "Imported group"w : "Imported layer"w;
+            uint n;
+            do labelWithId(prefix,name,++n); while (collision(name,folder));
+            return name;
+        }
+        foreach (i; 0 .. original.count)
+        {
+            Layer row = original.rows[i];
+            row.id = 1;
+            while (stack.find(row.id)>=0) ++row.id;
+            row.name = unique(row.name,false);
+            if (row.folder[0])
+            {
+                const first = original.folderIndex(row.folder);
+                row.folder = first<i ? stack.rows[layers.count+first].folder : unique(row.folder,true);
+            }
+            stack.rows[stack.count++] = row;
+        }
+        if (!stack.valid()) return false;
+        snapshot();
+        auto copies = staged[count..count+source.length];
+        copies[] = source[];
+        auto seed = nextId;
+        assignCopyIds(scene(),source,copies,seed);
+        bool[100] used;
+        int[100] links;
+        foreach (ref s; scene()) used[s.lighting.link]=true;
+        foreach (i, ref s; copies)
+        {
+            const rank = original.find(source[i].layer);
+            if (rank<0) return false;
+            stack.bind(layers.count+rank,s);
+            const group = s.lighting.link;
+            if (group)
+            {
+                if (!links[group])
+                {
+                    int id = 1;
+                    while (id<100 && used[id]) ++id;
+                    if (id==100) return false;
+                    links[group]=id;
+                    used[id]=true;
+                }
+                s.lighting.link=links[group];
+            }
+        }
+        Selection next;
+        foreach (i, ref s; copies) if (s.editable() && !s.maskFor) next.add(count+cast(int)i);
+        if (!commitAs(staged[0..count+source.length],next,&stack)) return false;
         nextId = seed;
         use(Tool.edit);
         return true;

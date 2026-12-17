@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 87);
+    assert(tools.length == 88);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -196,7 +196,7 @@ private void runTests()
         auto result = reply["result"];
         auto text = result["content"][0]["text"].str;
         assert(!text.startsWith("Too many calls."), name ~ " " ~ text);
-        assert(result["isError"].boolean == fails, name ~ " " ~ text);
+        assert(result["isError"].boolean == fails, name ~ " " ~ args.toString ~ " " ~ text);
         if (fails) return J(text);
         called[name] = true;
         return parseJSON(text);
@@ -1206,6 +1206,30 @@ private void runTests()
             assert(get(shapeA)["gradient"]==J.init && get(shapeA)["lighting"]==J.init && drawing()!=plain);
             edit("remove",obj("id",shapeA));
             edit("remove",obj("id",shapeB));
+            assert(drawing()==baseline);
+        }
+        {
+            auto trackId = cast(int)edit("pencil",obj("color","#286F8E","points",[[200,200],[400,200]]))["ids"][0].integer;
+            auto actual = get(trackId);
+            reject("parts",obj("ids",[trackId],"action","create","kind","instance","dx",-400));
+            assert(get(trackId)==actual);
+            auto sleeve = edit("parts",obj("ids",[trackId],"action","create","kind","sleeve","width",60))["ids"];
+            assert(sleeve.array.length==2);
+            const shellId = cast(int)sleeve[0].integer;
+            auto shell = get(shellId);
+            assert(shell["component"]["source"].integer==trackId && shell["component"]["kind"].str=="sleeve");
+            edit("parts",obj("ids",sleeve,"action","local"));
+            edit("move",obj("id",trackId,"dx",0,"dy",60));
+            edit("parts",obj("ids",sleeve,"action","refresh"));
+            assert(get(shellId)["nodes"]!=shell["nodes"] && get(shellId)["component"]["local"].boolean);
+            edit("parts",obj("ids",sleeve,"action","detach"));
+            auto detached = get(shellId);
+            assert(detached["component"]==J.init);
+            reject("parts",obj("ids",sleeve,"action","refresh"));
+            edit("move",obj("id",trackId,"dx",0,"dy",40));
+            assert(get(shellId)==detached);
+            foreach (part; sleeve.array) edit("remove",obj("id",part));
+            edit("remove",obj("id",trackId));
             assert(drawing()==baseline);
         }
         // Original wrist test. Extend only the wrist across the four-pixel
