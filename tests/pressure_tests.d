@@ -76,6 +76,41 @@ private int liftBatch()
     return 0;
 }
 
+private int displayTransitions()
+{
+    import core.sys.windows.windef : POINT;
+    static __gshared PenPacket[3] samples;
+    e.use(Tool.pencil);
+    foreach (int dpi; [96,120,144,168,192,240,96])
+    {
+        const ratio = dpi/96.0;
+        v.resize(1600,1000,0,ratio);
+        v.zoom = ratio;
+        e.load(null);
+        e.use(Tool.pencil);
+        if (!e.press(v,Point(100,300),false,false,10)) return 40;
+        foreach (i; 1 .. 3)
+        {
+            auto p = &samples[i];
+            p.pointer.id = 48;
+            p.pointer.kind = 3;
+            p.pointer.flags = 4;
+            p.pointer.pixel = POINT(v.clientPixel(i == 2 ? 300 : 400)-1920,v.clientPixel(300)+72);
+            p.mask = 1;
+            p.pressure = i == 2 ? 1024 : 256;
+        }
+        ubyte level = 10;
+        queueContacts(e,v,48,samples[],POINT(1920,-72),level);
+        e.move(v,Point(500,300),false,false,level);
+        e.finish();
+        if (level != 25 || e.count != 1 || e.strokes[0].a != Point(100,300) ||
+            e.strokes[0].b != Point(500,300) || e.strokes[0].pressure.levels[4] != 100) return 41;
+        e.undo();
+        if (e.count || e.dirty()) return 42;
+    }
+    return 0;
+}
+
 private int draw()
 {
     v.resize(1600,1000,0,1);
@@ -196,5 +231,6 @@ extern(C) void pressureTestEntry()
     if (!code) code = draw();
     if (!code) code = graph();
     if (!code) code = brush();
+    if (!code) code = displayTransitions();
     ExitProcess(code);
 }

@@ -223,6 +223,7 @@ function Invoke-ProjectBuild {
     Test-DetailProfile $detailSources
     Invoke-Target 'width_tests' 'widthEntry' (@('tests/width_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents) @('kernel32','d2d1','ole32')
     $recovery = "$platform/recovery.d"
+    Invoke-Target 'endurance_tests' 'enduranceEntry' (@('tests/endurance_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
     $recoveryTests = @('tests/recovery_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'recovery_tests' 'recoveryTestEntry' $recoveryTests @('kernel32')
     $bridge = @('tests/bridge_fixture.d', $live, $swatchFile, $preview, 'source/studio/document.d', "$platform/files.d",
@@ -1093,6 +1094,7 @@ function Invoke-Target {
     if ($name -in 'phase158-standard','phase158-wide','phase158-combined') { $flags += '-version=DetailProfileTests' }
     if ($name -in 'phase158-wide','phase158-combined') { $flags += '-version=DetailProfileWide' }
     if ($name -eq 'phase158-combined') { $flags += '-version=WorkspaceTests' }
+    if ($name -eq 'endurance_tests') { $flags += '-version=EnduranceTests' }
     if ($name -in 'history_tests','live_tests') { $flags += '-version=HistoryFaultTests' }
     if ($StandardD) {
         $flags += @('-I.', '-mscrtlib=msvcrt')
@@ -1182,6 +1184,8 @@ function Invoke-Target {
         # Test-DetailProfile runs these together in a fresh directory.
     } elseif ($name -in 'phase156-1024','phase156-2048') {
         # Test-CapacityProfile runs these together in a fresh directory.
+    } elseif ($name -eq 'endurance_tests') {
+        & "$PSScriptRoot/tests/endurance_tests.ps1" -Exe $exe -Project $PSScriptRoot
     } elseif ($name -eq 'production_tests') {
         $tempFolder = Join-Path $out ('phase249-production-' + [guid]::NewGuid().ToString('N'))
         [void](New-Item -ItemType Directory -Path $tempFolder)

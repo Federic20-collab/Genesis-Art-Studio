@@ -189,11 +189,14 @@ private int runTests()
     const liveBefore = e.capacity();
     const heldStroke = e.strokes[0];
     const heldRev = e.revision();
+    // A second GUI has replaced the file. The editor must refuse a stale
+    // save as well as a Live edit even when the new file is syntactically valid.
     auto otherPage = e.layers;
     otherPage.page = Page(2400,3200);
     Block incoming;
     scope(exit) incoming.free();
     if (!saveProject(project.ptr,e.scene(),&incoming,false,otherPage) ||
+        saveProject(project.ptr,e.scene(),&baseline,true,e.layers) || !unchanged(project.ptr,incoming) ||
         session.checkFile(project.ptr,baseline,e,false) || session.disk != Disk.pageMismatch ||
         !expect("status","ok 55 page-mismatch objects 1 selected 10 updates 13 canvas 1600 1000 incoming 2400 3200") ||
         !expect("55 remove 10","conflict 55") || !unchanged(project.ptr,incoming) ||

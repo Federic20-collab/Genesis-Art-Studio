@@ -2718,7 +2718,9 @@ struct Projects
         else target = path;
         if (!saveProject(target.ptr,e.strokes[0..e.count],&baseline,existing,e.layers))
         {
-            error(owner,"Could not save this drawing. Check the folder and available space, or try Save as."w);
+            if (stagingExists(target.ptr))
+                error(owner,"A .writing file is present beside this drawing. Another save may be running or may have stopped. Keep both files and use Save as with a new name."w);
+            else error(owner,"Could not save this drawing. Check the folder and available space, or try Save as."w);
             return false;
         }
         if (!existing) ++pathGeneration;

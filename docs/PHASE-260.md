@@ -6,4 +6,4 @@ After saving, the importer reopens the file, checks packed bytes and projects al
 
 This round trip verifies alignment of flat references. It does not import Blender edits into editable paths. Return to the source version and make a separate revision to update the references.
 
-[Previous](PHASE-259.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)
+[Previous](PHASE-259.md) · [Next](PHASE-261.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)

@@ -59,12 +59,8 @@ bool unchanged(const(wchar)* path, ref const Block baseline)
     return sameBytes(check,baseline);
 }
 
-// Only replace a destination after its sibling has been written and flushed.
-// CREATE_NEW prevents two writers from sharing or clearing a staging file.
-bool writeFile(const(wchar)* path, const(void)[] bytes, bool replace = true, const(Block)* expected = null)
+private bool stagingPath(const(wchar)* path, ref FilePath temp)
 {
-    if (!bytes.length || bytes.length > uint.max) return false;
-    FilePath temp = 0;
     size_t i;
     for (; path[i]; ++i)
     {
@@ -72,12 +68,32 @@ bool writeFile(const(wchar)* path, const(void)[] bytes, bool replace = true, con
         temp[i] = path[i];
     }
     foreach (c; ".writing"w) temp[i++] = c;
+    temp[i] = 0;
+    return true;
+}
+
+bool stagingExists(const(wchar)* path)
+{
+    FilePath temp = 0;
+    return stagingPath(path,temp) && GetFileAttributesW(temp.ptr) != uint.max;
+}
+
+version (EnduranceTests) __gshared void function() afterFlush;
+
+// Only replace a destination after its sibling has been written and flushed.
+// CREATE_NEW prevents two writers from sharing or clearing a staging file.
+bool writeFile(const(wchar)* path, const(void)[] bytes, bool replace = true, const(Block)* expected = null)
+{
+    if (!bytes.length || bytes.length > uint.max) return false;
+    FilePath temp = 0;
+    if (!stagingPath(path,temp)) return false;
     auto h = CreateFileW(temp.ptr,GENERIC_WRITE,0,null,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,null);
     if (h == INVALID_HANDLE_VALUE) return false;
     DWORD wrote;
     bool ok = WriteFile(h,bytes.ptr,cast(uint)bytes.length,&wrote,null) &&
               wrote == bytes.length && FlushFileBuffers(h);
     if (!CloseHandle(h)) ok = false;
+    version (EnduranceTests) if (ok && afterFlush) afterFlush();
     if (ok && expected && !unchanged(path,*expected)) ok = false;
     if (ok && MoveFileExW(temp.ptr,path,MOVEFILE_WRITE_THROUGH |
                            (replace ? MOVEFILE_REPLACE_EXISTING : 0))) return true;

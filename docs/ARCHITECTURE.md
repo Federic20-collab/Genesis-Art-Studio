@@ -573,3 +573,5 @@ Native format 22 adds a part record before lighting. The record carries a source
 [Phases 240–249](PHASE-240.md) expand the editor and bridge to 2,048 objects, 128 layers, 64 variant folders, 16 MiB per native file, 12 MiB of history and 64 KiB per Live line. The renderer culls distant outlines conservatively. Legacy reader and wider contour profiles stay separate from the installed configuration.
 
 [Phases 250–260](PHASE-250.md) derive five plates per measured view, verify each against its source and provide a separate Blender host script. Only fixed view and category names become file paths. DMD builds the exporter. The optional host reads the package offline and saves a new scene file.
+
+[Phases 261–268](PHASE-261.md) exercise interruption between flush and replacement with a conditional test hook. The isolated writer and reader use their own directory. A read-only staging check gives the editor a specific Save as message. Existing siblings and contested files remain protected.

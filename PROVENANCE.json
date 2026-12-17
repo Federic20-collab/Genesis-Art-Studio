@@ -128,7 +128,8 @@
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Phases 230-239 Build reusable four-view characters, landmarks and appearance links with protected previews and version rollback.",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections."
+        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ]
     },
     {
@@ -383,7 +384,8 @@
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Phases 230-239 Build reusable four-view characters, landmarks and appearance links with protected previews and version rollback.",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections."
+        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ]
     },
     {
@@ -582,7 +584,8 @@
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Phases 230-239 Build reusable four-view characters, landmarks and appearance links with protected previews and version rollback.",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections."
+        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ]
     },
     {
@@ -787,7 +790,8 @@
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Phases 230-239 Build reusable four-view characters, landmarks and appearance links with protected previews and version rollback.",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections."
+        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ]
     },
     {
@@ -913,7 +917,8 @@
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Phases 230-239 Build reusable four-view characters, landmarks and appearance links with protected previews and version rollback.",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections."
+        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ]
     },
     {
@@ -1011,7 +1016,8 @@
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Phases 230-239 Build reusable four-view characters, landmarks and appearance links with protected previews and version rollback.",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections."
+        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ]
     },
     {
@@ -1815,7 +1821,8 @@
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Phases 230-239 Build reusable four-view characters, landmarks and appearance links with protected previews and version rollback.",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections."
+        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1856,7 +1863,8 @@
         "Phase 004 file safety design",
         "Phase 005 live editing workflow and verification",
         "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
-        "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery."
+        "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2044,7 +2052,8 @@
         "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
         "2026-12-17 Phases 200-209 add editable lighting, shared palette changes, seeded surface treatments and independent color comparisons",
         "2026-12-17 Phases 210-219 add linked clothing and hair paths, independent paint overrides, full layer insertion and integrated recovery checks",
-        "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery."
+        "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2494,7 +2503,8 @@
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
-        "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery."
+        "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2653,7 +2663,8 @@
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Phases 230-239 Build reusable four-view characters, landmarks and appearance links with protected previews and version rollback.",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections."
+        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3382,7 +3393,8 @@
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Phases 230-239 Build reusable four-view characters, landmarks and appearance links with protected previews and version rollback.",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections."
+        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -4223,7 +4235,8 @@
         "source/studio/platform/pen.d",
         "source/studio/editor.d",
         "source/studio/document.d",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ]
     },
     {
@@ -4381,7 +4394,8 @@
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
         "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
         "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials",
-        "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery."
+        "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ]
     },
     {
@@ -7119,7 +7133,8 @@
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Phases 230-239 Build reusable four-view characters, landmarks and appearance links with protected previews and version rollback.",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections."
+        "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
       ]
     },
     {
@@ -12815,7 +12830,244 @@
         "assistant/sheet.d",
         "tests/sheet_tests.ps1",
         "check.ps1",
-        "assistant/studio_planes.py"
+        "assistant/studio_planes.py",
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
+      ]
+    },
+    {
+      "path": "tests/endurance_tests.d",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Editor endurance and controlled abrupt process exits while writing native files and recovery snapshots.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-260.md",
+        "source/studio/document.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "tests/pressure_tests.d",
+        "tests/live_tests.d"
+      ]
+    },
+    {
+      "path": "tests/endurance_tests.ps1",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Run isolated writer and recovery processes and verify the saved native data and abandoned staging copy.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-260.md",
+        "source/studio/document.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "tests/pressure_tests.d",
+        "tests/live_tests.d"
+      ]
+    },
+    {
+      "path": "docs/PHASE-261.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document Exercise long editing sessions.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-260.md",
+        "source/studio/document.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "tests/pressure_tests.d",
+        "tests/live_tests.d",
+        "tests/endurance_tests.d",
+        "tests/endurance_tests.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-262.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document Interrupt saving safely.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-260.md",
+        "source/studio/document.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "tests/pressure_tests.d",
+        "tests/live_tests.d",
+        "tests/endurance_tests.d",
+        "tests/endurance_tests.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-263.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document Recover drafts after abrupt exit.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-260.md",
+        "source/studio/document.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "tests/pressure_tests.d",
+        "tests/live_tests.d",
+        "tests/endurance_tests.d",
+        "tests/endurance_tests.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-264.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document Check old files and complex exports.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-260.md",
+        "source/studio/document.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "tests/pressure_tests.d",
+        "tests/live_tests.d",
+        "tests/endurance_tests.d",
+        "tests/endurance_tests.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-265.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document Resolve competing editor and Live changes.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-260.md",
+        "source/studio/document.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "tests/pressure_tests.d",
+        "tests/live_tests.d",
+        "tests/endurance_tests.d",
+        "tests/endurance_tests.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-266.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document Test pen input and display transitions.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-260.md",
+        "source/studio/document.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "tests/pressure_tests.d",
+        "tests/live_tests.d",
+        "tests/endurance_tests.d",
+        "tests/endurance_tests.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-267.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document Review small-screen navigation and shortcuts.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-260.md",
+        "source/studio/document.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "tests/pressure_tests.d",
+        "tests/live_tests.d",
+        "tests/endurance_tests.d",
+        "tests/endurance_tests.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-268.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document Validate portable Windows startup.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-009.md",
+        "docs/PHASE-260.md",
+        "source/studio/document.d",
+        "check.ps1",
+        "source/studio/platform/files.d",
+        "source/studio/platform/dialogs.d",
+        "tests/workspace_tests.d",
+        "tests/pressure_tests.d",
+        "tests/live_tests.d",
+        "tests/endurance_tests.d",
+        "tests/endurance_tests.ps1"
       ]
     }
   ],
@@ -18575,6 +18827,39 @@
             "docs/PHASE-259.md",
             "docs/PHASE-260.md",
             "Verified Phase 249 local editor and registered project samples"
+          ]
+        },
+        {
+          "path": "build/phase268-*",
+          "created": "2026-12-17",
+          "creator": "Codex under the direction of the project owner",
+          "spdx": "0BSD AND CC0-1.0",
+          "source": "Hidden verification hosts, compiler outputs, temporary files, local provenance and backup. Original code 0BSD. Original data and notes CC0-1.0. Third-party terms stay separate.",
+          "inputs": [
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "docs/LIVE.md",
+            "docs/PHASE-009.md",
+            "docs/PHASE-260.md",
+            "source/studio/document.d",
+            "check.ps1",
+            "source/studio/platform/files.d",
+            "source/studio/platform/dialogs.d",
+            "tests/workspace_tests.d",
+            "tests/pressure_tests.d",
+            "tests/live_tests.d",
+            "tests/endurance_tests.d",
+            "tests/endurance_tests.ps1",
+            "docs/PHASE-261.md",
+            "docs/PHASE-262.md",
+            "docs/PHASE-263.md",
+            "docs/PHASE-264.md",
+            "docs/PHASE-265.md",
+            "docs/PHASE-266.md",
+            "docs/PHASE-267.md",
+            "docs/PHASE-268.md",
+            "Verified Phase 260 local editor and registered project samples"
           ]
         }
       ]

@@ -3328,7 +3328,39 @@ private int variantSteps()
     return 0;
 }
 
+private int compactNavigation()
+{
+    import studio.layers : maxLayers;
+    ui.editor.load(null);
+    ui.resize(640,440,96);
+    ui.showList(true);
+    ui.activate(Action.layerTab);
+    foreach (id; 2 .. maxLayers+1)
+    {
+        wchar[4] label = ['L',cast(wchar)('0'+id/100),cast(wchar)('0'+id/10%10),cast(wchar)('0'+id%10)];
+        if (!ui.editor.changeLayer(LayerOp.add,id,label[])) return 451;
+    }
+    ui.editor.markSaved();
+    foreach (uint dpi; [96u,120u,144u,168u,192u,240u,96u])
+    {
+        ui.resize(640*dpi/96,440*dpi/96,dpi);
+        foreach (uint id; [1u,64u,128u,1u])
+        {
+            if (!ui.editor.chooseLayer(id)) return 452;
+            ui.list.sync(ui.editor,ui.view.height,true);
+            const rank = maxLayers-cast(int)id;
+            if (ui.list.count != maxLayers || rank < ui.list.first || rank >= ui.list.first+ui.list.rows)
+                return 453;
+            if (!reachable(Action.layerTab) || !reachable(Action.objectTab) || !reachable(Action.search) ||
+                !reachable(Action.folders) || ui.editor.dirty()) return 454;
+        }
+    }
+    return 0;
+}
+
 extern(C) void workspaceTestEntry()
 {
-    ExitProcess(runTests());
+    auto code = runTests();
+    if (!code) code = compactNavigation();
+    ExitProcess(code);
 }
