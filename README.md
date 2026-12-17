@@ -17,7 +17,7 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phases 176–179](docs/PHASE-179.md)
+[Latest development notes · Phases 180–181](docs/PHASE-181.md)
 
 ## Draw with Mira
 
@@ -65,6 +65,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Shape the hand](docs/PHASE-175.md) | Choose **Palms → Shape**. Curve the knuckle row, taper each digit and trace an outline that follows the wrist. |
 | [Check a grip](docs/PHASE-176.md) | In Pose choose **Contact → Card** to place the thumb and index on opposite faces of a thin object. |
 | [Check a stance](docs/PHASE-179.md) | Fit a [shoe](docs/PHASE-177.md), [offset each floor line](docs/PHASE-178.md) and roll about a planted heel or toe. |
+| [Move artwork with a limb](docs/PHASE-181.md) | Select paths, open Pose, choose a wrist or ankle and press **Z**. Preview the turn and apply it as one drawing edit. |
 | [Control a bend](docs/PHASE-162.md) | Select a limb in the pose editor. **B** changes bend direction, **L** changes the angle limit and **X** applies the side with both endpoints fixed. |
 | [Pivot and plant](docs/PHASE-161.md) | In the pose editor press **P** to rotate limbs at fixed length. Press **A** to pin the left, right or both ankles while moving the hips. |
 | [Plan a pose](docs/PHASE-160.md) | On a 1000 × 2000 page, load [Weight Shift](art/pose-001/Weight-Shift.gasguides) with **Ctrl+F7**. Press **Ctrl+Shift+F9** to move the joints, then **Enter** to trace. Save the guide separately with **Ctrl+F8**. |

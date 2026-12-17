@@ -248,12 +248,143 @@ enum PoseAction { none, undo, redo, reset, fit, pivot, pins, head, save, trace, 
                   faceNose, faceMouth, faceWidth, faceEars, faceHeight,
                   palmDone, palmLeft, palmRight, palmAngle, palmWidth, palmLength, palmWrist,
                   palmLess, palmValue, palmMore, palmBases, palmTips, palmRemove, palmDetail, quickThumb,
-                  contact, cardTab, shoeTab, depthTab, rollTab, contactSide, contactLess, contactField, contactMore, neutral }
+                  contact, cardTab, shoeTab, depthTab, rollTab, contactSide, contactLess, contactField, contactMore, neutral,
+                  bindLimb, bindApply }
 
 struct Workspace
 {
     PoseEditor pose;
     PoseAction posePressed;
+    // One temporary binding per Pose session. Keep the original in
+    // Editor until Apply. Neither rendering nor guide Undo writes ink.
+    private Block boundMemory;
+    private Members boundMembers;
+    private ulong boundRevision;
+    private int boundJoint = -1;
+    private Page boundPage;
+    private Point bindRoot, bindTip;
+    private JointPoint shownRoot, shownTip;
+    private Mapping shownMap;
+    private bool boundReady;
+    private wstring bindStatus;
+    private wstring bindHelp;
+
+    bool binding() const { return boundJoint >= 0; }
+
+    void releaseBinding()
+    {
+        boundMemory.free();
+        boundJoint = -1;
+        boundReady = false;
+        bindStatus = bindHelp = null;
+    }
+
+    bool beginBinding()
+    {
+        if (!pose.editing || pose.dragging || binding || editor.busy() || editor.plotting() ||
+            contactPanel || adjustingPalms || adjustingForms || adjustingHead) return false;
+        bindHelp = null;
+        const j = pose.selected;
+        if (j < Joint.leftElbow || j >= jointCount || !pivotJoint(j))
+        {
+            bindHelp = "Select a wrist, elbow, knee or ankle"w;
+            report = bindHelp;
+            return false;
+        }
+        if (!editor.selectionCount)
+        {
+            bindHelp = "Select artwork before entering Pose"w;
+            report = bindHelp;
+            return false;
+        }
+        foreach (i, ref item; editor.scene()) if (editor.selectedAt(cast(int)i))
+            if (!item.editable() || item.maskFor)
+            {
+                bindHelp = "Use visible, unlocked paths outside mask rows"w;
+                report = bindHelp;
+                return false;
+            }
+        boundPage = editor.layers.page;
+        bindRoot = pose.pose.joints[j-1].pixels(boundPage);
+        bindTip = pose.pose.joints[j].pixels(boundPage);
+        if (length(minus(bindTip,bindRoot)) < 0.01)
+        {
+            bindHelp = "Separate the two joints first"w;
+            report = bindHelp;
+            return false;
+        }
+        if (!boundMemory.allocate(editor.count*Stroke.sizeof))
+        {
+            bindHelp = "Insufficient memory for preview"w;
+            report = bindHelp;
+            return false;
+        }
+        boundJoint = j;
+        boundRevision = editor.revision;
+        boundMembers = editor.selectedMask();
+        auto rows = (cast(Stroke*)boundMemory.bytes.ptr)[0..editor.count];
+        rows[] = editor.scene()[];
+        report = null;
+        bindStatus = "Move the limb to preview"w;
+        bindHelp = null;
+        return true;
+    }
+
+    private bool currentBinding() const
+    {
+        return binding && pose.editing && editor.revision == boundRevision && editor.layers.page == boundPage &&
+               editor.count*Stroke.sizeof == boundMemory.bytes.length && editor.selectedMask() == boundMembers &&
+               !editor.busy() && !editor.plotting();
+    }
+
+    void previewBinding()
+    {
+        if (!binding) return;
+        boundReady = false;
+        if (!currentBinding()) { bindStatus = "Selection changed. Cancel and bind again."w; return; }
+        shownRoot = pose.pose.joints[boundJoint-1];
+        shownTip = pose.pose.joints[boundJoint];
+        if (!rigidLimb(boundPage,bindRoot,bindTip,shownRoot.pixels(boundPage),shownTip.pixels(boundPage),shownMap))
+        { bindStatus = "Separate the two joints"w; return; }
+        if (shownMap.cosine == 1 && !shownMap.sine && shownMap.offset == Point.init)
+        { bindStatus = "Move the limb to preview"w; return; }
+        auto rows = (cast(Stroke*)boundMemory.bytes.ptr)[0..editor.count];
+        bool difference;
+        foreach (i, ref item; editor.scene()) if (boundMembers.has(cast(int)i))
+        {
+            if (!item.editable() || item.maskFor || !shownMap.apply(item,rows[i]))
+            { bindStatus = "Blocked. Check page edges and locks."w; return; }
+            if (rows[i] != item) difference = true;
+        }
+        boundReady = difference && !pose.rejected;
+        bindStatus = pose.rejected ? "Blocked by the pose"w : !difference ? "Move the limb to preview"w :
+                     "Preview    /    Shift + Enter to apply"w;
+    }
+
+    bool bindingReady() const
+    {
+        return boundReady && currentBinding() && !pose.rejected &&
+               pose.pose.joints[boundJoint-1] == shownRoot && pose.pose.joints[boundJoint] == shownTip;
+    }
+
+    const(Stroke)[] bindingScene() const
+    {
+        return bindingReady ? (cast(const(Stroke)*)boundMemory.bytes.ptr)[0..editor.count] : editor.scene();
+    }
+
+    bool applyBinding()
+    {
+        if (!bindingReady || pose.dragging || dragging) return false;
+        if (!editor.changeGeometry(shownMap) || editor.revision == boundRevision)
+        {
+            bindStatus = "Drawing unchanged. Check Undo memory."w;
+            return false;
+        }
+        endPose(true);
+        report = "Limb applied   /   Ctrl + Z undoes the drawing edit"w;
+        return true;
+    }
+
     bool contactPanel;
     int contactSide, contactField;
     bool needsContactGuide() const
@@ -343,6 +474,7 @@ struct Workspace
     void endPose(bool trace)
     {
         if (!pose.editing) return;
+        releaseBinding();
         pose.close(trace);
         view = editing;
         space = false;
@@ -801,6 +933,10 @@ struct Workspace
     bool canPose(PoseAction a) const
     {
         if (!pose.editing || pose.dragging || dragging) return false;
+        if (a == PoseAction.bindLimb) return !contactPanel && !adjustingForms && !adjustingPalms && !adjustingHead;
+        if (a == PoseAction.bindApply) return bindingReady;
+        if (binding && (a >= PoseAction.side || a == PoseAction.head || a == PoseAction.trace ||
+                        a == PoseAction.reset || a == PoseAction.save)) return false;
         if (a >= PoseAction.contact) return a == PoseAction.contact || contactPanel;
         if (contactPanel && (a >= PoseAction.side || a == PoseAction.head)) return false;
         if (a >= PoseAction.palmDone)
@@ -885,6 +1021,8 @@ struct Workspace
         if (a >= PoseAction.side)
         {
             const y = cast(float)(view.top+view.height);
+            if (a == PoseAction.bindLimb) return binding ? Box(8,y+5,98,y+35) : Box(220,y+5,282,y+35);
+            if (a == PoseAction.bindApply) return Box(windowWidth-112,y+5,windowWidth-8,y+35);
             if (a >= PoseAction.contact)
             {
                 if (!contactPanel) return Box(143,y+5,216,y+35);
@@ -954,6 +1092,13 @@ struct Workspace
         if (!pose.editing) return PoseAction.none;
         if (p.y >= view.top+view.height && !adjustingForms && !adjustingHead && !adjustingPalms)
         {
+            if (!contactPanel) foreach (a; [PoseAction.bindLimb,PoseAction.bindApply])
+            {
+                if (a == PoseAction.bindApply && !binding) continue;
+                const b = poseButton(a);
+                if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return a;
+            }
+            if (binding) return PoseAction.none;
             foreach (k; cast(int)PoseAction.contact .. cast(int)(contactPanel ? PoseAction.neutral : PoseAction.contact)+1)
             {
                 const a = cast(PoseAction)k;
@@ -1765,6 +1910,7 @@ struct Workspace
     // New, Open and Recover replace the drawing even if its size is unchanged.
     void resetDrawingView()
     {
+        releaseBinding();
         pose = PoseEditor.init;
         closeDrawingReference();
         pinnedReference = -1;
@@ -3508,7 +3654,7 @@ struct Renderer
             else mirrorGuide(ui,clip,true);
         }
         const scene = ui.mirroring && !ui.placingAxis && ui.fitsMirror ?
-            ui.editor.mirrorPreview() : ui.editor.scene();
+            ui.editor.mirrorPreview() : ui.bindingScene();
         const mix = ui.grayscale || needsBlend(scene);
         paths.crop = paneCrop(ui.view);
         if (!mix) blended.clear();
@@ -4432,7 +4578,9 @@ struct Renderer
         const titleEnd = left > 146 ? 144f : left-2;
         label(ui.linked ? "POSE   ·   LIVE"w : "POSE GUIDE"w,keyFont,Box(4,4,titleEnd,27),ui.linked ? 0x67d9b4 : accent);
         const selection = ui.pose.selected;
-        if (ui.contactPanel)
+        if (ui.bindHelp.length && ui.report == ui.bindHelp && !ui.binding)
+            label(ui.bindHelp,keyFont,Box(2,22,left-3,60),accent);
+        else if (ui.contactPanel)
         {
             const field = ui.contactField, side = ui.contactSide;
             Label info;
@@ -4461,7 +4609,7 @@ struct Renderer
             label(selection < jointCount ? jointNames[selection] : footNames[selection-jointCount],
                   buttonFont,Box(4,24,titleEnd,57),light);
         }
-        if (!ui.contactPanel && left > 302)
+        if (!ui.contactPanel && !(ui.bindHelp.length && ui.report == ui.bindHelp) && left > 302)
         {
             const p = ui.pose.pose.handle(selection).pixels(ui.view.page);
             Label pos;
@@ -4475,7 +4623,7 @@ struct Renderer
             const b = ui.poseButton(a);
             const enabled = ui.canPose(a);
             const hot = enabled && a == over;
-            const main = a == PoseAction.trace;
+            const main = a == PoseAction.trace && enabled;
             const active = (a == PoseAction.pivot && ui.pose.pivots) || (a == PoseAction.pins && ui.pose.pins) ||
                                 (a == PoseAction.head && ui.pose.pose.headGuide.present);
             const captionText = a == PoseAction.head && ui.adjustingHead ? "Done"w : a == PoseAction.pins ? pinNames[ui.pose.pins] : name;
@@ -4483,6 +4631,19 @@ struct Renderer
                   hot ? 0x494c59 : 0x333640);
             if (ui.posePressed == a) panel(b,6,0xffd0ac,true);
             label(captionText,b.right-b.left < 58 ? keyFont : buttonFont,b,main || active ? pad : enabled ? light : 0x868995);
+        }
+        if (ui.binding)
+        {
+            const cancel = ui.poseButton(PoseAction.bindLimb), apply = ui.poseButton(PoseAction.bindApply);
+            panel(cancel,5,over == PoseAction.bindLimb ? 0x494c59 : 0x333640);
+            panel(apply,5,ui.bindingReady ? 0x67d9b4 : 0x333640);
+            label("Cancel"w,buttonFont,cancel,light);
+            label("Apply"w,buttonFont,apply,ui.bindingReady ? pad : muted);
+            Label name;
+            name.add(jointNames[ui.boundJoint]); name.add("   /   "w); name.number(ui.boundMembers.count);
+            label(name.text(),keyFont,Box(100,h,243,h+ExportRegion.bottom),accent);
+            label(ui.bindStatus,keyFont,Box(243,h,apply.left-2,h+ExportRegion.bottom),light);
+            return;
         }
         if (ui.contactPanel)
         {
@@ -4662,10 +4823,14 @@ struct Renderer
             }
             return;
         }
+        const bind = ui.poseButton(PoseAction.bindLimb);
+        panel(bind,5,over == PoseAction.bindLimb ? 0x494c59 : 0x333640);
+        label("Bind"w,keyFont,bind,light);
         const contactButton = ui.poseButton(PoseAction.contact);
         panel(contactButton,5,over == PoseAction.contact ? 0x494c59 : 0x333640);
         label("Contact"w,keyFont,contactButton,light);
-        const overTip = over == PoseAction.contact ? "2–5   /   Card, shoe, floor depth and roll"w :
+        const overTip = over == PoseAction.bindLimb ? "Z   /   Attach selected art to a limb"w :
+                        over == PoseAction.contact ? "2–5   /   Card, shoe, floor depth and roll"w :
                         over && over <= PoseAction.backForms ? tips[over-1] : null;
         const palmButton = ui.poseButton(PoseAction.palms);
         const showPalms = ui.pose.pose.palms.present;
@@ -4738,7 +4903,7 @@ struct Renderer
             }
             const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
                 overTip.length ? overTip : ui.report.length && (w >= 900 || ui.report.length < 48) ? ui.report : actual.text();
-            label(hint,keyFont,Box(220,h,w-332,h+ExportRegion.bottom),ui.pose.rejected || !fits ? accent : light);
+            label(hint,keyFont,Box(284,h,w-332,h+ExportRegion.bottom),ui.pose.rejected || !fits ? accent : light);
             return;
         }
         if (ui.pose.pose.ground.present)
@@ -4752,7 +4917,7 @@ struct Renderer
             const message = ui.pose.rejected ? "Blocked. Check reach and page edges."w :
                 overTip.length ? overTip : ui.report.length && ui.report.length <= 48 ? ui.report : status.text();
             const warn = ui.pose.rejected || span.feet[0] == Contact.below || span.feet[1] == Contact.below;
-            label(message,keyFont,Box(220,h,w-(axis >= 0 ? 332 : ui.footSelected ? 252 : 92),h+ExportRegion.bottom),warn ? accent : light);
+            label(message,keyFont,Box(284,h,w-(axis >= 0 ? 332 : ui.footSelected ? 252 : 92),h+ExportRegion.bottom),warn ? accent : light);
             return;
         }
         const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
@@ -4765,7 +4930,7 @@ struct Renderer
             ui.pose.pivots ? "Aim a limb with a drag   /   P returns to free movement"w :
             w >= 900 ? "Drag a joint   /   Shift-drag one   /   Select a limb for bend controls   /   Tab selects   /   Arrows move   /   Drag paper to pan"w :
                        "Select a limb for bend controls   /   Tab selects   /   Arrows move"w;
-        label(hint,keyFont,Box(220,h,w-(axis >= 0 ? 332 : 92),h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
+        label(hint,keyFont,Box(284,h,w-(axis >= 0 ? 332 : 92),h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
     }
 
     private void regionTools(ref const Workspace ui)

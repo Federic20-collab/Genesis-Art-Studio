@@ -1411,6 +1411,11 @@ private struct Studio
         final switch (a)
         {
             case PoseAction.none: return;
+            case PoseAction.bindLimb:
+                if (ui.binding) ui.releaseBinding();
+                else ui.beginBinding();
+                break;
+            case PoseAction.bindApply: ui.applyBinding(); break;
             case PoseAction.contact: case PoseAction.cardTab: case PoseAction.shoeTab:
             case PoseAction.depthTab: case PoseAction.rollTab: case PoseAction.contactSide:
             case PoseAction.contactField: case PoseAction.contactLess: case PoseAction.contactMore: case PoseAction.neutral:
@@ -1470,6 +1475,8 @@ private struct Studio
             else if (code == VK_F9 && shift) poseAction(PoseAction.hide);
             else ui.report = "Finish Pose with Enter or Esc to use drawing commands"w;
         }
+        else if (code == 'Z' || (ui.binding && code == VK_ESCAPE)) poseAction(PoseAction.bindLimb);
+        else if (ui.binding && shift && code == VK_RETURN) poseAction(PoseAction.bindApply);
         else if (code >= '2' && code <= '5')
         {
             if (!ui.contactPanel) poseAction(PoseAction.contact);
@@ -2174,6 +2181,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
         case WM_PAINT:
             PAINTSTRUCT ps;
             BeginPaint(hwnd, &ps);
+            host.ui.previewBinding();
             const ok = host.renderer.paint(hwnd, host.pixels, host.ui);
             EndPaint(hwnd, &ps);
             if (!ok) PostQuitMessage(30);
@@ -2264,6 +2272,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             host.brushFile.close();
             break;
         case WM_DESTROY:
+            host.ui.releaseBinding();
             host.ui.editor.releaseHistory();
             PostQuitMessage(0);
             return 0;

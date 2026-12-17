@@ -21,4 +21,4 @@ Send `studio_pose_contact` with current `revision`, `poseRevision`, `side` and a
 
 Layout 17 saves non-default contact settings with the corresponding hand or foot guides. Roll itself uses the existing ankle, knee, heel and toe positions. For older readers reset both cards, both shoes and both depths, then save another copy. This restores the older layout format, retaining any changed joint coordinates. See [the layout description](ARCHITECTURE.md).
 
-[Previous phase](PHASE-178.md) · [Tests](TOOLCHAIN.md) · [Guide](GUIDE.md) · [Project](../README.md)
+[Previous phase](PHASE-178.md) · [Next · Limb frame](PHASE-180.md) · [Tests](TOOLCHAIN.md) · [Guide](GUIDE.md) · [Project](../README.md)

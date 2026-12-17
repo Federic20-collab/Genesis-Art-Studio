@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 179 checks 84 MCP tools, including 16 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 181 checks 84 MCP tools, including 16 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -377,6 +377,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 175](PHASE-175.md) checks 48 hand projections per underlying test layout. Compare 2,448 anchors and 4,896 controls at half scale, verify knuckle rise, digit widths, wrist tangents, flips, motion, crowded bases and crossing rejection. Check layout 16 and exact version 15 recovery, controls at 96, 144 and 192 DPI, Undo and both assistant protocols.
 
 [Phases 176–179](PHASE-179.md) check both card orders on mirrored straight and bent fingers, 16 reachable and 16 short thumbs, 20 shoe edge points at two scales and eight rolls. Check both floor levels, fixed pivots, leg lengths within 0.02 px, Plant, rejected edits and exact Undo. Test combined and separate version 17 records, version 16 recovery and the contact controls at 96, 144 and 192 DPI. Exercise the writable tool against the D Live fixture and confirm the read-only list stays at 16.
+
+[Phases 180–181](PHASE-181.md) exercise a rigid frame and its inverse, a quarter turn of a cubic and a gradient-filled shape, selection scope, a locked neighbor, a collapsed axis, off-page geometry, stale inputs, drawing Undo and guide Undo. Check preview pixels and button hits at 618 and 1080 logical pixels across 96, 144 and 192 DPI with the offscreen workspace probes.
 
 ## Windows downloads
 

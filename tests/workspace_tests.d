@@ -1882,6 +1882,135 @@ private int storageChecks()
     return 0;
 }
 
+private int bindingChecks()
+{
+    import studio.pose : Joint, JointPoint, Pose;
+    import studio.curves : Gradient, FillKind, length, minus;
+    import studio.transform : Mapping, rigidLimb;
+    import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+    if (CoInitializeEx(null,2) < 0) return 690;
+    scope(exit) CoUninitialize();
+    static __gshared Workspace desk;
+    static __gshared Stroke[3] items, applied;
+    scope(exit) { desk.releaseBinding(); desk.editor.releaseHistory(); }
+    const page = Page(1000,2000);
+    const parent = Point(420,800), start = Point(620,800), end = Point(420,1000);
+    foreach (i, ref s; items)
+    {
+        s.id = cast(uint)(i+11);
+        s.defaultName();
+    }
+    items[0].loop.box(Point(416,750),Point(610,850),false);
+    items[0].style.paint.solid = true;
+    items[0].gradient = Gradient(FillKind.linear,0x184b92,Point(440,780),Point(560,820));
+    items[1].span(Point(440,770),Point(590,780));
+    items[1].h1 = Point(514,774);
+    items[1].h2 = Point(536,788);
+    items[2].span(Point(770,790),Point(840,850));
+    items[2].locked = true;
+    Mapping forward, back;
+    if (rigidLimb(page,parent,parent,parent,end,forward) ||
+        rigidLimb(page,parent,start,parent,parent,forward)) return 691;
+    foreach (target; [Point(420,840),Point(220,800),Point(482,652),Point(261,919)])
+    {
+        const to = Point(440,790);
+        if (!rigidLimb(page,parent,start,to,target,forward) || !rigidLimb(page,to,target,parent,start,back)) return 692;
+        foreach (p; [items[1].a,items[1].h1,items[1].h2,items[1].b])
+        {
+            const moved = forward.map(p);
+            if (length(minus(back.map(moved),p)) > 1e-8 ||
+                length(minus(moved,to)) > length(minus(p,parent))+1e-8 ||
+                length(minus(p,parent)) > length(minus(moved,to))+1e-8) return 693;
+        }
+    }
+    foreach (uint dpi; [96u,144u,192u]) foreach (uint width; [618u,1080u])
+    {
+        CanvasProbe probe;
+        scope(exit) { renderer.discard(); probe.close(); }
+        const size = Pixels(width*dpi/96,640*dpi/96);
+        desk.editor.load(items[]);
+        desk.editor.layers.page = page;
+        desk.resize(size.w,size.h,dpi);
+        desk.syncPage();
+        auto source = Pose.standing(page,desk.figures,desk.landmarks);
+        const j = Joint.leftWrist;
+        source.joints[j-1] = JointPoint.fromPage(page,parent);
+        source.joints[j] = JointPoint.fromPage(page,start);
+        desk.pose.load(source);
+        if (!desk.startPose() || !renderer.attachProbe(probe,size)) return 694;
+        desk.pose.selected = j;
+        desk.view.center = Point(515,900);
+        desk.view.fitted = false;
+        desk.view.zoom = 1.15;
+        if (desk.beginBinding() || !desk.editor.selectId(13) || desk.beginBinding() ||
+            !desk.editor.selectId(12)) return 695;
+        const bind = desk.poseButton(PoseAction.bindLimb);
+        if (desk.poseHit(Point(bind.left+6,bind.top+10)) != PoseAction.bindLimb || !desk.beginBinding()) return 696;
+        desk.previewBinding();
+        if (desk.bindingReady || desk.applyBinding() || !desk.pose.move(j,page,end,false)) return 697;
+        desk.previewBinding();
+        const curve = desk.bindingScene()[1];
+        if (!desk.bindingReady || curve.a != Point(450,820) || curve.b != Point(440,970) ||
+            curve.h1 != Point(446,894) || curve.h2 != Point(432,916) ||
+            desk.bindingScene()[0] != items[0] || desk.editor.scene() != items[] || desk.editor.dirty()) return 698;
+        if (!desk.pose.history(false) || desk.bindingReady || desk.applyBinding() || !desk.pose.history(true)) return 699;
+        desk.previewBinding();
+        if (!desk.bindingReady || desk.bindingScene()[1] != curve || !desk.editor.selectId(11) ||
+            desk.applyBinding() || desk.bindingScene() != items[]) return 700;
+        desk.releaseBinding();
+        if (!desk.pose.history(false) || !desk.editor.toggleMember(1) ||
+            desk.editor.selectionCount()!=2 || !desk.beginBinding()) return 701;
+        if (!desk.pose.move(j,page,parent,false)) return 702;
+        desk.previewBinding();
+        if (desk.bindingReady || desk.applyBinding() || desk.editor.scene() != items[] ||
+            !desk.pose.history(false) || !desk.pose.move(j-1,page,Point(420,1980),false)) return 703;
+        desk.previewBinding();
+        if (desk.bindingReady || desk.applyBinding() || desk.bindingScene()!=items[] ||
+            !desk.pose.history(false) || !desk.pose.move(j,page,end,false)) return 704;
+        desk.previewBinding();
+        const apply = desk.poseButton(PoseAction.bindApply);
+        if (!desk.bindingReady || desk.poseHit(Point(apply.left+4,apply.top+5)) != PoseAction.bindApply ||
+            !renderer.paint(null,size,desk) || desk.editor.canUndo() || desk.editor.scene()!=items[]) return 705;
+        const sample = desk.view.screen(Point(390,925));
+        if (probe.rgb(cast(uint)(sample.x*dpi/96),cast(uint)(sample.y*dpi/96)) == 0xffffff) return 706;
+        applied[] = desk.bindingScene()[];
+        if (applied[0].gradient.start!=Point(440,820) || applied[0].gradient.end!=Point(400,940) ||
+            applied[0].id!=11 || applied[1] != curve || applied[2]!=items[2] ||
+            !desk.applyBinding() || desk.binding || desk.pose.editing || !desk.editor.dirty() ||
+            desk.editor.scene()!=applied[] || desk.editor.selectionCount()!=2) return 707;
+        desk.editor.undo();
+        if (desk.editor.scene()!=items[] || desk.editor.dirty() || desk.editor.canUndo()) return 708;
+        desk.editor.redo();
+        if (desk.editor.scene()!=applied[] || !desk.editor.dirty()) return 709;
+        desk.editor.undo();
+        desk.pose.load(source);
+        if (!desk.startPose()) return 710;
+        desk.pose.selected = j;
+        if (!desk.beginBinding() || !desk.pose.move(j,page,end,false)) return 711;
+        desk.previewBinding();
+        desk.endPose(false);
+        if (desk.binding || desk.editor.scene()!=items[] || desk.editor.canUndo()) return 712;
+        desk.pose.load(source);
+        if (!desk.startPose() || !desk.editor.selectId(12)) return 713;
+        desk.pose.selected = j;
+        if (!desk.beginBinding() || !desk.pose.move(j,page,end,false)) return 714;
+        desk.previewBinding();
+        if (!desk.applyBinding() || desk.editor.scene()[1] != curve ||
+            desk.editor.scene()[0] != items[0] || desk.editor.scene()[2] != items[2]) return 715;
+        desk.editor.undo();
+        if (desk.editor.scene()!=items[] || desk.editor.canUndo()) return 716;
+        desk.pose.load(source);
+        if (!desk.startPose() || !desk.editor.selectId(12)) return 717;
+        desk.pose.selected = j;
+        if (!desk.beginBinding() || !desk.pose.move(j,page,end,false)) return 718;
+        desk.previewBinding();
+        if (!desk.editor.nudge(Point(1,0)) || desk.applyBinding() || desk.bindingReady) return 719;
+        desk.resetDrawingView();
+        if (desk.binding) return 720;
+    }
+    return 0;
+}
+
 private int poseWorkspace()
 {
     import studio.pose : Joint, bendSide, Bend, Pose, jointCount, floorHandle, Contact, Measure, FaceMarks, HeadField;
@@ -2665,6 +2794,7 @@ private int runTests()
     scope(exit) renderer.close();
     if (!renderer.initialize()) return 20;
     if (const result = poseWorkspace()) return result;
+    if (const result = bindingChecks()) return result;
     if (const result = storageChecks()) return result;
     if (const result = overlapChecks()) return result;
     if (const result = clipboardChecks()) return result;

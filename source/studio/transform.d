@@ -141,6 +141,29 @@ bool fitsResize(ref const Stroke s, Page before, Page after, Point offset)
 
 private double magnitude(double x) nothrow { return x < 0 ? -x : x; }
 
+// The origin follows a parent joint. The axis follows its child. Do
+// all angle math in page pixels, with no scaling when a guide shortens.
+bool rigidLimb(Page page, Point from, Point oldTip, Point to, Point newTip, out Mapping map)
+{
+    if (!page.valid) return false;
+    const a = minus(oldTip,from), b = minus(newTip,to);
+    const u = length(a), v = length(b);
+    if (!(u >= 0.01 && v >= 0.01)) return false;
+    map.page = page;
+    map.pivot = from;
+    map.offset = minus(to,from);
+    const cross = a.x*b.y-a.y*b.x;
+    const along = dot(a,b);
+    // Keep unchanged and opposite collinear axes exact.
+    if (!cross) map.cosine = along < 0 ? -1 : 1;
+    else
+    {
+        map.cosine = along/(u*v);
+        map.sine = cross/(u*v);
+    }
+    return true;
+}
+
 struct Mapping
 {
     Point pivot;
