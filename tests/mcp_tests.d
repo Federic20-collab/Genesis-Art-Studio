@@ -305,6 +305,31 @@ private void runTests()
         assert(sentBefore==sends);
         assert(send("fixture-takeover")=="revoked");
         runPaint("stroke",mark,true);
+        assert(send("fixture-project")=="ready");
+        auto projection=runPaint("info",obj());
+        assert(projection["mapping"].str=="block" && projection["camera"].integer==0);
+        auto stripe=obj("session",714,"revision",1,"id",1,"plane",0,"linked",true,
+            "size",24,"rgb","#F49B12","points",[obj("x",133,"y",178),obj("x",251,"y",178,"ms",60)]);
+        runPaint("stroke",stripe,true);
+        stripe["projected"]=true;
+        stripe["tip"]=7;
+        runPaint("stroke",stripe,true);
+        stripe["tip"]=0;
+        assert(runPaint("stroke",stripe)["revision"].integer==2);
+        assert(runPaint("stroke",stripe)["duplicate"].boolean);
+        foreach (x;[191,192])
+        {
+            auto pixel=runPaint("sample",obj("session",714,"revision",2,"x",x,"y",178));
+            assert(pixel["hit"].boolean && pixel["face"].integer==x-191 &&
+                pixel["uv"][0].integer==(x==191?123:251) && pixel["planeValue"].get!uint==0xfff49b12);
+        }
+        foreach(mode;[0,2,5])
+        {
+            runPaint("view",obj("session",714,"revision",2,"x",160,"y",158,"width",64,"height",40,"mode",mode));
+            write("projection"~mode.to!string~".png",Base64.decode(reply["result"]["content"][1]["data"].str));
+        }
+        assert(send("fixture-takeover")=="revoked");
+        runPaint("info",obj(),true);
     }
     import assistant.review : SceneBook;
     auto scenes = new SceneBook;

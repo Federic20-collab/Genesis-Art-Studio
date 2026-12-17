@@ -3,6 +3,7 @@ module studio.paintlive;
 
 import studio.desktop : Desktop, Book, DeskAction;
 import studio.raster;
+import studio.atlas : Shape;
 import studio.document : Writer, Reader, liveLineBytes;
 import studio.platform.files : Block;
 import studio.platform.png : writePixels;
@@ -42,13 +43,19 @@ struct PaintSession
     private uint pictureWidth, pictureHeight;
     private Area crop;
     private bool restricted;
+    private Area writeBounds;
+    private Shape shape;
+    private uint camera,face,lighting;
+    private bool solo,cutout;
 
     bool start(ref Desktop workspace, Permission mode, uint token,bool allowLinks=false)
     {
         if (desk || !token || mode == Permission.closed ||
             workspace.drag != DeskAction.none || !workspace.book.file.opened ||
-            workspace.book.file.image.active || workspace.book.inspecting) return false;
+            workspace.book.file.image.active || !workspace.book.shareable) return false;
         auto b = workspace.book;
+        if (b.model && !b.projecting && mode!=Permission.inspect) return false;
+        if (b.projecting && b.solo && !b.camera.sides[b.face].visible) return false;
         const bit = layerBit(b.layer);
         if ((b.hidden & bit) || (mode != Permission.inspect &&
             (!b.file.writable || (b.file.image.locked & bit) ||
@@ -60,8 +67,11 @@ struct PaintSession
         b.sharedLinks=links; b.review=0;
         desk = &workspace; doc = b;
         plane = b.layer; grant = token; permission = mode;
-        restricted = b.selection.valid(b.w,b.h);
-        clip = restricted ? b.selection : b.file.image.page;
+        shape=b.shape; camera=b.angle; lighting=b.lighting; cutout=b.cutout;
+        solo=b.solo; face=b.face;
+        restricted = b.selection.valid(b.w,b.h) || solo;
+        writeBounds=b.paintArea;
+        clip = b.model ? b.file.image.page : writeBounds;
         lastID = lastRevision = 0;
         previousSize = 0;
         desk.sharing = true;
@@ -70,16 +80,22 @@ struct PaintSession
             (restricted ? "Inspect  /  selection"w : "Inspect  /  full page"w) :
             mode == Permission.propose ? (restricted ? "Proposals  /  selection"w : "Proposals  /  full page"w) :
             (restricted ? "Live  /  selection"w : "Live  /  full page"w);
+        if (b.model || solo)
+            desk.access=mode==Permission.inspect?"Inspect  /  surface"w:
+                mode==Permission.propose?(solo?"Review  /  isolated face"w:"Review  /  block"w):
+                (solo?"Live  /  isolated face"w:"Live  /  block"w);
         return true;
     }
 
     private bool current()
     {
         if (!desk || desk.book != doc || desk.drag != DeskAction.none || doc.layer != plane ||
-            doc.inspecting || (doc.hidden & layerBit(plane))) return false;
+            !doc.shareable || (doc.hidden & layerBit(plane))) return false;
+        if (shape!=doc.shape || solo!=doc.solo || (solo && face!=doc.face) ||
+            (doc.model && (camera!=doc.angle || cutout!=doc.cutout || lighting!=doc.lighting))) return false;
         if (links && (links!=doc.file.image.surface.links || (doc.file.image.locked&(links<<colorCount)))) return false;
         if (permission != Permission.inspect && doc.file.image.locked & layerBit(plane)) return false;
-        return restricted ? doc.selection == clip : !doc.selection.valid(doc.w,doc.h);
+        return doc.paintArea==writeBounds && (solo || doc.selection.valid(doc.w,doc.h)==restricted);
     }
     void stop()
     {
@@ -120,6 +136,16 @@ struct PaintSession
         if (doc.file.image.material)
         {
             const m=doc.file.image.surface;
+            static immutable string[4] names=["flat","uv","block","sphere"];
+            w.add(",\"mapping\":\"");w.add(names[shape]);w.put('"');
+            w.add(",\"writeBounds\":");bounds(w,writeBounds);
+            if (solo) {w.add(",\"faceOnly\":");w.number(face);}
+            if (doc.model)
+            {
+                w.add(",\"camera\":");w.number(camera);
+                w.add(",\"light\":");w.number(lighting);
+                w.add(",\"cutout\":");w.add(cutout?"true":"false");
+            }
             w.add(",\"wrap\":"); w.add(m.wraps?"true":"false");
             w.add(",\"widthMm\":");w.number(m.widthMm);
             w.add(",\"reliefUm\":");w.number(m.reliefUm);
@@ -176,13 +202,20 @@ struct PaintSession
     private uint sample(int x,int y,uint mode)
     {
         const prior = mode==3;
+        const screenX=x,screenY=y;
+        if (doc.model)
+        {
+            const point=doc.hit(x+.5,y+.5);
+            if (!point.shown || (solo && point.face!=face)) return 0;
+            x=point.x;y=point.y;
+        }
         if (mode==4) return doc.file.image.normal(x,y,false,false).encoded((doc.file.image.surface.flags&SurfaceFlag.flipGreen)!=0);
         if (mode>=5) return 0xff000000u|(doc.file.image.scalar(colorCount+mode-5,x,y)/257u)*0x10101u;
         if (mode == 2 && plane < colorCount)
             return doc.file.image.transfer.display(doc.file.image.isolated(plane,x,y));
-        if (mode==2 && plane>=maskBase)
+        if (mode==2 && plane>=colorCount)
             return 0xff000000u|(doc.file.image.scalar(plane,x,y)/257u)*0x010101u;
-        const c = doc.display(x,y,false,prior);
+        const c = doc.display(screenX,screenY,false,prior);
         if (mode != 1) return c;
         const v = (((c>>16)&255)*54+((c>>8)&255)*183+(c&255)*19+128)>>8;
         return (c&0xff000000u) | v*0x010101u;
@@ -253,13 +286,16 @@ struct PaintSession
         }
         const token = r.number(uint.max), revision = r.number(uint.max);
         if (r.failed || token != grant) return error(w,"session");
-        const useLinks = isWord(op,"paint-linked");
-        const detailed = useLinks || isWord(op,"paint-brush");
+        const projectLinked=isWord(op,"paint-project-linked");
+        const projection=projectLinked || isWord(op,"paint-project");
+        const useLinks = projectLinked || isWord(op,"paint-linked");
+        const detailed = projection || useLinks || isWord(op,"paint-brush");
         const editing = detailed || isWord(op,"paint-stroke");
         uint id;
         if (editing)
         {
             if (permission==Permission.inspect) return error(w,"read-only");
+            if (projection!=doc.projecting) return error(w,"mapping");
             id = r.number(uint.max);
             if (!id || r.failed) return error(w,"id");
             if (line.length>previous.length) return error(w,"length");
@@ -285,16 +321,28 @@ struct PaintSession
             const x = r.number(doc.w), y = r.number(doc.h);
             if (!end(r) || !clip.contains(x,y)) return error(w,"bounds");
             state(w);
+            uint i=x,j=y;
+            if (doc.model)
+            {
+                const hit=doc.hit(x+.5,y+.5);
+                if (!hit.shown || (solo && hit.face!=face))
+                {
+                    w.add(",\"hit\":false}");return false;
+                }
+                i=hit.x;j=hit.y;
+                w.add(",\"hit\":true,\"uv\":[");w.number(i);w.put(',');w.number(j);w.put(']');
+                if (doc.projecting) {w.add(",\"face\":");w.number(hit.face);}
+            }
             w.add(",\"argb\":"); w.number(sample(x,y,0));
             w.add(",\"originalArgb\":"); w.number(sample(x,y,3));
-            w.add(",\"planeValue\":"); w.number(plane<colorCount?sample(x,y,2):doc.file.image.scalar(plane,x,y));
+            w.add(",\"planeValue\":"); w.number(plane<colorCount?sample(x,y,2):doc.file.image.scalar(plane,i,j));
             w.put('}');return false;
         }
         if (!editing) return error(w,"unknown");
         if (desk.proposed || doc.file.image.active) return error(w,"awaiting-owner");
         if (id < lastID) return error(w,"id-already-used");
         Recipe recipe;
-        recipe.clip = clip;
+        recipe.clip = writeBounds;
         recipe.plane = r.number(planeCount-1);
         recipe.tip = cast(Tip)r.number(Tip.max);
         if (recipe.plane != plane || !r.rgb(recipe.rgb)) return error(w,"target");
@@ -316,6 +364,12 @@ struct PaintSession
             if (r.number(1) && (recipe.tip==Tip.smudge || recipe.tip==Tip.wet))
                 recipe.dynamics.visible=(~doc.hidden)&65535u;
         }
+        if (projection)
+        {
+            if (!projectionTip(recipe.tip))
+                return error(w,"projection-brush");
+            recipe.dynamics.angle=camera;
+        }
         const count = r.number(1024);
         if (!count || r.failed || !recipe.valid(doc.w,doc.h,doc.file.image.material))
             return error(w,"brush");
@@ -329,7 +383,7 @@ struct PaintSession
         }
         if (!end(r)) return error(w,"format");
         if (useLinks && !links) return error(w,"target");
-        if (doc.file.begin(revision,recipe,useLinks) != Status.ok) return error(w,"locked");
+        if (doc.file.begin(revision,recipe,useLinks,projection) != Status.ok) return error(w,"locked");
         foreach (p;samples[0..count])
         {
             if (doc.file.append(p)!=Status.ok) { doc.file.cancel(); return error(w,"stroke"); }

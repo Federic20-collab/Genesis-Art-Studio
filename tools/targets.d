@@ -31,7 +31,7 @@ Target[] targets()
         "source/studio/mirror.d", "source/studio/pencil.d", "source/studio/eraser.d", "source/studio/brushes.d",
         "source/studio/layers.d"];
     auto testInputs = [curves, editor, view, startup] ~ geometry;
-    auto paint = ["source/studio/raster.d","source/studio/paintfile.d","source/studio/finish.d","source/studio/surface.d"];
+    auto paint = ["source/studio/raster.d","source/studio/paintfile.d","source/studio/finish.d","source/studio/surface.d","source/studio/atlas.d"];
     add("raster_tests", "rasterEntry", ["tests/raster_tests.d","source/studio/document.d",platform~"/files.d"] ~ paint ~ testInputs, ["kernel32"]);
     add("curve_tests", "curveTestEntry", ["tests/curve_tests.d"] ~ testInputs, ["kernel32"]);
     add("shape_tests", "shapeTestEntry", ["tests/shape_tests.d"] ~ testInputs, ["kernel32"]);
@@ -60,6 +60,7 @@ Target[] targets()
     auto paintDesk = ["source/studio/desktop.d","source/studio/ground.d"] ~ paint;
     auto paintSession = ["source/studio/paintlive.d"] ~ paintDesk;
     add("ground_tests", "groundEntry", ["tests/ground_tests.d"] ~ paintSession ~ workspaceTests[1..$], ["kernel32","d2d1","ole32"], ["dwrite"]);
+    add("atlas_tests", "atlasEntry", ["tests/atlas_tests.d"] ~ paintSession ~ workspaceTests[1..$], ["kernel32","d2d1","ole32"], ["dwrite"]);
     add("surface_tests", "surfaceEntry", ["tests/surface_tests.d"] ~ paintSession ~ workspaceTests[1..$], ["kernel32","d2d1","ole32"], ["dwrite"]);
     add("finish_tests", "finishEntry", ["tests/finish_tests.d"] ~ paintSession ~ workspaceTests[1..$], ["kernel32","d2d1","ole32"], ["dwrite"]);
     add("paint_live_tests", "paintLiveEntry", ["tests/paint_live_tests.d"] ~ paintSession ~ workspaceTests[1..$], ["kernel32","d2d1","dwrite","ole32"]);

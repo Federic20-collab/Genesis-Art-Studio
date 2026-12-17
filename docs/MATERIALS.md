@@ -2,7 +2,7 @@
 
 # Material authoring
 
-Choose **Materials**. The first edit saves a local draft. For a named document, use **Ctrl+N**. **Paint** returns to the separate painting. **Surface** above the material channels opens the Tile, Link, Maps and [Land](TERRAIN.md) panels. **Edit** opens the [area, mask and history tools](FINISH.md).
+Choose **Materials**. The first edit saves a local draft. For a named document, use **Ctrl+N**. **Paint** returns to the separate painting. **Surface** above the material channels opens the Tile, Link, Maps, [Land](TERRAIN.md) and [3D](PROJECTION.md) panels. **Edit** opens the [area, mask and history tools](FINISH.md).
 
 ## Paint through a seam
 

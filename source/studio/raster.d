@@ -2,6 +2,7 @@
 module studio.raster;
 public import studio.finish;
 public import studio.surface;
+import studio.atlas : Camera,FaceView;
 
 import core.sys.windows.winbase : VirtualAlloc, VirtualFree, GetProcessHeap, HeapAlloc, HeapFree;
 import core.sys.windows.winnt : MEM_COMMIT, MEM_RESERVE, MEM_RELEASE, PAGE_READWRITE;
@@ -26,8 +27,12 @@ enum historyBytes = 128UL << 20;
 enum Plane : uint { paint = 0, height = colorCount, roughness, metallic, occlusion,
                     opacity, emission, normalX, normalY }
 enum Tip : uint { solid, soft, grain, liner, bristle, air, smudge, wet, rake, pencil }
+bool projectionTip(uint tip)
+{
+    return tip==Tip.solid || tip==Tip.soft || tip==Tip.liner || tip==Tip.air;
+}
 enum Status { ok, invalid, busy, stale, locked, memory, empty, capacity, io, corrupt, versionError }
-enum Action : uint { stroke = 1, undo, redo, extended, finish, patch, material, linked }
+enum Action : uint { stroke = 1, undo, redo, extended, finish, patch, material, linked, project, projectLinked }
 
 struct Area
 {
@@ -221,6 +226,8 @@ struct Raster
     bool material;
     Material surface;
     private bool linked;
+    private Camera camera;
+    private bool project;
     uint locked, revision;
     ulong occupied;
     private Finish[colorCount] finishes;
@@ -228,6 +235,10 @@ struct Raster
     Finish style(uint layer) const { return layer<colorCount ? finishes[layer] : Finish.init; }
     size_t allocated, staging, cached, peak, copied;
     Area damage;
+    // Keep display coordinates separate from journal and texture damage.
+    // Two distant islands can share a single short mark in the camera.
+    Area projectedDamage;
+    private double screenGuard=0;
     Transfer transfer;
     private Tile* slots, touched;
     private Change* past, future, pending;
@@ -400,7 +411,7 @@ struct Raster
         return group.a ? compositePair(group,result,mode) : result;
     }
 
-    Status begin(uint base, ref const Recipe brush,bool linkMaps=false)
+    Status begin(uint base, ref const Recipe brush,bool linkMaps=false,bool projected=false)
     {
         if (!slots || !brush.valid(width,height,material)) return Status.invalid;
         if (writing) return Status.busy;
@@ -408,6 +419,22 @@ struct Raster
         if (locked & layerBit(brush.plane)) return Status.locked;
         if (linkMaps && (!material || brush.plane!=0 || !surface.links)) return Status.invalid;
         if (linkMaps && (locked & (surface.links<<colorCount))) return Status.locked;
+        if (projected && (!material || brush.plane>=groundBase || brush.dynamics.visible ||
+            !projectionTip(brush.tip) ||
+            !camera.setup(width,height,brush.dynamics.angle))) return Status.invalid;
+        project=projected;
+        if (project)
+        {
+            projectedDamage=Area(width,height,0,0);
+            screenGuard=2;
+            foreach(ref side;camera.sides)
+            {
+                // A changed texel affects its footprint and up to one more
+                // texel in either direction through the height derivative.
+                const guard=2+2*camera.size/min(side.cell.w,side.cell.h);
+                if (guard>screenGuard) screenGuard=guard;
+            }
+        }
         linked=linkMaps;
         if (brush.plane<colorCount && (finishes[brush.plane].has(Effect.adjustment) ||
             (brush.erase && finishes[brush.plane].has(Effect.keepAlpha)))) return Status.locked;
@@ -504,12 +531,37 @@ struct Raster
             cx+=(random()/32767.5-1)*r*recipe.dynamics.scatter;
             cy+=(random()/32767.5-1)*r*recipe.dynamics.scatter;
         }
-        const rr = r*r;
+        if (project)
+        {
+            const extent=r+screenGuard;
+            projectedDamage.left=max(0,min(projectedDamage.left,cast(int)(cx-extent)));
+            projectedDamage.top=max(0,min(projectedDamage.top,cast(int)(cy-extent)));
+            projectedDamage.right=min(width,max(projectedDamage.right,cast(int)(cx+extent)+1));
+            projectedDamage.bottom=min(height,max(projectedDamage.bottom,cast(int)(cy+extent)+1));
+            foreach(ref side;camera.sides)
+            {
+                if (!side.visible) continue;
+                const bounds=side.bounds(cx,cy,r);
+                if (!bounds.valid) continue;
+                const x0=max(recipe.clip.left,bounds.left),y0=max(recipe.clip.top,bounds.top);
+                const x1=min(recipe.clip.right,bounds.right),y1=min(recipe.clip.bottom,bounds.bottom);
+                const status=deposit(cx,cy,r,pressure,x0,y0,x1,y1,false,&side);
+                if (status!=Status.ok) return status;
+            }
+            return Status.ok;
+        }
         const wrap=surface.wraps;
         const x0 = wrap?cast(int)(cx-r-1):max(recipe.clip.left,cast(int)(cx-r-1));
         const y0 = wrap?cast(int)(cy-r-1):max(recipe.clip.top,cast(int)(cy-r-1));
         const x1 = wrap?cast(int)(cx+r+1):min(recipe.clip.right,cast(int)(cx+r+1));
         const y1 = wrap?cast(int)(cy+r+1):min(recipe.clip.bottom,cast(int)(cy+r+1));
+        return deposit(cx,cy,r,pressure,x0,y0,x1,y1,wrap,null);
+    }
+
+    private Status deposit(double cx,double cy,double r,double pressure,int x0,int y0,int x1,int y1,
+                           bool wrap,const(FaceView)* face)
+    {
+        const rr=r*r;
         if (x1 <= x0 || y1 <= y0) return Status.ok;
         work += (x1-x0)*(y1-y0);
         if (work > 300_000_000UL) return Status.capacity;
@@ -532,11 +584,17 @@ struct Raster
         const protect=style.has(Effect.protectMask) && style.has(Effect.mask);
         for (int row=y0; row<y1; ++row)
         {
-            const dy = row+0.5-cy;
+            const rowDelta = row+0.5-cy;
             const y=wrap?periodic(row,height):row;
             for (int col=x0; col<x1; ++col)
             {
-                const dx = col+0.5-cx, d = (dx*dx+dy*dy)/rr;
+                double dx=col+.5-cx,dy=rowDelta;
+                if (face)
+                {
+                    face.position(col,row,dx,dy);
+                    dx-=cx;dy-=cy;
+                }
+                const d = (dx*dx+dy*dy)/rr;
                 if (d >= 1) continue;
                 const x=wrap?periodic(col,width):col;
                 if (wrap && !recipe.clip.contains(x,y)) continue;
@@ -873,9 +931,9 @@ struct Raster
         ++revision;
     }
 
-    Status apply(uint base, ref const Recipe brush, const(Sample)[] samples,bool linkMaps=false)
+    Status apply(uint base, ref const Recipe brush, const(Sample)[] samples,bool linkMaps=false,bool projected=false)
     {
-        auto result = begin(base,brush,linkMaps);
+        auto result = begin(base,brush,linkMaps,projected);
         if (result != Status.ok) return result;
         foreach (p; samples)
         {

@@ -2,6 +2,7 @@
 module desktop_tests;
 
 import studio.desktop;
+import studio.atlas : Shape;
 import studio.ground : TerrainTask,TileStream;
 import studio.document : Writer;
 import core.sys.windows.windef : DWORD;
@@ -71,7 +72,7 @@ private int run()
     }
     desk.choose(DeskAction.paint);
     desk.choose(DeskAction.material);
-    foreach (p;0u..4u)
+    foreach (p;0u..5u)
     {
         desk.choose(DeskAction.surfacePane,p);
         if (auto q=layout(Pixels(624,440),96)) return q+160;
@@ -209,6 +210,47 @@ private int run()
     if (!renderer.paintDesktop(null,window,desk) || !probe.capture(capture) ||
         !writePixels("ground.png"w.ptr,(cast(uint*)capture.bytes.ptr)[0..window.w*window.h],window.w,window.h)) return 192;
     capture.free();
+    // Exercise the same desktop routes as a mouse stroke across the center seam.
+    if (!desk.create("projection.gaspaint"w.ptr,true,1536,1024)) return 200;
+    desk.choose(DeskAction.surfacePane,4);
+    desk.choose(DeskAction.geometry,Shape.block);
+    desk.choose(DeskAction.nextLight,0);
+    desk.choose(DeskAction.tip,Tip.solid);
+    desk.brush.size=96;desk.brush.rgb=0xf49b12;desk.brush.hardness=.82f;
+    const seam=Point(desk.page.left+768*desk.scale,desk.page.top+713*desk.scale);
+    desk.choose(DeskAction.linkMap,0);
+    if (!renderer.paintDesktop(null,window,desk)) return 207;
+    auto begin=GetTickCount();
+    if (!desk.down(Point(seam.x-140,seam.y),0)) return 201;
+    desk.move(Point(seam.x+140,seam.y),90);
+    desk.finish();
+    if (!renderer.paintDesktop(null,window,desk)) return 202;
+    const projectionTime=GetTickCount()-begin;
+    if (!desk.book.projecting || !desk.book.file.image.pixel(0,507,256).a ||
+        !desk.book.file.image.pixel(0,1019,256).a || !probe.capture(capture) ||
+        !writePixels("projection.png"w.ptr,(cast(uint*)capture.bytes.ptr)[0..window.w*window.h],window.w,window.h)) return 203;
+    // The projected refresh must include the complete normal footprint.
+    // Compare every pixel with a forced redraw, including antialiasing.
+    Block forced;
+    desk.repaint();
+    const redrawStart=GetTickCount();
+    if (!renderer.paintDesktop(null,window,desk)) return 208;
+    const redraw=GetTickCount()-redrawStart;
+    if (!probe.capture(forced) || forced.bytes!=capture.bytes) return 209;
+    forced.free();capture.free();
+    desk.zoom(3,seam);
+    if (!renderer.paintDesktop(null,window,desk)) return 204;
+    desk.choose(DeskAction.fit);
+    desk.choose(DeskAction.geometry,Shape.islands);
+    if (!renderer.paintDesktop(null,window,desk) || !probe.capture(capture) ||
+        !writePixels("islands.png"w.ptr,(cast(uint*)capture.bytes.ptr)[0..window.w*window.h],window.w,window.h)) return 205;
+    capture.free();
+    desk.choose(DeskAction.geometry,Shape.sphere);
+    if (!renderer.paintDesktop(null,window,desk) || desk.down(center,0)) return 206;
+    auto timing=Writer(row[]);
+    timing.add("Projection 1536 x 1024, stroke to 1280 x 800 frame in ms ");
+    timing.number(projectionTime);timing.add("   forced redraw ");timing.number(redraw);timing.put('\n');
+    WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),row.ptr,cast(uint)timing.used,&written,null);
     desk.brush=previousBrush;
     desk.choose(DeskAction.paint);
     if (desk.book.display(1200,1600,true) != 0xff02ac56) return 44;

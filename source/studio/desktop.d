@@ -11,6 +11,7 @@ import studio.view : Point;
 import studio.raster;
 import studio.paintfile;
 import studio.ground : groundNames,overview;
+import studio.atlas : Shape,Camera,Hit,Frame,faceNames;
 import core.math : sqrt;
 
 enum DeskAction
@@ -24,7 +25,7 @@ enum DeskAction
     layers, pane, pageGroup, effect, mixMode, adjust, editMask, changeLayer,
     resizeSelection, feather, patch, shift, distance, browse, recall, revise,
     surfacePane, surfaceOption, linkMap, linkValue, inspectMap, nextLight, reviewMap,
-    saveGround,checkGround
+    saveGround,checkGround,geometry,cameraStep,faceStep,faceOnly,cutout
 }
 static assert(DeskAction.max < 101);
 private enum panel = 0x26282E, band = 0x1F2126, well = 0x17181C, coal = 0x111215;
@@ -73,7 +74,35 @@ struct Book
     bool normals,land;
     uint repeatView, lighting=1;
     uint sharedLinks,review;
-    bool inspecting() const { return lit || normals || land || repeatView!=0; }
+    Shape shape;
+    Camera camera;
+    uint angle,face;
+    bool solo,cutout;
+    bool projecting() const { return shape==Shape.block; }
+    bool model() const { return shape>=Shape.block; }
+    bool inspecting() const { return lit || normals || land || repeatView!=0 || model; }
+    bool shareable() const
+    {
+        return !lit && !normals && !land && !repeatView && (!model || layer<groundBase);
+    }
+    Area paintArea() const
+    {
+        if (solo && (projecting || shape==Shape.islands))
+        {
+            const cell=camera.sides[face].cell;
+            return Area(cell.left,cell.top,cell.right,cell.bottom);
+        }
+        return selection.valid(w,h)?selection:file.image.page;
+    }
+    bool projectView(Shape kind,uint rotation)
+    {
+        if (kind>Shape.sphere || rotation>7) return false;
+        if (kind!=Shape.flat && (selection.valid(w,h) || !camera.setup(w,h,rotation))) return false;
+        if (kind==Shape.flat || kind==Shape.sphere) solo=false;
+        angle=rotation; shape=kind; repeatView=0;
+        lit=land=normals=false;
+        return true;
+    }
     Area selection;
     Point pan;
     double zoom = 1;
@@ -86,6 +115,7 @@ struct Book
         lit = draft = false;
         normals=land=false; repeatView=0; lighting=1;
         sharedLinks=review=0;
+        angle=face=0;shape=Shape.flat;solo=cutout=false;
         selection = Area.init;
         fit();
     }
@@ -120,10 +150,38 @@ struct Book
             vectorSource.layers.page.height == h &&
             renderPixels(backdrop,vectorSource.content(),false,vectorSource.layers.page);
     }
+    Hit hit(double x,double y) const
+    {
+        return shape==Shape.sphere?camera.sphere(x,y):camera.block(x,y);
+    }
+    Pixel modelPixel(double x,double y,bool original,bool paper) const
+    {
+        auto point=hit(x,y);
+        auto r=&file.image;
+        const bg=Pixel(1090,1325,1840,65535);
+        if (!point.shown) return paper?bg:Pixel.init;
+        const i=point.x,j=point.y;
+        Pixel p;
+        if (paper && review)
+        {
+            const q=r.scalar(colorCount+review-1,i,j,original);
+            p=r.transfer.ink((q/257u)*0x10101u);
+        }
+        else p=color(i,j,false,original,&point.local);
+        if (cutout)
+        {
+            p=attenuate(p,r.scalar(Plane.opacity,i,j,original));
+            if (paper) p=over(p,bg);
+        }
+        if (paper && projecting && solo && point.face!=face)
+            p=over(attenuate(p,16384),bg);
+        return p;
+    }
     uint display(int x, int y, bool paper, bool original = false) const
     {
         if (!file.opened) return 0xffffffff;
         auto r = &file.image;
+        if (model) return r.transfer.display(modelPixel(x+.5,y+.5,original,paper));
         if (normals) return r.normal(x,y,original).encoded((r.surface.flags&SurfaceFlag.flipGreen)!=0);
         const channel=paper && review?colorCount+review-1:layer;
         if (!lit && !land && channel>=colorCount && !isMask(channel))
@@ -134,7 +192,7 @@ struct Book
         return r.transfer.display(color(x,y,paper,original));
     }
 
-    private Pixel color(int x,int y,bool paper,bool original) const
+    private Pixel color(int x,int y,bool paper,bool original,const(Frame)* basis=null) const
     {
         auto r = &file.image;
         auto p = land ? overview(*r,x,y,original) : r.composite(x,y,hidden,original);
@@ -149,9 +207,10 @@ struct Book
             v.b = cast(ushort)((v.b*a+127)/255);
             p = over(p,v);
         }
-        if (lit)
+        if (lit || basis)
         {
-            const n=r.normal(x,y,original), sun=lightAt(lighting);
+            const tangent=r.normal(x,y,original);
+            const n=basis?basis.transform(tangent):tangent,sun=lightAt(lighting);
             const diff = limit(n.dot(sun),0,1);
             const rough = r.scalar(Plane.roughness,x,y,original)/65535.0;
             const metal = r.scalar(Plane.metallic,x,y,original)/65535.0;
@@ -188,7 +247,7 @@ struct Book
             const p=unroll(Point(left,top)); left=p.x; top=p.y;
             if (repeatView==1) {sx*=3;sy*=3;}
         }
-        const n = sx>2.65 && !lit && !normals && !land ? 3 : sx>1.10 ? 2 : 1;
+        const n = sx>2.65 && !lit && !normals && !land && !model ? 3 : sx>1.10 ? 2 : 1;
         if (n==1 || !file.opened)
             return display(u(left+sx*.5),v(top+sy*.5),true,original);
         uint red,green,blue;
@@ -202,7 +261,12 @@ struct Book
             foreach (i;0..n)
             {
                 const x = u(left+sx*(i+.5)/n);
-                if (normals)
+                if (model)
+                {
+                    const q=modelPixel(left+sx*(i+.5)/n,top+sy*(j+.5)/n,original,true);
+                    red+=q.r;green+=q.g;blue+=q.b;
+                }
+                else if (normals)
                 {
                     const q=file.image.normal(x,y,original);
                     total.x+=q.x; total.y+=q.y; total.z+=q.z;
@@ -216,7 +280,7 @@ struct Book
             }
         }
         if (normals) return total.normalized.encoded((file.image.surface.flags&SurfaceFlag.flipGreen)!=0);
-        if (data) return 0xff000000u | ((red/div)/257u)*0x10101u;
+        if (data && !model) return 0xff000000u | ((red/div)/257u)*0x10101u;
         auto lut = file.image.transfer.srgb.ptr;
         return 0xff000000u | (lut[(red+div/2)/div]<<16) |
                (lut[(green+div/2)/div]<<8) | lut[(blue+div/2)/div];
@@ -545,6 +609,7 @@ struct Desktop
         if (op==DeskAction.patch || op==DeskAction.shift)
         {
             if ((b.hidden&layerBit(b.layer)) || b.inspecting) { report="Show the layer and return to the single, unlit view."w; return; }
+            if (b.solo && b.shape==Shape.islands) {report="Turn off face isolation before area edits."w;return;}
             Patch q;
             q.area=area; q.plane=b.layer;
             q.op=op==DeskAction.shift?RegionOp.move:cast(RegionOp)arg;
@@ -675,8 +740,13 @@ struct Desktop
                 if (arg < swatches.length) { brush.rgb = swatches[arg]; tool = DeskAction.pen; }
                 break;
             case DeskAction.plane:
-                if (maps && arg == uint.max) { b.lit = !b.lit; b.normals=b.land=false; }
-                else if (validPlane(arg,maps)) { if (b.layer!=arg) chosen=StrokeRef.init; b.layer = arg; b.lit=b.normals=b.land=false; }
+                if (maps && arg == uint.max) { b.shape=Shape.flat;b.solo=false;b.lit = !b.lit; b.normals=b.land=false; }
+                else if (validPlane(arg,maps))
+                {
+                    if (b.layer!=arg) chosen=StrokeRef.init;
+                    if (arg>=groundBase) {b.shape=Shape.flat;b.solo=false;}
+                    b.layer = arg; b.lit=b.normals=b.land=false;
+                }
                 invalid = true; break;
             case DeskAction.visible:
                 if (arg < colorCount) b.hidden ^= 1u << arg;
@@ -711,6 +781,8 @@ struct Desktop
             return false;
         }
         anchor = local(p);
+        if ((b.shape!=Shape.flat || b.solo) && tool==DeskAction.selection)
+        { report="Return to the flat texture and release face isolation to select."w; return false; }
         if (tool == DeskAction.selection)
         {
             drag = tool; savedClip = b.selection; move(p,time,pressure); return true;
@@ -718,8 +790,15 @@ struct Desktop
         if (tool == DeskAction.sampler)
         {
             const at=b.unroll(anchor);
-            const x = b.u(at.x), y = b.v(at.y);
+            int x = b.u(at.x), y = b.v(at.y);
+            if (b.model)
+            {
+                const hit=b.hit(at.x,at.y);
+                if (!hit.shown) return false;
+                x=hit.x; y=hit.y;
+            }
             if (b.layer >= colorCount) brush.value = b.file.image.scalar(b.layer,x,y);
+            else if (b.model) brush.rgb=b.file.image.transfer.display(b.file.image.composite(x,y,b.hidden))&0xffffff;
             else brush.rgb = b.display(x,y,false)&0xffffff;
             tool = DeskAction.pen; return false;
         }
@@ -729,6 +808,15 @@ struct Desktop
             return false;
         }
         auto pen = brush;
+        if (b.shape==Shape.sphere) { report="Sphere is an inspection view. Paint in Flat or Block."w; return false; }
+        if (b.projecting)
+        {
+            if (b.solo && !b.camera.sides[b.face].visible)
+            { report="Turn the view to the isolated face."w;return false; }
+            if (b.layer>=groundBase || !projectionTip(pen.tip))
+            {report="Block needs a material channel and ink, soft, liner or air."w;return false;}
+            pen.dynamics.angle=b.angle;pen.dynamics.visible=0;
+        }
         if (tiltAngle<8 && (pen.tip==Tip.rake || pen.tip==Tip.pencil)) pen.dynamics.angle=tiltAngle;
         pen.plane = b.layer;
         pen.erase = tool == DeskAction.erase;
@@ -741,8 +829,9 @@ struct Desktop
             }
             if (sampleAll) pen.dynamics.visible=(~b.hidden)&65535u;
         }
-        pen.clip = b.selection.valid(b.w,b.h) ? b.selection : b.file.image.page;
-        auto code = b.file.begin(b.file.image.revision,pen,maps && !b.layer && b.file.image.surface.links!=0);
+        if (b.projecting && dirty.valid(b.w,b.h)) invalid=true;
+        pen.clip = b.paintArea;
+        auto code = b.file.begin(b.file.image.revision,pen,maps && !b.layer && b.file.image.surface.links!=0,b.projecting);
         result(code);
         if (code != Status.ok) return false;
         drag = tool; startTime = time; buffered = false;
@@ -871,7 +960,9 @@ struct Desktop
         {
             const sx = (x1-x0)/w/scale, sy = (y1-y0)/h/scale;
             const ox = (x0-page.left)/scale, oy = (y0-page.top)/scale;
-            const all = invalid || b.repeatView || b.lit || b.normals || (b.land && b.layer==Plane.height);
+            if (b.projecting) dirty=b.file.image.projectedDamage;
+            const all = invalid || !dirty.valid(b.w,b.h) || b.repeatView || b.shape==Shape.sphere ||
+                b.lit || b.normals || (b.land && b.layer==Plane.height);
             const left = all ? 0 : intLimit(cast(int)((dirty.left-ox)/sx)-1,0,w);
             const top = all ? 0 : intLimit(cast(int)((dirty.top-oy)/sy)-1,0,h);
             const right = all ? w : intLimit(cast(int)((dirty.right-ox)/sx)+2,0,w);
@@ -883,6 +974,7 @@ struct Desktop
                 row += w;
             }
             invalid = false; dirty = Area.init;
+            if (b.projecting) b.file.image.projectedDamage=Area(b.w,b.h,0,0);
             renderWidth = w; renderHeight = h; rendered = box;
         }
         IUnknown bitmap;
@@ -899,6 +991,24 @@ struct Desktop
         target.pushClip(&canvas,1);
         scope(exit) target.popClip();
         if (!surface()) report = "Display memory unavailable. Reduce the window size."w;
+        if (b.shape==Shape.islands)
+        {
+            foreach(i,ref side;b.camera.sides)
+            {
+                const c=side.cell;
+                auto region=Box(page.left+cast(float)((c.left+c.pad)*scale),page.top+cast(float)((c.top+c.pad)*scale),
+                    page.left+cast(float)((c.right-c.pad)*scale),page.top+cast(float)((c.bottom-c.pad)*scale));
+                const selected=i==b.face;
+                target.rectangle(&region,tint(0x263346),3,null);
+                target.rectangle(&region,tint(selected?accent:teal),1.5f,null);
+                if (region.right-region.left>80 && region.bottom-region.top>34)
+                {
+                    const badge=Box(region.left+4,region.top+4,region.left+75,region.top+28);
+                    rect(badge,band);
+                    label(badge,faceNames[i],selected?accent:light,true);
+                }
+            }
+        }
         if (b.land && !b.repeatView)
         {
             const x=(page.left+page.right)*.5f,y=(page.top+page.bottom)*.5f;
@@ -1025,7 +1135,8 @@ struct Desktop
             const y = 110f+slot*55;
             const chosen = i == brush.tip;
             if (chosen) rect(Box(x+6,y,x+158,y+54),0x47372f);
-            button(Box(x+6,y,x+158,y+54),DeskAction.tip,null,chosen,i);
+            const usable=!book.model || (book.projecting && projectionTip(i));
+            button(Box(x+6,y,x+158,y+54),DeskAction.tip,null,chosen,i,usable);
             foreach (k; 0 .. 107)
             {
                 const v = k/106.0f;
@@ -1057,11 +1168,12 @@ struct Desktop
                 }
             }
             label(Box(x+16,y+29,x+155,y+54),tips[i],chosen ? accent : light);
+            if (!usable) rect(Box(x+6,y,x+158,y+54),panel,.68f);
         }
         if (height >= 540)
         {
             label(Box(x+12,393,x+160,429),"Selection"w,muted);
-            button(Box(x+8,430,x+156,461),DeskAction.selection,"Rectangle"w,tool == DeskAction.selection);
+            button(Box(x+8,430,x+156,461),DeskAction.selection,"Rectangle"w,tool == DeskAction.selection,0,book.shape==Shape.flat);
             button(Box(x+8,464,x+156,495),DeskAction.clearSelection,"Clear selection"w);
         }
         if (height >= 665)
@@ -1170,12 +1282,31 @@ struct Desktop
         }
         if (op==DeskAction.surfacePane)
         {
-            pane=arg<=3?4+arg:0; settings=false;
+            pane=arg<=4?4+arg:0; settings=false;
             if (full) { full=false; layout(); }
             return;
         }
+        if (op==DeskAction.geometry || op==DeskAction.cameraStep)
+        {
+            const shape=op==DeskAction.geometry?cast(Shape)arg:b.shape;
+            const angle=op==DeskAction.geometry?b.angle:(b.angle+(arg?1:7))%8;
+            if (shape!=Shape.flat && b.layer>=groundBase)
+            {report="Select Base color or a material map in Maps first."w;return;}
+            if (!b.projectView(shape,angle)) report="Clear the selection. Use a material at least 12 × 8 pixels."w;
+            else if (b.projecting && !projectionTip(brush.tip))
+                report="For projection choose ink, soft, liner or air."w;
+            return;
+        }
+        if (op==DeskAction.faceStep) { b.face=(b.face+(arg?1:5))%6;return; }
+        if (op==DeskAction.faceOnly)
+        {
+            if (b.projecting || b.shape==Shape.islands) b.solo=!b.solo;
+            return;
+        }
+        if (op==DeskAction.cutout) { b.cutout=!b.cutout;return; }
         if (op==DeskAction.inspectMap)
         {
+            b.solo=false;b.shape=Shape.flat;
             if (arg<3)
             {
                 if (arg && b.selection.valid(b.w,b.h))
@@ -1188,7 +1319,8 @@ struct Desktop
         if (op==DeskAction.nextLight)
         {
             b.lighting=(b.lighting+(arg?1:7))%8;
-            b.lit=true; b.normals=b.land=false; return;
+            if (!b.model) { b.shape=Shape.flat; b.solo=false; }
+            b.lit=!b.model; b.normals=b.land=false; return;
         }
         if (!b.file.opened) { report="Start a material first."w;return; }
         if (op==DeskAction.surfaceOption)
@@ -1225,9 +1357,9 @@ struct Desktop
         const step=cast(float)limit((height-184)/11,20,36);
         rect(Box(x,77,edge,height-27),panel);
         rect(Box(x,77,edge,110),band);
-        enum tabs=["Tile"w,"Link"w,"Maps"w,"Land"w];
+        enum tabs=["Tile"w,"Link"w,"Maps"w,"Land"w,"3D"w];
         foreach(i,t;tabs)
-            button(Box(x+i*w/4,77,x+(i+1)*w/4,110),DeskAction.surfacePane,t,pane==4+i,cast(uint)i);
+            button(Box(x+i*w/5,77,x+(i+1)*w/5,110),DeskAction.surfacePane,t,pane==4+i,cast(uint)i);
         float y=114;
         if (pane==4)
         {
@@ -1300,7 +1432,7 @@ struct Desktop
             y+=step;
             button(Box(l,y,last,y+step-1),DeskAction.png,"Export PNG"w,false,0,b.file.opened);
         }
-        else
+        else if (pane==7)
         {
             button(Box(l,y,mid,y+step-1),DeskAction.inspectMap,"Channel"w,!b.inspecting,5);
             button(Box(mid,y,last,y+step-1),DeskAction.inspectMap,"2 × 2"w,b.land,6,!b.repeatView);
@@ -1318,7 +1450,48 @@ struct Desktop
             button(Box(l,y,mid,y+step-1),DeskAction.saveGround,"Tile pack"w,false,0,b.file.opened && !terrainBusy);
             button(Box(mid,y,last,y+step-1),DeskAction.checkGround,"Verify"w,false,0,b.file.opened && !terrainBusy);
         }
-        button(Box(l,height-68,last,height-30),DeskAction.surfacePane,"Back to tools"w,false,4);
+        else
+        {
+            enum captions=["Flat"w,"UV layout"w,"Block"w,"Sphere"w];
+            foreach (i,t;captions)
+            {
+                button(Box(i%2?mid:l,y,i%2?last:mid,y+step-1),DeskAction.geometry,t,
+                    b.shape==i && !b.lit && !b.land && !b.normals,cast(uint)i);
+                if (i%2) y+=step;
+            }
+            Label angle;angle.add("View   "w);angle.number(b.angle+1);
+            button(Box(l,y,l+30,y+step-1),DeskAction.cameraStep,"‹"w,false,0,b.model);
+            label(Box(l+30,y,last-30,y+step),angle.value,light,true);
+            button(Box(last-30,y,last,y+step-1),DeskAction.cameraStep,"›"w,false,1,b.model);
+            y+=step;
+            Label sun;sun.add("Light   "w);sun.number(b.lighting+1);
+            button(Box(l,y,l+30,y+step-1),DeskAction.nextLight,"‹"w,false,0);
+            label(Box(l+30,y,last-30,y+step),sun.value,light,true);
+            button(Box(last-30,y,last,y+step-1),DeskAction.nextLight,"›"w,false,1);
+            y+=step;
+            button(Box(l,y,last,y+step-1),DeskAction.cutout,"Use opacity map"w,b.cutout,0,b.model);
+            y+=step;
+            const islands=b.projecting || b.shape==Shape.islands;
+            button(Box(l,y,l+30,y+step-1),DeskAction.faceStep,"‹"w,false,0,islands);
+            label(Box(l+30,y,last-30,y+step),faceNames[b.face],accent,true);
+            button(Box(last-30,y,last,y+step-1),DeskAction.faceStep,"›"w,false,1,islands);
+            y+=step;
+            button(Box(l,y,last,y+step-1),DeskAction.faceOnly,"Paint this face only"w,b.solo,0,islands);
+            y+=step;
+            Label channel;
+            if (b.layer>=groundBase) channel.add("Select a material map"w);
+            else if (b.shape==Shape.sphere) channel.add("Inspection only"w);
+            else if (b.layer>=colorCount && b.layer<maskBase) channel.add(dataNames[b.layer-colorCount]);
+            else if (!b.layer) channel.add(m.links?"Base + linked maps"w:"Base color"w);
+            else { channel.add(isMask(b.layer)?"Mask "w:"Layer "w);channel.number(owner(b.layer)+1); }
+            label(Box(l,y,last,y+step),channel.value,teal,true);
+            y+=step;
+            button(Box(l,y,last,y+step-1),DeskAction.png,b.model?"Export view"w:"Export texture"w,false,0,b.file.opened);
+            y+=step;
+            if (b.projecting && y+step<=height-69)
+                label(Box(l,y,last,y+step),"Ink, soft, liner or air"w,muted,true);
+        }
+        button(Box(l,height-68,last,height-30),DeskAction.surfacePane,"Back to tools"w,false,5);
     }
 
     private void finishPanel(float x)
@@ -1572,6 +1745,9 @@ struct Desktop
             b.file.preview ? "Preview   /   Enter to apply    Esc to discard"w :
             b.file.image.active ? "Painting  /  pending release"w :
             terrainBusy ? "Checking the terrain snapshot in the background"w :
+            b.projecting && b.solo && !b.camera.sides[b.face].visible ? "Isolated face is behind the block. Turn the view."w :
+            b.projecting ? (b.solo?"Block projection   /   isolated face"w:"Block projection   /   visible faces"w) :
+            b.model ? "Sphere   /   inspection only"w :
             b.layer>=groundBase ? groundNames[b.layer-groundBase] :
             isMask(b.layer) ? "Mask target   /   L for layer controls"w :
             !b.file.opened ? "Ready  /  automatic local draft on first stroke"w :

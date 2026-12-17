@@ -2,6 +2,7 @@
 module paint_live_tests;
 
 import studio.desktop;
+import studio.atlas : Shape;
 import studio.paintlive;
 import studio.document : Writer;
 import studio.raster : Area, Plane, Status, Effect, Finish, maskBase;
@@ -139,6 +140,47 @@ private int exercise()
     d.book.layer=1;
     if (file.finish(1006,1,f)!=Status.ok || link.start(d,Permission.live,20) ||
         !link.start(d,Permission.inspect,21)) return 46;
+    link.stop();
+    if(!d.create("projection.gaspaint"w.ptr,true,384,256)) return 61;
+    d.choose(DeskAction.linkMap,0);
+    d.choose(DeskAction.geometry,Shape.block);
+    auto b=d.book;
+    auto r=&b.file.image;
+    if(!link.start(d,Permission.propose,22,true) || request("paint-info") ||
+        !reply("\"mapping\":\"block\"") || !reply("\"camera\":0") ||
+        !reply("\"writeBounds\":[0,0,384,256]")) return 62;
+    enum stripe=" 1 0 0 #91B365 0 24 1 1 1 0.1 12 0 0.4 0 0 7 27 0 2 133 178 1 0 251 178 1 60";
+    if(request("paint-linked 22 1"~stripe) || !reply("error mapping")) return 63;
+    if(!request("paint-project-linked 22 1"~stripe) || !reply("\"proposal\":1") ||
+        !r.scalar(16,123,64) || !r.scalar(16,251,64) || r.scalar(16,123,64,true)) return 64;
+    if(request("paint-sample 22 1 191 178") || !reply("\"hit\":true") ||
+        !reply("\"uv\":[123,") || !reply("\"face\":0")) return 65;
+    if(request("paint-view 22 1 130 140 128 80 128 5") || !reply("\"image\"")) return 66;
+    if(request("paint-sample 22 1 0 0") || !reply("\"hit\":false") || reply("planeValue")) return 67;
+    if(!link.resolve(false) || r.scalar(16,123,64) || r.revision!=1) return 68;
+    link.stop();
+    d.choose(DeskAction.faceOnly);
+    if(!link.start(d,Permission.live,23) || request("paint-info") ||
+        !reply("\"faceOnly\":0") || !reply("\"writeBounds\":[0,0,128,128]")) return 69;
+    if(request("paint-project-linked 23 1"~stripe) || !reply("error target")) return 70;
+    if(!request("paint-project 23 1"~stripe) || r.revision!=2 || !r.pixel(0,123,64).a ||
+        r.pixel(0,251,64).a || r.scalar(16,123,64)) return 71;
+    if(request("paint-sample 23 2 192 178") || !reply("\"hit\":false") || reply("uv")) return 72;
+    if(request("paint-view 23 2 0 0 384 256 384 4") || !reply("error target")) return 73;
+    b.face=1;
+    if(request("paint-info") || !reply("error scope")) return 74;
+    link.stop();
+    d.choose(DeskAction.geometry,Shape.islands);
+    if(!link.start(d,Permission.inspect,24) || request("paint-info") ||
+        !reply("\"scope\":[128,0,256,128]") || request("paint-sample 24 2 127 63") || !reply("error bounds")) return 75;
+    link.stop();
+    d.choose(DeskAction.geometry,Shape.sphere);
+    if(link.start(d,Permission.propose,25) || !link.start(d,Permission.inspect,26) ||
+        request("paint-info") || !reply("\"mapping\":\"sphere\"") || reply("faceOnly")) return 76;
+    if(request("paint-project 26 2"~stripe) || !reply("error read-only")) return 77;
+    link.stop();
+    d.choose(DeskAction.geometry,Shape.flat);
+    if(!link.start(d,Permission.live,27) || request("paint-project 27 2"~stripe) || !reply("error mapping")) return 78;
     return 0;
 }
 extern(C) void paintLiveEntry() { ExitProcess(exercise()); }

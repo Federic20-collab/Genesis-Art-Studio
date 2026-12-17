@@ -154,6 +154,7 @@ private struct Studio
         const lit = desk.book.lit;
         const normals=desk.book.normals, repeatView=desk.book.repeatView, lighting=desk.book.lighting;
         const land=desk.book.land;
+        const shape=desk.book.shape,angle=desk.book.angle,face=desk.book.face,solo=desk.book.solo,cutout=desk.book.cutout;
         const hidden = desk.book.hidden;
         const success = desk.create(drafts.ptr,desk.maps,2048,2048,null,true);
         drafts[draftRoot] = 0;
@@ -163,6 +164,8 @@ private struct Studio
             desk.book.layer = plane; desk.book.lit = lit; desk.book.hidden = hidden;
             desk.book.normals=normals;desk.book.repeatView=repeatView;desk.book.lighting=lighting;
             desk.book.land=land;
+            if (shape) desk.book.projectView(shape,angle);
+            desk.book.face=face;desk.book.solo=solo;desk.book.cutout=cutout;
             desk.book.zoom = zoom; desk.book.pan = pan; desk.tool = tool;
             desk.layout();
         }
@@ -233,21 +236,27 @@ private struct Studio
     void startPaintLive()
     {
         if (desk.sharing || link.active() || desk.drag != DeskAction.none) return;
-        if (desk.book.inspecting)
+        if (!desk.book.shareable)
         {
-            desk.report = "Choose Single and Channel in Surface before sharing."w;
+            desk.report = "Share Single and Channel, or a 3D view on a material channel."w;
             return;
         }
         auto menu = CreatePopupMenu();
         if (!menu) return;
         scope(exit) DestroyMenu(menu);
         const restricted = desk.book.selection.valid(desk.book.w,desk.book.h);
-        AppendMenuW(menu,MF_DISABLED,0,restricted ? "Local access to the selected rectangle"w.ptr :
-            "Local access to the full canvas"w.ptr);
+        AppendMenuW(menu,MF_DISABLED,0,desk.book.solo ? "Local access to the isolated face"w.ptr :
+            desk.book.projecting ? "Block projection on visible faces"w.ptr :
+            desk.book.model ? "Sphere inspection only"w.ptr :
+            restricted ? "Local access to the selected rectangle"w.ptr : "Local access to the full canvas"w.ptr);
         AppendMenuW(menu,0,Permission.inspect,"Allow inspection only"w.ptr);
-        AppendMenuW(menu,0,Permission.propose,"Review each proposed stroke"w.ptr);
-        AppendMenuW(menu,0,Permission.live,"Allow live painting on the selected layer or map"w.ptr);
-        if (desk.maps && desk.book.layer==0 && desk.book.file.image.surface.links)
+        const canPaint=!desk.book.model || desk.book.projecting;
+        if (canPaint)
+        {
+            AppendMenuW(menu,0,Permission.propose,"Review each proposed stroke"w.ptr);
+            AppendMenuW(menu,0,Permission.live,"Allow live painting on the selected layer or map"w.ptr);
+        }
+        if (canPaint && desk.maps && desk.book.layer==0 && desk.book.file.image.surface.links)
         {
             AppendMenuW(menu,MF_SEPARATOR,0,null);
             foreach (i;0..6)
@@ -331,6 +340,7 @@ private struct Studio
                 break;
             case DeskAction.patch: case DeskAction.effect: case DeskAction.adjust:
             case DeskAction.editMask: case DeskAction.mixMode:
+            case DeskAction.geometry:
             case DeskAction.surfaceOption: case DeskAction.linkMap: case DeskAction.linkValue:
                 if (sketch()) desk.choose(op,arg);
                 break;

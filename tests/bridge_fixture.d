@@ -65,6 +65,16 @@ private bool exchange(HANDLE sink, size_t length)
             !paints.start(desk,Permission.live,713)) return false;
         w.add("ready");
     }
+    else if (input[0..length] == "fixture-project\n")
+    {
+        import studio.desktop : DeskAction;
+        import studio.atlas : Shape;
+        if (!desk.create("bridge-block.gaspaint"w.ptr,true,384,256)) return false;
+        desk.choose(DeskAction.linkMap,0);
+        desk.choose(DeskAction.geometry,Shape.block);
+        if (!paints.start(desk,Permission.live,714,true)) return false;
+        w.add("ready");
+    }
     else if (input[0..length] == "fixture-takeover\n")
     {
         paints.stop();

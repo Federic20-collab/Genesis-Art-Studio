@@ -6,8 +6,8 @@ Use **Assistant** in [Paint or Materials](PAINT.md). Studio ships a drawing engi
 
 ## Set a boundary first
 
-1. Open a working copy or start a draft. Select one visible paint layer or material channel. Turn off Light preview. Leave the layer unlocked for edits.
-2. For a smaller grant, press **R** and drag the rectangle to share. Without a selection the client can see the entire page. The visible composite inside the area can include other visible layers and the embedded vector base. Locks protect from writing. Hide private content or open a separate document before sharing.
+1. Open a working copy or start a draft. Select one visible paint layer or material channel. Turn off the flat Light preview, repeat and normal views. For 3D, see [surface coordinates](#surface-coordinates). Leave the layer unlocked for edits.
+2. On a flat page, for a smaller grant, press **R** and drag the rectangle to share. Without a selection the client can see the entire page. The visible composite inside the area can include other visible layers and the embedded vector base. Locks protect from writing. Hide private content or open a separate document before sharing.
 3. Choose **Assistant**. Check the area shown at the top of the menu. Start with **Allow inspection only**. **Review each proposed stroke** allows a single temporary change. Switch between **Original** and **Proposal**. Return to Proposal to **Apply**, or **Discard**. **Allow live painting** commits each accepted stroke immediately to the journal. These two write modes stay within the chosen plane and rectangle. Additional options for linked grants appear only when configured below.
 4. Choose **Take over** or **Esc** to end access, discard any pending preview and resume manual work. Undo accepted strokes with **Ctrl+Z**. End sharing before changing the grant. Closing a client leaves the grant open for reconnection until stopped in Studio. The local pipe accepts one client at a time under your Windows account. Other processes under your account can request access while it is open. The session number helps detect stale work. It is not a password.
 
@@ -30,6 +30,15 @@ The first entry offers three inspection tools. The second adds a stroke tool. St
 | `paint_stroke` | Submit one stroke with an increasing positive ID, the current plane and brush settings plus up to 1,024 ordered samples. One accepted stroke is one undo step. |
 
 Use the returned session and revision on each request. Positions start at the upper left. Right and bottom edges of rectangles are exclusive. For preview column i, the source column is floor(x + (i + 0.5) × width / pixelWidth). Use the same rule with y, height and pixelHeight. The longest output edge is at most 1,024. Request a smaller crop for one-to-one inspection. Full-page previews use nearest pixel sampling and can omit small marks.
+
+### Surface coordinates
+
+On materials, read `mapping` from `paint_info` before editing. In `flat` and `uv`, coordinates are texture pixels. In `block` and `sphere`, use the projected image returned by `paint_view`. Its coordinates use document resolution, independent of desktop zoom. The camera and light are zero-based, one less than the numbers in Studio. The `cutout` flag controls opacity in the lit view.
+
+- In `block`, send `projected: true` for every `paint_stroke`. Use tip 0, 1, 3 or 5. The owner chooses the camera. A linked stroke also needs the linked grant and `linked: true`. A mapping mismatch is refused. The `sphere` view allows inspection only.
+- On a model, `paint_sample` returns `hit: false` off the surface or outside a granted face. On a hit, `uv` identifies the texture pixel and `planeValue` reads that location. A block hit also gives `face`. Use mode 0 to see lighting and mode 2 to inspect the active plane.
+- `writeBounds` and the edit result's `changed` rectangle use texture coordinates. Permission still determines whether the client may write. When present, `faceOnly` indexes Front, Right, Back, Left, Top or Bottom from zero. The [3D panel](PROJECTION.md) sets this limit. Other faces are excluded from the client's projected view and brush. A hidden isolated face cannot start a block session.
+- Request a new view after an edit. A projected stroke can touch nonadjacent parts of the texture. A texture damage rectangle cannot be used directly as a projected crop.
 
 ### Terrain channels
 

@@ -64,6 +64,13 @@ EOS".strip);
     auto root=fresh("assistant");
     writeln(invoke([absolute("build/mcp_tests.exe")],root));
     {
+        auto projected=Image(root~"/projection0.png");
+        auto base=Image(root~"/projection2.png");
+        auto relief=Image(root~"/projection5.png");
+        projected.size(64,40);base.size(64,40);relief.size(64,40);
+        foreach(x;0..64)
+            enforce((projected.pixel(x,20)>>24)==255 && base.pixel(x,20)==0xfff49b12 &&
+                relief.pixel(x,20)==0xffbfbfbf,"Projected assistant seam mismatch");
         auto page=Image(root~"/page.png");
         foreach(p;[[0,0],[511,0],[0,511],[511,511],[128,128]])
             enforce(page.pixel(p[0],p[1])==cast(uint)-4574464,"Incorrect page pixel");
@@ -114,7 +121,7 @@ private void fileTest(string name,string exe)
         auto img=Image(path("hybrid.png"));
         img.size(2400,3200);
         enforce((img.pixel(1200,1600)&0xffffff)==0x02ac56 && exists(path("material.gastiles")),"Hybrid paint mismatch");
-        foreach(leaf;["desktop","brush","layers","surface","ground"])
+        foreach(leaf;["desktop","brush","layers","surface","ground","projection","islands"])
             copy(path(leaf~".png"),"build/paint-"~leaf~".png");
     }
     else if(name=="production_tests")
@@ -130,6 +137,12 @@ private void fileTest(string name,string exe)
     {
         auto log=invoke([exe],root);
         if(log.length) writeln(log);
+        if(name=="atlas_tests")
+        {
+            foreach(leaf;["block","atlas","cut","plane","sphere"])
+                copy(path(leaf~".png"),"build/paint-"~leaf~".png");
+            writeln("PASS  Projected seam, isolation, tangent, padding, view exports and replay");
+        }
         if(name=="preset_tests")
         {
             enforce(line("sheet.gasguides")=="GenesisArtStudioGuides 1 columns 4 halfHeads 16 margin 10 divisions 0 landmarks 1 shoulders 18 waist 44 hips 51 knees 75" &&

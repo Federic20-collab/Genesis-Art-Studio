@@ -29,7 +29,8 @@ private enum legacyPrefix = Entry.recipe.offsetof + Recipe.dynamics.offsetof;
 static assert(legacyPrefix == 76 && Entry.sizeof == 104 && Entry.sum.offsetof == 100);
 private struct LayerChange { uint layer; Finish style; }
 static assert(LayerChange.sizeof<=60 && Patch.sizeof<=60 && Material.sizeof<=60);
-private bool fullBrush(uint code) { return code==Action.extended || code==Action.linked; }
+private bool fullBrush(uint code) { return code==Action.extended || code==Action.linked ||
+    code==Action.project || code==Action.projectLinked; }
 
 struct StrokeRef
 {
@@ -42,7 +43,8 @@ private Status replay(ref Raster image,ref const Entry item,const(Sample)[] inpu
 {
     if (item.revision!=image.revision) return Status.corrupt;
     if (item.action==Action.stroke || fullBrush(item.action))
-        return image.apply(item.revision,item.recipe,input,item.action==Action.linked);
+        return image.apply(item.revision,item.recipe,input,item.action==Action.linked || item.action==Action.projectLinked,
+            item.action==Action.project || item.action==Action.projectLinked);
     if (item.action==Action.undo || item.action==Action.redo)
         return image.step(item.action==Action.undo);
     Status s;
@@ -93,7 +95,7 @@ struct PaintFile
     uint lastTag;
     private Recipe recipe;
     private Patch patch;
-    private bool previewing,linked;
+    private bool previewing,linked,project;
     private uint count;
     private Sample* samples;
 
@@ -152,7 +154,7 @@ struct PaintFile
         {
             if (durable-pos<legacyPrefix+8 || revision>=image.revision) return Status.corrupt;
             auto item=cast(const(Entry)*)(data.bytes.ptr+pos);
-            if (item.revision!=revision++ || item.action<Action.stroke || item.action>Action.linked ||
+            if (item.revision!=revision++ || item.action<Action.stroke || item.action>Action.projectLinked ||
                 item.count>sampleLimit) return Status.corrupt;
             const prefix=fullBrush(item.action) ? Entry.sum.offsetof : legacyPrefix;
             const bytes=Sample.sizeof*item.count;
@@ -336,7 +338,7 @@ struct PaintFile
             const stroke = extended || item.action==Action.stroke;
             const prefix = extended ? Entry.sum.offsetof : legacyPrefix;
             if (item.count > sampleLimit || item.revision != image.revision ||
-                item.action < Action.stroke || item.action>Action.linked ||
+                item.action < Action.stroke || item.action>Action.projectLinked ||
                 stroke != (item.count != 0)) return fail(Status.corrupt);
             const bytes = item.count * cast(uint)Sample.sizeof;
             const total = prefix + bytes + 2*uint.sizeof;
@@ -346,7 +348,7 @@ struct PaintFile
             uint end;
             if (!take(h,samples,bytes) || !take(h,&end,uint.sizeof)) return fail(Status.io);
             if (end != marker || digest(samples,bytes,digest(&item,prefix)) != item.sum ||
-                (stroke && item.action!=Action.linked && item.recipe.extended!=extended))
+                (stroke && item.action<Action.linked && item.recipe.extended!=extended))
                 return fail(Status.corrupt);
             const status=replay(image,item,samples[0..item.count]);
             if (status != Status.ok) return fail(status);
@@ -369,7 +371,8 @@ struct PaintFile
             (cast(ubyte*)&item.recipe)[0..length]=(cast(const(ubyte)*)payload)[0..length];
         }
         if (action == Action.stroke) { item.recipe = recipe; item.count = count; }
-        if (action==Action.stroke && linked) item.action=Action.linked;
+        if (action==Action.stroke && project) item.action=linked?Action.projectLinked:Action.project;
+        else if (action==Action.stroke && linked) item.action=Action.linked;
         else if (action==Action.stroke && recipe.extended) item.action=Action.extended;
         const prefix = fullBrush(item.action) ? Entry.sum.offsetof : legacyPrefix;
         const bytes = item.count * cast(uint)Sample.sizeof;
@@ -415,11 +418,11 @@ struct PaintFile
         if (status==Status.ok) { previewing=true; patch=edit; }
         return status;
     }
-    Status begin(uint base, ref const Recipe brush,bool linkMaps=false)
+    Status begin(uint base, ref const Recipe brush,bool linkMaps=false,bool projected=false)
     {
         if (!writable) return Status.locked;
-        const status = image.begin(base,brush,linkMaps);
-        if (status == Status.ok) { count = 0; recipe = brush; linked=linkMaps; }
+        const status = image.begin(base,brush,linkMaps,projected);
+        if (status == Status.ok) { count = 0; recipe = brush; linked=linkMaps; project=projected; }
         return status;
     }
     Status append(Sample sample)

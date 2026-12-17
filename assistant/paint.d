@@ -27,10 +27,10 @@ J[] paintCatalog(bool readOnly)
     auto extent = number(1,8192,"Crop extent in document pixels.",true);
     auto unit = number(0,1,"Fraction from zero to one.");
     add("info","Inspect paint session",
-        "Get the grant, active brush, revision, target plane and allowed [left,top,right,bottom] rectangle. Copy the brush fields into a stroke to match the human preset. Right and bottom are exclusive. Planes 0–15 are paint layers. Height 16, roughness 17, metallic 18, occlusion 19. All coordinates use the document origin at the upper left.",
+        "Get the grant, active brush, revision, target plane and allowed [left,top,right,bottom] rectangle. Copy the brush fields into a stroke to match the human preset. Right and bottom are exclusive. Planes 0–15 are paint layers. Height 16, roughness 17, metallic 18, occlusion 19. Read mapping before painting. Block coordinates are projected page pixels. Sphere permits inspection only. A faceOnly grant masks other faces. All coordinates start at the upper left.",
         obj(),null);
     add("sample","Read one pixel",
-        "Read current and original ARGB plus the isolated target value. Numerical values range from 0 to 65535.",
+        "Read current and original ARGB plus the isolated target value. A model reports hit and UV coordinates. A miss has no pixel data. Numerical values range from 0 to 65535.",
         obj("session",session,"revision",rev,"x",pos,"y",pos),["session","revision","x","y"]);
     add("view","Inspect a painting or material",
         "Get a mapped PNG inside the permitted area. Use pixel centers with crop origin plus (index + 0.5) times crop extent divided by output extent. Modes are 0 composite, 1 grayscale, 2 isolated plane and 3 before a pending proposal.",
@@ -49,6 +49,7 @@ J[] paintCatalog(bool readOnly)
             "angle",number(0,7,"Nib rotation in steps of 22.5 degrees.",true),
             "teeth",number(1,65535,"Sixteen-bit nib pattern for split nib and pencil.",true),
             "sampleVisible",obj("type","boolean","description","Pick up visible paint layers inside the grant. Default is the target alone."),
+            "projected",obj("type","boolean","description","Required true for block mapping only. Paint in the current camera view with tip 0, 1, 3 or 5. Changed bounds are texture coordinates."),
             "linked",obj("type","boolean","description","Also paint the authorized linkedMaps from paint_info using their specified values. Default false. Requires a linked base grant."),
             "rgb",obj("type","string","pattern","^#[0-9A-Fa-f]{6}$"),
             "value",number(0,65535,"Numerical plane value.",true),"size",number(.5,1024,"Diameter in document pixels."),
@@ -83,7 +84,10 @@ J paintTool(string delegate(string) send,J tool,J args)
         check(args.field("erase",J(false)).boolean || args.has(color?"rgb":"value"),
             color?"Specify rgb for this paint layer.":"Specify value for this data plane.");
         auto points = args["points"].array;
-        string line = (args.field("linked",J(false)).boolean?"paint-linked":"paint-brush")~prefix~" "~integral(args["id"])~" "~integral(args["plane"])~
+        const linked=args.field("linked",J(false)).boolean;
+        const op=args.field("projected",J(false)).boolean?
+            (linked?"paint-project-linked":"paint-project"):(linked?"paint-linked":"paint-brush");
+        string line = op~prefix~" "~integral(args["id"])~" "~integral(args["plane"])~
             " "~integral(args.field("tip",J(0)))~" "~args.field("rgb",J("#000000")).str~
             " "~integral(args.field("value",J(65535)))~" "~decimal(args["size"])~
             " "~decimal(args.field("hardness",J(.88)))~" "~decimal(args.field("flow",J(1)))~
