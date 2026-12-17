@@ -39,7 +39,7 @@ Use **Save** and **Open** in brush setup to store a new `.gasbrush` preset or lo
 
 ## Materials
 
-Choose **Materials** for a separate document. Select **Surface** above the map list to repeat the tile, offset its seams, set physical scale, change the light or paint linked values alongside the base color. See [Material authoring](MATERIALS.md) for all channels, orientation and export conventions.
+Choose **Materials** for a separate document. Select **Surface** above the map list to repeat the tile, offset its seams, set physical scale, change the light or paint linked values alongside the base color. See [Material authoring](MATERIALS.md) for all channels, orientation and export conventions. Choose **Surface → Land** for [terrain weights and tile packs](TERRAIN.md).
 
 ## Native storage and current boundaries
 

@@ -31,6 +31,10 @@ The first entry offers three inspection tools. The second adds a stroke tool. St
 
 Use the returned session and revision on each request. Positions start at the upper left. Right and bottom edges of rectangles are exclusive. For preview column i, the source column is floor(x + (i + 0.5) × width / pixelWidth). Use the same rule with y, height and pixelHeight. The longest output edge is at most 1,024. Request a smaller crop for one-to-one inspection. Full-page previews use nearest pixel sampling and can omit small marks.
 
+### Terrain channels
+
+Choose a single [terrain](TERRAIN.md) target in **Surface → Land**. Share the Channel view. The `terrain` field identifies terrain targets. Planes 40 through 47 are rock, earth, grass, wear, slope override, scatter, erosion and wetness. Use `value` from 0 to 65535. Inspection and painting act on the raw target mask. The combined terrain view and pack export remain local. Ordinary height uses plane 16. The owner selects the next plane after takeover.
+
 ### Linked material strokes
 
 In [Materials](MATERIALS.md), choose **Single** and **Channel** in Surface before sharing. A normal grant always permits one target. For a multi-map session, the owner selects Base color, sets up the links and chooses one of the two additional linked options in Assistant. During the session the owner can cycle the upper-left channel button to compare each map and the original. Applying or discarding a proposal affects the complete stroke.

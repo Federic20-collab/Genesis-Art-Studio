@@ -140,7 +140,8 @@
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
         "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -404,7 +405,8 @@
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -948,7 +950,8 @@
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -1058,7 +1061,8 @@
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
         "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -1418,7 +1422,8 @@
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -1876,7 +1881,8 @@
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -7212,7 +7218,8 @@
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -13427,7 +13434,8 @@
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
         "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -13446,7 +13454,8 @@
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
         "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -13482,7 +13491,8 @@
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
         "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -13514,7 +13524,8 @@
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
         "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -13531,7 +13542,8 @@
         "source/studio/platform/pen.d",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -13549,7 +13561,8 @@
         "assistant/catalog.d",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -13567,7 +13580,8 @@
         "assistant/catalog.d",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -13603,7 +13617,8 @@
         "assistant/catalog.d",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -13669,7 +13684,8 @@
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
         "source/studio/raster.d",
         "source/studio/desktop.d",
-        "source/studio/paintfile.d"
+        "source/studio/paintfile.d",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
       ]
     },
     {
@@ -13682,7 +13698,47 @@
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
         "source/studio/raster.d",
         "source/studio/desktop.d",
-        "source/studio/paintfile.d"
+        "source/studio/paintfile.d",
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls."
+      ]
+    },
+    {
+      "path": "source/studio/ground.d",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Original D terrain sample and streaming tile pack implementation.",
+      "inputs": [
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
+        "source/studio/raster.d",
+        "source/studio/surface.d",
+        "source/studio/platform/files.d"
+      ]
+    },
+    {
+      "path": "tests/ground_tests.d",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Continuous terrain corner, normalization, mask, overrides, reloading and sampling tests.",
+      "inputs": [
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
+        "source/studio/raster.d",
+        "source/studio/surface.d",
+        "source/studio/platform/files.d"
+      ]
+    },
+    {
+      "path": "docs/TERRAIN.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Terrain authoring guide and tile conventions.",
+      "inputs": [
+        "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
+        "source/studio/raster.d",
+        "source/studio/surface.d",
+        "source/studio/platform/files.d"
       ]
     }
   ],
@@ -13779,6 +13835,7 @@
               "source/studio/raster.d",
               "source/studio/finish.d",
               "source/studio/surface.d",
+              "source/studio/ground.d",
             "source/studio/view.d",
             "source/studio/workspace.d",
             "source/studio/platform/direct2d.d",

@@ -2,6 +2,10 @@
 module desktop_tests;
 
 import studio.desktop;
+import studio.ground : TerrainTask,TileStream;
+import studio.document : Writer;
+import core.sys.windows.windef : DWORD;
+import core.sys.windows.winbase : GetTickCount,WriteFile,GetStdHandle,STD_OUTPUT_HANDLE;
 import studio.workspace : Renderer;
 import studio.platform.png : CanvasProbe, writePixels;
 import studio.platform.direct2d : Pixels;
@@ -67,7 +71,7 @@ private int run()
     }
     desk.choose(DeskAction.paint);
     desk.choose(DeskAction.material);
-    foreach (p;0u..3u)
+    foreach (p;0u..4u)
     {
         desk.choose(DeskAction.surfacePane,p);
         if (auto q=layout(Pixels(624,440),96)) return q+160;
@@ -163,6 +167,48 @@ private int run()
     capture.free();
     desk.choose(DeskAction.undo);
     if (mat.scalar(16,0,0) || mat.scalar(17,0,0) || mat.pixel(0,2047,2047).a) return 188;
+    desk.choose(DeskAction.inspectMap,0);
+    desk.choose(DeskAction.surfacePane,3);
+    desk.choose(DeskAction.plane,43);
+    desk.choose(DeskAction.lock,43);
+    if (desk.down(center,0)) return 189;
+    desk.choose(DeskAction.lock,43);
+    desk.choose(DeskAction.inspectMap,6);
+    desk.brush.size=128;
+    if (!desk.down(Point(center.x-154,center.y+123),0)) return 190;
+    desk.move(center,55);
+    desk.move(Point(center.x+143,center.y-109),135);desk.finish();
+    if (!mat.scalar(43,1024,1024) || mat.scalar(40,1024,1024)) return 191;
+    const start=GetTickCount();
+    TerrainTask task;
+    bool complete;
+    const snapshotRevision=mat.revision;
+    if (!task.start(desk.book.file,desk.book.path.ptr,"material.gastiles"w.ptr,true)) return 193;
+    scope(exit) {if (task.busy) task.finish(complete,true);}
+    const extra=Point(center.x-118,center.y-109);
+    if (!desk.down(extra,142)) return 195;
+    desk.finish();
+    if (mat.revision!=snapshotRevision+1 || task.finish(complete)) return 196;
+    if (!task.finish(complete,true) || !complete) return 197;
+    const elapsed=GetTickCount()-start;
+    TileStream stream;
+    if (!stream.open("material.gastiles"w.ptr)) return 194;
+    const sample=desk.local(extra);
+    const addedX=cast(uint)sample.x,addedY=cast(uint)sample.y;
+    const data=stream.read(0,0,addedY);
+    if (stream.grid.revision!=snapshotRevision || !data.length || data[addedX].weights[3] ||
+        !mat.scalar(43,addedX,addedY)) return 198;
+    desk.choose(DeskAction.undo);
+    char[192] row;
+    auto summary=Writer(row[]);
+    summary.add("Terrain 2048 x 2048 export and reverse verification. Bytes ");
+    summary.number(cast(uint)stream.grid.size);summary.add("   milliseconds ");summary.number(elapsed);summary.put('\n');
+    DWORD written;
+    WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),row.ptr,cast(uint)summary.used,&written,null);
+    stream.close();
+    if (!renderer.paintDesktop(null,window,desk) || !probe.capture(capture) ||
+        !writePixels("ground.png"w.ptr,(cast(uint*)capture.bytes.ptr)[0..window.w*window.h],window.w,window.h)) return 192;
+    capture.free();
     desk.brush=previousBrush;
     desk.choose(DeskAction.paint);
     if (desk.book.display(1200,1600,true) != 0xff02ac56) return 44;

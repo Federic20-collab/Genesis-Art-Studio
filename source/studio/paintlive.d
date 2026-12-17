@@ -138,7 +138,8 @@ struct PaintSession
         }
         const f=doc.file.image.style(owner(plane));
         w.add(",\"layer\":");w.number(owner(plane));
-        w.add(",\"onMask\":");w.add(plane>=maskBase?"true":"false");
+        w.add(",\"onMask\":");w.add(isMask(plane)?"true":"false");
+        w.add(",\"terrain\":");w.add(plane>=groundBase?"true":"false");
         w.add(",\"blend\":");w.number(f.mode);
         w.add(",\"layerOpacity\":");w.number(f.opacity);
         w.add(",\"alphaLocked\":");w.add(f.has(Effect.keepAlpha)?"true":"false");

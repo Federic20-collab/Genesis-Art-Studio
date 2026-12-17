@@ -196,8 +196,9 @@ function Invoke-ProjectBuild {
     $workspaceTests = @('tests/workspace_tests.d', 'source/studio/workspace.d', $d2d, "$platform/directwrite.d",
                         'source/studio/ink.d', $objects, $preview, 'source/studio/document.d', "$platform/files.d", "$platform/png.d") + $testInputs
     Invoke-Target 'workspace_tests' 'workspaceTestEntry' $workspaceTests @('kernel32','d2d1','dwrite','ole32')
-    $paintDesk = @('source/studio/desktop.d') + $paint
+    $paintDesk = @('source/studio/desktop.d','source/studio/ground.d') + $paint
     $paintSession = @('source/studio/paintlive.d') + $paintDesk
+    Invoke-Target 'ground_tests' 'groundEntry' (@('tests/ground_tests.d') + $paintSession + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','ole32') -LinkOnly @('dwrite')
     Invoke-Target 'surface_tests' 'surfaceEntry' (@('tests/surface_tests.d') + $paintSession + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','ole32') -LinkOnly @('dwrite')
     Invoke-Target 'finish_tests' 'finishEntry' (@('tests/finish_tests.d') + $paintSession + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','ole32') -LinkOnly @('dwrite')
     Invoke-Target 'paint_live_tests' 'paintLiveEntry' (@('tests/paint_live_tests.d') + $paintSession + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','dwrite','ole32')
@@ -1236,6 +1237,15 @@ function Invoke-Target {
         # Test-DetailProfile runs these together in a fresh directory.
     } elseif ($name -in 'phase156-1024','phase156-2048') {
         # Test-CapacityProfile runs these together in a fresh directory.
+    } elseif ($name -eq 'ground_tests') {
+        $groundRoot = Join-Path $out ('paint-ground-' + [guid]::NewGuid().ToString('N'))
+        [void](New-Item -ItemType Directory -Path $groundRoot)
+        $child = Start-Process -FilePath $exe -WorkingDirectory $groundRoot -WindowStyle Hidden -PassThru -Wait
+        if ($child.ExitCode) { throw "Terrain check $($child.ExitCode) failed in $groundRoot" }
+        foreach ($leaf in 'ridge.gaspaint','snapshot.gaspaint','ridge.gastiles','broken.gastiles') {
+            Remove-Item -LiteralPath (Join-Path $groundRoot $leaf)
+        }
+        [IO.Directory]::Delete($groundRoot,$false)
     } elseif ($name -eq 'surface_tests') {
         $surfaceRoot = Join-Path $out ('paint-surface-' + [guid]::NewGuid().ToString('N'))
         [void](New-Item -ItemType Directory -Path $surfaceRoot)
@@ -1265,8 +1275,10 @@ function Invoke-Target {
         $deskRoot = Join-Path $out ('paint-desktop-' + [guid]::NewGuid().ToString('N'))
         [void](New-Item -ItemType Directory -Path $deskRoot)
         Copy-Item -LiteralPath 'art/mira-001/Mira.genart' -Destination (Join-Path $deskRoot 'vector.genart')
-        $child = Start-Process -FilePath $exe -WorkingDirectory $deskRoot -WindowStyle Hidden -PassThru -Wait
+        $child = Start-Process -FilePath $exe -WorkingDirectory $deskRoot -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput (Join-Path $out 'paint-terrain.log')
         if ($child.ExitCode) { throw "Desktop check $($child.ExitCode) failed in $deskRoot" }
+        Get-Content -LiteralPath (Join-Path $out 'paint-terrain.log')
+        Remove-Item -LiteralPath (Join-Path $deskRoot 'material.gastiles')
         Add-Type -AssemblyName System.Drawing
         $image = [Drawing.Bitmap]::FromFile((Join-Path $deskRoot 'hybrid.png'))
         try {
@@ -1277,7 +1289,8 @@ function Invoke-Target {
         Copy-Item -LiteralPath (Join-Path $deskRoot 'brush.png') -Destination (Join-Path $out 'paint-brush.png')
         Copy-Item -LiteralPath (Join-Path $deskRoot 'layers.png') -Destination (Join-Path $out 'paint-layers.png')
         Copy-Item -LiteralPath (Join-Path $deskRoot 'surface.png') -Destination (Join-Path $out 'paint-surface.png')
-        foreach ($leaf in 'vector.genart','hybrid.gaspaint','copy.gaspaint','material.gaspaint','desktop.png','hybrid.png','brush.png','nib.gasbrush','layers.png','replay.gaspaint','surface.png') {
+        Copy-Item -LiteralPath (Join-Path $deskRoot 'ground.png') -Destination (Join-Path $out 'paint-ground.png')
+        foreach ($leaf in 'vector.genart','hybrid.gaspaint','copy.gaspaint','material.gaspaint','desktop.png','hybrid.png','brush.png','nib.gasbrush','layers.png','replay.gaspaint','surface.png','ground.png') {
             Remove-Item -LiteralPath (Join-Path $deskRoot $leaf)
         }
         [IO.Directory]::Delete($deskRoot,$false)

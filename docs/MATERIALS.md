@@ -2,7 +2,7 @@
 
 # Material authoring
 
-Choose **Materials**. The first edit saves a local draft. For a named document, use **Ctrl+N**. **Paint** returns to the separate painting. **Surface** above the material channels opens the Tile, Link and Maps panels. **Edit** opens the [area, mask and history tools](FINISH.md).
+Choose **Materials**. The first edit saves a local draft. For a named document, use **Ctrl+N**. **Paint** returns to the separate painting. **Surface** above the material channels opens the Tile, Link, Maps and [Land](TERRAIN.md) panels. **Edit** opens the [area, mask and history tools](FINISH.md).
 
 ## Paint through a seam
 
@@ -40,4 +40,4 @@ The normal preview derives central differences at the current physical scale on 
 
 Choose **Channel** and the desired map, or choose **Normals**, then **Export PNG**. An active Light view exports the lit inspection image. Export always writes one tile in original coordinates, including when Offset or 3 × 3 is visible. Scalar PNGs use 8-bit grayscale codes in RGB channels. Import numerical maps as linear data. The working journal retains the 16-bit values. The light preview is a directional approximation. It has no environment lighting, calibrated emission, opacity compositing or engine-specific material conversion.
 
-[Live painting](PAINT-LIVE.md) explains separate grants for a single channel and linked channels. The local checks compare a wrapped test tile with a continuous surface at corners, edges and center. They cover wet pickup, alpha, masks, derivatives, repeating views, lock rejection, group cancellation, undo, replay, independent roughness edits and normal PNG reading. Four terrain tiles, UV layout, game-engine imports and calibrated export packs require separate validation.
+[Live painting](PAINT-LIVE.md) explains separate grants for a single channel and linked channels. The local checks compare a wrapped test tile with a continuous surface at corners, edges and center. They cover wet pickup, alpha, masks, derivatives, repeating views, lock rejection, group cancellation, undo, replay, independent roughness edits and normal PNG reading. [Terrain](TERRAIN.md) has its own tile checks. UV layout, game-engine imports and calibrated export packs require separate validation.

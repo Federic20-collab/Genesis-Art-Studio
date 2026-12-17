@@ -32,6 +32,7 @@ import studio.layers;
 import studio.groups : suggestGroup;
 import studio.desktop : Desktop, DeskAction, tips, dataNames;
 import studio.paintlive : PaintSession, Permission;
+import studio.ground : TerrainTask;
 import studio.document : Writer;
 import core.sys.windows.winbase : GetCurrentProcessId, GetTickCount;
 import studio.platform.files : FilePath;
@@ -50,6 +51,7 @@ private extern(Windows)
 private enum dpiChanged = 0x02E0;
 private enum layerScrollTimer = 38;
 private enum sprayTimer = 39;
+private enum terrainTimer = 40;
 private enum appName = "Genesis Art Studio"w;
 private enum windowClass = "GenesisArtWorkspace"w;
 
@@ -59,6 +61,8 @@ private struct Studio
     HFONT fieldFont;
 
     Desktop desk;
+    TerrainTask terrain;
+    bool exitAfterTerrain;
     PaintSession collaboration;
     uint lastGrant;
     bool painting, deskSpace;
@@ -149,6 +153,7 @@ private struct Studio
         const tool = desk.tool;
         const lit = desk.book.lit;
         const normals=desk.book.normals, repeatView=desk.book.repeatView, lighting=desk.book.lighting;
+        const land=desk.book.land;
         const hidden = desk.book.hidden;
         const success = desk.create(drafts.ptr,desk.maps,2048,2048,null,true);
         drafts[draftRoot] = 0;
@@ -157,6 +162,7 @@ private struct Studio
             desk.book.selection = selection;
             desk.book.layer = plane; desk.book.lit = lit; desk.book.hidden = hidden;
             desk.book.normals=normals;desk.book.repeatView=repeatView;desk.book.lighting=lighting;
+            desk.book.land=land;
             desk.book.zoom = zoom; desk.book.pan = pan; desk.tool = tool;
             desk.layout();
         }
@@ -164,19 +170,21 @@ private struct Studio
     }
 
     bool deskPath(ref FilePath path, bool save, bool png = false, bool vector = false, bool localDraft = false,
-                  bool preset = false)
+                  bool preset = false,bool terrain=false)
     {
         OPENFILENAMEW dialog = void;
         (cast(ubyte*)&dialog)[0..dialog.sizeof] = 0;
         dialog.lStructSize = dialog.sizeof;
         dialog.hwndOwner = window;
-        dialog.lpstrFilter = preset ? "Genesis paint brush (*.gasbrush)\0*.gasbrush\0"w.ptr :
+        dialog.lpstrFilter = terrain ? "Genesis terrain tiles (*.gastiles)\0*.gastiles\0"w.ptr :
+            preset ? "Genesis paint brush (*.gasbrush)\0*.gasbrush\0"w.ptr :
             vector ? "Genesis drawing (*.genart)\0*.genart\0"w.ptr :
             png ? "PNG image (*.png)\0*.png\0"w.ptr : "Genesis paint document (*.gaspaint)\0*.gaspaint\0"w.ptr;
         dialog.lpstrFile = path.ptr;
         dialog.nMaxFile = path.length;
-        dialog.lpstrDefExt = preset ? "gasbrush"w.ptr : vector ? "genart"w.ptr : png ? "png"w.ptr : "gaspaint"w.ptr;
-        dialog.lpstrTitle = preset ? (save ? "Save a new brush"w.ptr : "Open a paint brush"w.ptr) :
+        dialog.lpstrDefExt = terrain?"gastiles"w.ptr:preset ? "gasbrush"w.ptr : vector ? "genart"w.ptr : png ? "png"w.ptr : "gaspaint"w.ptr;
+        dialog.lpstrTitle = terrain?(save?"Export a new terrain pack"w.ptr:"Compare terrain with this revision"w.ptr):
+            preset ? (save ? "Save a new brush"w.ptr : "Open a paint brush"w.ptr) :
             vector ? "Choose an editable vector drawing to preserve"w.ptr :
             png ? (save?"Export current view to a new PNG"w.ptr:"Import PNG as an editable painting"w.ptr) :
             save ? "Choose a new painting filename"w.ptr : "Open a painting or material"w.ptr;
@@ -364,6 +372,27 @@ private struct Studio
                     if (!desk.book.file.opened) desk.create(path.ptr,desk.maps);
                     else if (!desk.book.file.saveCopy(path.ptr) || !desk.open(path.ptr))
                         desk.report = "Save as failed. Choose an unused filename and check space."w;
+                }
+                break;
+            case DeskAction.saveGround: case DeskAction.checkGround:
+                if (!desk.maps || !desk.book.file.opened) break;
+                if (terrain.busy) {desk.report="Terrain check already running."w;break;}
+                if (desk.book.w%8 || desk.book.h%8)
+                {desk.report="Use material dimensions divisible by 8 for terrain."w;break;}
+                const output=op==DeskAction.saveGround;
+                if (deskPath(path,output,false,false,false,false,true))
+                {
+                    if (SetTimer(window,terrainTimer,125,null) &&
+                        terrain.start(desk.book.file,desk.book.path.ptr,path.ptr,output))
+                    {
+                        desk.terrainBusy=true;
+                        desk.report="Checking this terrain revision in the background. You can keep painting."w;
+                    }
+                    else
+                    {
+                        KillTimer(window,terrainTimer);
+                        desk.report="Could not start. Check the path and use a new name for export."w;
+                    }
                 }
                 break;
             case DeskAction.png:
@@ -2741,6 +2770,23 @@ private __gshared Studio host;
 
 private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
+    if (msg==WM_TIMER && wp==terrainTimer)
+    {
+        bool ok;
+        if (host.terrain.finish(ok))
+        {
+            host.desk.terrainBusy=false;
+            KillTimer(hwnd,terrainTimer);
+            host.desk.report=host.terrain.output ?
+                (ok?"Four tiles saved at the requested revision. All samples verified."w:
+                    "Tile export failed. Check available memory, space and destination."w):
+                (ok?"Tile pack matches the requested revision."w:"Terrain pack invalid or different from the requested revision."w);
+            InvalidateRect(hwnd,null,FALSE);
+            if (host.exitAfterTerrain && ok) PostMessageW(hwnd,WM_CLOSE,0,0);
+            host.exitAfterTerrain=false;
+        }
+        return 0;
+    }
     if (host.painting && host.desktopEvent(hwnd,msg,wp,lp)) return 0;
     switch (msg)
     {
@@ -2876,6 +2922,13 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if (host.key(wp)) return 0;
             break;
         case WM_CLOSE:
+            if (host.terrain.busy)
+            {
+                host.exitAfterTerrain=true;
+                host.desk.report="Finishing the terrain job before closing."w;
+                InvalidateRect(hwnd,null,FALSE);
+                return 0;
+            }
             host.stopPaintLive();
             if (host.painting) host.endPaint(true);
             host.finishSearch();
@@ -2886,6 +2939,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             host.brushFile.close();
             break;
         case WM_DESTROY:
+            if (host.terrain.busy) {bool ok; host.terrain.finish(ok,true);}
             host.stopPaintLive();
             host.desk.close();
             host.ui.releaseBinding();

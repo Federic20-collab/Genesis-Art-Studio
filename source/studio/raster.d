@@ -10,12 +10,14 @@ import core.sys.windows.winnt : MEM_COMMIT, MEM_RESERVE, MEM_RELEASE, PAGE_READW
 // centers are half-integers. Right and bottom selection edges are exclusive.
 enum maskBase = 24;
 enum colorCount = 16;
-enum planeCount = maskBase+colorCount;
-uint owner(uint plane) { return plane>=maskBase ? plane-maskBase : plane; }
-uint layerBit(uint plane) { return 1u<<owner(plane); }
+enum groundBase = maskBase+colorCount;
+enum planeCount = groundBase+8;
+bool isMask(uint plane) { return plane>=maskBase && plane<groundBase; }
+uint owner(uint plane) { return isMask(plane) ? plane-maskBase : plane; }
+uint layerBit(uint plane) { return 1u<<(plane>=groundBase?plane-groundBase+maskBase:owner(plane)); }
 bool validPlane(uint plane,bool maps)
 {
-    return plane<planeCount && (maps || plane<colorCount || plane>=maskBase);
+    return plane<planeCount && (maps || plane<colorCount || isMask(plane));
 }
 enum sampleLimit = 65536;
 enum maxSide = 8192;
@@ -71,7 +73,7 @@ struct Patch
         if (!validPlane(plane,maps) || op>RegionOp.max || !area.valid(w,h) ||
             dx < -w || dy < -h || dx>w || dy>h || rgb>0xffffff || value>65535 ||
             feather>4096 || opacity>65535 || !opacity) return false;
-        if (op==RegionOp.silhouette && plane<maskBase) return false;
+        if (op==RegionOp.silhouette && !isMask(plane)) return false;
         if (transform) return !feather && opacity==65535 && destination.valid(w,h) &&
             (op!=RegionOp.move || dx || dy);
         return !dx && !dy;

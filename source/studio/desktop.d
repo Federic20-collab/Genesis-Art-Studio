@@ -10,6 +10,7 @@ import studio.document : Document, parse;
 import studio.view : Point;
 import studio.raster;
 import studio.paintfile;
+import studio.ground : groundNames,overview;
 import core.math : sqrt;
 
 enum DeskAction
@@ -22,7 +23,8 @@ enum DeskAction
     tip, plane, visible, lock, palette, strength, popup, swap, controls, value,
     layers, pane, pageGroup, effect, mixMode, adjust, editMask, changeLayer,
     resizeSelection, feather, patch, shift, distance, browse, recall, revise,
-    surfacePane, surfaceOption, linkMap, linkValue, inspectMap, nextLight, reviewMap
+    surfacePane, surfaceOption, linkMap, linkValue, inspectMap, nextLight, reviewMap,
+    saveGround,checkGround
 }
 static assert(DeskAction.max < 101);
 private enum panel = 0x26282E, band = 0x1F2126, well = 0x17181C, coal = 0x111215;
@@ -68,10 +70,10 @@ struct Book
     Block backdrop;
     uint hidden, layer;
     bool lit, draft;
-    bool normals;
+    bool normals,land;
     uint repeatView, lighting=1;
     uint sharedLinks,review;
-    bool inspecting() const { return lit || normals || repeatView!=0; }
+    bool inspecting() const { return lit || normals || land || repeatView!=0; }
     Area selection;
     Point pan;
     double zoom = 1;
@@ -82,7 +84,7 @@ struct Book
         path[0] = 0;
         hidden = layer = 0;
         lit = draft = false;
-        normals=false; repeatView=0; lighting=1;
+        normals=land=false; repeatView=0; lighting=1;
         sharedLinks=review=0;
         selection = Area.init;
         fit();
@@ -124,7 +126,7 @@ struct Book
         auto r = &file.image;
         if (normals) return r.normal(x,y,original).encoded((r.surface.flags&SurfaceFlag.flipGreen)!=0);
         const channel=paper && review?colorCount+review-1:layer;
-        if (!lit && channel >= colorCount && channel<maskBase)
+        if (!lit && !land && channel>=colorCount && !isMask(channel))
         {
             const v = r.scalar(channel,x,y,original)/257u;
             return 0xff000000u | v*0x010101u;
@@ -135,7 +137,7 @@ struct Book
     private Pixel color(int x,int y,bool paper,bool original) const
     {
         auto r = &file.image;
-        auto p = r.composite(x,y,hidden,original);
+        auto p = land ? overview(*r,x,y,original) : r.composite(x,y,hidden,original);
         if (backdrop.bytes.ptr)
         {
             const bg = (cast(const(uint)*)backdrop.bytes.ptr)[y*w+x];
@@ -186,13 +188,13 @@ struct Book
             const p=unroll(Point(left,top)); left=p.x; top=p.y;
             if (repeatView==1) {sx*=3;sy*=3;}
         }
-        const n = sx>2.65 && !lit && !normals ? 3 : sx>1.10 ? 2 : 1;
+        const n = sx>2.65 && !lit && !normals && !land ? 3 : sx>1.10 ? 2 : 1;
         if (n==1 || !file.opened)
             return display(u(left+sx*.5),v(top+sy*.5),true,original);
         uint red,green,blue;
         Direction total=Direction(0,0,0);
         const channel=review?colorCount+review-1:layer;
-        const data=!lit && channel>=colorCount && channel<maskBase;
+        const data=!lit && !land && channel>=colorCount && !isMask(channel);
         const div = n*n;
         foreach (j;0..n)
         {
@@ -234,6 +236,7 @@ struct Book
 
 struct Desktop
 {
+    bool terrainBusy;
     @disable this(this);
     private Book[3] books;
     private uint[2] active = [0,1];
@@ -578,7 +581,7 @@ struct Desktop
                 const status=b.file.finish(r.revision,at,f);
                 if (status!=Status.ok) {result(status);return;}
             }
-            b.layer=maskBase+at; tool=DeskAction.pen; b.lit=b.normals=false; invalid=true;
+            b.layer=maskBase+at; tool=DeskAction.pen; b.lit=b.normals=b.land=false; invalid=true;
             brush.value=65535;
             if (brush.tip==Tip.wet || brush.tip==Tip.smudge) brush.tip=Tip.soft;
             report="Editing mask. Brush hides and eraser reveals. Invert reverses this."w;
@@ -672,8 +675,8 @@ struct Desktop
                 if (arg < swatches.length) { brush.rgb = swatches[arg]; tool = DeskAction.pen; }
                 break;
             case DeskAction.plane:
-                if (maps && arg == uint.max) { b.lit = !b.lit; b.normals=false; }
-                else if (validPlane(arg,maps)) { if (b.layer!=arg) chosen=StrokeRef.init; b.layer = arg; b.lit = b.normals = false; }
+                if (maps && arg == uint.max) { b.lit = !b.lit; b.normals=b.land=false; }
+                else if (validPlane(arg,maps)) { if (b.layer!=arg) chosen=StrokeRef.init; b.layer = arg; b.lit=b.normals=b.land=false; }
                 invalid = true; break;
             case DeskAction.visible:
                 if (arg < colorCount) b.hidden ^= 1u << arg;
@@ -868,7 +871,7 @@ struct Desktop
         {
             const sx = (x1-x0)/w/scale, sy = (y1-y0)/h/scale;
             const ox = (x0-page.left)/scale, oy = (y0-page.top)/scale;
-            const all = invalid || b.inspecting;
+            const all = invalid || b.repeatView || b.lit || b.normals || (b.land && b.layer==Plane.height);
             const left = all ? 0 : intLimit(cast(int)((dirty.left-ox)/sx)-1,0,w);
             const top = all ? 0 : intLimit(cast(int)((dirty.top-oy)/sy)-1,0,h);
             const right = all ? w : intLimit(cast(int)((dirty.right-ox)/sx)+2,0,w);
@@ -896,6 +899,12 @@ struct Desktop
         target.pushClip(&canvas,1);
         scope(exit) target.popClip();
         if (!surface()) report = "Display memory unavailable. Reduce the window size."w;
+        if (b.land && !b.repeatView)
+        {
+            const x=(page.left+page.right)*.5f,y=(page.top+page.bottom)*.5f;
+            target.line(XY(page.left,y),XY(page.right,y),tint(0x243339),1,null);
+            target.line(XY(x,page.top),XY(x,page.bottom),tint(0x243339),1,null);
+        }
         if (b.selection.valid(b.w,b.h))
         {
             const a = b.selection;
@@ -1161,7 +1170,7 @@ struct Desktop
         }
         if (op==DeskAction.surfacePane)
         {
-            pane=arg<=2?4+arg:0; settings=false;
+            pane=arg<=3?4+arg:0; settings=false;
             if (full) { full=false; layout(); }
             return;
         }
@@ -1173,13 +1182,13 @@ struct Desktop
                 { report="Clear the selection before changing the tile view."w;return; }
                 b.repeatView=arg;
             }
-            else { b.lit=arg==3; b.normals=arg==4; }
+            else { b.lit=arg==3; b.normals=arg==4; b.land=arg==6; }
             return;
         }
         if (op==DeskAction.nextLight)
         {
             b.lighting=(b.lighting+(arg?1:7))%8;
-            b.lit=true; b.normals=false; return;
+            b.lit=true; b.normals=b.land=false; return;
         }
         if (!b.file.opened) { report="Start a material first."w;return; }
         if (op==DeskAction.surfaceOption)
@@ -1216,9 +1225,9 @@ struct Desktop
         const step=cast(float)limit((height-184)/11,20,36);
         rect(Box(x,77,edge,height-27),panel);
         rect(Box(x,77,edge,110),band);
-        enum tabs=["Tile"w,"Link"w,"Maps"w];
+        enum tabs=["Tile"w,"Link"w,"Maps"w,"Land"w];
         foreach(i,t;tabs)
-            button(Box(x+i*w/3,77,x+(i+1)*w/3,110),DeskAction.surfacePane,t,pane==4+i,cast(uint)i);
+            button(Box(x+i*w/4,77,x+(i+1)*w/4,110),DeskAction.surfacePane,t,pane==4+i,cast(uint)i);
         float y=114;
         if (pane==4)
         {
@@ -1227,7 +1236,7 @@ struct Desktop
             enum views=["Single"w,"3 × 3"w,"Offset"w];
             foreach(i,t;views) button(Box(l+i*(w-8)/3,y,l+(i+1)*(w-8)/3,y+step-1),DeskAction.inspectMap,t,b.repeatView==i,cast(uint)i);
             y+=step;
-            button(Box(l,y,mid,y+step-1),DeskAction.inspectMap,"Channel"w,!b.lit&&!b.normals,5);
+            button(Box(l,y,mid,y+step-1),DeskAction.inspectMap,"Channel"w,!b.lit&&!b.normals&&!b.land,5);
             button(Box(mid,y,last,y+step-1),DeskAction.inspectMap,"Normals"w,b.normals,4);
             y+=step;
             Label lighting; lighting.add("Light   "w);lighting.number(b.lighting+1);
@@ -1277,7 +1286,7 @@ struct Desktop
             y+=step;
             label(Box(l,y,last,y+step),"One stroke, one undo"w,muted,true);
         }
-        else
+        else if (pane==6)
         {
             foreach(i;0..9)
             {
@@ -1291,14 +1300,32 @@ struct Desktop
             y+=step;
             button(Box(l,y,last,y+step-1),DeskAction.png,"Export PNG"w,false,0,b.file.opened);
         }
-        button(Box(l,height-68,last,height-30),DeskAction.surfacePane,"Back to tools"w,false,3);
+        else
+        {
+            button(Box(l,y,mid,y+step-1),DeskAction.inspectMap,"Channel"w,!b.inspecting,5);
+            button(Box(mid,y,last,y+step-1),DeskAction.inspectMap,"2 × 2"w,b.land,6,!b.repeatView);
+            y+=step;
+            foreach(i,t;groundNames)
+            {
+                const id=groundBase+cast(uint)i;
+                const locked=(r.locked&layerBit(id))!=0;
+                button(Box(l,y,last-48,y+step-1),DeskAction.plane,t,b.layer==id,id);
+                button(Box(last-48,y,last,y+step-1),DeskAction.lock,locked?"Free"w:"Lock"w,locked,id,b.file.opened);
+                y+=step;
+            }
+            button(Box(l,y,last,y+step-1),DeskAction.plane,"Height"w,b.layer==Plane.height,Plane.height);
+            y+=step;
+            button(Box(l,y,mid,y+step-1),DeskAction.saveGround,"Tile pack"w,false,0,b.file.opened && !terrainBusy);
+            button(Box(mid,y,last,y+step-1),DeskAction.checkGround,"Verify"w,false,0,b.file.opened && !terrainBusy);
+        }
+        button(Box(l,height-68,last,height-30),DeskAction.surfacePane,"Back to tools"w,false,4);
     }
 
     private void finishPanel(float x)
     {
         const w=rightSize, edge=x+w;
         auto b=book;
-        const at=owner(b.layer), mask=b.layer>=maskBase, data=at>=colorCount;
+        const at=owner(b.layer), mask=isMask(b.layer), data=at>=colorCount;
         const f=b.file.image.style(at);
         const step=cast(float)limit((height-174)/12,21,35);
         const l=x+5, r=edge-5, mid=x+w*.5f;
@@ -1308,7 +1335,7 @@ struct Desktop
         foreach (i,t;tabs)
             button(Box(x+i*w/3,77,x+(i+1)*w/3,110),DeskAction.pane,t,pane==i+1,cast(uint)i+1);
         Label name;
-        if (data) name.add(dataNames[at-colorCount]);
+        if (data) name.add(at>=groundBase?groundNames[at-groundBase]:dataNames[at-colorCount]);
         else { name.add(mask?"Mask "w:"Layer "w); name.number(at+1); }
         float y=113;
         if (!maps) button(Box(l,y,l+28,y+step),DeskAction.changeLayer,"‹"w,false,0);
@@ -1544,7 +1571,9 @@ struct Desktop
             sharing ? "Assistant enabled   /   Esc to take over"w :
             b.file.preview ? "Preview   /   Enter to apply    Esc to discard"w :
             b.file.image.active ? "Painting  /  pending release"w :
-            b.layer>=maskBase ? "Mask target   /   L for layer controls"w :
+            terrainBusy ? "Checking the terrain snapshot in the background"w :
+            b.layer>=groundBase ? groundNames[b.layer-groundBase] :
+            isMask(b.layer) ? "Mask target   /   L for layer controls"w :
             !b.file.opened ? "Ready  /  automatic local draft on first stroke"w :
             !b.file.writable ? "Read only  /  save a copy"w :
             maps && !b.layer && b.file.image.surface.links ? "Base color + linked maps   /   Surface to review targets"w :

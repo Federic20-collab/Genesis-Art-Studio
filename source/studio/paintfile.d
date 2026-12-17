@@ -290,11 +290,29 @@ struct PaintFile
             FILE_SHARE_READ | (inspect ? FILE_SHARE_WRITE : 0),null,OPEN_EXISTING,
             FILE_ATTRIBUTE_NORMAL,null);
         if (h == INVALID_HANDLE_VALUE) return Status.io;
+        return readJournal(h,inspect,0);
+    }
+
+    // The background reader owns an independent Windows handle. Limit its
+    // replay to the exact durable prefix selected when the task started.
+    Status inspectPrefix(HANDLE h,ulong length)
+    {
+        if (!h || h==INVALID_HANDLE_VALUE) return Status.invalid;
+        if (opened || length<Header.sizeof || length>maxJournal) { CloseHandle(h);return Status.invalid; }
+        return readJournal(h,true,length);
+    }
+    private Status readJournal(HANDLE h,bool inspect,ulong until)
+    {
         handle = h; readonly = inspect;
         LARGE_INTEGER size;
         Header file;
         if (!GetFileSizeEx(h,&size) || size.QuadPart < Header.sizeof || size.QuadPart > maxJournal ||
             !take(h,&file,Header.sizeof)) return fail(Status.io);
+        if (until)
+        {
+            if (until>size.QuadPart) return fail(Status.io);
+            size.QuadPart=until;
+        }
         if (file.signature != magic || file.format != 1) return fail(Status.versionError);
         imported=file.flags==2;
         if (file.sum != digest(&file,Header.sum.offsetof) || file.flags > 2 ||
