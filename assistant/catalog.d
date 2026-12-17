@@ -227,6 +227,7 @@ J[] catalog(bool readOnly)
         "Read fingers and projection.tips on each hand for lengths, spread and tips (0.172.0+). " ~
         "Each palm reports fingerBends and projection.fingerJoints when enabled (0.173.0+). " ~
         "Read thumb and projection.thumb on each hand for placement, gap and contact (0.174.0+). " ~
+        "Read handShape and projection.outline for the open wrist-to-wrist curve and tightBases warning (0.175.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -340,6 +341,21 @@ J[] catalog(bool readOnly)
             "angle",integer(-100,60,"Free angle from the palm axis toward the little finger in degrees."),
             "bend",integer(-90,110,"Free second turn relative to the first in degrees."),
             "pinch",integer(0,1,"0 uses free angles. 1 targets the index fingertip.")),
+        ["revision","poseRevision","action"],true);
+    add("pose_hand_shape", "Shape the wrist and finger outlines",
+        "In Studio 0.175.0+ enable thumbs first. Add or remove both outlines without settings. " ~
+        "For left or right set one or more absolute percentages. Arc shifts finger bases and tips. " ~
+        "Inspect projection.outline.knots and tightBases before tracing. Existing ink stays fixed.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "action",obj("type","string","enum",["add","remove","left","right"]),
+            "arc",integer(0,30,"Knuckle rise as a percentage of palm length."),
+            "taper",integer(40,100,"Tip width as a percentage of each digit base width."),
+            "flare",integer(0,60,"Extra forearm width as a percentage of wrist span."),
+            "thumbWidth",integer(8,38,"Thumb base as a percentage of palm width."),
+            "indexWidth",integer(8,32,"Index base as a percentage of palm width."),
+            "middleWidth",integer(8,32,"Middle base as a percentage of palm width."),
+            "ringWidth",integer(8,32,"Ring base as a percentage of palm width."),
+            "littleWidth",integer(8,32,"Little finger base as a percentage of palm width.")),
         ["revision","poseRevision","action"],true);
     add("pose_view", "Set the shared view of the torso forms",
         "In the open Studio 0.166.0+ pose editor enable forms first. Set pitch, perspective or both in one Undo step. " ~

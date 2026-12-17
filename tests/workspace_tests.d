@@ -2233,8 +2233,54 @@ private int poseWorkspace()
             return 581;
         desk.palmAction(PoseAction.palms,false);
         if (!desk.adjustingPalms || desk.pose.undoCount() != 6) return 582;
+        const baselinePalms = desk.pose.pose;
+        const originalHandView = desk.view;
+        desk.palmAction(PoseAction.palmDetail,false);
+        if (!desk.adjustingShape || desk.shapeAxes || desk.palmSetting!=14 || desk.pose.undoCount()!=7) return 650;
+        desk.palmAction(PoseAction.palmLeft,false);
+        desk.palmAction(PoseAction.palmMore,true);
+        desk.palmAction(PoseAction.palmValue,false);
+        desk.palmAction(PoseAction.palmLess,true);
+        desk.palmAction(PoseAction.palmTips,false);
+        desk.palmAction(PoseAction.palmMore,false);
+        desk.palmAction(PoseAction.palmRight,false);
+        desk.palmAction(PoseAction.palmWrist,false);
+        desk.palmAction(PoseAction.palmLess,false);
+        const shaped = desk.pose.pose;
+        if (shaped.palms.bases.fingers.thumbs.shape.settings[0] != [24,58,24,24,20,22,19,16] ||
+            shaped.palms.bases.fingers.thumbs.shape.settings[1] != [14,68,24,24,20,21,19,15]) return 651;
+        foreach (side; 0 .. 2)
+        {
+            const hand = shaped.projectPalm(side,desk.view.page);
+            desk.view.fitted = false;
+            // Sample the middle of a physical pixel. A tip exactly on
+            // the corner of four pixels is antialiased at 96 DPI.
+            desk.view.zoom = 3*desk.view.pixelRatio;
+            const mid = desk.view.midpoint();
+            double shift(double value)
+            {
+                const px = value*desk.view.pixelRatio;
+                return (px-cast(int)px-0.5)/desk.view.zoom;
+            }
+            desk.view.center = Point(hand.tips[0].x+shift(mid.x),hand.tips[0].y+shift(mid.y));
+            if (!hand.hasShape || !renderer.paint(null,size,desk)) return 652;
+            if (pixel(desk.view.screen(hand.tips[0])) != (side ? 0x3256a3 : 0x9c4920)) return 653;
+        }
+        desk.view = originalHandView;
+        desk.palmAction(PoseAction.palmDetail,false);
+        if (!desk.shapeAxes || !renderer.paint(null,size,desk) || desk.pose.pose!=shaped) return 654;
+        desk.palmAction(PoseAction.palmBases,false);
+        desk.palmAction(PoseAction.palmRemove,false);
+        if (desk.adjustingShape || !desk.adjustingPalms || !desk.pose.pose.palms.bases.fingers.thumbs.present ||
+            !desk.pose.history(false) || desk.pose.pose != shaped) return 655;
+        while (desk.pose.undoCount()>6) if (!desk.pose.history(false)) return 656;
+        if (desk.pose.pose!=baselinePalms) return 657;
+        desk.palmAction(PoseAction.quickThumb,false);
+        if (!desk.adjustingThumb || !desk.pose.history(false) || desk.pose.pose!=baselinePalms) return 658;
+        desk.palmAction(PoseAction.palms,false);
+        desk.palmAction(PoseAction.palms,false);
         last = 0;
-        foreach (n; cast(int)PoseAction.palmDone .. cast(int)PoseAction.palmRemove+1)
+        foreach (n; cast(int)PoseAction.palmDone .. cast(int)desk.lastPalmButton+1)
         {
             const a = cast(PoseAction)n;
             const b = desk.poseButton(a);

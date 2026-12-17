@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 174 checks 82 MCP tools, including 16 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 175 checks 83 MCP tools, including 16 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -373,6 +373,8 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 [Phase 173](PHASE-173.md) checks 1,008 projected positions and 1,008 segment lengths before and after wrist movement. Compare against independent rotations, half-size pages and mirrored hands. Check ordered tips with crossing middle segments, invalid settings, exact history, version 14 save and reload and restoration of version 13 bytes. Workspace tests sample all 16 joints in editing and tracing at two widths and three DPIs. The assistant tests verify both joint positions, separate turns and removal with and without a head guide.
 
 [Phase 174](PHASE-174.md) checks independent free thumb coordinates and 96 pinch cases with wrist movement, mirrored hands, straight and bent fingers, fixed segment lengths and half-page scaling. Check version 15 round trips, legacy bytes, native controls and painted joints, stale revisions and both Live and MCP commands.
+
+[Phase 175](PHASE-175.md) checks 48 hand projections per underlying test layout. Compare 2,448 anchors and 4,896 controls at half scale, verify knuckle rise, digit widths, wrist tangents, flips, motion, crowded bases and crossing rejection. Check layout 16 and exact version 15 recovery, controls at 96, 144 and 192 DPI, Undo and both assistant protocols.
 
 ## Windows downloads
 

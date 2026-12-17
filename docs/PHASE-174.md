@@ -33,4 +33,4 @@ Thumbs require version 15 of the `.gasguides` format. **Remove** in Thumb clears
 
 The thumb can cross other guides. Inspect the hand at detail scale before tracing. Silhouette, finger thickness, perspective and foreground order remain artistic decisions.
 
-[Previous · Finger joints](PHASE-173.md) · [Tests](TOOLCHAIN.md) · [User guide](GUIDE.md) · [Project page](../README.md)
+[Previous · Finger joints](PHASE-173.md) · [Next · Hand contours](PHASE-175.md) · [Tests](TOOLCHAIN.md) · [User guide](GUIDE.md) · [Project page](../README.md)

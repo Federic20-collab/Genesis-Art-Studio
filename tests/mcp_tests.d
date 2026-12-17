@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 82);
+    assert(tools.length == 83);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -791,9 +791,35 @@ private void runTests()
         auto bothThumbs = call("pose_thumbs",oppose);
         assert(bothThumbs["palms"]["left"] == closed["palms"]["left"] &&
                !bothThumbs["palms"]["right"]["projection"]["thumb"]["contact"].boolean);
-        auto remove = obj("revision",revision,"poseRevision",bothThumbs["poseRevision"],"action","remove");
+        auto enableShape = obj("revision",revision,"poseRevision",bothThumbs["poseRevision"],"action","add");
+        assert(bothThumbs["palms"]["left"]["handShape"].type == Kind.null_);
+        auto shaped = call("pose_hand_shape",enableShape);
+        assert(shaped == call("pose") && shaped["palms"]["right"]["handShape"]["arc"].integer == 14);
+        call("pose_hand_shape",enableShape,true);
+        auto profile = obj("revision",revision,"poseRevision",shaped["poseRevision"],"action","left",
+                           "arc",18,"taper",70,"flare",34,"thumbWidth",26,"indexWidth",22,
+                           "middleWidth",24,"ringWidth",17,"littleWidth",7);
+        call("pose_hand_shape",profile,true);
+        profile["littleWidth"] = 13;
+        auto outlined = call("pose_hand_shape",profile);
+        auto shapedPalm = outlined["palms"]["left"];
+        auto knots = shapedPalm["projection"]["outline"]["knots"].array;
+        assert(knots.length == 51 && knots[5]["at"] == shapedPalm["projection"]["thumb"]["tip"] &&
+               knots[14]["at"] == shapedPalm["projection"]["tips"]["index"] &&
+               knots[44]["at"] == shapedPalm["projection"]["tips"]["little"] &&
+               knots[1]["incoming"] != knots[1]["outgoing"] && shapedPalm["handShape"].object.length == 8 &&
+               shapedPalm["handShape"]["littleWidth"].integer == 13 &&
+               outlined["palms"]["right"] == shaped["palms"]["right"]);
+        profile["poseRevision"] = outlined["poseRevision"];
+        assert(call("pose_hand_shape",profile) == outlined);
+        auto remove = obj("revision",revision,"poseRevision",outlined["poseRevision"],"action","remove");
+        auto plainThumbs = call("pose_hand_shape",remove);
+        assert(plainThumbs["palms"] == bothThumbs["palms"]);
+        remove["poseRevision"] = plainThumbs["poseRevision"];
         auto removed = call("pose_thumbs",remove);
         assert(removed["palms"] == bentPair["palms"]);
+        enableShape["poseRevision"] = removed["poseRevision"];
+        assert(call("pose_hand_shape",enableShape,true).str.canFind("studio_pose_thumbs"));
         remove["poseRevision"] = removed["poseRevision"];
         auto unbent = call("pose_finger_bends",remove);
         assert(unbent["palms"] == finalTips["palms"]);

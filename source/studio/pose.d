@@ -223,8 +223,38 @@ immutable string[5] thumbFields = ["root","length","angle","bend","pinch"];
 immutable wstring[4] thumbNames = ["Root","Length","Angle","Bend"];
 immutable int[5] thumbMin = [10,40,-100,-90,0], thumbMax = [85,175,60,110,1];
 
+// Hand dimensions are percentages. Store only the controls, never the projected curves.
+immutable string[8] shapeFields = ["arc","taper","flare","thumbWidth","indexWidth","middleWidth","ringWidth","littleWidth"];
+immutable wstring[4] shapeNames = ["Arc","Taper","Flare","Thumb"];
+immutable int[8] shapeMin = [0,40,0,8,8,8,8,8], shapeMax = [30,100,60,38,32,32,32,32];
+
+struct HandShape
+{
+    bool present;
+    int[8][2] settings = [[14,68,24,24,20,21,19,16],[14,68,24,24,20,21,19,16]];
+
+    bool valid() const
+    {
+        if (!present) return this == HandShape.init;
+        foreach (row; settings)
+            foreach (i,n; row) if (n < shapeMin[i] || n > shapeMax[i]) return false;
+        return true;
+    }
+
+    // The crown sits at 40% of the bar measured from the index edge.
+    double rise(int side, int position, double palmLength) const
+    {
+        if (!present) return 0;
+        const t = (position-40)/60.0;
+        return palmLength*settings[side][0]/100.0*(1-t*t);
+    }
+
+    mixin FingerRows!("hand-shape",shapeMin,shapeMax);
+}
+
 struct ThumbGuides
 {
+    HandShape shape;
     bool present;
     // Root along the index edge, length relative to palm length, then
     // two free angles and the optional index-tip constraint.
@@ -233,6 +263,7 @@ struct ThumbGuides
     bool valid() const
     {
         if (!present) return this == ThumbGuides.init;
+        if (!shape.valid()) return false;
         foreach (row; settings)
             foreach (i,n; row) if (n < thumbMin[i] || n > thumbMax[i]) return false;
         return true;
@@ -358,17 +389,24 @@ struct FingerGuides
         return path;
     }
 
-    private bool bentOrder(int side, int width, int length, ref const int[5] positions) const
+    private bool chainOrder(int side, int width, int length, ref const int[5] positions, bool bent, bool curved) const
     {
         Point[4][fingerCount] paths = void;
         foreach (i; 0 .. fingerCount)
         {
             ref path = paths[i];
-            path = chain(side,i,length);
+            if (bent) path = chain(side,i,length);
+            else
+            {
+                const end = offset(side,i,length);
+                path = [Point.init,times(end,0.45),times(end,0.77),end];
+            }
+            const rise = curved ? thumbs.shape.rise(side,positions[i],length) : 0;
             foreach (k, ref p; path)
             {
                 if (k && p.y <= 1e-8) return false;
                 p.x += positions[i]*width/100.0;
+                p.y += rise;
             }
             if (fingerContact(path[0],path[1],path[2],path[3])) return false;
             foreach (j; 0 .. i)
@@ -418,7 +456,11 @@ struct FingerGuides
             }
         }
         // Keep the underlying straight guide valid for lossless removal.
-        return !bends.present || bentOrder(side,width,length,positions);
+        if (bends.present && !chainOrder(side,width,length,positions,true,false)) return false;
+        // Removing the shape or the bends must always leave a valid pose.
+        if (!thumbs.shape.present || !thumbs.shape.settings[side][0]) return true;
+        return chainOrder(side,width,length,positions,false,true) &&
+               (!bends.present || chainOrder(side,width,length,positions,true,true));
     }
 
     mixin FingerRows!("fingers",fingerMin,fingerMax);
@@ -495,6 +537,18 @@ struct PalmGuides
     int[palmCount][2] settings = [[0,34,42,64],[0,34,42,64]];
     FingerBases bases;
 
+    void enableShape()
+    {
+        if (bases.fingers.thumbs.shape.present) return;
+        bases.fingers.thumbs.shape.present = true;
+        // An existing pose may be at the crossing limit. Start that
+        // hand flat so the user can still adjust widths or spread.
+        foreach (side; 0 .. 2)
+            if (!bases.fingers.ordered(side,settings[side][PalmField.width],
+                settings[side][PalmField.length],bases.settings[side]))
+                bases.fingers.thumbs.shape.settings[side][0] = 0;
+    }
+
     bool valid() const
     {
         if (!present) return this == PalmGuides.init;
@@ -543,6 +597,123 @@ struct PalmGuides
     }
 }
 
+struct HandKnot
+{
+    Point at, incoming, outgoing;
+}
+
+// One open cubic chain from the forearm, around the thumb and fingers,
+// and back down the opposite side. All coordinates are in page pixels.
+struct HandOutline
+{
+    enum count = 51;
+    HandKnot[count] knots;
+    bool tight;
+    private int used;
+
+    private static Point unit(Point v, Point fallback)
+    {
+        const d = length(v);
+        return d > 1e-8 ? times(v,1/d) : fallback;
+    }
+
+    private void add(Point p)
+    {
+        knots[used++] = HandKnot(p,p,p);
+    }
+
+    private void digit(Point[] spine, double radius, double taper, int sign)
+    {
+        Point[4] edge;
+        Point forward;
+        const last = spine.length-1;
+        foreach (i; 0 .. last)
+        {
+            const outDir = unit(minus(spine[i+1],spine[i]),forward);
+            const tangent = i ? unit(plus(forward,outDir),outDir) : outDir;
+            const weight = i == 0 ? 1.0 : i == 1 ? 0.58 : 0.22;
+            edge[i] = times(Point(tangent.y,-tangent.x),sign*radius*(taper+(1-taper)*weight));
+            add(plus(spine[i],edge[i]));
+            forward = outDir;
+        }
+        // Two quarter ellipses end exactly at the guide tip. Short final
+        // segments limit cap depth independently of the lateral width.
+        const tip = spine[last];
+        const maxDepth = length(minus(tip,spine[last-1]))*0.72;
+        const r = radius*taper;
+        const depth = r < maxDepth ? r : maxDepth;
+        const back = times(forward,depth);
+        const across = times(Point(forward.y,-forward.x),sign*r);
+        const center = minus(tip,back);
+        add(plus(center,across));
+        add(tip);
+        add(minus(center,across));
+        enum k = 0.5522847498307936;
+        ref a = knots[used-3];
+        ref b = knots[used-2];
+        ref c = knots[used-1];
+        a.outgoing = plus(a.at,times(back,k));
+        b.incoming = plus(tip,times(across,k));
+        b.outgoing = minus(tip,times(across,k));
+        c.incoming = plus(c.at,times(back,k));
+        foreach_reverse (i; 0 .. last) add(minus(spine[i],edge[i]));
+    }
+
+    void build(ref const PalmProjection p, Point elbow, bool reverse, ref const int[8] row)
+    {
+        const sign = reverse ? -1 : 1;
+        const wristStart = reverse ? p.wristB : p.wristA;
+        const wristEnd = reverse ? p.wristA : p.wristB;
+        const span = length(minus(p.knuckles,p.wrist));
+        const forward = times(minus(p.knuckles,p.wrist),1/span);
+        const width = length(minus(p.edgeA,p.edgeB));
+        const radiusUnit = width/200.0;
+        const arm = minus(p.wrist,elbow);
+        const reach = length(arm);
+        const along = times(arm,1/reach);
+        const across = times(Point(along.y,-along.x),sign*length(minus(wristStart,p.wrist))*(1+row[2]/100.0));
+        const end = minus(p.wrist,times(along,reach*0.65 < span*0.72 ? reach*0.65 : span*0.72));
+        add(plus(end,across));
+        add(wristStart);
+        Point[3] thumb = [p.thumb.root,p.thumb.joint,p.thumb.tip];
+        digit(thumb[],radiusUnit*row[3],row[1]/100.0,sign);
+        add(plus(p.thumb.root,times(minus(p.bases[0],p.thumb.root),0.60)));
+        foreach (i,b; p.bases)
+        {
+            if (i)
+            {
+                const mid = times(plus(b,p.bases[i-1]),0.5);
+                const radii = radiusUnit*(row[i+3]+row[i+4]);
+                const gap = length(minus(b,p.bases[i-1]))-radii;
+                if (gap <= 0) tight = true;
+                add(minus(mid,times(forward,radii*0.21)));
+            }
+            const delta = minus(p.tips[i],b);
+            Point[4] points = [b,p.hasBends ? p.nearJoint[i] : plus(b,times(delta,0.45)),
+                               p.hasBends ? p.farJoint[i] : plus(b,times(delta,0.77)),p.tips[i]];
+            digit(points[],radiusUnit*row[i+4],row[1]/100.0,sign);
+        }
+        add(wristEnd);
+        add(minus(end,across));
+        assert(used == count);
+        // Keep the handle lengths local. A shared tangent through each
+        // wrist landmark avoids a kink as the hand turns on its forearm.
+        foreach (i; 1 .. count-1)
+        {
+            ref n = knots[i];
+            const before = minus(n.at,knots[i-1].at);
+            const after = minus(knots[i+1].at,n.at);
+            auto direction = unit(plus(unit(before,forward),unit(after,forward)),forward);
+            if (n.incoming != n.at) direction = unit(minus(n.at,n.incoming),direction);
+            if (n.outgoing != n.at) direction = unit(minus(n.outgoing,n.at),direction);
+            const a = length(before), b = length(after);
+            const handle = (a < b ? a : b)*0.32;
+            if (n.incoming == n.at) n.incoming = minus(n.at,times(direction,handle));
+            if (n.outgoing == n.at) n.outgoing = plus(n.at,times(direction,handle));
+        }
+    }
+}
+
 struct PalmProjection
 {
     bool present;
@@ -555,6 +726,8 @@ struct PalmProjection
     bool hasBends;
     Point[fingerCount] nearJoint, farJoint;
     ThumbProjection thumb;
+    bool hasShape;
+    HandOutline outline;
 }
 
 enum HeadField : int { tilt, turn, pitch, eyeLevel, spacing }
@@ -957,6 +1130,8 @@ struct Pose
             {
                 const t = reverse ? 100-positions[i] : positions[i];
                 point = plus(p.knuckles,times(half,(t-50)/50.0));
+                if (palms.bases.fingers.thumbs.shape.present)
+                    point = plus(point,times(axis,palms.bases.fingers.thumbs.shape.rise(side,positions[i],row[PalmField.length]*unit)));
                 if (p.hasFingers)
                 {
                     Point onPage(Point d)
@@ -979,6 +1154,9 @@ struct Pose
                 p.thumb.project(palms.bases.fingers.thumbs.settings[side],reverse,
                     reverse ? p.wristB : p.wristA,reverse ? p.edgeB : p.edgeA,
                     axis,row[PalmField.length]*unit,p.tips[0]);
+            p.hasShape = palms.bases.fingers.thumbs.shape.present;
+            if (p.hasShape)
+                p.outline.build(p,joints[j-1].pixels(page),reverse,palms.bases.fingers.thumbs.shape.settings[side]);
         }
         p.present = true;
         return p;

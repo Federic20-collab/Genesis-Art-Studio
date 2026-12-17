@@ -141,7 +141,8 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
         layout.pose.headGuide.present ? 8 :
         layout.pose.forms.view.custom ? 7 : layout.pose.forms.present ? 6 :
         layout.pose.ground.present ? 5 : layout.pose.present ? 4 : customGap ? 3 : extended ? 2 : 1;
-    w.number(layout.pose.palms.bases.fingers.thumbs.present ? 15 :
+    w.number(layout.pose.palms.bases.fingers.thumbs.shape.present ? 16 :
+             layout.pose.palms.bases.fingers.thumbs.present ? 15 :
              layout.pose.palms.bases.fingers.bends.present ? 14 : layout.pose.palms.bases.fingers.present ? 13 :
              layout.pose.palms.bases.present ? 12 :
              layout.pose.palms.present ? 11 : base);
@@ -194,6 +195,7 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
         if (layout.pose.palms.bases.fingers.present) layout.pose.palms.bases.fingers.writeTo(w,'\n');
         if (layout.pose.palms.bases.fingers.bends.present) layout.pose.palms.bases.fingers.bends.writeTo(w,'\n');
         if (layout.pose.palms.bases.fingers.thumbs.present) layout.pose.palms.bases.fingers.thumbs.writeTo(w,'\n');
+        if (layout.pose.palms.bases.fingers.thumbs.shape.present) layout.pose.palms.bases.fingers.thumbs.shape.writeTo(w,'\n');
     }
     w.put('\n');
     return !w.failed;
@@ -206,7 +208,8 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
     if (!r.take("GenesisArtStudioGuides")) return false;
     auto word = r.token();
     // Layout 15 adds thumbs to either straight or bent finger guides.
-    const thumbs = word.length == 2 && word[0] == '1' && word[1] == '5';
+    const shape = word.length == 2 && word[0] == '1' && word[1] == '6';
+    const thumbs = shape || (word.length == 2 && word[0] == '1' && word[1] == '5');
     const bends = word.length == 2 && word[0] == '1' && word[1] == '4';
     const fingers = thumbs || bends || (word.length == 2 && word[0] == '1' && word[1] == '3');
     const bases = fingers || (word.length == 2 && word[0] == '1' && word[1] == '2');
@@ -290,6 +293,7 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
         if ((bends || (thumbs && probe.take("finger-bends"))) &&
             !next.pose.palms.bases.fingers.bends.readFrom(r)) return false;
         if (thumbs && !next.pose.palms.bases.fingers.thumbs.readFrom(r)) return false;
+        if (shape && !next.pose.palms.bases.fingers.thumbs.shape.readFrom(r)) return false;
     }
     r.skip();
     if (r.failed || r.pos != bytes.length || !next.valid()) return false;

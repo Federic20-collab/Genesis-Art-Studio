@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 174** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 175** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -125,7 +125,9 @@ From Palms or Bases, choose [Tips](PHASE-172.md) or press **T**. The editor adds
 
 From Tips, choose [Bend](PHASE-173.md) or press **B**. Use **C** to switch hands and **D** to cycle fingers. Choose **Near** with **I** for the joint closest to the palm or **Far** with **T** for the joint closest to the fingertip. **J / K** turns the selected joint one degree, or up to ten with **Shift**. Each joint turns relative to the preceding segment. **Back**, **B** or **Esc** returns to Tips. **Remove** in Bend straightens all eight fingers while preserving lengths and spread. Save a separate layout with **Ctrl+F8**. Bends require version 14 and Studio 0.173.0 or later.
 
-From Bases, choose [Thumb](PHASE-174.md). **H** opens it from Palms or Bases, adding any missing finger guides. **C** switches hands. **D** selects Root, Length, Angle or Bend. Use **J / K** for one unit or hold **Shift** for ten. **T** selects Pinch and automatically aims at the index tip. A green ring means contact. An orange ring means the thumb fell short or could not fold far enough. **I** restores Free and the stored angles. **Back**, **H** or **Esc** returns to Bases. **Remove** here clears both thumbs. Save a separate version 15 guide layout with **Ctrl+F8**.
+From Bases, choose [Thumb](PHASE-174.md). **H** opens it from Palms or Bases, adding any missing finger guides. **C** switches hands. **D** selects Root, Length, Angle or Bend. Use **J / K** for one unit or hold **Shift** for ten. **T** selects Pinch and automatically aims at the index tip. A green ring means contact. An orange ring means the thumb fell short or could not fold far enough. **I** restores Free and the stored angles. **Back**, **H** or **Esc** returns to Bases. **Remove** here clears both thumbs and any attached outlines. With thumbs enabled and Shape off, save a separate version 15 guide layout with **Ctrl+F8**.
+
+From Palms, press **Q** or choose [Shape](PHASE-175.md) for a continuous hand outline. This adds any missing bases, fingers and thumbs. Choose **Form** with **I** to adjust the knuckle arc, taper, forearm flare and thumb width. Choose **Digits** with **T** for the other four widths. **C** switches hands and **D** cycles fields. **J / K** changes the value by one percentage point, or up to ten with **Shift**. Press **Q** again to switch between **Axes** and **Clean**. **Back** or **Esc** returns to Palms. **Remove** inside Shape removes only the two outlines and their knuckle rise. Use **Ctrl+F8** to save a new version 16 guide layout.
 
 With Head open, choose [Face](PHASE-168.md) or press **M**. Adjust **Nose**, **Mouth**, **Width** (mouth span), **Ears** (center level) or **Ear size** with **J / K** or **− / +**. The eyes, nose and mouth stay at least four percentage points apart vertically in the head frame. **Back**, **M** or **Esc** returns to Head. **Remove** in Face removes only the new marks. **Remove** in Head removes the entire head guide. With Face enabled and head pitch at zero, **Ctrl+F8** saves a separate version 9 layout for Studio 0.168.0 or later.
 
