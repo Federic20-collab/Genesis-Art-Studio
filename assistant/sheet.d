@@ -368,6 +368,139 @@ private J compare(ref Character base, ref Character work)
     return J(results);
 }
 
+// Packages are new directories. View, layer and path labels never become filenames.
+private immutable string[5] plates = ["Whole","Body","Clothes","Hair","Accessories"];
+private immutable int[4] azimuth = [0,90,180,45];
+
+private size_t family(ref ViewData view, uint id)
+{
+    import std.algorithm : startsWith;
+    auto layers = &view.art.layers;
+    auto index = layers.find(id);
+    enforce(index >= 0,"Unknown layer.");
+    string label = layers.rows[layers.artwork(index)].label.toUTF8;
+    foreach (i; 2 .. plates.length)
+        if (label == plates[i] || label.startsWith(plates[i]~" / ")) return i;
+    return 1;
+}
+
+// Exact input to the plate includes visibility, masks, order and inherited paint.
+// Keep the full layer table. A structural edit invalidates all plates in that view.
+private J measurePackage(ref Character original, uint height, string folder,
+                         bool render, string prior = "", J previous = J.init)
+{
+    import studio.platform.png : writePng;
+    enum maxPNG = 320*1024*1024;
+    enforce(height >= 100 && height <= 10000,"Height in millimetres must be 100 to 10000.");
+    J data = parseJSON("{}");
+    data["schema"] = 1;
+    data["character"] = original.stamp;
+    data["heightMM"] = height;
+    data["axes"] = "meters Z up, front faces -Y, positive yaw toward +X";
+    data["renderer"] = studioVersion;
+    J[string] all;
+    auto buffer = new char[maxInput];
+    uint reused;
+    foreach (i,name; views)
+    {
+        auto view = &original.drawings[i];
+        auto page = view.art.layers.page;
+        auto g = view.layout.figures;
+        enforce(g.columns == 1,"Use one column per view.");
+        J info = parseJSON("{}");
+        info["page"] = [page.width,page.height];
+        info["yaw"] = azimuth[i];
+        info["axis"] = g.axis(page,0);
+        const top = g.level(page,0), ground = g.level(page,g.halves);
+        info["crown"] = top;
+        info["ground"] = ground;
+        info["metersPerPixel"] = height / (1000.0*(ground-top));
+        info["joints"] = original.record["views"][name]["joints"];
+        J[string] palette;
+        Stroke[][5] layers;
+        layers[0] = view.art.content().dup;
+        foreach (ref s; layers[0])
+        {
+            auto k = family(*view,s.layer);
+            enforce(!s.clipBase || k == family(*view,s.clipBase),
+                    "A clipped layer crosses plate families in "~name);
+            layers[k] ~= s;
+            auto shade = hex(pigment(s));
+            string finish = finishKeys[s.lighting.material];
+            J mat = parseJSON("{}");
+            mat["rgb"] = shade;
+            mat["finish"] = finish;
+            palette[shade~"-"~finish] = mat;
+        }
+        info["materials"] = palette;
+        J[string] files;
+        foreach (k,part; plates)
+        {
+            auto w = Writer(buffer);
+            enforce(serialize(w,layers[k],view.art.layers) && !w.failed,"Cannot encode plate "~part);
+            auto key = digest(cast(ubyte[])buffer[0..w.used]);
+            string leaf = name~"-"~part~".png";
+            auto path = buildPath(folder,leaf);
+            bool copied;
+            if (prior.length)
+            {
+                auto old = previous["views"][name]["plates"][part];
+                if (old["key"].str == key)
+                {
+                    auto pixels = load(buildPath(prior,leaf),maxPNG);
+                    enforce(digest(pixels) == old["sha256"].str,"Changed cached plate "~leaf);
+                    write(path,pixels);
+                    copied = true;
+                    ++reused;
+                }
+            }
+            if (render && !copied)
+                enforce(writePng(path.toUTF16z,layers[k],page),"Cannot render "~leaf);
+            J plate = parseJSON("{}");
+            plate["key"] = key;
+            plate["paths"] = layers[k].length;
+            plate["sha256"] = digest(load(path,maxPNG));
+            files[part] = plate;
+        }
+        info["plates"] = files;
+        all[name] = info;
+    }
+    data["views"] = all;
+    if (render) report(format!"Rendered %d plates, reused %d."(20-reused,reused));
+    return data;
+}
+
+private J checkPackage(ref Character original, string folder)
+{
+    auto data = parseJSON(cast(string)load(buildPath(folder,"Planes.json")));
+    enforce(data["character"].str == original.stamp,"Wrong revision for this package.");
+    auto expected = measurePackage(original,data["heightMM"].get!uint,folder,false);
+    enforce(parseJSON(expected.toString) == data,"Stale plate, metadata or renderer.");
+    return data;
+}
+
+private void exportPackage(ref Character original, string[] args)
+{
+    import core.sys.windows.winbase : MoveFileW;
+    string destination = args[4], prior;
+    enforce(!exists(destination),"Choose an unused package folder.");
+    J previous;
+    if (args.length == 7)
+    {
+        Character base;
+        base.verify(args[5]);
+        prior = args[6];
+        previous = checkPackage(base,prior);
+    }
+    auto stage = destination~".partial-"~randomUUID().toString;
+    mkdir(stage);
+    auto data = measurePackage(original,args[3].to!uint,stage,true,prior,previous);
+    write(buildPath(stage,"Planes.json"),data.toPrettyString~"\n");
+    checkPackage(original,stage);
+    enforce(MoveFileW(stage.toUTF16z,destination.toUTF16z),"Cannot install package.");
+    report("Verified "~destination);
+}
+
 int main(string[] args)
 {
     try
@@ -383,6 +516,17 @@ int main(string[] args)
         {
             Character original;
             original.verify(args[2]);
+            if ((args.length == 5 || args.length == 7) && args[1] == "planes")
+            {
+                exportPackage(original,args);
+                return 0;
+            }
+            if (args.length == 4 && args[1] == "check-planes")
+            {
+                checkPackage(original,args[3]);
+                report("Verified all 20 plates at "~original.stamp);
+                return 0;
+            }
             auto label = original.record["name"].str;
             const number = original.record["version"].get!uint;
             if (args.length == 3 && args[1] == "verify")
@@ -419,6 +563,8 @@ int main(string[] args)
         report("studio-sheet capture NAME SOURCE NEW | verify VERSION | compare VERSION WORK");
         report("             preview VERSION WORK NEW FEATURE OLD_RGB NEW_RGB [SKIP...]");
         report("             restore VERSION PARENT NEW");
+        report("             planes VERSION HEIGHT_MM NEW [OLD_VERSION OLD_PACKAGE]");
+        report("             check-planes VERSION PACKAGE");
         return 2;
     }
     catch (Exception e) { report(e.msg,true); return 1; }

@@ -23,6 +23,7 @@ function Read-CharacterRecord([string]$folder) {
 foreach($name in $views){
     $text=[IO.File]::ReadAllText("$Project/art/eye-001/Lagoon-Variants.genart")
     $text=$text.Replace('"Brow / underside"','"Hair / underside"').Replace('"Fold / arch"','"Coat / seam"').Replace('"Fold / tail"','"Pin / tail"')
+    $text=$text.Replace('"Lashes and light"','"Hair"').Replace('"Fine lines"','"Accessories"').Replace('"Lagoon blue"','"Clothes"')
     if($name -eq 'Side'){$text=$text.Replace('node 234 254','node 246 260')}
     [IO.File]::WriteAllText("$source/$name.genart",$text,$utf)
     Copy-Item -LiteralPath "$Project/art/pose-001/Weight-Shift.gasguides" -Destination "$source/$name.gasguides"
@@ -59,6 +60,46 @@ Invoke-CharacterCheck @('verify',"$root/v3")
 foreach($name in $views){foreach($suffix in 'genart','gasguides','gaslook','png'){
     if((Get-FileHash "$root/v1/$name.$suffix").Hash -cne (Get-FileHash "$root/v3/$name.$suffix").Hash){throw "Rollback $name $suffix"}
 }}
+$families='Whole','Body','Clothes','Hair','Accessories'
+Invoke-CharacterCheck @('planes',"$root/v1",'1700',"$root/p1")
+Invoke-CharacterCheck @('planes',"$root/v2",'1700',"$root/p1") -Reject
+Invoke-CharacterCheck @('check-planes',"$root/v2","$root/p1") -Reject
+$increment=Invoke-CharacterCheck @('planes',"$root/v2",'1700',"$root/p2","$root/v1","$root/p1")
+if("$increment" -notlike '*Rendered 6 plates, reused 14.*'){throw "Unexpected reuse $increment"}
+Invoke-CharacterCheck @('check-planes',"$root/v2","$root/p2")
+$packet=Get-Content "$root/p2/Planes.json" -Raw -Encoding UTF8|ConvertFrom-Json
+$view=$packet.views.Front
+if($packet.character -cne (Get-FileHash "$root/v2/Character.json").Hash -or $view.axis -ne 800 -or
+   [math]::Abs(($view.ground-$view.crown)*$view.metersPerPixel-1.7) -gt 1e-6){throw 'Scale'}
+Add-Type -AssemblyName System.Drawing
+foreach($family in $families){
+    $plate=$view.plates.$family
+    $path="$root/p2/Front-$family.png"
+    if(!$plate.paths -or (Get-FileHash $path).Hash -cne $plate.sha256){throw "Missing $family"}
+    $pic=[Drawing.Bitmap]::new($path)
+    try{
+        if($pic.Width -ne 1600 -or $pic.Height -ne 1000 -or $pic.GetPixel(0,0).A){throw "Alpha $family"}
+        $seen=$false
+        for($y=0;$y -lt 1000 -and !$seen;$y+=5){
+            for($x=0;$x -lt 1600;$x+=5){if($pic.GetPixel($x,$y).A){$seen=$true;break}}
+        }
+        if(!$seen){throw "Empty $family"}
+    }finally{$pic.Dispose()}
+}
+$sourcePacket=[IO.File]::ReadAllText("$root/p1/Planes.json")
+[IO.File]::WriteAllText("$root/p1/Planes.json",$sourcePacket.Replace('"yaw": 90','"yaw": 92'),$utf)
+Invoke-CharacterCheck @('check-planes',"$root/v1","$root/p1") -Reject
+[IO.File]::AppendAllText("$root/p2/Side-Hair.png"," ")
+Invoke-CharacterCheck @('check-planes',"$root/v2","$root/p2") -Reject
+Invoke-CharacterCheck @('planes',"$root/v3",'1700',"$root/bad","$root/v2","$root/p2") -Reject
+foreach($package in 'p1','p2'){
+    foreach($name in $views){foreach($family in $families){
+        Remove-Item -LiteralPath "$root/$package/$name-$family.png"
+    }}
+    Remove-Item -LiteralPath "$root/$package/Planes.json"
+    [IO.Directory]::Delete("$root/$package",$false)
+}
+Write-Host 'PASS  Measured planes, 20 images, four nonempty transparent families, 14 reused, stale sources, angles and pixels refused.'
 # Editing a derived landmark count must invalidate the definition too.
 $record=[IO.File]::ReadAllText("$root/v3/Character.json")
 [IO.File]::WriteAllText("$root/v3/Character.json",$record.Replace('"objectCount": 184','"objectCount": 182'),$utf)

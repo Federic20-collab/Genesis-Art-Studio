@@ -571,3 +571,5 @@ Native format 22 adds a part record before lighting. The record carries a source
 [Phases 230–239](PHASE-230.md) add a separate D character tool. It validates native files, measurements and per-view presets before writing a fresh version directory. Stable view names and fixed file extensions constrain input paths. Shared paint matches the original path and named part within each view. A new snapshot is read back before installation.
 
 [Phases 240–249](PHASE-240.md) expand the editor and bridge to 2,048 objects, 128 layers, 64 variant folders, 16 MiB per native file, 12 MiB of history and 64 KiB per Live line. The renderer culls distant outlines conservatively. Legacy reader and wider contour profiles stay separate from the installed configuration.
+
+[Phases 250–260](PHASE-250.md) derive five plates per measured view, verify each against its source and provide a separate Blender host script. Only fixed view and category names become file paths. DMD builds the exporter. The optional host reads the package offline and saves a new scene file.

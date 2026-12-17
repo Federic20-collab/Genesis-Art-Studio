@@ -25,7 +25,7 @@ function Get-ProjectChecksums {
     '# SPDX-License-Identifier: 0BSD'
     foreach ($record in $register.files) {
         $path = $record.path
-        $expectedSpdx = if ($path -match '\.(d|ps1|yml)$' -or $path -ceq 'LICENSE') { '0BSD' } else { 'CC0-1.0' }
+        $expectedSpdx = if ($path -match '\.(d|ps1|yml|py)$' -or $path -ceq 'LICENSE') { '0BSD' } else { 'CC0-1.0' }
         if (!$record.creator -or !$record.created -or !$record.source -or !$record.inputs -or
             $record.spdx -cne $expectedSpdx) { throw "Incomplete origin or license for $path" }
         if ($path -eq 'SHA256SUMS') { continue }

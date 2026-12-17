@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 249 checks 89 MCP tools, including 17 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 260 checks 89 MCP tools, including 17 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -407,3 +407,5 @@ Before distributing any future binary, review its linked libraries, bundled file
 [Phases 230–239](PHASE-239.md) check a four-view sheet built from independent copies of Lagoon Variants. Exercise head drift, expression identity, two shared edits, a color override, an excluded view, stale metadata and native files, wrong parents and byte-exact rollback.
 
 [Phases 240–249](PHASE-249.md) verify 2,048 objects on 128 rows, expression paging, unique copy names, full-ID Live requests, 8K output, accelerated viewport equivalence and recreated rendering resources. The spatial-index and higher-count storage probes are isolated.
+
+[Phases 250–260](PHASE-260.md) verify scale, transparent families, stale inputs, incremental output and view orientation metadata in the DMD-only checks. The additional background import was exercised separately with Blender 5.3.1. See [the projection check](PHASE-260.md).

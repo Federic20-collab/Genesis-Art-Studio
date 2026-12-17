@@ -1,7 +1,24 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 249** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 260** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+
+## Blender reference scenes
+
+Build `studio-sheet.exe` with the [source checks](TOOLCHAIN.md). Prepare a [four-view version](PHASE-230.md) with one column per view. Name the layers for [clothing](PHASE-252.md), [hair and accessories](PHASE-253.md). Use new output names. This example assumes a 1,740 mm character. Run it from the Studio source folder.
+
+```powershell
+.\build\studio-sheet.exe planes .\v1 1740 .\plates
+.\build\studio-sheet.exe check-planes .\v1 .\plates
+```
+
+With a checked package and Blender installed, run the optional importer using Blender's own interpreter. Replace `blender` with the executable path if needed.
+
+```powershell
+blender --background --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 --python .\assistant\studio_planes.py -- .\v1 .\plates .\Study.blend
+```
+
+Open Study.blend and select a scene. Whole is initially visible. Enable a separate image in the Outliner to inspect it. Check Study.json for the [projection result](PHASE-260.md). For updates use a [new package](PHASE-258.md). Blender remains separate from the editor and build.
 
 [Studio 0.249.0](PHASE-241.md) allows 2,048 objects, 128 layer rows and [16 MiB per native file](PHASE-247.md). Keep a version compatible with older readers when sharing large work.
 
