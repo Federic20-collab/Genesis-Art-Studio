@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 86);
+    assert(tools.length == 87);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1183,6 +1183,30 @@ private void runTests()
             assert(render(obj("crop",region,"scale",200,"background","transparent"),260,200) == png);
             edit("remove",obj("id",testId));
             assert(drawing() == baseline);
+        }
+        {
+            const shapeA = panel("Band",1,100,80,240,170,100);
+            const shapeB = panel("Plate",1,270,80,390,170,100);
+            auto plain = drawing();
+            auto both = [shapeA,shapeB];
+            edit("lighting",obj("ids",both,"action","shade","material","metal","angle",90,
+                                "link",7,"texture",30,"seed",45,"color","#A07842"));
+            auto one = get(shapeA);
+            assert(one["lighting"]["material"].str=="metal" && one["lighting"]["angle"].integer==90 &&
+                get(shapeB)["lighting"]==one["lighting"]);
+            reject("lighting",obj("ids",[shapeA],"action","linked","link",7,"color","#B0774C"));
+            reject("lighting",obj("ids",both,"action","shade","feather",0));
+            assert(get(shapeA)==one);
+            edit("lighting",obj("ids",both,"action","linked","link",7,"color","#3A7468"));
+            assert(get(shapeA)["lighting"]["color"].str=="#3A7468" && get(shapeB)["lighting"]["seed"].integer==45);
+            auto gradient = get(shapeB)["gradient"];
+            edit("lighting",obj("ids",[shapeB],"action","bake"));
+            assert(get(shapeB)["gradient"]==gradient && get(shapeB)["lighting"]==J.init);
+            edit("lighting",obj("ids",[shapeA],"action","flat"));
+            assert(get(shapeA)["gradient"]==J.init && get(shapeA)["lighting"]==J.init && drawing()!=plain);
+            edit("remove",obj("id",shapeA));
+            edit("remove",obj("id",shapeB));
+            assert(drawing()==baseline);
         }
         // Original wrist test. Extend only the wrist across the four-pixel
         // gap. The cuff and all history must survive every rejected attempt.

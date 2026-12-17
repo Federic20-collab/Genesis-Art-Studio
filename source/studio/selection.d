@@ -252,6 +252,155 @@ struct ColorReplacement
     }
 }
 
+// The generated stops stay ordinary vector paint. Rebuilding always
+// starts from the stored source color, never from a previous highlight.
+private uint tint(uint a, uint b, int percent) nothrow
+{
+    const t = cast(uint)(percent < 0 ? 0 : percent > 100 ? 100 : percent);
+    uint c;
+    foreach (shift; [0,8,16])
+        c |= ((((a>>shift)&255)*(100-t)+((b>>shift)&255)*t+50)/100)<<shift;
+    return c;
+}
+
+bool illuminate(ref Stroke s, Lighting light) nothrow
+{
+    if (!light.valid() || light.material == Finish.none || !s.closed() ||
+        !s.style.paint.solid || !s.editable() || s.maskFor) return false;
+    const b = boundsOf(s);
+    Mapping turn;
+    turn.angle(light.angle);
+    const dx = turn.cosine, dy = turn.sine;
+    // Project the cubic extrema onto the chosen light axis. This keeps
+    // a thin rim inside a round or oblique silhouette.
+    auto projected = s;
+    Point rotate(Point p) nothrow { return Point(p.x*dx+p.y*dy,p.y*dx-p.x*dy); }
+    foreach (ref n; projected.loop.nodes[0..projected.loop.count])
+    {
+        n.anchor = rotate(n.anchor);
+        n.incoming = rotate(n.incoming);
+        n.outgoing = rotate(n.outgoing);
+    }
+    const edge = boundsOf(projected);
+    if (edge.width() < 0.02 || b.height() < 0.02 || b.width() < 0.02) return false;
+    const center = b.center();
+    const origin = center.x*dx+center.y*dy;
+    const key = light.material;
+    const skin = key == Finish.skin, hair = key == Finish.hair, cloth = key == Finish.cloth;
+    const leather = key == Finish.leather, metal = key == Finish.metal;
+    const color = light.grade < 50 ? tint(light.base,0,(50-light.grade)*2) :
+        tint(light.base,0xffffff,(light.grade-50)*2);
+    Gradient g;
+    uint first;
+    if (key == Finish.contact)
+    {
+        // A separate closed patch can be placed at a contact point.
+        const radius = (b.width() < b.height() ? b.width() : b.height())*0.5;
+        g.kind = FillKind.radial;
+        g.start = center;
+        g.end = Point(center.x+radius,center.y);
+        first = g.endColor = tint(color,0x15122e,50);
+        g.startOpacity = light.shadow;
+        g.interior = 2;
+        g.middle[0] = ColorStop(light.split-light.feather*2,first,light.shadow*9/10);
+        g.middle[1] = ColorStop(light.split+light.feather,first,light.shadow/4);
+        g.endOpacity = 0;
+    }
+    else
+    {
+        g.kind = FillKind.linear;
+        g.start = plus(center,Point(dx*(edge.left-origin),dy*(edge.left-origin)));
+        g.end = plus(center,Point(dx*(edge.right-origin),dy*(edge.right-origin)));
+        const shine = cloth ? light.shine/3 : skin ? light.shine*2/3 : metal ? light.shine*2 : light.shine;
+        const bright = tint(color,skin ? 0xffe6ce : 0xfffbef,shine);
+        const shade = tint(color,skin ? 0xb24351 : metal ? 0x111827 : 0x232041,
+                                metal ? light.shadow*3/2 : light.shadow);
+        const medium = tint(color,shade,skin ? 30 : 44);
+        const bounce = tint(shade,skin ? 0xffac79 : 0x8bdce7,light.bounce);
+        const rim = tint(bounce,0xfff1cf,light.rim);
+        const band = light.split;
+        const width = light.feather;
+        first = hair || leather || metal ? tint(color,shade,20) : bright;
+        g.interior = 6;
+        g.middle[0] = ColorStop(hair ? 14 : leather ? 18 : metal ? 9 : 12,
+                                 hair || leather || metal ? color : tint(bright,color,45));
+        g.middle[1] = ColorStop(hair ? 18 : leather ? 21 : metal ? 15 : 24,
+                                 hair || leather || metal ? bright : color);
+        g.middle[2] = ColorStop(band-7,hair || leather ? color : metal ? shade : color);
+        g.middle[3] = ColorStop(band,metal ? bright : medium);
+        g.middle[4] = ColorStop(band+width,shade);
+        g.middle[5] = ColorStop(94,bounce);
+        g.endColor = rim;
+        if (light.texture)
+        {
+            // Fixed integer mixing makes the same filaments stable at all zooms.
+            uint state = light.seed+1;
+            foreach (i, ref stop; g.middle[0..g.interior])
+            {
+                state = state*1664525u+1013904223u;
+                const change = cast(int)(state>>24)-128;
+                const gain = (hair || metal ? 3 : 2)*light.texture;
+                const value = (change<0 ? -change : change)*gain/900;
+                stop.rgb = tint(stop.rgb,change<0 ? shade : 0xfff3d9,value);
+                if (i<2) stop.position += cast(int)((state>>15)%3)-1;
+            }
+        }
+    }
+    if (!g.valid()) return false;
+    s.lighting = light;
+    s.style.paint.fill = first;
+    s.gradient = g;
+    return true;
+}
+
+enum LightOp { shade, linked, bake, flat }
+enum string[4] lightActions = ["shade","linked","bake","flat"];
+
+struct LightChange
+{
+    Lighting recipe;
+    LightOp operation;
+    bool useColor;
+
+    // Live and desktop previews edit exactly the declared set. For a
+    // linked change require every group member including protected ones.
+    bool apply(Stroke[] items, ref const Members parts) const nothrow
+    {
+        if (!parts.count || !recipe.valid()) return false;
+        const group = operation == LightOp.linked;
+        if (group && (!recipe.link || !useColor)) return false;
+        int seen;
+        foreach (i, ref s; items)
+        {
+            const selected = parts.has(cast(int)i);
+            if (group && selected != (s.lighting.link == recipe.link)) return false;
+            if (!selected) continue;
+            if (!s.closed() || !s.editable() || s.maskFor || !s.style.paint.solid) return false;
+            if (operation != LightOp.shade && s.lighting.material == Finish.none) return false;
+            ++seen;
+        }
+        if (seen != parts.count) return false;
+        foreach (i, ref s; items) if (parts.has(cast(int)i))
+        {
+            if (operation == LightOp.bake || operation == LightOp.flat)
+            {
+                if (operation == LightOp.flat)
+                {
+                    s.style.paint.fill = s.lighting.base;
+                    s.gradient = Gradient.init;
+                }
+                s.lighting = Lighting.init;
+                continue;
+            }
+            Lighting source = group ? s.lighting : recipe;
+            source.base = useColor ? recipe.base :
+                (s.lighting.material == Finish.none ? s.style.paint.fill : s.lighting.base);
+            if (!illuminate(s,source)) return false;
+        }
+        return true;
+    }
+}
+
 // Mix each enabled paint color with white or black. Opacity, pressure,
 // control points, gradient geometry and inactive paint remain independent.
 struct Tone
@@ -441,10 +590,11 @@ AppearanceResult applyAppearance(Stroke[] items, ref const Members parts, ref co
                 if (!fill.valid()) return AppearanceResult.range;
             }
         }
-        if (dest.style == source.style && dest.dynamics == source.dynamics && dest.pressure == source.pressure &&
+        if (dest.style == source.style && dest.lighting == source.lighting && dest.dynamics == source.dynamics && dest.pressure == source.pressure &&
             dest.taperFrom == source.taperFrom && dest.taperTo == source.taperTo &&
             dest.gradient == fill) continue;
         dest.style = source.style;
+        dest.lighting = source.lighting;
         dest.dynamics = source.dynamics;
         dest.pressure = source.pressure;
         dest.taperFrom = source.taperFrom;

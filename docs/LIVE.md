@@ -28,7 +28,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 For [Phase 151](PHASE-151.md) and later, use up to 64 layer rows including masks, 32 variant folders and 8192 pixels per side. With older builds stay within their reported capabilities. Through Phase 150 the respective maximums were 16, 8 and 3200. Use a matching bridge and editor.
 
-Studio 0.199.0 provides [86 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 16 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.209.0 provides [87 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 16 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 In Studio 0.181.0 an artist can [bind selected artwork](PHASE-181.md) before a local or assistant pose move. A pose update can move the on-screen preview. The temporary paths stay outside the saved drawing, Live drawing reads and mapped previews. The artist must apply or cancel in the editor. Applying returns to the drawing with unsaved edits. Save normally before resuming Live drawing changes. Bind and Apply have no assistant command in this version.
 
@@ -253,3 +253,7 @@ In 0.189.0+, use `propose-limb REV x y width height scale count ids... mode band
 ## Edit line controls
 
 Use `REV dynamics ID levels 30 80 100 65 20 stops 20 40 90 entry 10 exit 35`. Optional fields also include `response`, `floor`, `variation` and `seed`. Supply each at most once or send `REV dynamics ID reset`. [Inspect the curve](PHASE-198.md) after each write. The `brushes` reply can append an `extended` block containing six names and width profiles.
+
+## Light filled shapes
+
+Send `REV lighting count ids... shade material angle split feather shadow shine rim bounce texture seed link grade [#RRGGBB]`. Use `linked` in place of `shade` with the full set and a color to update a link. Use `REV lighting count ids... bake` or `flat` to remove settings. [Check color changes](PHASE-208.md) with `studio_get` and a matched preview. The assistant tool supplies defaults when shading. Inspect existing values first.

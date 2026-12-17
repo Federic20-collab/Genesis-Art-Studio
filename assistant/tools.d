@@ -5,7 +5,7 @@ import assistant.catalog;
 import studio.pose : contactFields, shapeFields, thumbFields, fingerBendFields, fingerFields, baseFields, palmKeys, palmFields, HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
-import studio.curves : Dynamics, ObjectName, Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
+import studio.curves : Finish, Lighting, finishKeys, lightFields, Dynamics, ObjectName, Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
 import studio.view : Point, Page, PageRegion, RegionScale, maxPageEdge, FigureGuides, Landmarks, FaceGuides;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
@@ -142,6 +142,13 @@ private J describe(ref const Stroke s, bool summary)
     }
     item["stroke"] = obj("color", rgb(p.stroke), "enabled", p.outline, "opacity", p.strokeOpacity);
     item["fill"] = obj("color", rgb(p.fill), "enabled", p.solid, "opacity", p.fillOpacity);
+    item["lighting"] = J.init;
+    if (s.lighting.material != Finish.none)
+    {
+        auto setup = obj("material",finishKeys[s.lighting.material],"color",rgb(s.lighting.base));
+        static foreach (f; lightFields) setup[f] = __traits(getMember,s.lighting,f);
+        item["lighting"] = setup;
+    }
     item["gradient"] = J.init;
     auto g = s.gradient;
     if (g.kind != FillKind.solid)
@@ -939,6 +946,7 @@ private string editCommand(string tool, J a)
         case "group":
         case "erase":
         case "coat":
+        case "lighting":
         case "replace_color":
         case "adjust_tone":
         case "shift_hue":
@@ -995,6 +1003,23 @@ private string editCommand(string tool, J a)
                 if (tool == "coat") return "coat " ~ ids ~ values("mode");
                 if (tool == "group")
                     return "group " ~ ids ~ " " ~ (val("group").length ? quoted(val("group")) : "-");
+                if (tool == "lighting")
+                {
+                    const action = val("action");
+                    auto spec = "lighting " ~ ids ~ " " ~ action;
+                    if (action == "bake" || action == "flat")
+                    {
+                        check(a.object.length == 3,"Only revision, ids and action apply here.");
+                        return spec;
+                    }
+                    if (action == "linked") check(a.has("color") && a.has("link") && a.object.length == 5,
+                        "Supply only revision, ids, action, link and color for a linked change.");
+                    spec ~= " " ~ a.field("material",J("cel")).str;
+                    static foreach (f; lightFields)
+                        spec ~= " " ~ a.field(f,J(__traits(getMember,Lighting.init,f))).integer.to!string;
+                    if (a.has("color")) spec ~= " " ~ val("color");
+                    return spec;
+                }
                 if (tool == "replace_color") return "replace-color " ~ ids ~ values("channel source target");
                 if (tool == "adjust_tone") return "adjust-tone " ~ ids ~ values("mode percent channel");
                 if (tool == "adjust_saturation") return "adjust-saturation " ~ ids ~ values("mode percent channel");

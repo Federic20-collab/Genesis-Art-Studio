@@ -2007,6 +2007,15 @@ struct Editor
         return changed;
     }
 
+    bool previewLight(LightChange settings) nothrow
+    {
+        if (!paintOpen) return false;
+        staged[0..count] = strokes[0..count];
+        paintReady = settings.apply(staged[0..count],chosen.parts);
+        if (!paintReady) staged[0..count] = strokes[0..count];
+        return paintReady;
+    }
+
     bool previewTone(Tone settings) nothrow { return stagePaint(settings) != 0; }
     bool previewHue(HueShift settings) nothrow { return stagePaint(settings) != 0; }
     bool previewSaturation(Saturation settings) nothrow { return stagePaint(settings) != 0; }

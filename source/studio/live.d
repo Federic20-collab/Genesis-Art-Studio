@@ -10,7 +10,7 @@ import studio.transform;
 import studio.mirror;
 import studio.pencil;
 import studio.eraser;
-import studio.selection : applyAppearance, AppearanceResult, Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis,
+import studio.selection : LightChange, LightOp, lightActions, applyAppearance, AppearanceResult, Selection, assignCoat, reverseFills, matchStops, editableGradients, setGradientAxis,
                           Tone, HueShift, Saturation, toneChannels, matchingPaint, usesColor, ColorReplacement;
 import studio.palette : Channel;
 import studio.presets;
@@ -579,6 +579,32 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     }
     if (equal(op,"align-guide")) return alignGuide(r,next,e,session.guides,locked,error);
     if (equal(op,"transform-set")) return transformSet(r,next,e,locked);
+    if (equal(op,"lighting"))
+    {
+        Members parts;
+        if (!readSet(r,e,parts,locked)) return false;
+        LightChange change;
+        const action = r.token();
+        int mode = -1;
+        foreach (j,k; lightActions) if (equal(action,k)) mode = cast(int)j;
+        if (mode < 0) return false;
+        change.operation = cast(LightOp)mode;
+        if (mode == LightOp.shade || mode == LightOp.linked)
+        {
+            const material = r.token();
+            foreach (j,k; finishKeys) if (equal(material,k)) change.recipe.material = cast(Finish)j;
+            if (change.recipe.material == Finish.none) return false;
+            static foreach (i,f; lightFields)
+                __traits(getMember,change.recipe,f) = r.number(lightMax[i]);
+            r.skip();
+            if (r.pos < r.text.length)
+            {
+                if (!r.rgb(change.recipe.base)) return false;
+                change.useColor = true;
+            }
+        }
+        return complete(r) && change.apply(next.items[0..next.count],parts);
+    }
     if (equal(op,"replace-color"))
     {
         Members parts;

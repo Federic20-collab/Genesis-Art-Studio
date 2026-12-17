@@ -11,7 +11,7 @@ import studio.view : Point, FaceGuides, Landmarks, FigureGuides, Page, PageRegio
 import studio.editor;
 import studio.mirror : RepeatPlan;
 import studio.layers : maxLayers, maxVariantFolders, Placement;
-import studio.selection : Tone, HueShift, Saturation, ColorReplacement;
+import studio.selection : LightChange, LightOp, Tone, HueShift, Saturation, ColorReplacement;
 import studio.palette : Channel, colorCode, parseColorCode, swapRedBlue;
 import studio.nodes;
 import studio.transform : FigureTarget, ObjectAlignment, ObjectSpacing, SizeMatch, boundsOf, SelectionSize, Bounds, AlignResult, Mapping;
@@ -26,7 +26,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths, pathsPng, pathsSvg, capacity, pose }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths, pathsPng, pathsSvg, capacity, pose, lighting }
 
 bool newCanvas(Command cmd)
 {
@@ -79,6 +79,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     AppendMenuW(menu,selected && multi ? 0 : MF_GRAYED,Command.alignObjects,"Align or distribute objects…\tCtrl+Shift+A"w.ptr);
     AppendMenuW(menu,0,Command.sameColor,"Select matching color\tCtrl+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.replaceColor,"Replace color in selection…\tCtrl+Shift+K"w.ptr);
+    AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.lighting,"Light and material…"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.tone,"Lighten or darken selection…\tShift+K"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.hue,"Shift hue of selection…\tShift+U"w.ptr);
     AppendMenuW(menu,selected ? 0 : MF_GRAYED,Command.saturation,"Adjust saturation…\tCtrl+U"w.ptr);
@@ -477,7 +478,7 @@ private struct CanvasDialog
         bool fit;
         PngMode png = PngMode.transparent;
     }
-    align(4) ushort[720] words;
+    align(4) ushort[1400] words;
     size_t used;
 
     void word(uint n) { words[used++] = cast(ushort)n; }
@@ -914,6 +915,103 @@ bool adjustColors(HWND owner, ref Editor editor, Command adjustment)
     const changed = editor.finishPaintPreview(result == IDOK);
     if (result == -1) error(owner,"Windows could not open the color adjustment."w);
     if (result == IDOK && !changed) error(owner,"Cannot apply the adjustment. The colors are unchanged."w);
+    return true;
+}
+
+package struct LightingDialog
+{
+    enum preset = 710, field = 730, paint = 750, hint = 751, action = 760;
+    enum wstring[7] names = ["Cel"w,"Skin"w,"Hair"w,"Cloth"w,"Leather"w,"Metal"w,"Contact"w];
+    enum wstring[11] labels = ["Angle  0–359"w,"Split  36–68"w,"Feather  1–16"w,"Shadow"w,
+        "Highlight"w,"Rim"w,"Bounce"w,"Texture"w,"Seed"w,"Link  0–99"w,"Grade  50 neutral"w];
+    enum wstring[4] actions = ["Light"w,"Recolor link"w,"Bake"w,"Flat"w];
+    struct Draft { HWND owner; Editor* editor; Lighting original; }
+
+    static CanvasDialog build()
+    {
+        CanvasDialog d;
+        d.begin("Light and material"w,296,288);
+        d.control(d.label,0xffff,SS_LEFT,12,10,264,13,"Light travels clockwise from the right. Values are 0–100."w);
+        foreach (i,name; names)
+            d.control(d.button,cast(uint)(preset+i),BS_AUTORADIOBUTTON | (i ? 0 : WS_GROUP|WS_TABSTOP),
+                cast(uint)(12+i%4*66),cast(uint)(30+i/4*17),65,14,name);
+        foreach (i,name; labels)
+        {
+            const x = cast(uint)(12+i%2*135), y = cast(uint)(70+i/2*22);
+            d.control(d.label,0xffff,SS_LEFT,x,y+3,81,14,name);
+            d.control(d.edit,cast(uint)(field+i),WS_TABSTOP | ES_AUTOHSCROLL,x+84,y,40,16,""w);
+        }
+        d.control(d.label,0xffff,SS_LEFT,12,207,146,14,"Base hex (blank keeps each color)"w);
+        d.control(d.edit,paint,WS_TABSTOP | ES_AUTOHSCROLL,162,204,106,16,""w);
+        foreach (i,name; actions)
+            d.control(d.button,cast(uint)(action+i),BS_AUTORADIOBUTTON | (i ? 0 : WS_GROUP|WS_TABSTOP),
+                cast(uint)(12+i*66),229,65,14,name);
+        d.control(d.label,hint,SS_LEFT,12,250,263,38,""w);
+        d.control(d.button,IDOK,WS_TABSTOP | BS_DEFPUSHBUTTON,144,296,62,18,"&Apply"w);
+        d.control(d.button,IDCANCEL,WS_TABSTOP,211,296,62,18,"Cancel"w);
+        return d;
+    }
+
+    static extern(Windows) INT_PTR respond(HWND window, UINT msg, WPARAM wp, LPARAM lp) nothrow
+    {
+        const id = wp & 0xffff;
+        if (msg == WM_CLOSE || (msg == WM_COMMAND && id == IDCANCEL))
+        {
+            EndDialog(window,0);
+            return 1;
+        }
+        const apply = msg == WM_COMMAND && id == IDOK;
+        if (msg == WM_INITDIALOG)
+        {
+            auto d = cast(Draft*)lp;
+            if (d.owner) ToneDialog.place(window,d.owner);
+            const material = d.original.material == Finish.none ? Finish.cel : d.original.material;
+            CheckRadioButton(window,preset,preset+6,preset+material-1);
+            CheckRadioButton(window,action,action+3,action);
+            static foreach (i,f; lightFields)
+                SetDlgItemInt(window,field+i,__traits(getMember,d.original,f),false);
+            SetWindowLongPtrW(window,GWLP_USERDATA,lp);
+        }
+        else if (!apply && !(msg == WM_COMMAND && ((wp >> 16) == EN_CHANGE || (wp >> 16) == BN_CLICKED))) return 0;
+        auto draft = cast(Draft*)GetWindowLongPtrW(window,GWLP_USERDATA);
+        if (!draft) return 0;
+        LightChange change;
+        foreach (i; 0 .. 7) if (IsDlgButtonChecked(window,preset+i)==BST_CHECKED)
+            change.recipe.material = cast(Finish)(i+1);
+        foreach (i; 0 .. 4) if (IsDlgButtonChecked(window,action+i)==BST_CHECKED)
+            change.operation = cast(LightOp)i;
+        static foreach (i,f; lightFields)
+            __traits(getMember,change.recipe,f) = BoundsDialog.value(window,field+i);
+        wchar[16] input = void;
+        const n = GetDlgItemTextW(window,paint,input.ptr,input.length);
+        change.useColor = n != 0;
+        if (n && !parseColorCode(input[0..n],change.recipe.base)) change.recipe.angle = -1;
+        const valid = draft.editor.previewLight(change);
+        if (apply && valid) { EndDialog(window,IDOK); return 1; }
+        EnableWindow(GetDlgItem(window,IDOK),valid);
+        const info = !change.recipe.valid() ? "Check numeric limits and use a six-digit base color."w :
+            !valid && change.operation == LightOp.linked ? "Select every member of one link. Enter its ID and a new hex color."w :
+            !valid ? "Use editable filled shapes outside masks. Bake and Flat need existing lighting."w :
+            change.operation == LightOp.bake ? "Keep the visible gradient and remove lighting settings."w :
+            change.operation == LightOp.flat ? "Restore the original base paint and remove lighting."w :
+            change.operation == LightOp.linked ? "Update base color across this link. Keep individual lighting settings."w :
+            "Preview replaces fill gradients. Link 0 is independent. Apply makes one drawing edit."w;
+        SetDlgItemTextW(window,hint,info.ptr);
+        if (draft.owner) { InvalidateRect(draft.owner,null,FALSE); UpdateWindow(draft.owner); }
+        return 1;
+    }
+}
+
+bool adjustLighting(HWND owner, ref Editor editor)
+{
+    static immutable layout = LightingDialog.build();
+    if (!editor.beginPaintPreview()) return false;
+    auto draft = LightingDialog.Draft(owner,&editor,editor.strokes[editor.selected].lighting);
+    const result = DialogBoxIndirectParamW(GetModuleHandleW(null),
+        cast(const(DLGTEMPLATE)*)layout.words.ptr,owner,&LightingDialog.respond,cast(LPARAM)&draft);
+    const changed = editor.finishPaintPreview(result == IDOK);
+    if (result == -1) error(owner,"Windows could not open the lighting panel."w);
+    if (result == IDOK && !changed) error(owner,"Lighting could not be applied."w);
     return true;
 }
 

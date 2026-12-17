@@ -653,6 +653,26 @@ J[] catalog(bool readOnly)
             "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);
 
+    add("lighting","Light selected shapes",
+        "Replace the selected fill gradients with editable lighting. Shade uses defaults for omitted numbers. " ~
+        "Linked needs link, color and every member ID. Bake detaches the gradient. Flat restores base color. " ~
+        "Read lighting from studio_get before changing existing settings. Studio 0.209.0+.",
+        obj("revision",revision,"ids",arrayOf(id,1,maxCurves,"Editable filled shape IDs."),
+            "action",choices("shade","linked","bake","flat"),"color",rgb,
+            "material",choices("cel","skin","hair","cloth","leather","metal","contact"),
+            "angle",integer(0,359,"Clockwise light direction in degrees. Default 45."),
+            "split",integer(36,68,"Shadow position. Default 54."),
+            "feather",integer(1,16,"Transition width. Default 2."),
+            "shadow",integer(0,100,"Shadow strength. Default 48."),
+            "shine",integer(0,100,"Highlight strength. Default 35."),
+            "rim",integer(0,100,"Rim strength. Default 44."),
+            "bounce",integer(0,100,"Reflected light. Default 18."),
+            "texture",integer(0,100,"Surface variation. Default 0."),
+            "seed",integer(0,100,"Pattern seed. Default 0."),
+            "link",integer(0,99,"Palette group, zero for independent. Default 0."),
+            "grade",integer(0,100,"Grade, 50 neutral. Default 50.")),
+        ["revision","ids","action"],true);
+
     add("replace_color", "Replace an exact paint color",
         "Use studio_find_color first, then choose IDs from that revision. Every target must match the " ~
         "source RGB in the specified channel. Replaces all matching stops, preserving opacity, handles " ~

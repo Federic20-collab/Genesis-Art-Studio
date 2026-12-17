@@ -192,6 +192,78 @@ private int exportCheck()
     return 0;
 }
 
+private int lightDialog()
+{
+    import studio.platform.dialogs : LightingDialog;
+    import studio.curves : Stroke, Finish, Lighting, FillKind;
+    import studio.view : Point;
+    import studio.selection : illuminate, LightChange, LightOp;
+    alias D = LightingDialog;
+    static __gshared Stroke[3] patches;
+    foreach (i, ref s; patches)
+    {
+        s.id = cast(uint)(i+1);
+        s.defaultName();
+        s.loop.box(Point(20+200*i,20),Point(190+200*i,190),i!=0);
+        s.style.paint.fill = i ? 0x325768 : 0x996c44;
+        s.style.paint.solid = true;
+        s.locked = i==2;
+    }
+    foreach (material; 1 .. 8) foreach (angle; [0,45,90,178,270,359])
+    foreach (feather; [1,16]) foreach (split; [36,68])
+    {
+        auto setup = Lighting(cast(Finish)material,0x765832,angle,split,feather);
+        setup.texture = 100;
+        auto sample = patches[1];
+        if (!illuminate(sample,setup) || !sample.gradient.valid() || sample.loop!=patches[1].loop) return 101;
+        const g = sample.gradient;
+        if (material == Finish.contact)
+        {
+            if (g.kind!=FillKind.radial || g.endOpacity || g.startOpacity!=setup.shadow) return 102;
+        }
+        else
+        {
+            if (g.count()!=8 || g.middle[4].position-g.middle[3].position!=feather ||
+               g.middle[3].position!=split || (angle==90 && g.start.x!=g.end.x)) return 103;
+            auto retry = patches[1];
+            if (!illuminate(retry,setup) || sample!=retry) return 104;
+            ++setup.seed;
+            if (!illuminate(retry,setup) || retry.gradient==g) return 105;
+        }
+    }
+    model.load(patches[]);
+    if (!model.selectAll() || model.selectionCount()!=2 || !model.beginPaintPreview()) return 106;
+    auto draft = D.Draft(null,&model,Lighting.init);
+    auto layout = D.build();
+    auto window = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
+                                              null,&D.respond,cast(LPARAM)&draft);
+    if (!window) return 107;
+    scope(exit) DestroyWindow(window);
+    auto apply = GetDlgItem(window,IDOK);
+    if (IsWindowVisible(window) || !IsWindowEnabled(apply) || model.scene()[0].lighting.material!=Finish.cel) return 108;
+    SetDlgItemInt(window,D.field,360,false);
+    if (IsWindowEnabled(apply) || model.scene()!=patches[]) return 109;
+    SetDlgItemInt(window,D.field,90,false);
+    SetDlgItemInt(window,D.field+9,4,false);
+    CheckRadioButton(window,D.preset,D.preset+6,D.preset+2);
+    SendMessageW(window,WM_COMMAND,D.preset+2,0);
+    if (!IsWindowEnabled(apply) || model.scene()[0].lighting.material!=Finish.hair ||
+        model.scene()[0].lighting.base!=0x996c44 || model.scene()[1].lighting.base!=0x325768 ||
+        model.scene()[2]!=patches[2] || !model.finishPaintPreview(true)) return 110;
+    model.undo();
+    if (model.scene()!=patches[] || model.canUndo() || model.dirty()) return 111;
+    model.redo();
+    if (model.strokes[0].lighting.link!=4 || model.strokes[1].lighting.link!=4) return 112;
+    auto change = LightChange(model.strokes[0].lighting,LightOp.linked,true);
+    change.recipe.base=0x456789;
+    if (!model.selectId(1) || !model.beginPaintPreview() || model.previewLight(change) ||
+        model.finishPaintPreview(true)) return 113;
+    if (!model.selectAll() || !model.beginPaintPreview() || !model.previewLight(change) ||
+        model.scene()[0].lighting.base!=change.recipe.base || model.scene()[1].lighting.base!=change.recipe.base ||
+        model.finishPaintPreview(false) || model.strokes[0].lighting.base!=0x996c44) return 114;
+    return 0;
+}
+
 private int hueDialog()
 {
     import studio.platform.dialogs : ToneDialog, Command;
@@ -687,6 +759,8 @@ extern(C) void dialogCheckEntry()
     if (repeated) ExitProcess(repeated);
     const sized = sizeControls();
     if (sized) ExitProcess(sized);
+    const light = lightDialog();
+    if (light) ExitProcess(light);
     const hue = hueDialog();
     if (hue) ExitProcess(hue);
     const exported = exportCheck();

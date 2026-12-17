@@ -44,7 +44,7 @@ struct Contour
     Node[maxNodes] nodes;
     int count;
 
-    int next(int i) const { return i+1 == count ? 0 : i+1; }
+    int next(int i) const nothrow { return i+1 == count ? 0 : i+1; }
 
     bool add(Point p)
     {

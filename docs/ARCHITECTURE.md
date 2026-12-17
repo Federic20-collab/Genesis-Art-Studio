@@ -557,3 +557,7 @@ Live builds the same candidate in its private document. A successful save return
 ## Width and pressure
 
 [Format 20](PHASE-192.md) extends the format 19 record with a dynamics row between pressure and width. It stores a distance range, five levels, three interior positions, response, floor, entry, exit, variation and seed. The normalized response is `p + (50-response) × 0.02 × p × (1-p)`. A bounded multiplier preserves existing picking bounds. Adaptive smoothing limits changes in integration radius to the distance traveled so both cursors advance monotonically. Library format 3 appends six names or empty markers and full-range settings.
+
+## Editable lighting
+
+Format 21 includes `light` before the format 20 dynamics row. Keep base RGB separate from generated stops. Project cubic extrema onto the clockwise light direction, then resolve each preset into an ordinary linear or radial fill. Independent vector editing remains possible. Rebuilding replaces manual stop edits. Bake before preserving a hand-adjusted gradient. A [linked change](PHASE-208.md) requires set equality with all paths carrying the same positive link. The preview and Live write both start from the committed drawing.

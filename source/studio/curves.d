@@ -142,6 +142,38 @@ bool validName(const(wchar)[] s)
     return !pair;
 }
 
+// A lighting recipe keeps the source paint separate from its editable
+// output gradient. Linked color changes are explicit document edits.
+enum Finish : int { none, cel, skin, hair, cloth, leather, metal, contact }
+enum string[8] finishKeys = ["none","cel","skin","hair","cloth","leather","metal","contact"];
+enum string[11] lightFields = ["angle","split","feather","shadow","shine","rim","bounce","texture","seed","link","grade"];
+enum int[11] lightMin = [0,36,1,0,0,0,0,0,0,0,0];
+enum int[11] lightMax = [359,68,16,100,100,100,100,100,100,99,100];
+
+struct Lighting
+{
+    Finish material;
+    uint base;
+    int angle = 45;
+    int split = 54;
+    int feather = 2;
+    int shadow = 48;
+    int shine = 35;
+    int rim = 44;
+    int bounce = 18;
+    int texture, seed, link;
+    int grade = 50;
+
+    bool valid() const nothrow
+    {
+        if (material == Finish.none) return this == Lighting.init;
+        if (material < Finish.cel || material > Finish.max || base > 0xffffff) return false;
+        static foreach (i,f; lightFields)
+            if (__traits(getMember,this,f) < lightMin[i] || __traits(getMember,this,f) > lightMax[i]) return false;
+        return true;
+    }
+}
+
 enum FillKind { solid, linear, radial }
 
 version (DetailProfileWide) enum maxStops = 16;
@@ -475,6 +507,7 @@ struct Stroke
     Point a, h1, h2, b;
     Style style;
     Gradient gradient;
+    Lighting lighting;
     Contour loop;
     bool hidden, locked;
     uint layer = 1;
@@ -531,7 +564,7 @@ struct Stroke
             layerOpacity != other.layerOpacity || layerBlend != other.layerBlend || clipBase != other.clipBase ||
             maskFor != other.maskFor || layerMask != other.layerMask ||
             id != other.id || coat != other.coat || name != other.name || group != other.group || style != other.style ||
-            gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
+            lighting != other.lighting || gradient != other.gradient || hidden != other.hidden || locked != other.locked || loop.count != other.loop.count)
             return false;
         if (!closed()) return a == other.a && b == other.b && h1 == other.h1 && h2 == other.h2;
         foreach (i; 0 .. loop.count) if (loop.nodes[i] != other.loop.nodes[i]) return false;

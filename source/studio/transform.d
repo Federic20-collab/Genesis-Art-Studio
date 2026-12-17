@@ -27,7 +27,7 @@ struct Bounds
         return true;
     }
 
-    void includePoint(Point p)
+    void includePoint(Point p) nothrow
     {
         if (p.x < left) left = p.x;
         if (p.x > right) right = p.x;
@@ -35,7 +35,7 @@ struct Bounds
         if (p.y > bottom) bottom = p.y;
     }
 
-    private static void at(ref double lo, ref double hi, double p, double q, double r, double s, double t)
+    private static void at(ref double lo, ref double hi, double p, double q, double r, double s, double t) nothrow
     {
         if (!(t > 0 && t < 1)) return;
         const u = 1-t;
@@ -44,7 +44,7 @@ struct Bounds
         if (v > hi) hi = v;
     }
 
-    private static void extrema(ref double lo, ref double hi, double p, double q, double r, double s)
+    private static void extrema(ref double lo, ref double hi, double p, double q, double r, double s) nothrow
     {
         const a = (s-r)-2*(r-q)+(q-p);
         const b = 2*((r-q)-(q-p));
@@ -62,7 +62,7 @@ struct Bounds
         if (n != 0) at(lo,hi,p,q,r,s,c/n);
     }
 
-    private void edge(Point p, Point q, Point r, Point s, bool hull)
+    private void edge(Point p, Point q, Point r, Point s, bool hull) nothrow
     {
         includePoint(p);
         includePoint(s);
@@ -72,7 +72,7 @@ struct Bounds
     }
 }
 
-Bounds boundsOf(ref const Stroke s, bool hull = false)
+Bounds boundsOf(ref const Stroke s, bool hull = false) nothrow
 {
     Bounds b;
     if (s.closed())
@@ -302,7 +302,7 @@ struct Mapping
         }
     }
 
-    void angle(double degrees)
+    void angle(double degrees) nothrow
     {
         // Exact quarter turns avoid adding tiny residuals at the page edges.
         if (!(degrees >= -3600 && degrees <= 3600)) { cosine = double.nan; sine = double.nan; return; }

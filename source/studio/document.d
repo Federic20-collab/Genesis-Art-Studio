@@ -9,7 +9,7 @@ import studio.contour;
 import studio.platform.files;
 
 // Shared producer version for the editor, assistant and exported records.
-enum studioVersion = "0.199.0";
+enum studioVersion = "0.209.0";
 // One complete UTF-8 Live line including its newline. Allow full ID sets
 // with ten-digit IDs, plus coordinates for an eraser stroke.
 enum liveLineBytes = 32*1024;
@@ -207,7 +207,7 @@ void writeLayers(ref Writer w, ref const LayerStack layers, bool full = false)
 bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerStack.init)
 {
     if (items.length > maxCurves || !layers.valid() || !layers.ordered(items)) return false;
-    bool halves, dynamics;
+    bool halves, dynamics, lighting;
     bool states, groups, opacity, gradients, stops, coats, ranges, pressures;
     foreach (ref s; items)
     {
@@ -220,6 +220,12 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         if (s.gradient.active()) states = groups = opacity = gradients = true;
         if (s.gradient.extended()) stops = true;
         if (s.coat > maxCurves || (s.closed() && s.coat)) return false;
+        if (!s.lighting.valid()) return false;
+        if (s.lighting.material != Finish.none)
+        {
+            if (!s.closed()) return false;
+            lighting = dynamics = halves = true;
+        }
         if (!s.dynamics.valid(s.closed())) return false;
         if (s.dynamics != Dynamics.init) dynamics = halves = true;
         if (!s.validTaper() || !s.pressure.valid(s.closed())) return false;
@@ -229,7 +235,7 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
     }
     const layered = halves || layers != LayerStack.init;
     if (layered) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
-    w.add(dynamics ? "GenesisArtStudio 20" : halves ? "GenesisArtStudio 19" :
+    w.add(lighting ? "GenesisArtStudio 21" : dynamics ? "GenesisArtStudio 20" : halves ? "GenesisArtStudio 19" :
           !layers.page.preset() ? "GenesisArtStudio 18" : layers.page != Page.init ? "GenesisArtStudio 17" :
           layers.hiddenFolders() ? "GenesisArtStudio 16" :
           layers.folders() ? "GenesisArtStudio 15" : layers.masked() ? "GenesisArtStudio 14" : layers.clipping() ? "GenesisArtStudio 13" :
@@ -282,6 +288,19 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         {
             w.add("pressure "); w.decimal(s.pressure.start); w.put(' '); w.decimal(s.pressure.end);
             foreach (level; s.pressure.levels) { w.put(' '); w.number(level); }
+            w.add("\n  ");
+        }
+        if (lighting)
+        {
+            w.add("light "); w.add(finishKeys[s.lighting.material]);
+            if (s.lighting.material != Finish.none)
+            {
+                w.put(' '); w.color(s.lighting.base);
+                static foreach (f; lightFields)
+                {
+                    w.put(' '); w.number(__traits(getMember,s.lighting,f));
+                }
+            }
             w.add("\n  ");
         }
         if (dynamics) { w.envelope(s.dynamics); w.add("\n  "); }
@@ -572,7 +591,7 @@ struct Reader
         return true;
     }
 
-    bool item(ref Stroke s, RecordForm form = RecordForm.plain, Page page = Page.init, bool allowPreset = false, bool halves = false, bool dynamicInk = false)
+    bool item(ref Stroke s, RecordForm form = RecordForm.plain, Page page = Page.init, bool allowPreset = false, bool halves = false, bool dynamicInk = false, bool lighting = false)
     {
         size_t start = pos;
         const shape = take("shape");
@@ -658,6 +677,22 @@ struct Reader
             if (form == RecordForm.pressures) return false;
             pos = start;
         }
+        if (lighting)
+        {
+            if (!take("light")) return false;
+            const key = token();
+            int foundMode = -1;
+            foreach (j,k; finishKeys) if (key == k) foundMode = cast(int)j;
+            if (foundMode < 0) return false;
+            s.lighting.material = cast(Finish)foundMode;
+            if (foundMode)
+            {
+                if (!rgb(s.lighting.base)) return false;
+                static foreach (i,f; lightFields)
+                    __traits(getMember,s.lighting,f) = number(lightMax[i]);
+                if (failed || !s.lighting.valid()) return false;
+            }
+        }
         if (dynamicInk && !envelope(s.dynamics)) return false;
         if (!take("width")) return false;
         s.style.width = lineWidth(halves || form == RecordForm.either);
@@ -715,7 +750,7 @@ struct Reader
             s.a = point(); s.h1 = point(); s.h2 = point(); s.b = point();
             if (!inPage(s.a,page) || !inPage(s.b,page)) return false;
         }
-        return !failed && s.dynamics.valid(s.closed()) && s.validTaper() && s.pressure.valid(s.closed());
+        return !failed && (s.closed() || s.lighting.material == Finish.none) && s.dynamics.valid(s.closed()) && s.validTaper() && s.pressure.valid(s.closed());
     }
 }
 
@@ -803,7 +838,8 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    const dynamicInk = n == "20";
+    const lighting = n == "21";
+    const dynamicInk = lighting || n == "20";
     const layered = dynamicInk || (n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '9');
     if (!layered && (n.length != 1 || n[0] < '1' || n[0] > '9')) return false;
     const form = layered ? RecordForm.pressures : cast(RecordForm)(n[0]-'1');
@@ -832,7 +868,7 @@ bool parse(const(char)[] bytes, ref Document doc)
             if (next < rank) return false;
             rank = next;
         }
-        if (!r.item(doc.items[i],form,page,false,dynamicInk || (layered && n[1] == '9'),dynamicInk)) return false;
+        if (!r.item(doc.items[i],form,page,false,dynamicInk || (layered && n[1] == '9'),dynamicInk,lighting)) return false;
         doc.layers.bind(rank,doc.items[i]);
         if (!ids.add(doc.items[i].id,cast(int)i)) return false;
     }
