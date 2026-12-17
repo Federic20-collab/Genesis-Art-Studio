@@ -9,12 +9,31 @@ import studio.document;
 import studio.editor;
 import studio.pose : PoseEditor;
 import studio.live;
+import studio.desktop : Desktop;
+import studio.paintlive : PaintSession, Permission;
+import studio.workspace : Renderer;
+import studio.platform.png : CanvasProbe;
+import studio.platform.direct2d : Pixels;
+import core.sys.windows.winnt : LARGE_INTEGER;
+import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
 import studio.platform.png : renderPng, renderPixels, tracePixel, renderStrip, renderTile, renderOverview;
 import studio.platform.files;
 
 private __gshared Editor editor;
 private __gshared Document verify;
 private __gshared Session session;
+private __gshared PaintSession paints;
+private __gshared Desktop desk;
+private __gshared CanvasProbe probe;
+private __gshared Renderer renderer;
+private enum window = Pixels(720,460);
+
+private uint tick()
+{
+    LARGE_INTEGER n;
+    if (!QueryPerformanceCounter(&n)) ExitProcess(30);
+    return cast(uint)n.QuadPart;
+}
 private __gshared PoseEditor pose;
 private __gshared Block baseline;
 private __gshared char[liveLineBytes] input, output;
@@ -40,7 +59,33 @@ private bool exchange(HANDLE sink, size_t length)
     auto w = Writer(output[]);
     // Only the isolated fixture can simulate the artist opening the tool.
     bool saved;
-    if (input[0..length] == "fixture-toggle-pose\n")
+    if (input[0..length] == "fixture-paint\n")
+    {
+        if (!desk.create("bridge-test.gaspaint"w.ptr,false,512,512) ||
+            !paints.start(desk,Permission.live,713)) return false;
+        w.add("ready");
+    }
+    else if (input[0..length] == "fixture-takeover\n")
+    {
+        paints.stop();
+        w.add("revoked");
+    }
+    else if (length>=6 && input[0..6] == "paint-")
+    {
+        const received = tick();
+        if (paints.request(input[0..length],w))
+        {
+            const durable = tick();
+            if (!renderer.paintDesktop(null,window,desk)) return false;
+            const frame = tick();
+            if (w.failed || !w.used || output[w.used-1]!='}') return false;
+            --w.used;
+            w.add(",\"received\":"); w.number(received);
+            w.add(",\"durable\":"); w.number(durable);
+            w.add(",\"frame\":"); w.number(frame); w.put('}');
+        }
+    }
+    else if (input[0..length] == "fixture-toggle-pose\n")
     {
         if (pose.editing) pose.close(true);
         else if (!pose.begin(editor.layers.page,session.guides.figures,session.guides.landmarks)) return false;
@@ -82,6 +127,11 @@ private bool exchange(HANDLE sink, size_t length)
 
 private int runTests()
 {
+    if (CoInitializeEx(null,2)<0) return 7;
+    scope(exit) CoUninitialize();
+    desk.resize(window.w,window.h,96);
+    if (!renderer.initialize() || !renderer.attachProbe(probe,window)) return 8;
+    scope(exit) { renderer.close(); probe.close(); }
     auto source = GetStdHandle(STD_INPUT_HANDLE), sink = GetStdHandle(STD_OUTPUT_HANDLE);
     if (source == INVALID_HANDLE_VALUE || sink == INVALID_HANDLE_VALUE) return 1;
     auto w = Writer(output[]);
@@ -117,6 +167,8 @@ private int runTests()
 extern(C) void bridgeTestEntry()
 {
     const code = runTests();
+    paints.stop();
+    desk.close();
     session.preview.clear();
     session.discardProposal();
     session.clearScene();

@@ -681,7 +681,7 @@ bool renderOverview(ref Block result, const(Stroke)[] items, bool paper, Page ca
 
 // The paint renderer supplies straight-alpha BGRA. Use the same Windows
 // encoder as vector documents, without a second premultiplication round trip.
-bool writePixels(const(wchar)* path, const(uint)[] rgba, uint width, uint height)
+bool writePixels(const(wchar)* path, const(uint)[] rgba, uint width, uint height, Block* memory = null)
 {
     if (!width || !height || width > 8192 || height > 8192 ||
         rgba.length != width*height || CoInitializeEx(null,2) < 0) return false;
@@ -718,7 +718,13 @@ bool writePixels(const(wchar)* path, const(uint)[] rgba, uint width, uint height
     auto first = cast(const(ubyte)*)GlobalLock(data);
     if (!first) return false;
     scope(exit) GlobalUnlock(data);
-    return writeFile(path,first[0..end.QuadPart],false);
+    if (memory)
+    {
+        if (end.QuadPart > 8*1024*1024 || !memory.allocate(end.QuadPart)) return false;
+        foreach (i;0..end.QuadPart) memory.bytes[i] = cast(char)first[i];
+        return true;
+    }
+    return path && writeFile(path,first[0..end.QuadPart],false);
 }
 
 bool renderPixels(ref Block result, const(Stroke)[] items, bool paper, Page canvas = Page.init)

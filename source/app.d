@@ -31,6 +31,9 @@ import studio.objects;
 import studio.layers;
 import studio.groups : suggestGroup;
 import studio.desktop : Desktop, DeskAction;
+import studio.paintlive : PaintSession, Permission;
+import studio.document : Writer;
+import core.sys.windows.winbase : GetCurrentProcessId, GetTickCount;
 import studio.platform.files : FilePath;
 import core.sys.windows.commdlg : OPENFILENAMEW, OFN_EXPLORER, OFN_PATHMUSTEXIST,
     OFN_NOCHANGEDIR, OFN_HIDEREADONLY, OFN_FILEMUSTEXIST, GetOpenFileNameW, GetSaveFileNameW;
@@ -55,6 +58,8 @@ private struct Studio
     HFONT fieldFont;
 
     Desktop desk;
+    PaintSession collaboration;
+    uint lastGrant;
     bool painting, deskSpace;
     uint deskPointer;
     ubyte deskPressure;
@@ -174,10 +179,73 @@ private struct Studio
         return cast(uint)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,pt.x,pt.y,0,window,null);
     }
 
+    void startPaintLive()
+    {
+        if (desk.sharing || link.active() || desk.drag != DeskAction.none) return;
+        if (desk.book.lit)
+        {
+            desk.report = "Turn off Light preview and select the target channel first."w;
+            return;
+        }
+        auto menu = CreatePopupMenu();
+        if (!menu) return;
+        scope(exit) DestroyMenu(menu);
+        const restricted = desk.book.selection.valid(desk.book.w,desk.book.h);
+        AppendMenuW(menu,MF_DISABLED,0,restricted ? "Local access to the selected rectangle"w.ptr :
+            "Local access to the full canvas"w.ptr);
+        AppendMenuW(menu,0,Permission.inspect,"Allow inspection only"w.ptr);
+        AppendMenuW(menu,0,Permission.propose,"Review each proposed stroke"w.ptr);
+        AppendMenuW(menu,0,Permission.live,"Allow live painting on the selected layer or map"w.ptr);
+        POINT pt;
+        GetCursorPos(&pt);
+        const mode = cast(Permission)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,pt.x,pt.y,0,window,null);
+        if (mode == Permission.closed || !sketch()) return;
+        if (!lastGrant) lastGrant = GetTickCount() ^ GetCurrentProcessId();
+        if (!++lastGrant) ++lastGrant;
+        if (!collaboration.start(desk,mode,lastGrant))
+        {
+            desk.report = "Choose a visible layer and check the lock or file status."w;
+            return;
+        }
+        if (!link.start(desk.book.path.ptr))
+        {
+            collaboration.stop();
+            desk.report = "Live unavailable. Check for another Studio session."w;
+        }
+    }
+
+    void stopPaintLive()
+    {
+        if (!desk.sharing) return;
+        collaboration.stop();
+        link.stop();
+        InvalidateRect(window,null,FALSE);
+    }
+
+    bool paintRequest(const(char)[] input, ref Writer reply)
+    {
+        return collaboration.request(input,reply);
+    }
+
     void paintCommand(DeskAction op, uint arg = 0)
     {
         if (desk.drag != DeskAction.none) return;
         scope(exit) InvalidateRect(window,null,FALSE);
+        if (op == DeskAction.assistant) { startPaintLive(); return; }
+        if (desk.sharing)
+        {
+            if (op == DeskAction.stop) stopPaintLive();
+            else if (desk.proposed && op == DeskAction.compare)
+            {
+                desk.compareOriginal = !desk.compareOriginal; desk.repaint();
+            }
+            else if (op == DeskAction.accept || op == DeskAction.decline)
+                collaboration.resolve(op == DeskAction.accept);
+            else if (op == DeskAction.zoomIn || op == DeskAction.zoomOut || op == DeskAction.fit)
+                desk.choose(op);
+            else desk.report = "Take over to edit or change the granted scope."w;
+            return;
+        }
         FilePath path = 0;
         bool draft;
         int w = 2048, h = 2048;
@@ -250,6 +318,12 @@ private struct Studio
         if (hit.action != DeskAction.none)
         {
             if (!pan) paintCommand(hit.action,hit.arg);
+            return;
+        }
+        if (desk.sharing && !pan)
+        {
+            desk.report = "Use Take over or Esc to resume manual painting."w;
+            InvalidateRect(window,null,FALSE);
             return;
         }
         if (!pan && desk.paper(p) && (desk.tool == DeskAction.pen || desk.tool == DeskAction.erase) &&
@@ -351,6 +425,7 @@ private struct Studio
                 if (wp == VK_ESCAPE)
                 {
                     if (desk.drag != DeskAction.none) endPaint(true);
+                    else if (desk.sharing) stopPaintLive();
                     else if (desk.full) paintCommand(DeskAction.full);
                     else paintCommand(DeskAction.clearSelection);
                     return true;
@@ -478,6 +553,22 @@ private struct Studio
 
     void liveEvent(bool file)
     {
+        if (painting)
+        {
+            if (file) link.rearm();
+            else
+            {
+                const applied = link.step(null,projects.baseline,ui.editor,false,null,&paintRequest);
+                InvalidateRect(window,null,FALSE);
+                if (applied)
+                {
+                    UpdateWindow(window);
+                    link.acknowledge();
+                }
+            }
+            if (!link.active()) stopPaintLive();
+            return;
+        }
         if (file)
         {
             if (link.rearm()) watch();
@@ -2682,6 +2773,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if (host.key(wp)) return 0;
             break;
         case WM_CLOSE:
+            host.stopPaintLive();
             if (host.painting) host.endPaint(true);
             host.finishSearch();
             if (host.held) host.stopGesture(true);
@@ -2691,6 +2783,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             host.brushFile.close();
             break;
         case WM_DESTROY:
+            host.stopPaintLive();
             host.desk.close();
             host.ui.releaseBinding();
             host.ui.editor.releaseHistory();
@@ -2766,7 +2859,11 @@ private int run()
             HANDLE[2] handles = [host.link.directory,host.link.event];
             const wake = MsgWaitForMultipleObjectsEx(2,handles.ptr,INFINITE,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
             if (wake < 2) host.liveEvent(wake == 0);
-            else if (wake != 2) { host.link.stop(); host.refresh(); }
+            else if (wake != 2)
+            {
+                if (host.painting) host.stopPaintLive();
+                else { host.link.stop(); host.refresh(); }
+            }
             if (!PeekMessageW(&message,null,0,0,PM_REMOVE)) continue;
             status = message.message != WM_QUIT;
         }

@@ -229,24 +229,26 @@ struct Raster
         return (cast(int)plane*rows+y/side)*columns+x/side;
     }
     private int address(int x, int y) const { return (y%side)*side+x%side; }
-    Pixel pixel(uint layer, int x, int y) const
+    Pixel pixel(uint layer, int x, int y, bool original = false) const
     {
         if (layer >= colorCount || !page.contains(x,y)) return Pixel.init;
-        const p = slots[index(layer,x,y)].pixels;
+        const tile = &slots[index(layer,x,y)];
+        const p = original && tile.original ? tile.original : tile.pixels;
         return p ? (cast(const(Pixel)*)p)[address(x,y)] : Pixel.init;
     }
-    ushort scalar(uint plane, int x, int y) const
+    ushort scalar(uint plane, int x, int y, bool original = false) const
     {
         if (plane < colorCount || plane >= planeCount || !page.contains(x,y)) return 0;
-        const p = slots[index(plane,x,y)].pixels;
+        const tile = &slots[index(plane,x,y)];
+        const p = original && tile.original ? tile.original : tile.pixels;
         return p ? p[address(x,y)] : 0;
     }
-    Pixel composite(int x, int y, uint hidden = 0) const
+    Pixel composite(int x, int y, uint hidden = 0, bool original = false) const
     {
         Pixel result;
         uint mask = occupied & ~hidden & ((1u << colorCount)-1);
         for (uint layer=0; mask; mask>>=1,++layer)
-            if (mask & 1) result = over(pixel(layer,x,y),result);
+            if (mask & 1) result = over(pixel(layer,x,y,original),result);
         return result;
     }
 

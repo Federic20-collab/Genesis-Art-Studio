@@ -197,6 +197,8 @@ function Invoke-ProjectBuild {
                         'source/studio/ink.d', $objects, $preview, 'source/studio/document.d', "$platform/files.d", "$platform/png.d") + $testInputs
     Invoke-Target 'workspace_tests' 'workspaceTestEntry' $workspaceTests @('kernel32','d2d1','dwrite','ole32')
     $paintDesk = @('source/studio/desktop.d') + $paint
+    $paintSession = @('source/studio/paintlive.d') + $paintDesk
+    Invoke-Target 'paint_live_tests' 'paintLiveEntry' (@('tests/paint_live_tests.d') + $paintSession + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','dwrite','ole32')
     Invoke-Target 'desktop_tests' 'desktopEntry' (@('tests/desktop_tests.d') + $paintDesk + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','dwrite','ole32')
     Invoke-Target 'production_tests' 'productionEntry' (@('tests/production_tests.d') + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','dwrite','ole32')
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d', "$platform/viewset.d", "$platform/swatchfile.d") + $testInputs + $documents
@@ -230,10 +232,9 @@ function Invoke-ProjectBuild {
     Invoke-Target 'endurance_tests' 'enduranceEntry' (@('tests/endurance_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs) @('kernel32')
     $recoveryTests = @('tests/recovery_tests.d', $recovery, 'source/studio/document.d', "$platform/files.d") + $testInputs
     Invoke-Target 'recovery_tests' 'recoveryTestEntry' $recoveryTests @('kernel32')
-    $bridge = @('tests/bridge_fixture.d', $live, $swatchFile, $preview, 'source/studio/document.d', "$platform/files.d",
-                "$platform/png.d", 'source/studio/ink.d', $d2d) + $testInputs
-    Invoke-Target 'bridge_fixture' 'bridgeTestEntry' $bridge @('kernel32','d2d1','ole32')
-    $assistant = @('assistant/server.d','assistant/catalog.d','assistant/tools.d','assistant/pipe.d','assistant/review.d',
+    $bridge = @('tests/bridge_fixture.d', $live, $swatchFile) + $paintSession + $workspaceTests[1..($workspaceTests.Length-1)]
+    Invoke-Target 'bridge_fixture' 'bridgeTestEntry' $bridge @('kernel32','d2d1','dwrite','ole32')
+    $assistant = @('assistant/server.d','assistant/paint.d','assistant/catalog.d','assistant/tools.d','assistant/pipe.d','assistant/review.d',
                    'source/studio/document.d', $curves, $view, 'source/studio/pose.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/layers.d',
                    "$platform/files.d")
     $runtime = @('kernel32','advapi32','shell32','msvcrt','ucrtbase')
@@ -244,7 +245,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'studio-sheet' '' $sheet ($runtime + @('d2d1','ole32')) -StandardD
     $sources = @('source/app.d', "$platform/viewset.d", $pen, 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
                  $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, $swatchFile, "$platform/link.d", $objects, $recovery) + $geometry + $documents
-    Invoke-Target 'studio' 'studioEntry' ($sources + $paintDesk) ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
+    Invoke-Target 'studio' 'studioEntry' ($sources + $paintSession) ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
 }
 
 function Test-ViewOrigin($zip,[string]$kind) {
@@ -1009,16 +1010,52 @@ function Test-AssistantBridge {
         throw 'Assistant standard-stream checks failed.'
     }
 
+    $paintConfig = (& $exe --paint --read-only --config | Out-String | ConvertFrom-Json).mcpServers.'genesis-art-studio-paint'
+    $list = '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
+    $paintReplies = @($requests[0],$list,$requests[1].Replace('studio_remove','paint_stroke')) |
+        & $exe --paint --read-only | ForEach-Object { $_ | ConvertFrom-Json }
+    if ($LASTEXITCODE -or $paintConfig.command -ne $exe -or ($paintConfig.args -join ',') -ne '--read-only,--paint' -or
+        ($paintReplies[1].result.tools.name -join ',') -ne 'paint_info,paint_sample,paint_view' -or
+        $paintReplies[2].error.code -ne -32602) { throw 'Read-only paint discovery failed.' }
     $fixture = Join-Path $out ('phase009-' + [guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Path $fixture -ErrorAction Stop)
     Push-Location -LiteralPath $fixture
     try {
         & (Join-Path $out 'mcp_tests.exe')
         if ($LASTEXITCODE) { throw 'Assistant bridge tests failed.' }
+        Add-Type -AssemblyName System.Drawing
+        $page = [Drawing.Bitmap]::FromFile((Join-Path $fixture 'page.png'))
+        try {
+            foreach ($point in @(@(0,0),@(511,0),@(0,511),@(511,511),@(128,128))) {
+                if ($page.GetPixel($point[0],$point[1]).ToArgb() -ne -4574464) { throw 'Incorrect full-page pixel.' }
+            }
+            foreach ($mode in 0..3) {
+                $crop = [Drawing.Bitmap]::FromFile((Join-Path $fixture "crop$mode.png"))
+                try {
+                    if ($crop.Width -ne 10 -or $crop.Height -ne 10) { throw 'Invalid paint crop size.' }
+                    for ($y=0; $y -lt 10; $y++) {
+                        for ($x=0; $x -lt 10; $x++) {
+                            $pixel=$page.GetPixel(121+2*$x,119+[int][Math]::Floor(($y+0.5)*2.1))
+                            if ($mode -eq 1) {
+                                $gray=(54*$pixel.R+183*$pixel.G+19*$pixel.B+128) -shr 8
+                                $pixel=[Drawing.Color]::FromArgb($pixel.A,$gray,$gray,$gray)
+                            }
+                            if ($crop.GetPixel($x,$y).ToArgb() -ne $pixel.ToArgb()) { throw "Paint mapping $x,$y mode $mode" }
+                        }
+                    }
+                } finally { $crop.Dispose() }
+            }
+        } finally { $page.Dispose() }
     } finally {
         Pop-Location
         $drawing = Join-Path $fixture 'bridge-test.genart'
         if (Test-Path -LiteralPath $drawing -PathType Leaf) { Remove-Item -LiteralPath $drawing }
+          $paint = Join-Path $fixture 'bridge-test.gaspaint'
+          if (Test-Path -LiteralPath $paint -PathType Leaf) { Remove-Item -LiteralPath $paint }
+          foreach ($leaf in 'page.png','crop0.png','crop1.png','crop2.png','crop3.png') {
+              $file=Join-Path $fixture $leaf
+              if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
+          }
         [IO.Directory]::Delete($fixture, $false)
     }
 }
@@ -1094,7 +1131,7 @@ function Invoke-Target {
     # 2.114 can spend minutes optimizing just one test function. Keep the
     # shipped programs, performance profiles and other tests optimized.
     if ($name -in 'mcp_tests','live_tests') { $flags = @($flags | Where-Object { $_ -ne '-O' }) }
-    if ($name -in 'workspace_tests','desktop_tests','production_tests','phase156-1024','phase156-2048') { $flags += '-version=WorkspaceTests' }
+    if ($name -in 'workspace_tests','desktop_tests','paint_live_tests','bridge_fixture','production_tests','phase156-1024','phase156-2048') { $flags += '-version=WorkspaceTests' }
     if ($name -in 'phase156-1024','phase158-standard','phase158-wide') { $flags += '-version=CapacityProfile1024' }
     if ($name -in 'phase158-standard','phase158-wide','phase158-combined') { $flags += '-version=DetailProfileTests' }
     if ($name -in 'phase158-wide','phase158-combined') { $flags += '-version=DetailProfileWide' }
@@ -1197,6 +1234,13 @@ function Invoke-Target {
         # Test-DetailProfile runs these together in a fresh directory.
     } elseif ($name -in 'phase156-1024','phase156-2048') {
         # Test-CapacityProfile runs these together in a fresh directory.
+    } elseif ($name -eq 'paint_live_tests') {
+        $sessionRoot = Join-Path $out ('paint-live-' + [guid]::NewGuid().ToString('N'))
+        [void](New-Item -ItemType Directory -Path $sessionRoot)
+        $child = Start-Process -FilePath $exe -WorkingDirectory $sessionRoot -WindowStyle Hidden -PassThru -Wait
+        if ($child.ExitCode) { throw "Live painting check $($child.ExitCode) failed in $sessionRoot" }
+        Remove-Item -LiteralPath (Join-Path $sessionRoot 'session.gaspaint')
+        [IO.Directory]::Delete($sessionRoot,$false)
     } elseif ($name -eq 'desktop_tests') {
         $deskRoot = Join-Path $out ('paint-desktop-' + [guid]::NewGuid().ToString('N'))
         [void](New-Item -ItemType Directory -Path $deskRoot)

@@ -1,0 +1,53 @@
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+
+# Live painting with a local assistant
+
+Use **Assistant** in [Paint or Materials](PAINT.md). Studio ships a drawing engine and a D bridge for compatible clients. Supply your own client and model. Studio can work offline. A client may upload your prompts, artwork and previews to its provider. Check its settings before sharing private work.
+
+## Set a boundary first
+
+1. Open a working copy or start a draft. Select one visible paint layer or material channel. Turn off Light preview. Leave the layer unlocked for edits.
+2. For a smaller grant, press **R** and drag the rectangle to share. Without a selection the client can see the entire page. The visible composite inside the area can include other visible layers and the embedded vector base. Locks protect from writing. Hide private content or open a separate document before sharing.
+3. Choose **Assistant**. Check the area shown at the top of the menu. Start with **Allow inspection only**. **Review each proposed stroke** allows a single temporary change. Switch between **Original** and **Proposal**. Return to Proposal to **Apply**, or **Discard**. **Allow live painting** commits each accepted stroke immediately to the journal. Both write modes are restricted to the chosen plane and rectangle.
+4. Choose **Take over** or **Esc** to end access, discard any pending preview and resume manual work. Undo accepted strokes with **Ctrl+Z**. End sharing before changing the grant. Closing a client leaves the grant open for reconnection until stopped in Studio. The local pipe accepts one client at a time under your Windows account. Other processes under your account can request access while it is open. The session number helps detect stale work. It is not a password.
+
+## Connect a compatible MCP client
+
+Build the [source](../README.md#build-and-check) and run one of these commands to print a local configuration. Register the resulting entry with the client. The commands only print settings.
+
+```powershell
+.\build\studio-mcp.exe --paint --read-only --config
+.\build\studio-mcp.exe --paint --config
+```
+
+The first entry offers three inspection tools. The second adds a stroke tool. Studio enforces the permission selected in the window independently. The [vector bridge](LIVE.md) uses the same local pipe in Vector with its own tools. Stop that session to use Paint.
+
+| Tool | Meaning |
+| --- | --- |
+| `paint_info` | Read the current session, committed revision, target plane, permission, dimensions, allowed rectangle and pending proposal ID. |
+| `paint_view` | Request x, y, width and height in the granted area. Mode 0 gives the visible composite or active scalar map, 1 grayscale, 2 the chosen plane, 3 the view before a pending proposal. Returns a PNG and mapping. |
+| `paint_sample` | Read a pixel in the current and original views and the target plane. Color is unsigned ARGB with 8 bits per component. Numerical plane values are 0 to 65535. |
+| `paint_stroke` | Submit one stroke with an increasing positive ID, the current plane and brush settings plus up to 1,024 ordered samples. One accepted stroke is one undo step. |
+
+Use the returned session and revision on each request. Positions start at the upper left. Right and bottom edges of rectangles are exclusive. For preview column i, the source column is floor(x + (i + 0.5) × width / pixelWidth). Use the same rule with y, height and pixelHeight. The longest output edge is at most 1,024. Request a smaller crop for one-to-one inspection. Full-page previews use nearest pixel sampling and can omit small marks.
+
+### One stroke example
+
+Replace the numbers with the values from `paint_info`. This example uses a color plane. Use `value` in place of `rgb` on a numerical map. The client should request a new view and inspect the result before the next change.
+
+```json
+{
+  "session": 713, "revision": 0, "id": 1, "plane": 0,
+  "rgb": "#BA3300", "tip": 1, "size": 28, "flow": 0.34, "opacity": 0.6,
+  "points": [
+    {"x": 85, "y": 95, "pressure": 0.3, "ms": 0},
+    {"x": 110, "y": 102, "pressure": 0.8, "ms": 32}
+  ]
+}
+```
+
+Each request must fit the 64 KiB input line. Use short, deliberate strokes and send them as they are ready. Studio presents one whole assistant stroke per accepted request. There is no staged playback or automatic queue of future strokes. A pending proposal blocks further edits until the owner decides. In live mode the app flushes the journal and asks Windows to repaint before replying. Display timing also depends on the system, client and model.
+
+After a lost response, inspect the current state. Within the same grant an identical retry of the latest accepted command returns a duplicate acknowledgment. Reusing the ID with different data, requesting a stale revision or trying to access another target is refused. A new session requires fresh inspection. Never assume a timed-out stroke failed. Interrupting a client does not reverse a committed change.
+
+Native tests exercise a private client, all four tools, a multi-part PNG, mapped crops and interrupted sessions. These tests establish the interface. They do not measure artistic quality or certify a provider.

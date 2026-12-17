@@ -17,6 +17,7 @@ enum DeskAction
     none, file, newPage, open, save, png, vector, figure, paint, material,
     underlay, undo, redo, smaller, larger, less, more, pen, erase, move,
     sampler, selection, clearSelection, fit, zoomOut, zoomIn, full, color, pick,
+    assistant, stop, accept, decline, compare,
     tip, plane, visible, lock, palette, strength, popup, swap, controls, value
 }
 private enum panel = 0x26282E, band = 0x1F2126, well = 0x17181C, coal = 0x111215;
@@ -103,16 +104,16 @@ struct Book
             vectorSource.layers.page.height == h &&
             renderPixels(backdrop,vectorSource.content(),false,vectorSource.layers.page);
     }
-    uint display(int x, int y, bool paper) const
+    uint display(int x, int y, bool paper, bool original = false) const
     {
         if (!file.opened) return 0xffffffff;
         auto r = &file.image;
         if (!lit && layer >= colorCount)
         {
-            const v = r.scalar(layer,x,y)/257u;
+            const v = r.scalar(layer,x,y,original)/257u;
             return 0xff000000u | v*0x010101u;
         }
-        auto p = r.composite(x,y,hidden);
+        auto p = r.composite(x,y,hidden,original);
         if (backdrop.bytes.ptr)
         {
             const bg = (cast(const(uint)*)backdrop.bytes.ptr)[y*w+x];
@@ -126,13 +127,13 @@ struct Book
         }
         if (lit)
         {
-            const dx = (r.scalar(Plane.height,(x+1)%w,y) - r.scalar(Plane.height,(x+w-1)%w,y))/4096.0;
-            const dy = (r.scalar(Plane.height,x,(y+1)%h) - r.scalar(Plane.height,x,(y+h-1)%h))/4096.0;
+            const dx = (r.scalar(Plane.height,(x+1)%w,y,original) - r.scalar(Plane.height,(x+w-1)%w,y,original))/4096.0;
+            const dy = (r.scalar(Plane.height,x,(y+1)%h,original) - r.scalar(Plane.height,x,(y+h-1)%h,original))/4096.0;
             const n = 1/sqrt(1+dx*dx+dy*dy);
             const diff = limit((dx*.50+dy*.56+.66)*n,0,1);
-            const rough = r.scalar(Plane.roughness,x,y)/65535.0;
-            const metal = r.scalar(Plane.metallic,x,y)/65535.0;
-            const ao = r.scalar(Plane.occlusion,x,y)/65535.0;
+            const rough = r.scalar(Plane.roughness,x,y,original)/65535.0;
+            const metal = r.scalar(Plane.metallic,x,y,original)/65535.0;
+            const ao = r.scalar(Plane.occlusion,x,y,original)/65535.0;
             const factor = (.25+diff*.95)*(1-.68*ao);
             const reflection = (1-rough)*(.06+.25*metal)*diff*diff*diff;
             p = over(p,Pixel(17170,18642,20617,65535));
@@ -163,6 +164,9 @@ struct Desktop
     private uint[2] active = [0,1];
     private uint spare = 2;
     bool maps, full, swap, collapsed;
+    bool sharing, proposed, compareOriginal;
+    const(wchar)[] access;
+    void repaint() { invalid = true; }
     Recipe brush;
     DeskAction tool = DeskAction.pen;
     const(wchar)[] report;
@@ -404,7 +408,7 @@ struct Desktop
         auto b = book;
         if (drag == DeskAction.selection && cancel) b.selection = savedClip;
         if (drag == DeskAction.move && cancel) { b.pan = origin; layout(); }
-        if (b.file.image.active)
+        if (b.file.image.active && !proposed)
         {
             if (cancel) { b.file.cancel(); invalid = true; }
             else
@@ -443,13 +447,13 @@ struct Desktop
 
     // Keep the output row independent from the sampled document coordinates.
     // DMD 2.112 can miscompile the nested indexed store when optimized.
-    private static void paintRow(Book* b, uint* dest, int count, int y, double origin, double step)
+    private static void paintRow(Book* b, uint* dest, int count, int y, double origin, double step, bool original)
     {
         pragma(inline,false);
         foreach (i; 0 .. count)
         {
             const x = intLimit(cast(int)(origin+(i+.5)*step),0,b.w-1);
-            dest[i] = b.display(x,y,true);
+            dest[i] = b.display(x,y,true,original);
         }
     }
 
@@ -485,7 +489,7 @@ struct Desktop
             for (int j=top; j<bottom && left<right; ++j)
             {
                 const y = intLimit(cast(int)(oy+(j+.5)*sy),0,b.h-1);
-                paintRow(b,row,right-left,y,ox+left*sx,sx);
+                paintRow(b,row,right-left,y,ox+left*sx,sx,compareOriginal);
                 row += w;
             }
             invalid = false; dirty = Area.init;
@@ -532,11 +536,27 @@ struct Desktop
         const edge = width-8;
         const span = width < 720 ? 67f : 82f;
         const first = edge-span*5;
+        if (sharing)
+        {
+            rect(Box(36,0,width,39),band);
+            label(Box(47,0,width-390,39),access,accent);
+            if (proposed)
+            {
+                button(Box(width-391,1,width-293,37),DeskAction.compare,compareOriginal?"Proposal"w:"Original"w,compareOriginal);
+                button(Box(width-293,1,width-210,37),DeskAction.accept,"Apply"w,true,0,!compareOriginal);
+                button(Box(width-210,1,width-123,37),DeskAction.decline,"Discard"w);
+            }
+            button(Box(width-123,1,width-8,37),DeskAction.stop,"Take over"w,true);
+        }
+        else
+        {
+        button(Box(first-95,1,first,37),DeskAction.assistant,"Assistant"w);
         button(Box(first,0,first+span,39),DeskAction.paint,"Paint"w,!maps);
         button(Box(first+span,0,first+2*span,39),DeskAction.vector,"Vector"w);
         button(Box(first+2*span,0,first+3*span,39),DeskAction.figure,"Figure"w);
         button(Box(first+3*span,0,first+4*span,39),DeskAction.material,"Materials"w,maps);
         button(Box(first+4*span,0,edge,39),DeskAction.full,full ? "Restore"w : "Focus"w,full);
+        }
         if (full) return;
         auto b = book;
         auto r = &b.file.image;
@@ -714,7 +734,9 @@ struct Desktop
         artwork();
         rect(Box(0,height-27,width,height),band);
         auto b = book;
-        const info = report.length ? report :
+        const info = report.length ? report : proposed ?
+            (compareOriginal ? "Original visible   /   edits paused"w : "Proposed stroke   /   waiting for your decision"w) :
+            sharing ? "Assistant enabled   /   Esc to take over"w :
             b.file.image.active ? "Painting  /  pending release"w :
             !b.file.opened ? "Ready  /  automatic local draft on first stroke"w :
             !b.file.writable ? "Read only  /  save a copy"w :

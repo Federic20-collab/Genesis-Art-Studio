@@ -2,6 +2,7 @@
 module mcp_tests;
 
 import assistant.catalog;
+import assistant.paint : paintTool;
 import assistant.server : Server;
 import assistant.tools : callTool;
 import studio.document : liveLineBytes;
@@ -179,6 +180,112 @@ private void runTests()
     }
 
     J reply;
+    {
+        assert(send("fixture-paint") == "ready");
+        auto paint = new Server(false,(cancel,tool,args)=>paintTool(&send,tool,args),
+            (value){reply=value;},true);
+        scope(exit) paint.finish();
+        auto list = paint.handle(request("tools/list",obj()))["result"]["tools"].array;
+        assert(list.length==4 && list[0]["inputSchema"]["required"].array.length==0);
+        J runPaint(string name,J args,bool error=false)
+        {
+            reply = paint.handle(request("tools/call",obj("name","paint_"~name,"arguments",args)));
+            if (reply.type==Kind.null_) assert(paint.processNext());
+            assert(reply.has("result"),reply.toString);
+            auto result = reply["result"];
+            auto txt = result["content"][0]["text"].str;
+            assert(result["isError"].boolean==error,name~" "~txt);
+            return error ? J(txt) : parseJSON(txt);
+        }
+        auto info = runPaint("info",obj());
+        assert(info["mode"].str=="live" && info["revision"].integer==0 && info["session"].integer==713);
+        auto mark = obj("session",713,"revision",0,"id",1,"plane",0,"size",512,
+            "tip",2,"rgb","#BA3300","points",[obj("x",256,"y",256,"pressure",1)]);
+        assert(runPaint("stroke",mark)["revision"].integer==1);
+        assert(runPaint("stroke",mark)["duplicate"].boolean);
+        auto area = obj("session",713,"revision",1,"x",0,"y",0,"width",512,"height",512);
+        auto before = sends;
+        auto view = runPaint("view",area);
+        assert(view["pixelWidth"].integer==512 && sends>before+1);
+        auto png = Base64.decode(reply["result"]["content"][1]["data"].str);
+        assert(png.length==view["total"].integer && png[0..8]==[137,80,78,71,13,10,26,10] &&
+               png[$-8..$-4]==[73,69,78,68]);
+        foreach (i;0..5)
+        {
+            const x = [0,511,0,511,128][i], y = [0,0,511,511,128][i];
+            mark = obj("session",713,"revision",1+i,"id",2+i,"plane",0,"size",6,
+                "rgb","#BA3300","points",[obj("x",x,"y",y)]);
+            Sleep([3,1,6,2,4][i]);
+            assert(runPaint("stroke",mark)["revision"].integer==2+i);
+            auto pixel = runPaint("sample",obj("session",713,"revision",2+i,"x",x,"y",y));
+            assert(pixel["argb"].get!uint==0xffba3300 && pixel["planeValue"]==pixel["argb"]);
+        }
+        runPaint("view",area,true);
+        area["revision"]=6;
+        import std.file : write;
+        runPaint("view",area);
+        write("page.png",Base64.decode(reply["result"]["content"][1]["data"].str));
+        area["x"]=120; area["width"]=20; area["y"]=119; area["height"]=21;
+        area["edge"]=10;
+        foreach (mode;0..4)
+        {
+            area["mode"]=mode;
+            view = runPaint("view",area);
+            assert(view["pixelWidth"].integer==10 && view["pixelHeight"].integer==10 &&
+                view["crop"]==J([120,119,140,140]) && view["revision"].integer==6);
+            auto first = reply["result"]["content"][1]["data"].str;
+            write("crop"~mode.to!string~".png",Base64.decode(first));
+            runPaint("view",area);
+            assert(reply["result"]["content"][1]["data"].str==first);
+        }
+        import core.sys.windows.winnt : LARGE_INTEGER;
+        import std.algorithm : sort;
+        LARGE_INTEGER hz;
+        assert(QueryPerformanceFrequency(&hz) && hz.QuadPart>0);
+        uint now()
+        {
+            LARGE_INTEGER n;
+            assert(QueryPerformanceCounter(&n));
+            return cast(uint)n.QuadPart;
+        }
+        uint[][5] timings;
+        foreach (i;0..1000)
+        {
+            const line = "paint-stroke 713 "~(6+i).to!string~" "~(7+i).to!string~
+                " 0 0 #134591 0 4 1 1 1 0.1 12 0 1 "~(i%400+22).to!string~" "~
+                (20+12*(i/400)).to!string~" 1 0";
+            if (i%43==0) Sleep(1+i%4);
+            const sent = now();
+            auto receipt = send(line);
+            const ack = now();
+            auto r = parseJSON(receipt);
+            assert(r["revision"].integer==7+i);
+            const receive = r["received"].get!uint-sent, saved = r["durable"].get!uint-sent;
+            const frame = r["frame"].get!uint-sent;
+            assert(receive<=saved && saved<=frame && frame<=ack-sent);
+            timings[0]~=receive; timings[1]~=saved; timings[2]~=frame; timings[3]~=ack-sent;
+            if (i%50==0)
+            {
+                assert(parseJSON(send(line))["duplicate"].boolean);
+                auto result = send("paint-view 713 "~(7+i).to!string~" 0 0 64 64 64 2");
+                timings[4]~=now()-ack;
+                assert(parseJSON(result)["pixelWidth"].integer==64);
+            }
+        }
+        string profile="Paint Live   1,000 marks, 720 x 460 Direct2D, median / P95 us from submit";
+        foreach (i, label;["receive","durable","frame","ack","retry + preview after ack"])
+        {
+            auto t = timings[i];
+            sort(t);
+            auto us = (uint ticks)=> (ticks*1_000_000UL/hz.QuadPart).to!string;
+            profile~="   "~label~" "~us(t[t.length/2])~"/"~us(t[(t.length*95-1)/100]);
+        }
+        profile~="\n";
+        DWORD written;
+        assert(WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),profile.ptr,cast(uint)profile.length,&written,null));
+        assert(send("fixture-takeover")=="revoked");
+        runPaint("stroke",mark,true);
+    }
     import assistant.review : SceneBook;
     auto scenes = new SceneBook;
     auto execute = (HANDLE cancel, J tool, J args) => callTool(&send, tool, args, scenes);
@@ -2732,7 +2839,7 @@ private void runTests()
     assert(beforeGlaze == drawing());
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
     auto report = sceneReport ~ "PASS  MCP discovery, read-only mode, cancellation and all " ~
-                  called.length.to!string ~ " tools against D Live\n";
+                  called.length.to!string ~ " vector tools plus four paint tools against D Live\n";
     DWORD wrote;
     assert(WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), report.ptr, cast(uint)report.length, &wrote, null));
 }

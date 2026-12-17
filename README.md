@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio
 
-Genesis Art Studio is an offline drawing application written in D for **Windows x64**. The 0.281.0 development build adds a [painting and material workspace](docs/PAINT.md). Choose **Vector** for the original curve editor, expressions, recovery and Live assistant tools. Choose **Figure** for pose guides. Use **Ctrl+Tab** to return after closing any active pose or Live session.
+Genesis Art Studio is an offline drawing application written in D for **Windows x64**. The 0.282.0 development build adds a [painting and material workspace](docs/PAINT.md). Choose **Vector** for the original curve editor, expressions, recovery and Live assistant tools. Choose **Figure** for pose guides. Use **Ctrl+Tab** to return after closing any active pose or Live session.
 
 The public 0.280.0 download and the examples below cover the earlier vector workflow. Build the current source for painting.
 
@@ -144,9 +144,9 @@ Use **Ctrl+S** to keep editable paths, layers, masks and gradients in a `.genart
 
 ## Live editing with an assistant
 
-Our goal is for you to direct an original illustration, watch a compatible assistant draw and revise it, then edit any stroke yourself. Today Studio provides the vector tools and canvas previews. You supply the assistant. The editor has no built-in image generator or raster paint layers. The [assistant tests](docs/PHASE-229.md) cover the editing protocol. The quality of an original illustration depends on the artist and the assistant.
+Use **Assistant** in Paint or Materials to share a selected rectangle or the whole page. A compatible client can inspect the painting, propose a stroke for review or paint live on one selected layer or map. The [painting bridge](docs/PAINT-LIVE.md) provides four tools. Studio has no built-in image generator. You choose the client and model. The [vector assistant tests](docs/PHASE-229.md) cover the earlier editing protocol.
 
-Open a saved working copy and press **Ctrl+L** to enable Live for a trusted local client. Studio checks, saves and redraws each committed drawing edit as it arrives. Pose moves update the separate guide. Unsaved manual changes pause assistant writes. Press **Ctrl+L** again to disconnect.
+In **Vector**, open a saved working copy and press **Ctrl+L** to enable Live for a trusted local client. Studio checks, saves and redraws each committed drawing edit as it arrives. Pose moves update the separate guide. Unsaved manual changes pause assistant writes. Press **Ctrl+L** again to disconnect.
 
 The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **89 tools**, including **17** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. The assistant can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
 

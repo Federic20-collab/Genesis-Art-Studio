@@ -20,6 +20,7 @@ private enum maxLine = liveLineBytes;
 
 struct Link
 {
+    alias OnPaint = bool delegate(const(char)[],ref Writer);
     Session session;
     HANDLE event, directory;
     private HANDLE pipe;
@@ -148,7 +149,8 @@ struct Link
     }
 
     // Let the host paint accepted edits before acknowledging the client.
-    bool step(const(wchar)* path, ref Block baseline, ref Editor e, bool held, scope ShowExpression show)
+    bool step(const(wchar)* path, ref Block baseline, ref Editor e, bool held, scope ShowExpression show,
+              scope OnPaint paint = null)
     {
         if (pending)
         {
@@ -173,7 +175,8 @@ struct Link
                 uint end;
                 while (end < used && input[end++] != '\n') {}
                 auto w = Writer(output[]);
-                const accepted = session.request(input[0..end],w,path,baseline,e,held,show);
+                const accepted = paint ? paint(input[0..end],w) :
+                    session.request(input[0..end],w,path,baseline,e,held,show);
                 foreach (i; end .. used) input[i-end] = input[i];
                 used -= end;
                 w.put('\n');
