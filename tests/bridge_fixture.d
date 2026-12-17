@@ -75,6 +75,30 @@ private bool exchange(HANDLE sink, size_t length)
         if (!paints.start(desk,Permission.live,714,true)) return false;
         w.add("ready");
     }
+    else if (input[0..length] == "fixture-task\n")
+    {
+        import studio.desktop : DeskAction;
+        import studio.raster : Area;
+        if(!desk.create("route-a.gaspaint"w.ptr,false,256,256)) return false;
+        desk.choose(DeskAction.plane,1);
+        desk.choose(DeskAction.lock,0);
+        desk.book.selection=Area(64,64,128,128);
+        if(!desk.checkpoint("Cotton fold.gastask"w.ptr) ||
+           !paints.start(desk,Permission.live,715)) return false;
+        w.add("ready");
+    }
+    else if (input[0..length]=="fixture-next-client\n" || input[0..length]=="fixture-rollback\n")
+    {
+        const rollback=input[0..length]=="fixture-rollback\n";
+        auto r=&desk.book.file.image;
+        if(desk.sharing || r.revision!=1 || !r.pixel(1,96,96).a || r.locked!=1) return false;
+        foreach(y;0..256) foreach(x;0..256)
+            if(r.pixel(0,x,y).a || (!desk.book.selection.contains(x,y) && r.pixel(1,x,y).a)) return false;
+        if(!desk.resumeTask("Cotton fold.gastask"w.ptr,rollback?"rollback.gaspaint"w.ptr:"route-b.gaspaint"w.ptr) ||
+            desk.sharing || desk.book.file.image.revision || desk.book.file.image.pixel(1,96,96).a ||
+            !paints.start(desk,rollback?Permission.inspect:Permission.live,rollback?717:716)) return false;
+        w.add("ready");
+    }
     else if (input[0..length] == "fixture-takeover\n")
     {
         paints.stop();

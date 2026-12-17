@@ -28,14 +28,14 @@ struct Block
     }
 }
 
-bool readProject(const(wchar)* path, ref Block input)
+bool readProject(const(wchar)* path, ref Block input, size_t limit=maxInput)
 {
     auto h = CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,null,OPEN_EXISTING,
                          FILE_ATTRIBUTE_NORMAL,null);
     if (h == INVALID_HANDLE_VALUE) return false;
     scope(exit) CloseHandle(h);
     LARGE_INTEGER size;
-    if (!GetFileSizeEx(h,&size) || size.QuadPart <= 0 || size.QuadPart > maxInput ||
+    if (!GetFileSizeEx(h,&size) || size.QuadPart <= 0 || size.QuadPart > limit ||
         !input.allocate(cast(size_t)size.QuadPart)) return false;
     DWORD got;
     if (ReadFile(h,input.bytes.ptr,cast(uint)input.bytes.length,&got,null) &&

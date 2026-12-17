@@ -8,6 +8,8 @@ Use **F6** to find visible controls, **F2** to move a keyboard cursor and **Layo
 
 In Materials, open [Surface → 3D](PROJECTION.md) to paint on a block and inspect the texture on a sphere.
 
+Use [task checkpoints](HANDOFF.md) to return to a named starting point in a new working copy or hand off to another local client.
+
 ## Paint
 
 Drag on the blank 2048 × 2048 canvas to begin. The first stroke creates a local project in the Paint drafts folder inside the user's local Genesis Art Studio data. **File → Open local draft** lists these projects. Each accepted stroke, Undo or Redo is automatically journaled. Wait for the saved status before quitting. If an edit is still in progress when the window loses focus, Studio cancels it.

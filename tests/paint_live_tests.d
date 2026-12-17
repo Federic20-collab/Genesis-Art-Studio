@@ -181,6 +181,47 @@ private int exercise()
     link.stop();
     d.choose(DeskAction.geometry,Shape.flat);
     if(!link.start(d,Permission.live,27) || request("paint-project 27 2"~stripe) || !reply("error mapping")) return 78;
+    if(d.checkpoint("not-authorized.gastask"w.ptr)) return 79;
+    link.stop();
+    d.choose(DeskAction.geometry,Shape.block);
+    d.choose(DeskAction.faceOnly);
+    d.choose(DeskAction.nextLight,1);
+    d.choose(DeskAction.lock,Plane.metallic);
+    d.choose(DeskAction.tip,1);
+    d.brush.size=46;
+    d.autoTilt=true;
+    if(d.checkpoint("bad.name.gastask"w.ptr) || !d.checkpoint("Edge detail.gastask"w.ptr) ||
+        d.checkpoint("Edge detail.gastask"w.ptr)) return 80;
+    const savedID=d.book.task.id;
+    const locked=d.book.file.image.locked;
+    const viewLight=d.book.lighting;
+    d.choose(DeskAction.geometry,Shape.flat);
+    d.choose(DeskAction.lock,Plane.metallic);
+    if(!link.start(d,Permission.inspect,28) || request("paint-info") ||
+        !reply("\"sameTarget\":false") || !reply("\"name\":\"Edge detail\"")) return 81;
+    if(d.resumeTask("Edge detail.gastask"w.ptr,"denied.gaspaint"w.ptr)) return 82;
+    link.stop();
+    import studio.platform.files : Block,readProject,writeFile;
+    Block bytes;scope(exit) bytes.free();
+    if(!readProject("Edge detail.gastask"w.ptr,bytes)) return 83;
+    bytes.bytes[$-1]^=1;
+    if(!writeFile("damaged.gastask"w.ptr,bytes.bytes,false) ||
+        d.resumeTask("damaged.gastask"w.ptr,"work.gaspaint"w.ptr) ||
+        d.resumeTask("Edge detail.gastask"w.ptr,"session.gaspaint"w.ptr)) return 84;
+    if(!d.resumeTask("Edge detail.gastask"w.ptr,"work.gaspaint"w.ptr) || d.sharing ||
+        d.book.task.id!=savedID || !d.book.projecting || !d.book.solo || d.book.face!=1 ||
+        d.book.lighting!=viewLight || d.book.file.image.locked!=locked ||
+        !d.autoTilt || d.brush.size!=46 || !d.book.file.image.pixel(0,123,64).a ||
+        d.book.file.image.pixel(0,251,64).a) return 85;
+    if(!link.start(d,Permission.live,29) || request("paint-info") || !reply("\"lastEditId\":0") ||
+       !reply("\"sameTarget\":true") || !reply("\"checkpointRevision\":2") ||
+       reply("gastask") || reply("gaspaint") || reply("work.")) return 86;
+    if(request("paint-project 27 2"~stripe) || !reply("error session")) return 87;
+    if(!request("paint-project 29 2"~stripe) || !d.book.file.image.pixel(0,251,64).a ||
+       request("paint-info") || !reply("\"revision\":3") || !reply("\"lastEditId\":1")) return 88;
+    link.stop();
+    if(!d.resumeTask("Edge detail.gastask"w.ptr,"rollback.gaspaint"w.ptr) ||
+       d.book.file.image.pixel(0,251,64).a || d.book.file.image.revision!=2) return 89;
     return 0;
 }
 extern(C) void paintLiveEntry() { ExitProcess(exercise()); }

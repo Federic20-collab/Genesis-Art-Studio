@@ -120,14 +120,14 @@ struct PaintFile
     }
     private Status fail(Status s) { close(); return s; }
 
-    private bool snapshot(ref Block data)
+    package bool snapshot(ref Block data,size_t prefix=0)
     {
         if (!opened || image.active || !durable || durable > maxJournal) return false;
-        if (!data.allocate(durable)) return false;
+        if (prefix>4096 || !data.allocate(durable+prefix)) return false;
         LARGE_INTEGER start, resume;
         if (!SetFilePointerEx(handle,start,&resume,FILE_CURRENT) ||
             !SetFilePointerEx(handle,start,null,FILE_BEGIN)) return false;
-        const ok = take(handle,data.bytes.ptr,cast(uint)durable);
+        const ok = take(handle,data.bytes.ptr+prefix,cast(uint)durable);
         if (!SetFilePointerEx(handle,resume,null,FILE_BEGIN)) { readonly = true; return false; }
         return ok;
     }

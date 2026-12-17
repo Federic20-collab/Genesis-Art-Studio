@@ -144,7 +144,8 @@
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
-        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks."
+        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -412,7 +413,8 @@
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
-        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks."
+        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -971,7 +973,8 @@
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
-        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks."
+        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -1334,7 +1337,8 @@
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
-        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks."
+        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -1795,7 +1799,8 @@
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
-        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks."
+        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1837,7 +1842,8 @@
         "Phase 005 live editing workflow and verification",
         "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup."
+        "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2860,7 +2866,8 @@
         "2026-12-16 Phase 160 clarify pose persistence and Live saving in the assistant instructions using source/studio/pose.d, source/studio/live.d and assistant/catalog.d",
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
-        "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability."
+        "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3211,7 +3218,8 @@
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
-        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands."
+        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3237,7 +3245,8 @@
         "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
-        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands."
+        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -7128,7 +7137,8 @@
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
-        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks."
+        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -13324,7 +13334,8 @@
         "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
-        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands."
+        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -13363,7 +13374,8 @@
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
-        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks."
+        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -13385,7 +13397,8 @@
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
-        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks."
+        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -13425,7 +13438,8 @@
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
-        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands."
+        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -13445,7 +13459,8 @@
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
-        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands."
+        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -13464,7 +13479,8 @@
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
-        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands."
+        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -13485,7 +13501,8 @@
         "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
         "2026-12-17 Painting M5 terrain. Original D terrain weight and regional override planes, tiled surface inspection, multiscale stream writer, reverse validation and native controls.",
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
-        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands."
+        "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -13670,7 +13687,8 @@
         "Owner direction for the D-only implementation on 2026-12-17",
         "Project sources at local revision 7c0f4dc and prior build and verification tools",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
-        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks."
+        "2026-12-17 Painting M6. D18 task protocol and D19 original D keyboard access, target visibility, layout recovery and input checks.",
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests."
       ]
     },
     {
@@ -13827,6 +13845,21 @@
         "source/app.d",
         "source/studio/desktop.d",
         "source/studio/paintfile.d"
+      ]
+    },
+    {
+      "path": "docs/HANDOFF.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Local task checkpoint, safe resumption and JSON Lines client guide with capability limits.",
+      "inputs": [
+        "2026-12-17 Painting M6. Named owner checkpoints, local D paint adapter for image and text clients, safe resumption and handoff tests.",
+        "source/studio/desktop.d",
+        "source/studio/paintlive.d",
+        "assistant/server.d",
+        "assistant/paint.d",
+        "tests/mcp_tests.d"
       ]
     }
   ],

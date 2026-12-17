@@ -4,6 +4,8 @@
 
 Use **Assistant** in [Paint or Materials](PAINT.md). Studio ships a drawing engine and a D bridge for compatible clients. Supply your own client and model. Studio can work offline. A client may upload your prompts, artwork and previews to its provider. Check its settings before sharing private work.
 
+For named checkpoints, client changes, text-only tools and the local JSON Lines interface, see [Resume a painting task](HANDOFF.md).
+
 ## Set a boundary first
 
 1. Open a working copy or start a draft. Select one visible paint layer or material channel. Turn off the flat Light preview, repeat and normal views. For 3D, see [surface coordinates](#surface-coordinates). Leave the layer unlocked for edits.
@@ -24,7 +26,7 @@ The first entry offers three inspection tools. The second adds a stroke tool. St
 
 | Tool | Meaning |
 | --- | --- |
-| `paint_info` | Read the current session, committed revision, target plane, permission, dimensions, allowed rectangle and pending proposal ID. |
+| `paint_info` | Read the current session, task, last edit ID, committed revision, target plane, permission, dimensions, allowed rectangle and pending proposal ID. |
 | `paint_view` | Request x, y, width and height in the granted area. Mode 0 gives the visible composite or active scalar map, 1 grayscale, 2 the chosen plane, 3 the view before a pending proposal. Returns a PNG and mapping. |
 | `paint_sample` | Read a pixel in the current and original views and the target plane. Color is unsigned ARGB with 8 bits per component. Numerical plane values are 0 to 65535. |
 | `paint_stroke` | Submit one stroke with an increasing positive ID, the current plane and brush settings plus up to 1,024 ordered samples. One accepted stroke is one undo step. |

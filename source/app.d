@@ -173,20 +173,22 @@ private struct Studio
     }
 
     bool deskPath(ref FilePath path, bool save, bool png = false, bool vector = false, bool localDraft = false,
-                  bool preset = false,bool terrain=false)
+                  bool preset = false,bool terrain=false,bool task=false)
     {
         OPENFILENAMEW dialog = void;
         (cast(ubyte*)&dialog)[0..dialog.sizeof] = 0;
         dialog.lStructSize = dialog.sizeof;
         dialog.hwndOwner = window;
-        dialog.lpstrFilter = terrain ? "Genesis terrain tiles (*.gastiles)\0*.gastiles\0"w.ptr :
+        dialog.lpstrFilter = task ? "Genesis task checkpoint (*.gastask)\0*.gastask\0"w.ptr :
+            terrain ? "Genesis terrain tiles (*.gastiles)\0*.gastiles\0"w.ptr :
             preset ? "Genesis paint brush (*.gasbrush)\0*.gasbrush\0"w.ptr :
             vector ? "Genesis drawing (*.genart)\0*.genart\0"w.ptr :
             png ? "PNG image (*.png)\0*.png\0"w.ptr : "Genesis paint document (*.gaspaint)\0*.gaspaint\0"w.ptr;
         dialog.lpstrFile = path.ptr;
         dialog.nMaxFile = path.length;
-        dialog.lpstrDefExt = terrain?"gastiles"w.ptr:preset ? "gasbrush"w.ptr : vector ? "genart"w.ptr : png ? "png"w.ptr : "gaspaint"w.ptr;
-        dialog.lpstrTitle = terrain?(save?"Export a new terrain pack"w.ptr:"Compare terrain with this revision"w.ptr):
+        dialog.lpstrDefExt = task?"gastask"w.ptr:terrain?"gastiles"w.ptr:preset ? "gasbrush"w.ptr : vector ? "genart"w.ptr : png ? "png"w.ptr : "gaspaint"w.ptr;
+        dialog.lpstrTitle = task?(save?"Save full checkpoint. The task name is visible to an allowed client."w.ptr:
+            "Resume a task checkpoint in a new working copy"w.ptr):terrain?(save?"Export a new terrain pack"w.ptr:"Compare terrain with this revision"w.ptr):
             preset ? (save ? "Save a new brush"w.ptr : "Open a paint brush"w.ptr) :
             vector ? "Choose an editable vector drawing to preserve"w.ptr :
             png ? (save?"Export current view to a new PNG"w.ptr:"Import PNG as an editable painting"w.ptr) :
@@ -254,6 +256,9 @@ private struct Studio
             AppendMenuW(menu,0,DeskAction.underlay,"Paint over a vector copy…"w.ptr);
             AppendMenuW(menu,0,DeskAction.loadPng,"Import PNG as painting…"w.ptr);
             AppendMenuW(menu,0,DeskAction.save,"Save as new painting…\tCtrl+S"w.ptr);
+            AppendMenuW(menu,desk.book.file.opened&&desk.book.shareable?0:MF_GRAYED,
+                DeskAction.saveTask,"Save task checkpoint…"w.ptr);
+            AppendMenuW(menu,0,DeskAction.resumeTask,"Resume task in a new copy…"w.ptr);
             AppendMenuW(menu,0,DeskAction.png,"Export PNG…\tCtrl+E"w.ptr);
             AppendMenuW(menu,MF_SEPARATOR,0,null);
             AppendMenuW(menu,0,DeskAction.selection,"Rectangular selection\tR"w.ptr);
@@ -279,6 +284,14 @@ private struct Studio
         auto menu = CreatePopupMenu();
         if (!menu) return;
         scope(exit) DestroyMenu(menu);
+        wchar[96] taskName=0;
+        if (desk.book.task.named)
+        {
+            size_t k;
+            foreach(c;"Share task name    /    "w) taskName[k++]=c;
+            foreach(c;desk.book.task.title[0..desk.book.task.titleLength]) taskName[k++]=c;
+            AppendMenuW(menu,MF_DISABLED,0,taskName.ptr);
+        }
         const restricted = desk.book.selection.valid(desk.book.w,desk.book.h);
         AppendMenuW(menu,MF_DISABLED,0,desk.book.solo ? "Local access to the isolated face"w.ptr :
             desk.book.projecting ? "Block projection on visible faces"w.ptr :
@@ -377,6 +390,19 @@ private struct Studio
         }
         switch (op)
         {
+            case DeskAction.saveTask:
+                if (deskPath(path,true,false,false,false,false,false,true))
+                    desk.report=desk.checkpoint(path.ptr)?
+                        "Checkpoint saved. Assistant can see its name after a grant."w:
+                        "Use a new name, 1–64 letters A-Z, digits, spaces, - or _."w;
+                break;
+            case DeskAction.resumeTask:
+                FilePath taskPath=0;
+                if (deskPath(taskPath,false,false,false,false,false,false,true) && deskPath(path,true))
+                    desk.report=desk.resumeTask(taskPath.ptr,path.ptr)?
+                        "Working copy opened. Check the target before allowing access."w:
+                        "Could not resume. Check the checkpoint and use a new working filename."w;
+                break;
             case DeskAction.loadLayout: case DeskAction.saveLayout:
                 const storing=op==DeskAction.saveLayout;
                 desk.report=workspaceLayout(storing)?

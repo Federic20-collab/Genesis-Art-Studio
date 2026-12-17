@@ -265,6 +265,24 @@ struct PaintSession
         if (isWord(op,"paint-info") && end(r))
         {
             state(w);
+            w.add(",\"lastEditId\":");w.number(lastID);
+            w.add(",\"task\":");
+            auto t=&doc.task;
+            if (t.named)
+            {
+                w.add("{\"name\":\"");w.add(t.title[0..t.titleLength]);
+                w.add("\",\"id\":\"");
+                foreach (c;t.id)
+                {
+                    w.put("0123456789abcdef"[c>>4]);w.put("0123456789abcdef"[c&15]);
+                }
+                w.add("\",\"checkpointRevision\":");w.number(t.revision);
+                const sameTarget=plane==t.plane && shape==t.mapping &&
+                    doc.selection==t.selection && solo==((t.flags&1)!=0) && (!solo || face==t.face) &&
+                    (!doc.model || camera==t.angle);
+                w.add(",\"sameTarget\":");w.add(sameTarget?"true":"false");w.put('}');
+            }
+            else w.add("null");
             auto p=&desk.brush;
             w.add(",\"brush\":{\"tip\":"); w.number(p.tip);
             w.add(",\"rgb\":\""); w.color(p.rgb); w.put('"');

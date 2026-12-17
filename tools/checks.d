@@ -61,9 +61,26 @@ EOS".strip);
         else enforce(third["isError"].boolean && third["content"][0]["text"].str.startsWith("Invalid arguments.id."),
             "Invalid object accepted");
     }
+    {
+        auto child=pipeProcess([exe,"--paint","--jsonl","--read-only","--text-only"],
+            Redirect.stdin|Redirect.stdout,null,Config.suppressConsole);
+        child.stdin.writeln("{\"name\":\"discover\"}");
+        child.stdin.writeln("{\"name\":\"paint_view\"}");
+        child.stdin.writeln("{\"name\":\"paint_stroke\"}");
+        child.stdin.write("{\"name\":\"discover\"}");
+        child.stdin.close();
+        J[] lines;
+        foreach(line;child.stdout.byLine()) lines~=parseJSON(line.idup);
+        enforce(wait(child.pid)==0 && lines.length==3 && lines[0]["ok"].boolean &&
+                lines[0]["result"]["tools"].array.length==2 && !lines[0]["result"]["imageOutput"].boolean &&
+                !lines[1]["ok"].boolean && !lines[2]["ok"].boolean,"Text-only discovery and refusals");
+    }
     auto root=fresh("assistant");
     writeln(invoke([absolute("build/mcp_tests.exe")],root));
     {
+        enforce(digest(root~"/route-a.gaspaint")==digest(root~"/route-b.gaspaint"),
+            "MCP and JSON Lines produced different journals");
+        writeln("PASS  Same task, native command, PNG, protected pixels and journal after adapter change and rollback");
         auto projected=Image(root~"/projection0.png");
         auto base=Image(root~"/projection2.png");
         auto relief=Image(root~"/projection5.png");

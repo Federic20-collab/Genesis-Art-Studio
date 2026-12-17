@@ -22,7 +22,7 @@ enum DeskAction
     assistant, stop, accept, decline, compare, screenMode, navigator,
     settings, tweak, tooth, sampleAll, loadPreset, savePreset, resetPreset, shelf, tilt,
     tip, plane, visible, lock, palette, strength, popup, swap, controls, value,
-    findControl, keyCursor, dockSize, saveLayout, loadLayout, resetLayout, layoutMenu,
+    saveTask, resumeTask, findControl, keyCursor, dockSize, saveLayout, loadLayout, resetLayout, layoutMenu,
     layers, pane, pageGroup, effect, mixMode, adjust, editMask, changeLayer,
     resizeSelection, feather, patch, shift, distance, browse, recall, revise,
     surfacePane, surfaceOption, linkMap, linkValue, inspectMap, nextLight, reviewMap,
@@ -65,9 +65,76 @@ private struct Label
 }
 struct DeskHit { DeskAction action; uint arg; Box area; }
 
+// Standalone checkpoints contain a validated context header and a
+// complete GSPAINT1 journal. The digest detects corruption, not identity.
+// No grant, system path or previous client ID is serialized.
+private bool taskCharacter(uint c)
+{
+    return c>='a' && c<='z' || c>='A' && c<='Z' ||
+           c>='0' && c<='9' || c==' ' || c=='-' || c=='_';
+}
+
+struct TaskCard
+{
+    uint magic=0x31545347, versionNumber=1;
+    uint titleLength;
+    char[64] title=0;
+    ubyte[16] id;
+    uint revision,plane,hidden,locked,flags;
+    uint mapping,angle,light,face;
+    Area selection;
+    Recipe preset;
+    uint checksum;
+    bool named() const { return titleLength>0 && titleLength<=title.length; }
+    bool nameFrom(const(wchar)* path)
+    {
+        if (!path) return false;
+        size_t start,n;
+        while (n<FilePath.length && path[n])
+        {
+            if (path[n]=='\\' || path[n]=='/') start=n+1;
+            ++n;
+        }
+        enum extension=".gastask"w;
+        if (n>=FilePath.length || n-start<=extension.length ||
+            n-start>title.length+extension.length) return false;
+        n-=extension.length;
+        foreach(i,c;extension)
+        {
+            const v=path[n+i];
+            if (v!=c && !(c>='a' && v==c-32)) return false;
+        }
+        foreach(c;path[start..n])
+        {
+            if (!taskCharacter(c)) return false;
+            title[titleLength++]=cast(char)c;
+        }
+        return title[0]!=' ' && title[titleLength-1]!=' ';
+    }
+    uint digest(const(char)[] journal) const
+    {
+        uint result=2166136261;
+        auto raw=cast(const(ubyte)*)&this;
+        foreach(c;raw[0..TaskCard.checksum.offsetof]) result=(result^c)*16777619u;
+        foreach(c;journal) result=(result^cast(ubyte)c)*16777619u;
+        return result;
+    }
+    bool valid() const
+    {
+        if (magic!=0x31545347 || versionNumber!=1 || !named() || flags>15 ||
+            mapping>Shape.sphere || angle>=8 || light>=8 || face>=6 || plane>=planeCount ||
+            (flags&1 && mapping!=Shape.block && mapping!=Shape.islands) ||
+            preset.plane || preset.erase || preset.dynamics.visible || !preset.valid(1,1,false))
+            return false;
+        foreach(c;title[0..titleLength]) if (!taskCharacter(c)) return false;
+        return title[0]!=' ' && title[titleLength-1]!=' ';
+    }
+}
+
 struct Book
 {
     PaintFile file;
+    TaskCard task;
     FilePath path = 0;
     Block backdrop;
     uint hidden, layer;
@@ -110,7 +177,7 @@ struct Book
 
     void close()
     {
-        file.close(); backdrop.free();
+        file.close(); backdrop.free(); task=TaskCard.init;
         path[0] = 0;
         hidden = layer = 0;
         lit = draft = false;
@@ -432,6 +499,68 @@ struct Desktop
         b.draft = draft;
         return install(material);
     }
+    bool checkpoint(const(wchar)* path)
+    {
+        import studio.platform.files : writeFile;
+        import core.sys.windows.objbase : CoCreateGuid;
+        import core.sys.windows.basetyps : GUID;
+        auto b=book;
+        if (sharing || drag!=DeskAction.none || !b.file.opened || b.file.image.active ||
+            b.file.interrupted || !b.shareable || b.file.preview) return false;
+        TaskCard card;
+        GUID guid;
+        if (!card.nameFrom(path) || CoCreateGuid(&guid)<0) return false;
+        card.id[]=(cast(ubyte*)&guid)[0..16];
+        card.revision=b.file.image.revision;
+        card.plane=b.layer;card.hidden=b.hidden;card.locked=b.file.image.locked;
+        card.selection=b.selection;
+        card.flags=(b.solo?1u:0)|(b.cutout?2u:0)|(sampleAll?4u:0)|(autoTilt?8u:0);
+        card.mapping=b.shape;card.angle=b.angle;card.light=b.lighting;card.face=b.face;
+        card.preset=brush;
+        card.preset.clip=Area(0,0,1,1);card.preset.plane=0;card.preset.dynamics.visible=0;
+        Block data;scope(exit) data.free();
+        if (!card.valid() || !b.file.snapshot(data,TaskCard.sizeof)) return false;
+        card.checksum=card.digest(data.bytes[TaskCard.sizeof..$]);
+        data.bytes[0..TaskCard.sizeof]=(cast(const(char)*)&card)[0..TaskCard.sizeof];
+        if (!writeFile(path,data.bytes,false)) return false;
+        b.task=card;
+        return true;
+    }
+
+    bool resumeTask(const(wchar)* source,const(wchar)* work)
+    {
+        import studio.platform.files : writeFile;
+        if (!source || !work || sharing || drag!=DeskAction.none || book.file.preview ||
+            book.file.image.active) return false;
+        Block data;scope(exit) data.free();
+        if (!readProject(source,data,maxJournal+TaskCard.sizeof) ||
+            data.bytes.length<TaskCard.sizeof+40) return false;
+        auto card=cast(TaskCard*)data.bytes.ptr;
+        auto journal=data.bytes[TaskCard.sizeof..$];
+        if (!card.valid() || card.checksum!=card.digest(journal) ||
+            journal[0..8]!="GSPAINT1" || !writeFile(work,journal,false)) return false;
+        auto b=&books[spare];
+        bool installed;
+        scope(exit) if (!installed) b.close();
+        if (!b.remember(work) || b.file.open(work)!=Status.ok || b.file.interrupted ||
+            b.file.durable!=journal.length || b.file.image.revision!=card.revision ||
+            !validPlane(card.plane,b.file.image.material) ||
+            (card.mapping && (!b.file.image.material || card.plane>=groundBase)) ||
+            (card.selection!=Area.init && !card.selection.valid(b.w,b.h)) || !b.background())
+            return false;
+        b.layer=card.plane; b.hidden=card.hidden; b.file.image.locked=card.locked;
+        b.selection=card.selection;
+        if (!b.projectView(cast(Shape)card.mapping,card.angle)) return false;
+        b.face=card.face;b.solo=(card.flags&1)!=0;b.cutout=(card.flags&2)!=0;
+        b.lighting=card.light;b.task=*card;
+        brush=card.preset;brush.clip=Area.init;
+        sampleAll=(card.flags&4)!=0;autoTilt=(card.flags&8)!=0;
+        extraTips=brush.tip>=Tip.air;
+        clearKeys();pane=0;settings=false;
+        installed=install(b.file.image.material);
+        return installed;
+    }
+
     bool fromPng(const(wchar)* input,const(wchar)* destination)
     {
         if (drag!=DeskAction.none || book.file.image.active || sharing) return false;

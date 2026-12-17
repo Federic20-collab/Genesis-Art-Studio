@@ -3,7 +3,7 @@ module mcp_tests;
 
 import assistant.catalog;
 import assistant.paint : paintTool;
-import assistant.server : Server;
+import assistant.server : Server,PaintLines;
 import assistant.tools : callTool;
 import studio.document : liveLineBytes;
 import core.sys.windows.windef;
@@ -158,11 +158,11 @@ private void runTests()
         assert(wait(child.pid) == 0, "The fixture could not reopen the saved drawing");
     }
     int sends;
-    string idsOverride, statusOverride;
+    string idsOverride, statusOverride,lastNative;
     string send(string line)
     {
         assert(line.length < liveLineBytes && !line.canFind('\n') && !line.canFind('\r') && !line.canFind('\0'));
-        ++sends;
+        ++sends;lastNative=line;
         if (line == "ids" && idsOverride.length) return idsOverride;
         if (line == "status" && statusOverride.length) return statusOverride;
         line ~= "\n";
@@ -330,6 +330,59 @@ private void runTests()
         }
         assert(send("fixture-takeover")=="revoked");
         runPaint("info",obj(),true);
+        // Two independent adapter sessions share one synthetic saved task.
+        assert(send("fixture-task")=="ready");
+        auto task=runPaint("info",obj());
+        assert(task["task"]["name"].str=="Cotton fold" && task["task"]["sameTarget"].boolean &&
+            task["lastEditId"].integer==0 && task["plane"].integer==1 && task["scope"]==J([64,64,128,128]));
+        auto dab=obj("session",715,"revision",0,"id",1,"plane",1,"size",24,"tip",1,
+            "rgb","#176FA5","points",[obj("x",52,"y",52),obj("x",144,"y",144,"ms",40)]);
+        auto firstResult=runPaint("stroke",dab);
+        auto canonical=lastNative;
+        assert(firstResult["revision"].integer==1);
+        auto rect=obj("session",715,"revision",1,"x",64,"y",64,"width",64,"height",64,"mode",2);
+        runPaint("view",rect);
+        auto pngA=reply["result"]["content"][1]["data"].str;
+        auto measured=runPaint("sample",obj("session",715,"revision",1,"x",96,"y",96))["planeValue"].get!uint;
+        assert(send("fixture-takeover")=="revoked");
+        assert(send("fixture-next-client")=="ready");
+        auto text=new PaintLines(false,true,&send);
+        auto second=new PaintLines(false,false,&send);
+        auto locked=new PaintLines(true,true,&send);
+        auto blocked=sends;
+        auto capability=text.exchange(obj("name","discover").toString)["result"];
+        assert(capability["tools"].array.length==3 && !capability["imageOutput"].boolean &&
+            capability["visualReview"].str=="unavailable");
+        assert(!text.exchange(obj("name","paint_view","arguments",rect).toString)["ok"].boolean);
+        assert(!locked.exchange(obj("name","paint_stroke","arguments",dab).toString)["ok"].boolean);
+        assert(!text.exchange("{").field("ok").boolean && !text.exchange("[]")["ok"].boolean && sends==blocked);
+        auto resume=text.exchange(obj("name","paint_info").toString)["result"];
+        assert(resume["task"]==task["task"] && resume["session"].integer==716 &&
+            resume["scope"]==task["scope"] && resume["revision"].integer==0);
+        assert(!text.exchange(obj("name","paint_stroke","arguments",dab).toString)["ok"].boolean);
+        dab["session"]=716;
+        auto again=text.exchange(obj("name","paint_stroke","arguments",dab).toString);
+        import std.string : replace;
+        assert(again["ok"].boolean && again["result"]["changed"]==firstResult["changed"] &&
+            lastNative==canonical.replace("paint-brush 715 ","paint-brush 716 "));
+        auto lookup=obj("session",716,"revision",1,"x",96,"y",96);
+        auto sample=text.exchange(obj("name","paint_sample","arguments",lookup).toString);
+        assert(sample["ok"].boolean && sample["result"]["planeValue"].get!uint==measured &&
+            measured==0x8e176fa5,sample.toString);
+        lookup["x"]=63;
+        assert(!text.exchange(obj("name","paint_sample","arguments",lookup).toString)["ok"].boolean);
+        rect["session"]=716;
+        auto image=second.exchange(obj("name","paint_view","arguments",rect).toString);
+        assert(image["ok"].boolean && image["result"]["image"].str==pngA);
+        assert(second.exchange(obj("name","paint_info").toString)["result"]["lastEditId"].integer==1);
+        assert(send("fixture-takeover")=="revoked");
+        assert(!second.exchange(obj("name","paint_info").toString)["ok"].boolean);
+        assert(send("fixture-rollback")=="ready");
+        auto original=runPaint("info",obj());
+        assert(original["task"]==task["task"] && original["mode"].str=="inspect" &&
+            original["revision"].integer==0 && original["lastEditId"].integer==0);
+        assert(runPaint("sample",obj("session",717,"revision",0,"x",96,"y",96))["planeValue"].integer==0);
+        assert(send("fixture-takeover")=="revoked");
     }
     import assistant.review : SceneBook;
     auto scenes = new SceneBook;
