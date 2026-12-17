@@ -2,6 +2,7 @@
 module assistant.tools;
 
 import assistant.catalog;
+import assistant.review;
 import studio.pose : contactFields, shapeFields, thumbFields, fingerBendFields, fingerFields, baseFields, palmKeys, palmFields, HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
@@ -1281,6 +1282,42 @@ private struct Client
         return buffer.items[0];
     }
 
+    J scene(SceneBook book, J args)
+    {
+        const revision = asUint(args["revision"]);
+        auto pose = readPose(request("pose",revision));
+        if (args.has("poseRevision"))
+            check(pose["poseRevision"] == args["poseRevision"],reason("pose-changed"));
+        ubyte[] readBytes(string kind, uint ceiling)
+        {
+            ubyte[] bytes;
+            uint total;
+            do
+            {
+                auto r = request(format!"%s %s %s"(kind,revision,bytes.length),revision);
+                check(take(r.body) == kind);
+                const n = number(r.body);
+                check(n && n <= ceiling && (!total || total == n) && number(r.body) == bytes.length);
+                total = n;
+                auto part = Base64.decode(r.body);
+                check(part.length == min(21000,total-bytes.length));
+                bytes ~= part;
+            } while (bytes.length < total);
+            return bytes;
+        }
+        import studio.platform.files : maxInput;
+        auto raw = readBytes("scene",maxInput);
+        auto drawing = new Document;
+        check(parse(cast(char[])raw,*drawing));
+        auto image = readBytes("overview",128*128*4);
+        check(image.length == 128*128*4);
+        auto end = readPose(request("pose",revision));
+        check(pose == end,reason("pose-changed"));
+        check(drawing.layers.page.width == asUint(pose["canvas"]["width"]) &&
+              drawing.layers.page.height == asUint(pose["canvas"]["height"]));
+        return book.inspect(Scene(drawing,image,pose,revision),args);
+    }
+
     J list(J a)
     {
         auto view = status();
@@ -1645,13 +1682,14 @@ private struct Client
     }
 }
 
-J callTool(Send send, J tool, J args)
+J callTool(Send send, J tool, J args, SceneBook scenes)
 {
     validate(tool["inputSchema"], args);
     auto name = tool["name"].str["studio_".length..$];
     auto client = Client(send);
     switch (name)
     {
+        case "scene": return client.scene(scenes,args);
         case "status": return client.status();
         case "pose": return readPose(client.request("pose"));
         case "pose_face":
@@ -1803,8 +1841,8 @@ J callTool(Send send, J tool, J args)
                        "color", alpha ? J(color) : J.init, "alpha", alpha);
         case "preview": return client.preview(args);
         case "inspect_pixel": return client.inspectPixel(args);
-        case "propose_edit": return client.reviewEdit(args,true);
-        case "propose_limb": return client.reviewEdit(args,true,true);
+        case "propose_edit": scenes.checkProposal(args); return client.reviewEdit(args,true);
+        case "propose_limb": scenes.checkProposal(args); return client.reviewEdit(args,true,true);
         case "review_edit": return client.reviewEdit(args,false);
         case "resolve_edit": return client.resolveEdit(args);
         case "check_seam": return client.checkSeam(args);

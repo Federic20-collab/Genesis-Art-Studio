@@ -9,7 +9,7 @@ import studio.document;
 import studio.editor;
 import studio.pose : PoseEditor;
 import studio.live;
-import studio.platform.png : renderPng, renderPixels, tracePixel, renderStrip, renderTile;
+import studio.platform.png : renderPng, renderPixels, tracePixel, renderStrip, renderTile, renderOverview;
 import studio.platform.files;
 
 private __gshared Editor editor;
@@ -93,6 +93,7 @@ private int runTests()
     session.trace = &tracePixel;
     session.strip = &renderStrip;
     session.tile = &renderTile;
+    session.overview = &renderOverview;
     session.renderPixels = &renderPixels;
     size_t used;
     for (;;)
@@ -118,6 +119,7 @@ extern(C) void bridgeTestEntry()
     const code = runTests();
     session.preview.clear();
     session.discardProposal();
+    session.clearScene();
     session.samples.clear();
     baseline.free();
     ExitProcess(code);

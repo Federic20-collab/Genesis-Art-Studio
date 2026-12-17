@@ -265,7 +265,7 @@ private int runTests()
         !expect("inspect-pixel 61 1 3 6 0 extra","invalid 61") ||
         !expect("inspect-pixel 61 1 3 6 0","render-failed 61") ||
         !expect("preview-map fit 800 800 center white","ok 61 png 800 800 6001 0 map 2 ") ||
-        !expect("inspect-pixel 61 1 3 6 0","stale-preview 61") ||
+        !expect("inspect-pixel 61 1 3 6 0","render-failed 61") ||
         !expect("inspect-pixel 61 2 3 6 0","ok 61 pixel 2 7 -287 0 padding 0 0") ||
         e.dirty() || !unchanged(project.ptr,baseline)) return 311;
     if (!expect("preview-isolate 61 path 10 37 13 91 61 100 transparent","ok 61 png 91 61 3 0 map 3 ") ||

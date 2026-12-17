@@ -21,7 +21,7 @@ If the command cannot find DMD, run `Get-Command dmd.exe` in a new shell. Check 
 
 - The [file register](../PROVENANCE.json), license markers and SHA-256 checksums cover the project sources, documentation and art.
 - The editor, probe, native tests and Live fixture use DMD’s [BetterC mode](https://dlang.org/spec/betterc.html), explicit entry points and explicit Windows import libraries. The [startup module](../source/studio/platform/startup.d) supplies the floating-point marker and a byte comparison emitted by DMD 2.114. The editor imports nine Windows DLLs.
-- The bridge and its integration tests use the D runtime and Phobos supplied with DMD. They import KERNEL32, ADVAPI32, SHELL32, MSVCRT and UCRTBASE from Windows. The bridge shares the editor’s document parser.
+- The bridge and its integration tests use the D runtime and Phobos supplied with DMD. They import KERNEL32, ADVAPI32, SHELL32, MSVCRT and UCRTBASE from Windows. The bridge shares the editor’s document parser. The large MCP assertion driver skips the optimizer to keep local iteration practical. The editor and bridge still use optimization.
 - Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. The script checks DMD’s import report against the listed project files and compiler headers. It allows Phobos only for the two standard D targets. It reads each executable’s x64 PE import directory and compares the DLLs with that target’s list.
 - The build uses reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay in `build/`. Run `.\check.ps1 -Candidate` to leave the main editor executable and its build record untouched while Studio is open. Close active bridge clients before rebuilding the bridge. Run one build at a time.
 - The [Windows probe](../tests/windows_probe.d) checks the desktop handle and a Direct2D factory. The editor uses DirectWrite for interface text, Segoe UI from Windows and Windows Imaging Component for PNG encoding. The document tests parse exported SVG and decode PNG pixels using Windows components.
@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 219 checks 88 MCP tools, including 16 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 229 checks 89 MCP tools, including 17 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -401,3 +401,5 @@ Before distributing any future binary, review its linked libraries, bundled file
 [Phases 200–209](PHASE-209.md) run the native dialog in a hidden window and exercise seven treatments at six angles, two positions and two feather settings. Validate gradient structure, repeatable seeds, Cancel, invalid inputs, one drawing Undo, locked neighbors and full group membership. Inspect linked edits, Bake and Flat over the bridge.
 
 [Phases 210–219](PHASE-219.md) test seven attachment kinds, dialog validation, negative offsets, compression, gravity, local paint, inheritance and detachment. Insert a masked, clipped stack with name, layer, path and link collisions. Reject mismatched pages. Recover attached art and move the restored reference. Exercise the writable bridge against an independent Live drawing.
+
+[Phases 220–229](PHASE-229.md) exercise comparisons on empty, masked, posed, shaded and densely overlapping drawings. Verify paired preview expiry, protected proposals, conflicting writes, recovery, new IDs, relative ordering and zero findings on a repeated read.

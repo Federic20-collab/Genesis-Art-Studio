@@ -114,13 +114,23 @@ J[] catalog(bool readOnly)
         "dx",delta,"dy",delta,"node",nodeIndex,"position",point,"coupling",choices("link","mirror"),
         "edge",nodeIndex,"t",obj("type","number","minimum",0,"maximum",1)),
         "required",["kind","id"],"additionalProperties",false);
+    auto reference = integer(1,4294967295,"Scene reference in this bridge process. Keep the four latest.");
+    add("scene","Review the whole drawing",
+        "Inspect paths, materials and coverage. Capture an in-memory reference with optional protected IDs. " ~
+        "Compare a later revision of this drawing with that reference, including pose, hands and visible changes. " ~
+        "Regions are [left,top,right,bottom] in page units. Supply poseRevision to guard guide changes. " ~
+        "Repeat compare with nextOffset for more findings. Review intent with studio_preview. Studio 0.229.0+.",
+        obj("revision",revision,"poseRevision",revision,"action",choices("inspect","capture","compare"),
+            "reference",reference,"offset",integer(0,2*maxCurves-1,"First finding on the requested page."),
+            "protect",arrayOf(id,1,maxCurves,"Report these IDs first. Pass reference on a proposal to exclude them.")),
+        ["action","revision"]);
     add("propose_edit","Preview a local correction",
         "Stage one correction without saving. Allowed IDs and a document pixel region are required. " ~
         "Each change needs kind and id. Supply dx,dy for move. Add edge,t (0<t<1) for bend. " ~
         "Use node,position for anchor/in/out, with optional coupling for in/out. " ~
         "Rejects visible changes outside the region at native resolution. Returns matching transparent " ~
         "before and after PNGs. Review before accepting. Requires Studio 0.155.0+.",
-        obj("revision",revision,"allowedIds",arrayOf(id,1,maxCurves,"Unique, visible, unlocked artwork IDs."),
+        obj("revision",revision,"reference",reference,"allowedIds",arrayOf(id,1,maxCurves,"Unique, visible, unlocked artwork IDs."),
             "region",obj("type","object","properties",obj("x",pixelX,"y",pixelY,
                 "width",integer(1,8192,"Region width."),"height",integer(1,8192,"Region height.")),
                 "required",["x","y","width","height"],"additionalProperties",false),
@@ -131,7 +141,7 @@ J[] catalog(bool readOnly)
         "Propose a rigid turn, length fit or smooth joint bend between two root-to-tip frames. " ~
         "Supply complete clip and mask sets. Inspect both PNGs before resolving the proposal. " ~
         "This stages drawing paths only. Requires Studio 0.189.0+.",
-        obj("revision",revision,"allowedIds",arrayOf(id,1,maxCurves,"Unique, visible, unlocked artwork IDs."),
+        obj("revision",revision,"reference",reference,"allowedIds",arrayOf(id,1,maxCurves,"Unique, visible, unlocked artwork IDs."),
             "region",obj("type","object","properties",obj("x",pixelX,"y",pixelY,
                 "width",integer(1,8192,"Region width."),"height",integer(1,8192,"Region height.")),
                 "required",["x","y","width","height"],"additionalProperties",false),
@@ -158,11 +168,11 @@ J[] catalog(bool readOnly)
         ["revision","ids","x","y","axis","length"]);
 
     add("inspect_pixel", "Locate artwork in a preview",
-        "Use revision and mapping.previewId from the latest studio_preview. Supply zero-based PNG " ~
+        "Use revision and mapping.previewId from either of the last two composite or isolated previews. Supply zero-based PNG " ~
         "pixel indices. Returns document coordinates at the pixel center, artwork alpha before paper, " ~
         "and front-to-back path and mask candidates. Inspect ambiguous mixtures before editing. " ~
         "Continue with nextOffset if present. Requires Studio 0.153.0+.",
-        obj("revision",revision,"previewId",integer(1,4294967295,"Latest mapped preview ID."),
+        obj("revision",revision,"previewId",integer(1,4294967295,"Retained preview ID."),
             "x",integer(0,8191,"PNG column from the left."),"y",integer(0,8191,"PNG row from the top."),
             "offset",integer(0,maxCurves-1,"Continue from the previous result's nextOffset.")),
         ["revision","previewId","x","y"]);

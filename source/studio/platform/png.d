@@ -670,6 +670,15 @@ bool renderStrip(ref Block result, const(Stroke)[] items, Page canvas, PageRegio
     return produce(null,&result,items,area,true);
 }
 
+// A bounded straight-alpha image for comparing the entire visible scene.
+bool renderOverview(ref Block result, const(Stroke)[] items, bool paper, Page canvas)
+{
+    import studio.view : ResizeAnchor;
+    RasterFrame frame;
+    return !paper && frame.fitPage(canvas,Page(128,128),ResizeAnchor.topLeft) &&
+           produce(null,&result,items,frame,true);
+}
+
 bool renderPixels(ref Block result, const(Stroke)[] items, bool paper, Page canvas = Page.init)
 {
     RasterFrame area;

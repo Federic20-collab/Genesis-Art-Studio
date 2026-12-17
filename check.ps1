@@ -227,7 +227,7 @@ function Invoke-ProjectBuild {
     $bridge = @('tests/bridge_fixture.d', $live, $swatchFile, $preview, 'source/studio/document.d', "$platform/files.d",
                 "$platform/png.d", 'source/studio/ink.d', $d2d) + $testInputs
     Invoke-Target 'bridge_fixture' 'bridgeTestEntry' $bridge @('kernel32','d2d1','ole32')
-    $assistant = @('assistant/server.d','assistant/catalog.d','assistant/tools.d','assistant/pipe.d',
+    $assistant = @('assistant/server.d','assistant/catalog.d','assistant/tools.d','assistant/pipe.d','assistant/review.d',
                    'source/studio/document.d', $curves, $view, 'source/studio/pose.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/layers.d',
                    "$platform/files.d")
     $runtime = @('kernel32','advapi32','shell32','msvcrt','ucrtbase')
@@ -1082,6 +1082,9 @@ function Invoke-Target {
           [switch]$Windowed, [switch]$StandardD, [string[]]$LinkOnly = @())
 
     $flags = @('-m64', '-O', '-w', '-c', '-Isource', "-deps=build/$name.imports.txt", "-of=build/$name.obj")
+    # The integration driver contains thousands of assertions in one function.
+    # Skip its expensive optimization pass. Keep the shipped programs optimized.
+    if ($name -eq 'mcp_tests') { $flags = @($flags | Where-Object { $_ -ne '-O' }) }
     if ($name -in 'workspace_tests','phase156-1024','phase156-2048') { $flags += '-version=WorkspaceTests' }
     if ($name -eq 'phase156-2048') { $flags += '-version=CapacityProfile2048' }
     if ($name -in 'phase158-standard','phase158-wide','phase158-combined') { $flags += '-version=DetailProfileTests' }

@@ -8,4 +8,4 @@ Keep the source, attached paths and page size together. After a reference move, 
 
 The integration study moved an arm reference and refreshed 21 attached paths while preserving the other artwork. A separate recovery test restored a guide, a sleeve and a cuff from a draft. It then moved the restored guide, refreshed the cuff and undid that change. Recovery retains a drawing snapshot. It cannot restore an entire prior undo history.
 
-[Previous](PHASE-218.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)
+[Previous](PHASE-218.md) · [Next](PHASE-220.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)

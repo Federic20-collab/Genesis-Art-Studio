@@ -292,11 +292,13 @@ else int main(string[] args)
         writeLine(sink, obj("mcpServers", obj(appName, entry)).toPrettyString(JSONOptions.escapeNonAsciiChars));
         return 0;
     }
+    import assistant.review : SceneBook;
+    auto scenes = new SceneBook;
     auto server = new Server(readOnly, (cancelled, tool, params) {
         LivePipe pipe;
         pipe.cancelled = cancelled;
         scope(exit) pipe.close();
-        return callTool(&pipe.send, tool, params);
+        return callTool(&pipe.send, tool, params, scenes);
     }, reply => writeLine(sink, reply.toString));
     server.start();
     scope(exit) server.finish();

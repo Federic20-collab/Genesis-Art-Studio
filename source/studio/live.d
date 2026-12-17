@@ -1515,6 +1515,65 @@ struct Session
     private uint[maxVariantFolders] mappedVariants;
     private uint mappedCount;
 
+    // Two mappings per kind let clients revisit a full view and one detail.
+    // No PNG bytes are retained. The normal cache includes expression choices.
+    private PreviewMap priorMap, priorSolo;
+    private Isolation priorComponent;
+    private uint[maxVariantFolders] priorVariants;
+    private uint priorCount;
+    private Block snapshot, thumbnail;
+    PixelRenderer overview;
+
+    void clearScene()
+    {
+        priorMap.revision = priorSolo.revision = 0;
+        snapshot.free();
+        thumbnail.free();
+    }
+
+    private void remember(PreviewMap previous)
+    {
+        priorMap = previous;
+        priorCount = mappedCount;
+        priorVariants[0..priorCount] = mappedVariants[0..priorCount];
+    }
+
+    // Only the current drawing can be read. The wire encoding never depends
+    // on line breaks or UTF-8 boundaries. The revision invalidates both caches.
+    private void scenePage(ref Reader r, ref Writer w, ref Editor e, bool raster)
+    {
+        const expected = r.number(uint.max);
+        const offset = r.number(maxInput);
+        if (!expected || !complete(r)) { answer(w,"invalid"); return; }
+        if (expected != revision) { answer(w,"stale"); return; }
+        auto data = raster ? &thumbnail : &snapshot;
+        if (!data.bytes.length)
+        {
+            if (offset) { answer(w,"invalid"); return; }
+            if (raster)
+            {
+                if (!overview || !overview(*data,e.scene(),false,e.layers.page) || data.bytes.length != 128*128*4)
+                { data.free(); answer(w,"render-failed"); return; }
+            }
+            else
+            {
+                if (!data.allocate(maxInput)) { answer(w,"scratch-memory"); return; }
+                auto document = Writer(data.bytes);
+                if (!serialize(document,e.scene(),e.layers) || document.failed)
+                { data.free(); answer(w,"invalid"); return; }
+                data.bytes = data.bytes[0..document.used];
+            }
+        }
+        const total = cast(uint)data.bytes.length;
+        if (offset >= total) { answer(w,"invalid"); return; }
+        const end = total-offset > 21000 ? offset+21000 : total;
+        answer(w,"ok");
+        w.add(raster ? " overview " : " scene ");
+        w.number(total); w.put(' '); w.number(offset); w.put(' ');
+        base64(w,data.bytes[offset..end]);
+    }
+
+
     // Each run is a contiguous interval of nonzero isolated alpha. The
     // endpoints are document pixel edges, with an exclusive upper bound.
     private void checkSeam(ref Reader r, ref Writer w, ref Editor e)
@@ -1609,8 +1668,10 @@ struct Session
         const x = r.number(maxPageEdge-1), y = r.number(maxPageEdge-1);
         const offset = r.number(maxCurves);
         if (!expected || !ticket || !complete(r)) { answer(w,"invalid"); return; }
-        const solo = ticket == isolated.id;
-        const frame = solo ? &isolated : &mapping;
+        const solo = ticket == isolated.id || ticket == priorSolo.id;
+        const older = ticket == priorMap.id || ticket == priorSolo.id;
+        const frame = solo ? (older ? &priorSolo : &isolated) : (older ? &priorMap : &mapping);
+        const choices = older ? priorVariants[0..priorCount] : mappedVariants[0..mappedCount];
         if (expected != revision || frame.revision != revision || ticket != frame.id)
         {
             answer(w,"stale-preview");
@@ -1618,15 +1679,15 @@ struct Session
         }
         if (x >= frame.image.width || y >= frame.image.height) { answer(w,"invalid"); return; }
         const(Stroke)[] items = e.scene();
-        if ((solo || mappedCount) && !reserveScratch()) { answer(w,"scratch-memory"); return; }
+        if ((solo || choices.length) && !reserveScratch()) { answer(w,"scratch-memory"); return; }
         if (solo)
         {
-            if (!component.extract(e,next)) { answer(w,"stale-preview"); return; }
+            if (!(older ? priorComponent : component).extract(e,next)) { answer(w,"stale-preview"); return; }
             items = next.content();
         }
-        else if (mappedCount)
+        else if (choices.length)
         {
-            const status = next.previewVariants(items,e.layers,mappedVariants[0..mappedCount]);
+            const status = next.previewVariants(items,e.layers,choices);
             if (status != Placement.ready && status != Placement.unchanged) { answer(w,"stale-preview"); return; }
             items = next.content();
         }
@@ -1672,6 +1733,7 @@ struct Session
         discardProposal();
         preview.clear();
         mapping.revision = isolated.revision = 0;
+        clearScene();
         samples.clear();
         if (!++revision) ++revision;
     }
@@ -2233,6 +2295,11 @@ struct Session
             return false;
         }
         if (blocked || (pose && pose.dragging)) { answer(w,"paused"); return false; }
+        if (equal(word,"scene") || equal(word,"overview"))
+        {
+            scenePage(r,w,e,equal(word,"overview"));
+            return false;
+        }
         if (equal(word,"pose") && complete(r))
         {
             if (pose) poseReply(w,e.layers.page);
@@ -2454,10 +2521,11 @@ struct Session
                 else { answer(w,"ok"); w.add(" shown"); }
                 return false;
             }
-            const last = mapping.id;
+            const last = mapping;
             preview.request(r,w,next.content(),revision,false,next.layers.page,variantMap ? &mapping : null);
-            if (last != mapping.id)
+            if (last.id != mapping.id)
             {
+                remember(last);
                 mappedCount = count;
                 mappedVariants[0..count] = choices[];
             }
@@ -2471,16 +2539,21 @@ struct Session
             if (expected != revision) { answer(w,"stale"); return false; }
             if (!reserveScratch()) { answer(w,"scratch-memory"); return false; }
             if (!choice.extract(e,next)) { answer(w,"no-component"); return false; }
-            const last = isolated.id;
+            const last = isolated;
             preview.request(r,w,next.content(),revision,false,e.layers.page,&isolated);
-            if (last != isolated.id) component = choice;
+            if (last.id != isolated.id)
+            {
+                priorSolo = last;
+                priorComponent = component;
+                component = choice;
+            }
             return false;
         }
         if (equal(word,"preview-map"))
         {
-            const last = mapping.id;
+            const last = mapping;
             preview.request(r,w,e.scene(),revision,false,e.layers.page,&mapping);
-            if (last != mapping.id) mappedCount = 0;
+            if (last.id != mapping.id) { remember(last); mappedCount = 0; }
             return false;
         }
         if (equal(word,"preview") || equal(word,"preview-next"))

@@ -565,3 +565,5 @@ Format 21 includes `light` before the format 20 dynamics row. Keep base RGB sepa
 ## Attached paths
 
 Native format 22 adds a part record before lighting. The record carries a source ID, piece index and count, layout parameters, biased signed offsets, rest length and local appearance flag. A 128-segment distance table samples the source curve. Edge curves use local tangents. Strand handles use the original cubic derivative. Refresh reads independent sources only and rebuilds a staged selection. A failed operation discards the candidate. A [stack transfer](PHASE-218.md) rebinds layers and remaps internal references before a single history commit.
+
+[Phases 220–229](PHASE-220.md) transfer a native snapshot and a 128-square BGRA overview in revision-checked blocks. The editor clears both on revision change or disconnect from Live mode. Each bridge process keeps four references. The client checks pose records on both sides of the transfer. Earlier single-preview behavior is superseded by two composite and two isolated mappings.

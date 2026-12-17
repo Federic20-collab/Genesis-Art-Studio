@@ -7,7 +7,7 @@ import core.sys.windows.winnt;
 import core.sys.windows.winerror : ERROR_IO_PENDING, ERROR_PIPE_CONNECTED;
 import studio.platform.files : FilePath, Block;
 import studio.live;
-import studio.platform.png : renderPng, renderPixels, tracePixel, renderStrip, renderTile;
+import studio.platform.png : renderPng, renderPixels, tracePixel, renderStrip, renderTile, renderOverview;
 import studio.document : Writer, liveLineBytes;
 import studio.editor;
 
@@ -60,11 +60,13 @@ struct Link
         session.updates = 0;
         session.mapping.revision = 0;
         session.isolated.revision = 0;
+        session.clearScene();
         session.lastEdit = LiveArea.init;
         session.preview.render = &renderPng;
         session.trace = &tracePixel;
         session.strip = &renderStrip;
         session.tile = &renderTile;
+        session.overview = &renderOverview;
         session.renderPixels = &renderPixels;
         session.disk = Disk.current;
         used = 0;
@@ -76,6 +78,7 @@ struct Link
     {
         session.preview.clear();
         session.discardProposal();
+        session.clearScene();
         session.samples.clear();
         if (pipe)
         {

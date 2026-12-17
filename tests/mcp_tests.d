@@ -108,7 +108,7 @@ private void protocol()
     assert(replies.length == 11);
     assert(replies[0]["result"]["protocolVersion"].str == "2025-11-25");
     auto tools = replies[1]["result"]["tools"].array;
-    assert(tools.length == 16);
+    assert(tools.length == 17);
     foreach (tool; tools)
     {
         assert(tool["annotations"]["readOnlyHint"].boolean);
@@ -117,7 +117,7 @@ private void protocol()
                    tool["inputSchema"]["properties"]["eyeCenters"]["type"].str == "boolean");
         if (tool["name"].str == "studio_preview")
             assert(tool["inputSchema"]["properties"]["grayscale"]["type"].str == "boolean");
-        assert(["studio_pose","studio_preview","studio_inspect_pixel","studio_check_seam","studio_status","studio_capacity","studio_selection","studio_objects","studio_get",
+        assert(["studio_scene","studio_pose","studio_preview","studio_inspect_pixel","studio_check_seam","studio_status","studio_capacity","studio_selection","studio_objects","studio_get",
                 "studio_palette","studio_sample","studio_brushes","studio_layers","studio_guides","studio_find_color","studio_measure"].canFind(tool["name"].str));
     }
     error(replies[2], -32602);
@@ -179,12 +179,14 @@ private void runTests()
     }
 
     J reply;
-    auto execute = (HANDLE cancel, J tool, J args) => callTool(&send, tool, args);
+    import assistant.review : SceneBook;
+    auto scenes = new SceneBook;
+    auto execute = (HANDLE cancel, J tool, J args) => callTool(&send, tool, args, scenes);
     auto emit = (J value) { reply = value; };
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 88);
+    assert(tools.length == 89);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -265,7 +267,26 @@ private void runTests()
         return image["data"].str;
     }
 
+    J captureScene(int[] protect = null)
+    {
+        auto args = obj("action","capture","revision",revision);
+        if (protect.length) args["protect"] = protect;
+        return call("scene",args)["reference"];
+    }
+    J changesSince(J reference, int offset = 0)
+    {
+        return call("scene",obj("action","compare","revision",revision,"reference",reference,"offset",offset));
+    }
     auto initial = call("status");
+    auto blankRef = captureScene();
+    auto blankReview = changesSince(blankRef);
+    assert(blankReview["total"].integer == 0 && blankReview["pixels"]["silhouetteIoU"].type == Kind.null_);
+    foreach (i; 0 .. 4) captureScene();
+    reject("scene",obj("action","compare","reference",blankRef));
+    reject("scene",obj("action","capture","protect",[1]));
+    reject("scene",obj("action","compare"));
+    reject("scene",obj("action","inspect","offset",1));
+    reject("scene",obj("action","inspect","revision",revision-1));
     assert(initial["revision"].integer == revision && initial["objects"].integer == 0);
     assert(initial["canvas"]["width"].integer == 1600 && !initial.has("incomingCanvas"));
     enum mismatchReply = "ok 100 page-mismatch objects 559 selected 178 updates 0 canvas 2400 3200 incoming ";
@@ -291,7 +312,12 @@ private void runTests()
     assert(standing["mode"].str == "editing" && standing["joints"].object.length == 16 &&
            standing["revision"].integer == revision && call("status")["state"].str == "paused");
     poseMove["poseRevision"] = standing["poseRevision"];
+    auto stanceRef = captureScene();
     auto adjusted = call("pose_move",poseMove);
+    auto poseChange = changesSince(stanceRef);
+    assert(poseChange["total"].integer==0 && poseChange["anatomy"]["moved"].array.canFind(J("left-wrist")) &&
+           !poseChange["anatomy"]["moved"].array.canFind(J("right-wrist")));
+    reject("scene",obj("action","inspect","poseRevision",standing["poseRevision"]));
     assert(adjusted["revision"].integer == revision && adjusted["undo"].integer == 1 &&
            adjusted["joints"]["left-wrist"] != standing["joints"]["left-wrist"] &&
            adjusted["joints"]["right-wrist"] == standing["joints"]["right-wrist"]);
@@ -761,7 +787,11 @@ private void runTests()
                         "indexNear",90,"indexFar",0);
         assert(call("pose_finger_bends",curl,true).str.canFind("tips in order"));
         curl["indexNear"] = -30;
+        auto handRef = captureScene();
         auto flexed = call("pose_finger_bends",curl);
+        auto handChange = changesSince(handRef)["anatomy"]["hands"].array;
+        assert(handChange.canFind(J("left.fingerBends")) && handChange.canFind(J("left.projection")) &&
+               !handChange.canFind(J("right.projection")));
         assert(flexed["palms"]["right"] == straight["palms"]["right"] &&
                flexed["palms"]["left"]["fingerBends"]["indexNear"].integer == -30);
         curl["poseRevision"] = flexed["poseRevision"];
@@ -969,6 +999,11 @@ private void runTests()
             return call("inspect_pixel",obj("revision",image["revision"],"previewId",image["mapping"]["previewId"],
                         "x",x,"y",y),fails);
         }
+        auto maskRef = captureScene([front,gate]);
+        auto unchanged = changesSince(maskRef);
+        assert(unchanged["total"].integer==0 && unchanged["protectedChanges"].integer==0 &&
+               unchanged["pixels"]["changedCells"].integer==0 && unchanged["pixels"]["silhouetteIoU"].get!double==1 &&
+               unchanged["layerEffects"].integer==2 && !unchanged["layersChanged"].boolean,unchanged.toString);
         auto full = call("preview",obj("scale",100));
         assert(full["mapping"]["source"] == obj("x",0,"y",0,"width",1600,"height",1000));
         auto hit = inspect(full,180,110);
@@ -991,9 +1026,10 @@ private void runTests()
         auto close = inspect(cropped,161,101);
         point(close["document"],180.75,110.75);
         assert(close["contributors"] == hit["contributors"]);
-        assert(inspect(full,180,110,true).str.canFind("out of date"));
+        assert(inspect(full,180,110)==hit);
         inspect(cropped,320,0,true);
         auto fitted = call("preview",obj("output",obj("width",800,"height",800)));
+        assert(inspect(full,180,110,true).str.canFind("out of date"));
         assert(fitted["mapping"]["padding"]["y"].get!double == 150);
         auto fitPoint = inspect(fitted,90,55+150);
         point(fitPoint["document"],181,111);
@@ -1025,15 +1061,16 @@ private void runTests()
         assert(inspect(custom,54,54)["contributors"][0]["id"].integer == back);
         soloArgs["isolate"] = obj("kind","mask","id",3);
         auto maskImage = call("preview",soloArgs);
-        assert(inspect(solo,54,54,true).str.canFind("out of date"));
+        assert(inspect(solo,54,54)==soloHit);
         assert(inspect(maskImage,54,54)["state"].str == "transparent" &&
                inspect(maskImage,87,54)["contributors"][0]["id"].integer == gate);
         auto current = call("preview",obj("crop",rect,"pixelWidth",173));
-        assert(inspect(custom,87,54,true).str.canFind("out of date"));
+        assert(inspect(custom,87,54)==fractional);
         assert(inspect(maskImage,87,54)["artAlpha"].integer == 255);
         soloArgs["isolate"] = obj("kind","layer","id",2);
         auto rowImage = call("preview",soloArgs);
         assert(inspect(rowImage,54,54)["contributors"][0]["id"].integer == front);
+        assert(inspect(solo,54,54,true).str.canFind("out of date"));
         assert(inspect(rowImage,5,5)["state"].str == "transparent");
         foreach (invalid; [obj("kind","path","id",hidden),obj("kind","mask","id",2),
                            obj("kind","layer","id",3),obj("kind","group","id",back)])
@@ -1053,6 +1090,10 @@ private void runTests()
         edit("visible",obj("id",hidden,"visible",true));
         assert(inspect(current,87,54,true).str.canFind("out of date"));
         assert(inspect(rowImage,54,54,true).str.canFind("out of date"));
+        auto revealed = changesSince(maskRef);
+        assert(revealed["total"].integer==1 && revealed["findings"][0]["id"].integer==hidden &&
+            revealed["findings"][0]["before"]["hidden"].boolean && revealed["protectedChanges"].integer==0 &&
+            revealed["pixels"]["changedCells"].integer>0 && revealed["pixels"]["silhouetteCells"].integer==0,revealed.toString);
         auto covered = inspect(call("preview",obj("scale",100)),180,110);
         assert(covered["count"].integer == 2 && covered["contributors"][1]["id"].integer == hidden);
         edit("remove",obj("id",hidden));
@@ -1189,8 +1230,14 @@ private void runTests()
             const shapeB = panel("Plate",1,270,80,390,170,100);
             auto plain = drawing();
             auto both = [shapeA,shapeB];
+            auto finishRef = captureScene([shapeB]);
             edit("lighting",obj("ids",both,"action","shade","material","metal","angle",90,
                                 "link",7,"texture",30,"seed",45,"color","#A07842"));
+            auto changes = changesSince(finishRef);
+            assert(changes["findings"][0]["id"].integer==shapeB && changes["materials"]["metal"].integer==2 &&
+                changes["findings"][0]["changes"].array.canFind(J("direction")) &&
+                changes["findings"][0]["changes"].array.canFind(J("material")) &&
+                changes["pixels"]["changedCells"].integer>0 && changes["pixels"]["silhouetteCells"].integer==0);
             auto one = get(shapeA);
             assert(one["lighting"]["material"].str=="metal" && one["lighting"]["angle"].integer==90 &&
                 get(shapeB)["lighting"]==one["lighting"]);
@@ -1237,8 +1284,11 @@ private void runTests()
         {
             import core.sys.windows.winnt : GENERIC_READ, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_ATTRIBUTE_NORMAL;
             import std.file : write;
+            auto noWrist = captureScene();
             const wrist = panel("Wrist",1,40,60,90,120,100);
             const cuff = panel("Cuff",1,94,60,160,120,100);
+            auto expanded = changesSince(noWrist);
+            assert(expanded["pixels"]["silhouetteCells"].integer>0 && expanded["total"].integer==2);
             auto keep = get(cuff);
             auto approved = drawing();
             auto priorState = call("status"), history = call("capacity");
@@ -1263,6 +1313,12 @@ private void runTests()
             reject("propose_edit",plan([noChange],wristRegion));
             reject("review_edit",obj("revision",revision));
             auto offer = plan([first,last],wristRegion);
+            auto cuffRef = captureScene([cuff]);
+            auto untouchable = plan([forbidden],wristRegion);
+            untouchable["reference"] = cuffRef;
+            untouchable["allowedIds"] = [cuff];
+            assert(call("propose_edit",untouchable,true).str.canFind("Protected"));
+            offer["reference"] = cuffRef;
             auto proof = call("propose_edit",offer);
             auto images = reply["result"]["content"].array;
             assert(images.length == 3 && images[1]["mimeType"].str == "image/png" &&
@@ -1304,6 +1360,10 @@ private void runTests()
             assert(drawing() == approved && call("status") == priorState && call("capacity") == history);
             assert(call("review_edit",obj("revision",revision))["proposalId"].integer == ticket);
             edit("resolve_edit",accept);
+            auto corrected = changesSince(cuffRef);
+            assert(corrected["protectedChanges"].integer==0 && corrected["total"].integer==1 &&
+                corrected["findings"][0]["id"].integer==wrist &&
+                corrected["findings"][0]["changes"].array.canFind(J("geometry")));
             assert(get(cuff) == keep && render(compare,100,160) == afterImage && drawing() != approved);
             assert(call("capacity")["undo"].integer == history["undo"].integer+1);
             auto retainedBytes = call("capacity",obj("historyMemory",true))["historyMemory"]["usedBytes"].integer;
@@ -1315,6 +1375,8 @@ private void runTests()
             auto pending = call("propose_edit",plan([shift],wide))["proposalId"].integer;
             edit("move",obj("id",cuff,"dx",3,"dy",0));
             reject("resolve_edit",resolve(pending,"accept"));
+            auto conflict = changesSince(cuffRef);
+            assert(conflict["protectedChanges"].integer==1 && conflict["findings"][0]["id"].integer==cuff);
             foreach (id; [wrist,cuff]) edit("remove",obj("id",id));
             // Centerlines fit the region. The half-pixel antialiased edge does not.
             auto line = cast(int)edit("create_curve",obj("name","Edge","start",[1100,200],"end",[1180,200],
@@ -2642,8 +2704,21 @@ private void runTests()
     const glaze = cast(int)edit("create_shape",obj("name","Film","layer",15,"fill","#123456","fillOpacity",2,
         "nodes",[obj("anchor",[1390,920]),obj("anchor",[1450,920]),
                  obj("anchor",[1450,980]),obj("anchor",[1390,980])]))["id"].integer;
+    auto denseRef = captureScene([glaze]);
     auto glazeCopies = edit("repeat_grid",obj("ids",[glaze],"columns",10,"rows",10,"step",[1,1]));
     auto beforeGlaze = drawing();
+    const packets = sends;
+    auto diff = changesSince(denseRef);
+    const reads = sends-packets;
+    assert(diff["total"].integer==99 && diff["protectedChanges"].integer==0 &&
+           diff["nextOffset"].integer==24 && reads<diff["objects"].integer && diff["objects"].integer>=100);
+    auto tail = changesSince(denseRef,96);
+    assert(tail["findings"].array.length==3 && tail["nextOffset"].type==Kind.null_);
+    auto again = captureScene();
+    auto repeatScene = changesSince(again);
+    assert(repeatScene["total"].integer==0 && repeatScene["pixels"]["changedCells"].integer==0);
+    auto sceneReport = "Scene review  " ~ diff["objects"].integer.to!string ~ " paths, " ~
+        reads.to!string ~ " requests, 99 additions, 0 unchanged findings, 0 protected changes\n";
     auto glazeFrame = call("preview",obj("crop",obj("x",1400,"y",940,"width",1,"height",1),"scale",100));
     auto query = obj("revision",revision,"previewId",glazeFrame["mapping"]["previewId"],"x",0,"y",0);
     auto pageOne = call("inspect_pixel",query);
@@ -2656,7 +2731,7 @@ private void runTests()
     call("inspect_pixel",query,true);
     assert(beforeGlaze == drawing());
     foreach (tool; tools) assert(tool["name"].str["studio_".length..$] in called);
-    auto report = "PASS  MCP discovery, read-only mode, cancellation and all " ~
+    auto report = sceneReport ~ "PASS  MCP discovery, read-only mode, cancellation and all " ~
                   called.length.to!string ~ " tools against D Live\n";
     DWORD wrote;
     assert(WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), report.ptr, cast(uint)report.length, &wrote, null));

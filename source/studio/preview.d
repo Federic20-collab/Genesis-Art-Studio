@@ -204,7 +204,7 @@ private bool parseArea(ref Reader r, ref RasterFrame area)
     return area.crop(page,region,scale) && background(r,area);
 }
 
-private void base64(ref Writer w, const(char)[] bytes)
+package void base64(ref Writer w, const(char)[] bytes)
 {
     enum alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     size_t i;
