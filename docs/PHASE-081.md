@@ -3,10 +3,14 @@
 
 Use [Find color](PHASE-079.md) first. Check the returned IDs and choose which ones to edit. This example uses a working copy of Lagoon Prism and changes only the first two white highlights.
 
-```powershell
-.\live.ps1 'find-color fill #FFFFFF'
-# Use the revision from your search in place of 237.
-.\live.ps1 -Revision 237 'replace-color 2 67 68 fill #FFFFFF #ADECFE'
+```text
+.\build\studio-mcp.exe --live "find-color fill #FFFFFF"
+```
+
+Use the revision from your search in place of 237.
+
+```text
+.\build\studio-mcp.exe --live --revision 237 "replace-color 2 67 68 fill #FFFFFF #ADECFE"
 ```
 
 The same operation through `studio_replace_color` takes these arguments.

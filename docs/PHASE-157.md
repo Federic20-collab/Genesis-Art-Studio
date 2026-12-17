@@ -39,7 +39,7 @@ The smaller fixed footprint helps even before the first change. History grows as
 
 [Live](../source/studio/live.d) acquires a temporary document for operations that need one and releases it on return, including error paths. A pending correction keeps its own document across requests. The working editor arrays remain fixed. This revision changes neither the saved project format nor the public drawing limit.
 
-Run `./check.ps1` from the repository. The [history tests](../tests/history_tests.d) deny a group allocation during a drag and after Undo, simulate a failed save, and exchange layer stacks and 16-anchor contours repeatedly. The [Live tests](../tests/live_tests.d) deny temporary and history storage, retry a grid edit and retry an external reload. They verify the baseline, revision, paths and retained actions. The [assistant tests](../tests/mcp_tests.d) include a blocked file replacement and the optional memory report.
+Run `dmd.exe -m64 -i=tools -run check.d` from the repository. The [history tests](../tests/history_tests.d) deny a group allocation during a drag and after Undo, simulate a failed save, and exchange layer stacks and 16-anchor contours repeatedly. The [Live tests](../tests/live_tests.d) deny temporary and history storage, retry a grid edit and retry an external reload. They verify the baseline, revision, paths and retained actions. The [assistant tests](../tests/mcp_tests.d) include a blocked file replacement and the optional memory report.
 
 A writable Live client can receive `scratch-memory` or `history-memory` before a save. Free memory and read the revision again. The file watcher reports an unavailable drawing until a failed reload can be resolved.
 

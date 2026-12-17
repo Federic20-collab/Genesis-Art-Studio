@@ -33,7 +33,7 @@ Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies
 
 ## Work with a character sheet
 
-The optional [sheet companion](docs/PHASE-230.md) is built from source. Keep front, side, back and three-quarter drawings together. [Preview a shared color](docs/PHASE-237.md), [switch an expression](docs/PHASE-270.md) or [inspect a full-resolution detail](docs/PHASE-271.md). The [Blender handoff](docs/GUIDE.md#blender-reference-scenes) places measured images and landmarks in four scenes. Blender is optional.
+The optional [sheet companion](docs/PHASE-230.md) is built from source. Keep front, side, back and three-quarter drawings together. [Preview a shared color](docs/PHASE-237.md), [switch an expression](docs/PHASE-270.md) or [inspect a full-resolution detail](docs/PHASE-271.md). The [Blender handoff](docs/GUIDE.md#blender-reference-scenes) exports measured images and landmarks to four GLB scenes. Blender is optional.
 
 ## Draw with Mira
 
@@ -88,7 +88,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Read a whole drawing at one revision](docs/PHASE-220.md) | Compare a complete drawing, pose and lighting with a saved in-memory reference. Protect important paths during a proposal. |
 | [Define a reusable character](docs/PHASE-230.md) | Use the offline `studio-sheet` companion to compare four views and preview a shared color on separate native copies. |
 | [Check the path limit](docs/PHASE-241.md) | Draw up to 2,048 paths on 128 rows. Check the history budget before a large edit. |
-| [Prepare Blender references](docs/PHASE-250.md) | Send measured images, pose guides and swatches to a clean Blender file. |
+| [Prepare Blender references](docs/PHASE-250.md) | Export four GLB files with measured images, pose guides and swatches. |
 | [Recover an unfinished path](docs/PHASE-263.md) | Use **File → Recover draft** and save the recovered drawing under a new name. |
 | [Export a detail from a character sheet](docs/PHASE-271.md) | Use the sheet companion to save a face or hand crop at 50%, 100%, 200% or 400%. |
 | [Review the development release](docs/PHASE-280.md) | See which checks passed and which hardware and art trials remain. |
@@ -152,21 +152,21 @@ The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from
 
 ## Build and check
 
-Install [DMD for Windows](https://dlang.org/download.html), the only development tool you need to install. Clone or extract this repository and run the following command in PowerShell from the project folder.
+Install [DMD for Windows](https://dlang.org/download.html), the only development tool you need to install. Clone or extract this repository and run the following command from the project folder.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
+```text
+dmd.exe -m64 -i=tools -run check.d
 ```
 
 Open `build\Genesis Art Studio.exe` after the checks pass. The offline build also tests the examples, file formats, exports, assistant tools, licenses and checksums. The [release workflow](.github/workflows/windows-release.yml) tests the standalone editor without DMD on the search path.
 
-[Toolchain and checks](docs/TOOLCHAIN.md) · [Architecture](docs/ARCHITECTURE.md) · [File register](PROVENANCE.json) · [All phase guides](docs/)
+[D build commands](docs/D-BUILD.md) · [Toolchain and checks](docs/TOOLCHAIN.md) · [Architecture](docs/ARCHITECTURE.md) · [File register](PROVENANCE.json) · [All phase guides](docs/)
 
 ## Licenses
 
 | Original project files | Terms |
 | --- | --- |
-| D code, tests, PowerShell scripts, the Blender host script and the release workflow | [BSD Zero Clause License (0BSD)](LICENSE) |
+| D code, tests, build tools and the release workflow | [BSD Zero Clause License (0BSD)](LICENSE) |
 | Documentation, artwork, screenshots and project data | [CC0 1.0 Universal](LICENSE-CC0) |
 
 The [register](PROVENANCE.json) lists the license of each file. The split starts with Phase 020. Material published under CC0 in earlier commits remains available under CC0. The licenses apply to the extent of the contributors’ rights. Your own drawings are yours to license.

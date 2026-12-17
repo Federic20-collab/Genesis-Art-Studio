@@ -4,7 +4,7 @@
 
 Append view names to skip them. This example leaves back and side views alone.
 
-```powershell
+```text
 .\build\studio-sheet.exe preview .\Version1 .\Work .\Trial Hair 473253 245773 Back Side
 ```
 

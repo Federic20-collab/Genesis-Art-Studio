@@ -3,10 +3,10 @@
 
 Use this to find every editable object that uses an exact stored RGB color. For the color of a rendered pixel after blending, use [sampling](LIVE.md) instead.
 
-With Live enabled on a saved drawing, run the following in PowerShell.
+With Live enabled on a saved drawing, run the following in a terminal.
 
-```powershell
-.\live.ps1 'find-color fill #FFFFFF'
+```text
+.\build\studio-mcp.exe --live "find-color fill #FFFFFF"
 ```
 
 On Lagoon Prism, the result contains nine IDs in back-to-front order. The revision varies with the session.

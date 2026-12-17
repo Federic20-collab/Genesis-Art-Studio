@@ -32,41 +32,30 @@ Studio 0.280.0 provides [89 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 1
 
 In Studio 0.181.0 an artist can [bind selected artwork](PHASE-181.md) before a local or assistant pose move. A pose update can move the on-screen preview. The temporary paths stay outside the saved drawing, Live drawing reads and mapped previews. The artist must apply or cancel in the editor. Applying returns to the drawing with unsaved edits. Save normally before resuming Live drawing changes. Bind and Apply have no assistant command in this version.
 
-For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. The PowerShell client and pipe below work independently.
+For a tool-aware client, the optional [Studio MCP bridge](PHASE-009.md) exposes named tools with argument descriptions. The standard build includes the D bridge. Run `.\build\studio-mcp.exe --config --read-only` to print its inspection-only configuration. Use the same D executable in command-line mode to send individual Live commands.
 
-Studio does not run a model or require a cloud account. A local assistant such as a tool-enabled Qwen session can use the PowerShell client or the pipe directly. A chat interface without access to files or tools cannot control the canvas. No API credentials are stored. No model-specific integration or third-party service was used in the tests.
+Studio does not run a model or require a cloud account. A local assistant such as a tool-enabled Qwen session can use the D command-line client or the pipe directly. A chat interface without access to files or tools cannot control the canvas. No API credentials are stored. No model-specific integration or third-party service was used in the tests.
 
 A short instruction for a trusted local assistant follows.
 
-> Work on the open Genesis Art Studio drawing with live.ps1. Read status first, inspect objects by ID and apply each authorized change as soon as it is ready. Carry the returned revision into the next edit. Stop on a conflict, pause or stale revision and check the new state. Do not send the drawing anywhere.
+> Work on the open Genesis Art Studio drawing with `studio-mcp.exe --live`. Read status first, inspect objects by ID and apply each authorized change as soon as it is ready. Carry the returned revision into the next edit. Stop on a conflict, pause or stale revision and check the new state. Do not send the drawing anywhere.
 
-### PowerShell client
+### D command-line client
 
-Run [live.ps1](../live.ps1) from the project directory. The first call below is read-only. The response includes a revision number immediately after `ok`.
+Run the [D client](../assistant/live.d) from the project folder. These calls read the current revision and inspect object 100.
 
-```powershell
-.\live.ps1 status
-.\live.ps1 'get 100'
+```text
+.\build\studio-mcp.exe --live status
+.\build\studio-mcp.exe --live "get 100"
 ```
 
-This example moves the wing of a **copy of Lagoon A** to its position in B. It changes the saved file. Inspect the result of the read before changing a drawing.
+On a saved working copy, replace 237 with the revision immediately after `ok` in your inspection reply. Check the object ID and anchor before editing.
 
-```powershell
-$object = .\live.ps1 'get 100'
-$object
-$revision = [uint32]($object.Split(' ')[1])
-.\live.ps1 -Revision $revision -Command 'anchor 100 3 1468 234'
+```text
+.\build\studio-mcp.exe --live --revision 237 "anchor 100 3 1468 234"
 ```
 
-A PowerShell pipeline can pass several commands on one connection. The client flushes one request at a time and advances the supplied revision after each successful save. Earlier accepted commands stay saved even if the next one fails.
-
-```powershell
-$state = .\live.ps1 status
-$revision = [uint32]($state.Split(' ')[1])
-'fill 66 #75E8FC on', 'move 77 -1 11' | .\live.ps1 -Revision $revision
-```
-
-If local scripts are disabled in Windows PowerShell, use a process-scoped invocation such as `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\live.ps1 status`.
+For several edits, use `studio-mcp.exe --live --revision 237 --stdin` and supply one UTF-8 command per line on standard input. The client sends each line immediately and advances its revision only after a successful save. A rejection stops the sequence. Earlier saved commands stay applied.
 
 The optional D bridge can [wait briefly for the previous client](PHASE-063.md) if the local pipe is busy. This happens only before it has sent anything. A timeout after sending still requires inspecting the saved drawing.
 

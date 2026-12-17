@@ -26,6 +26,6 @@ The sample comes from the same 1600 × 1000 render as PNG export. It excludes th
 { "revision": 42, "id": 25, "target": "stop", "slot": 2, "x": 899, "y": 655 }
 ```
 
-The [Live client](LIVE.md) can read the pixel directly with `.\live.ps1 'sample 899 655 transparent'`. A single pick command samples and applies the color against the same revision. A changed drawing saves and redraws immediately. Empty pixels, locked targets, stale revisions and invalid stops leave the drawing unchanged. Inspect the current state before retrying.
+The [Live client](LIVE.md) can read the pixel directly with `.\build\studio-mcp.exe --live "sample 899 655 transparent"`. A single pick command samples and applies the color against the same revision. A changed drawing saves and redraws immediately. Empty pixels, locked targets, stale revisions and invalid stops leave the drawing unchanged. Inspect the current state before retrying.
 
 [Pixel tests](../tests/sample_tests.d) cover transparency, compositing, view conversion and Undo. [Live tests](../tests/live_tests.d) check revision handling, rendering errors and map reuse. [Bridge tests](../tests/mcp_tests.d) exercise both tools on an isolated drawing.

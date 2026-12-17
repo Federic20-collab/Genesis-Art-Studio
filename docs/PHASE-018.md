@@ -57,6 +57,6 @@ Use the same `stops` array with `studio_gradient` alongside mode, start and end,
 
 Files with interior stops or reduced stop opacity use `GenesisArtStudio 6`. Each active gradient has a `stops` line giving the total count and ordered triples of position, RGB and opacity. Endpoint colors must match the paint and gradient records. The writer selects the earliest compatible format. Studio continues to read versions 1–5. Older builds cannot read version 6.
 
-The [stop tests](../tests/stop_tests.d) cover insertion, clamping, transparency, hit testing, reversal, lock protection and history. [Document tests](../tests/document_tests.d) check invalid lists, maximum capacity and round trips. [Export checks](../check.ps1) compare actual linear and radial pixels, a zoomed preview and SVG stop attributes. Recovery and assistant tests use isolated files.
+The [stop tests](../tests/stop_tests.d) cover insertion, clamping, transparency, hit testing, reversal, lock protection and history. [Document tests](../tests/document_tests.d) check invalid lists, maximum capacity and round trips. [Export checks](../check.d) compare actual linear and radial pixels, a zoomed preview and SVG stop attributes. Recovery and assistant tests use isolated files.
 
 A manual test added a yellow stop at 41%, set its opacity to 33%, then moved it to 66% on the canvas. Delete removed the stop and one Undo restored the exact color, position and opacity.

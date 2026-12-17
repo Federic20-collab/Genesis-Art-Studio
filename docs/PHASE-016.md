@@ -26,6 +26,6 @@ PNG and Live previews use the same painting code as the canvas. SVG paths use `f
 
 ## Verification
 
-The [editor tests](../tests/opacity_tests.d) cover cancellation, Undo, Redo, duplication, locks, selection and click-through. [File tests](../tests/document_tests.d) reject invalid percentages and round-trip full capacity. [Export checks](../check.ps1) sample a translucent red rectangle, its overlap with blue, a green outline and a separate black stroke. The overlap should be about 75% opaque with approximately twice as much blue as red. File and Live tests also cover long Unicode group names.
+The [editor tests](../tests/opacity_tests.d) cover cancellation, Undo, Redo, duplication, locks, selection and click-through. [File tests](../tests/document_tests.d) reject invalid percentages and round-trip full capacity. [Export checks](../check.d) sample a translucent red rectangle, its overlap with blue, a green outline and a separate black stroke. The overlap should be about 75% opaque with approximately twice as much blue as red. File and Live tests also cover long Unicode group names.
 
 In a temporary Studio window a drag to 51% lightened an oval's fill and left its dark outline unchanged. One Undo restored 100% and a second returned to the blank canvas. No project artwork changed.

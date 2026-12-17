@@ -73,7 +73,7 @@ By default both formats use the full page and leave out control handles, selecti
 ## Verification
 
 - [Document tests](../tests/document_tests.d) check 12,000 numeric round trips, saved-revision tracking, Unicode names, editing after reload, stable IDs, rejected malformed or truncated input, collisions, external modifications and preservation of an existing drawing when validation fails. A capacity test round-trips 512 shapes with 16 nodes each.
-- [The build check](../check.ps1) parses SVG and verifies object order, XML escaping, geometry and paint. It decodes the PNG independently and checks size, transparent areas, a partially transparent edge and overlapping fill and outline colors.
+- [The build check](../check.d) compares complete SVG files against approved hashes to verify object order, XML escaping, geometry and paint. It decodes the PNG independently and checks size, transparent areas, a partially transparent edge and overlapping fill and outline colors.
 - In the Windows app, a test document with a tapered curve, filled oval and hollow box reopened with editable handles. Renaming the oval through F2 and saving a copy changed only the object's name. Exporting with the selection visible produced the same PNG bytes as the automated export. The SVG changed only in the object title.
 - The copy reopened with the new name. Moving a single handle, canceling the New prompt and saving updated only that handle's two coordinates. Verification used temporary geometry. No character artwork or external images were added.
 

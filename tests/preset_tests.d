@@ -263,7 +263,7 @@ private int expressions()
     return 0;
 }
 
-// check.ps1 runs this binary two directories below the project root.
+// check.d runs this binary two directories below the project root.
 private int gallery()
 {
     import studio.document : Document, loadProject;

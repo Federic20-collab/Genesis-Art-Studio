@@ -4,7 +4,7 @@
 
 The version number and parent digest connect successive character folders. Verify both folders before restoring. This writes a third version with the parent’s drawing, guides and optional expression files.
 
-```powershell
+```text
 .\build\studio-sheet.exe restore .\Version2 .\Version1 .\Version3
 ```
 

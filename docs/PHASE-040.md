@@ -33,7 +33,7 @@ Press **N**, then **Shift+B**. Choose the fifth starter brush and press **W**. T
 
 ## Compatibility and checks
 
-The editor runs on Windows x64 without DMD or an installer. The executable is unsigned. Compare the output of `Get-FileHash .\Genesis-Art-Studio.exe` with the SHA-256 file from the [same release](https://github.com/Federic20-collab/Genesis-Art-Studio/releases).
+The editor runs on Windows x64 without DMD or an installer. The executable is unsigned. Compare the output of `certutil.exe -hashfile Genesis-Art-Studio.exe SHA256` with the SHA-256 file from the [same release](https://github.com/Federic20-collab/Genesis-Art-Studio/releases).
 
 Keep the original file when moving between releases. Phase 040 opens drawing formats 1 through 16 and writes the earliest compatible format. Amber Orbit uses format 15. Hiding a folder uses format 16. The Phase 021 editor cannot open those files. This version supports 16 layer rows including masks and 512 objects. Revisit these limits when larger drawings make it hard to keep alternate versions in one file.
 

@@ -4,7 +4,7 @@
 
 The [source build](TOOLCHAIN.md) includes `studio-sheet.exe`, an offline D companion to the editor. Put four drawings in one folder using the names `Front`, `Side`, `Back` and `ThreeQuarter`. For each name supply a `.genart` drawing, a matching `.gasguides` layout containing a pose and an optional `.gaslook` expression.
 
-```powershell
+```text
 .\build\studio-sheet.exe capture "Courier" .\Work .\Version1
 .\build\studio-sheet.exe verify .\Version1
 ```

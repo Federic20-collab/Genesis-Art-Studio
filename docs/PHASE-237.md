@@ -4,7 +4,7 @@
 
 To try a common pigment on every eligible part of a named feature, use a fresh destination folder. Give both colors as six hexadecimal digits.
 
-```powershell
+```text
 .\build\studio-sheet.exe preview .\Version1 .\Work .\Version2 Brow 56334A 2166AF
 ```
 

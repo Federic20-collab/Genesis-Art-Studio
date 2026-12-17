@@ -19,18 +19,18 @@ If a `.writing` file is blocking a save, preserve it and the original. Choose **
 
 Build `studio-sheet.exe` with the [source checks](TOOLCHAIN.md). Prepare a [four-view version](PHASE-230.md) with one column per view. Name the layers for [clothing](PHASE-252.md), [hair and accessories](PHASE-253.md). Use new output names. This example assumes a 1,740 mm character. Run it from the Studio source folder.
 
-```powershell
+```text
 .\build\studio-sheet.exe planes .\v1 1740 .\plates
 .\build\studio-sheet.exe check-planes .\v1 .\plates
 ```
 
-With a checked package and Blender installed, run the optional importer using Blender's own interpreter. Replace `blender` with the executable path if needed.
+Create a fresh folder containing one self-contained GLB for each view and a projection report.
 
-```powershell
-blender --background --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 --python .\assistant\studio_planes.py -- .\v1 .\plates .\Study.blend
+```text
+.\build\studio-sheet.exe scene .\v1 .\plates .\Study
 ```
 
-Open Study.blend and select a scene. Whole is initially visible. Enable a separate image in the Outliner to inspect it. Check Study.json for the [projection result](PHASE-260.md). For updates use a [new package](PHASE-258.md). Blender remains separate from the editor and build.
+In Blender, choose **File → Import → glTF 2.0** and select `Study\Front.glb` or another view. Select the imported camera and match the render aspect to your page. Whole is centered. The four individual plates sit to the right. To overlay a part, hide Whole and set the part’s local X to zero. Save your own Blender file. Check `Study\Report.json` for the [projection result](PHASE-260.md). For updates use a [new package](PHASE-258.md). Blender remains separate from the editor and build.
 
 [Studio 0.249.0](PHASE-241.md) allows 2,048 objects, 128 layer rows and [16 MiB per native file](PHASE-247.md). Keep a version compatible with older readers when sharing large work.
 
@@ -460,7 +460,7 @@ Ask a read-only assistant to [preview a different expression](PHASE-101.md). It 
 
 With a trusted writable assistant, ask to [show an expression in Studio](PHASE-102.md). The right pane says **Live proposal**. Click **Apply** in that pane to adopt the layer choices, then **Ctrl+S** to save. **Ctrl+Shift+F11** closes the comparison.
 
-See [Live editing](LIVE.md) for the PowerShell client, Qwen and other assistant workflows, access limits and the command reference.
+See [Live editing](LIVE.md) for the D command-line client, Qwen and other assistant workflows, access limits and the command reference.
 
 ## Editable drawings and export
 

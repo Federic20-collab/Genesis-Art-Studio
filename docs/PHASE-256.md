@@ -2,6 +2,6 @@
 
 # Phase 256 · Verify a clean Blender import
 
-Blender is optional. Run the [offline import](GUIDE.md#blender-reference-scenes) from a new background host. The helper creates four scenes, packs the images and checks a reloaded file. It needs no plug-in and does not change the Studio sources. Use a new destination. Keep the generated JSON report beside the blend file.
+Blender is optional. Follow the [offline GLB handoff](GUIDE.md#blender-reference-scenes). The D exporter writes four individual views, embeds the images and checks the files on disk. Keep Report.json with the GLB files. Import one view into a clean scene and save a Blender file manually. Check the camera aspect and visible plates in the target application.
 
 [Previous](PHASE-255.md) · [Next](PHASE-257.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)

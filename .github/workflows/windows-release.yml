@@ -18,103 +18,25 @@ jobs:
       contents: write
     defaults:
       run:
-        shell: pwsh
+        shell: cmd
     steps:
-      - name: Fetch the public source at the triggering commit
-        run: |
-          git init --quiet .
-          git config core.autocrlf false
-          git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
-          git fetch --no-tags --depth=1 origin $env:GITHUB_SHA
-          if ($LASTEXITCODE) { throw 'Source download failed.' }
-          git checkout --quiet --detach FETCH_HEAD
-          if ($LASTEXITCODE -or (git rev-parse HEAD) -cne $env:GITHUB_SHA) { throw 'Wrong source revision.' }
-
-      - name: Verify the DMD archive and run the offline build
-        run: |
-          $uri = 'https://downloads.dlang.org/releases/2.x/2.114.0/dmd.2.114.0.windows.7z'
-          $expected = 'E9F3664D070E2465E09E8E00979C9C4C136C7FFF7CA94D73F6768AEC50E7B4C1'
-          $archive = Join-Path $env:RUNNER_TEMP 'dmd.7z'
-          Invoke-WebRequest -Uri $uri -OutFile $archive -MaximumRetryCount 3 -RetryIntervalSec 5
-          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -cne $expected) {
-            throw 'DMD archive checksum mismatch.'
-          }
-          & 7z.exe x -bso0 -bsp0 -y "-o$env:RUNNER_TEMP" $archive
-          if ($LASTEXITCODE) { throw 'DMD extraction failed.' }
-          $bin = Join-Path $env:RUNNER_TEMP 'dmd2\windows\bin64'
-          $env:PATH = "$bin;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
-          $env:LIB = $null
-          $env:LIBPATH = $null
-          $env:INCLUDE = $null
-          & .\check.ps1
-          if ($LASTEXITCODE) { throw 'Verification failed.' }
-
-      - name: Stage only the standalone editor and its checksum
-        run: |
-          $build = Get-Content -LiteralPath 'build\BUILD.json' -Raw | ConvertFrom-Json
-          $exe = 'Genesis-Art-Studio.exe'
-          $standalone = Join-Path $env:RUNNER_TEMP 'standalone'
-          [void](New-Item -ItemType Directory -Path $standalone)
-          $path = Join-Path $standalone $exe
-          Copy-Item -LiteralPath 'build\Genesis Art Studio.exe' -Destination $path
-          $sha = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($sha -cne $build.sha256 -or $build.spdx -cne '0BSD') { throw 'Unexpected release artifact.' }
-          "$sha  $exe" | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP "$exe.sha256") -Encoding ascii
-          "Verified $exe at $env:GITHUB_SHA with SHA-256 $sha" >> $env:GITHUB_STEP_SUMMARY
-
-      - name: Launch the editor alone without DMD on the search path
-        run: |
-          $standalone = Join-Path $env:RUNNER_TEMP 'standalone'
-          $path = Join-Path $standalone 'Genesis-Art-Studio.exe'
-          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-          if (Get-Command dmd.exe -ErrorAction SilentlyContinue) { throw 'Compiler visible to the launch test.' }
-          if (@(Get-ChildItem -LiteralPath $standalone -Force).Count -ne 1) { throw 'Unexpected extra files.' }
-          $app = Start-Process -FilePath $path -WorkingDirectory $standalone -WindowStyle Hidden -PassThru
-          try {
-            if (!$app.WaitForInputIdle(15000)) { throw 'Editor did not enter its message loop.' }
-            Start-Sleep -Seconds 2
-            $app.Refresh()
-            if ($app.HasExited) { throw "Editor exited during startup with code $($app.ExitCode)." }
-            $foreign = @($app.Modules | Where-Object {
-              $_.FileName -ine $path -and !$_.FileName.StartsWith("$env:SystemRoot\", [StringComparison]::OrdinalIgnoreCase)
-            })
-            if ($foreign.Count) { throw "Unexpected runtime modules: $($foreign.ModuleName -join ', ')" }
-            'Standalone startup passed with only the editor and Windows modules loaded.' >> $env:GITHUB_STEP_SUMMARY
-          } finally {
-            if (!$app.HasExited) { Stop-Process -InputObject $app -Force }
-            $app.Dispose()
-          }
-
-      - name: Publish the verified Windows build
+      - name: Initialize checkout
+        run: git init --quiet .
+      - name: Preserve source bytes
+        run: git config core.autocrlf false
+      - name: Fetch the exact revision
+        run: git fetch --no-tags --depth=1 https://github.com/Federic20-collab/Genesis-Art-Studio.git %GITHUB_SHA%
+      - name: Check out the triggering commit
+        run: git checkout --quiet --detach FETCH_HEAD
+      - name: Download the D compiler
+        run: curl.exe --fail --location --retry 3 --output "%RUNNER_TEMP%\dmd.7z" https://downloads.dlang.org/releases/2.x/2.114.0/dmd.2.114.0.windows.7z
+      - name: Verify the pinned archive before extraction
+        run: certutil.exe -hashfile "%RUNNER_TEMP%\dmd.7z" SHA256 | findstr.exe /ix E9F3664D070E2465E09E8E00979C9C4C136C7FFF7CA94D73F6768AEC50E7B4C1
+      - name: Extract the D compiler
+        run: 7z.exe x -bso0 -bsp0 -y "-o%RUNNER_TEMP%" "%RUNNER_TEMP%\dmd.7z"
+      - name: Run D checks and launch the staged editor alone
+        run: '"%RUNNER_TEMP%\dmd2\windows\bin64\dmd.exe" -m64 -i=tools -run check.d --release'
+      - name: Publish the verified build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          $short = $env:GITHUB_SHA.Substring(0, 8)
-          $tag = "windows-$env:GITHUB_RUN_NUMBER-$short"
-          $exe = Join-Path $env:RUNNER_TEMP 'standalone\Genesis-Art-Studio.exe'
-          $checksum = Join-Path $env:RUNNER_TEMP 'Genesis-Art-Studio.exe.sha256'
-          $versionLine = Select-String -LiteralPath 'source/studio/document.d' -Pattern '^enum studioVersion = "(\d+\.\d+\.\d+)";$'
-          if (@($versionLine).Count -ne 1) { throw 'Cannot identify the Studio version.' }
-          $version = $versionLine.Matches[0].Groups[1].Value
-          $repo = "https://github.com/$env:GITHUB_REPOSITORY"
-          $title = "Genesis Art Studio $version · Windows x64 · Build $env:GITHUB_RUN_NUMBER"
-          $heading = "## Highlights in $version"
-          $readme = Get-Content -LiteralPath 'README.md' -Raw -Encoding utf8
-          $section = [regex]::Match($readme, '(?ms)^' + [regex]::Escape($heading) + '\r?\n(.+?)(?=^## |\z)')
-          $highlights = if ($section.Success) { $section.Groups[1].Value.Trim() } else { '' }
-          $notes = @"
-          Download **Genesis-Art-Studio.exe** and run it on Windows x64. No compiler or installer is needed.
-          This build is unsigned. The SHA-256 file lets you verify the download.
-
-          $highlights
-
-          [Recent features and screenshots]($repo/blob/$env:GITHUB_SHA/README.md#recent-features) · [User guide]($repo/blob/$env:GITHUB_SHA/docs/GUIDE.md) · [Try a saved expression]($repo/blob/$env:GITHUB_SHA/README.md#try-a-saved-expression)
-
-          [Source and instructions](https://github.com/$env:GITHUB_REPOSITORY/tree/$env:GITHUB_SHA) · [0BSD code](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA/LICENSE) · [CC0 artwork and documentation](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA/LICENSE-CC0)
-          "@
-          # A delayed job or manual rerun of an older commit must not take over the download link.
-          $head = gh api "repos/$env:GITHUB_REPOSITORY/commits/main" --jq .sha
-          if ($LASTEXITCODE) { throw 'Cannot verify the current branch.' }
-          $latest = if ($head -ceq $env:GITHUB_SHA) { '--latest' } else { '--latest=false' }
-          gh release create $tag $exe $checksum --target $env:GITHUB_SHA --title $title --notes $notes $latest
-          if ($LASTEXITCODE) { throw 'Release publication failed.' }
+        run: '"%RUNNER_TEMP%\dmd2\windows\bin64\dmd.exe" -m64 -i=tools -run check.d --publish'

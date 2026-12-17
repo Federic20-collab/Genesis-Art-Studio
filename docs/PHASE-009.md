@@ -8,9 +8,9 @@ A compatible assistant can inspect the open drawing and work with editable curve
 ## Connect a client
 
 1. Open a working copy in Studio. Save it as a `.genart` file and turn on **Live** with **Ctrl+L**.
-2. Run the [project build](../README.md#build-and-check) once. From the project folder, print a read-only configuration in PowerShell.
+2. Run the [project build](../README.md#build-and-check) once. From the project folder, print a read-only configuration in a terminal.
 
-```powershell
+```text
 .\build\studio-mcp.exe --config --read-only
 ```
 
@@ -18,7 +18,7 @@ A compatible assistant can inspect the open drawing and work with editable curve
 4. Ask the assistant to use `studio_status`, find `upper lid` with `studio_objects` and inspect object 100 with `studio_get`. This is a safe first check on a copy of Lagoon.
 5. For editing, generate a configuration without `--read-only`. Review the tools you allow. Clients that present separate executable and argument fields can use the generated `command` and `args` values directly. Disable Live in Studio to disconnect the drawing.
 
-```powershell
+```text
 .\build\studio-mcp.exe --config
 ```
 

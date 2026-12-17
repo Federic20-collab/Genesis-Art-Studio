@@ -20,19 +20,19 @@ For four views on a 1600 × 1000 page with 10% margins, the side column has cent
 
 Hidden settings remain available. Check visibility before treating them as active guides. Guide changes are independent of drawing history. Read again just before positioning an authorized edit, even when the revision matches. A read during a captured drag returns `paused`. The tool cannot move guides, edit objects or save a file.
 
-## PowerShell and Live
+## D command line and Live
 
 From the project directory, run the following command.
 
-```powershell
-.\live.ps1 guides
+```text
+.\build\studio-mcp.exe --live guides
 ```
 
 The [Live pipe](LIVE.md) accepts `guides` on a line by itself. A reply starts with `ok REV guides canvas WIDTH HEIGHT`. Next come `visible`, `columns`, `halves`, `margin`, `divisions` and `landmarks`, each followed by an integer. Flags use 0 or 1. The height is a count of half heads. After `axes` there is one X per column. After `levels` there are `halves + 1` Y values. Each of `shoulders`, `waist`, `hips` and `knees` has a percentage and a Y value. All of these values come from the same request.
 
 ## Windows verification
 
-On 16 December 2026 the standalone editor opened a copy of Lagoon Prism with only Windows directories on PATH. The PowerShell client and `studio-mcp.exe --read-only` both reported hidden guides and Waist at 38% (Y 394.4). After **F8** and a mouse drag, both reported visible guides and Waist at 44% (Y 447.2). The native window showed 44%. Both reads gave three columns, center X 800 for Side and 16 measurements from Y 60 to 940. The drawing revision, 137 objects, zero Live edits and working copy SHA-256 stayed unchanged. Live was switched off afterward.
+On 16 December 2026 the standalone editor opened a copy of Lagoon Prism with only Windows directories on PATH. The original command-line client and `studio-mcp.exe --read-only` both reported hidden guides and Waist at 38% (Y 394.4). After **F8** and a mouse drag, both reported visible guides and Waist at 44% (Y 447.2). The native window showed 44%. Both reads gave three columns, center X 800 for Side and 16 measurements from Y 60 to 940. The drawing revision, 137 objects, zero Live edits and working copy SHA-256 stayed unchanged. Live was switched off afterward.
 
 ## Next check
 

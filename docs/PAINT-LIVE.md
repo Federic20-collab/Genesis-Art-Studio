@@ -15,7 +15,7 @@ Use **Assistant** in [Paint or Materials](PAINT.md). Studio ships a drawing engi
 
 Build the [source](../README.md#build-and-check) and run one of these commands to print a local configuration. Register the resulting entry with the client. The commands only print settings.
 
-```powershell
+```text
 .\build\studio-mcp.exe --paint --read-only --config
 .\build\studio-mcp.exe --paint --config
 ```

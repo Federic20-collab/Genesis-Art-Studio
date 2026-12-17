@@ -1,30 +1,30 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Building on Windows x64
 
-Install [DMD for Windows](https://dlang.org/download.html). The complete distribution supplies the compiler, linker, Windows import libraries and D standard library. The project uses the PowerShell included with Windows. The build runs offline.
+Install [DMD for Windows](https://dlang.org/download.html). The complete distribution supplies the compiler, linker, Windows import libraries and D standard library. The build runs offline.
 
-Open a new PowerShell window in the project folder and run
+Open a terminal in the project folder and run
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\check.ps1
+```text
+dmd.exe -m64 -i=tools -run check.d
 ```
 
 Open `build\Genesis Art Studio.exe` to draw. The same command builds the optional [assistant bridge](PHASE-009.md) as `build\studio-mcp.exe`. If you already configured a client, run `.\build\studio-mcp.exe --config --read-only` and update its Studio entry. Leave off `--read-only` for editing.
 
 ## Tested setup
 
-On 14 December 2026 the full check ran on Windows 10 Home x64, build 19045, with DMD 2.112.0 and 2.114.0. Verification used Windows PowerShell 5.1 and PowerShell 7. The test process had only Windows folders and the selected DMD binaries on its search path. The test cleared the library and include search variables.
+On 14 December 2026 the full check ran on Windows 10 Home x64, build 19045, with DMD 2.112.0 and 2.114.0. For the current driver, see [D build verification](D-BUILD.md). The test process had only Windows folders and the selected DMD binaries on its search path. The test cleared the library and include search variables.
 
-If the command cannot find DMD, run `Get-Command dmd.exe` in a new shell. Check that the selected compiler belongs to a complete Windows installation. The script locates `lld-link.exe` beside `dmd.exe`, then resolves `lib64` and `lib64\mingw` relative to that directory. Both tested releases include LLD 9.0.0.
+If the command cannot find DMD, run `where.exe dmd.exe` in a new shell. Check that the selected compiler belongs to a complete Windows installation. The D driver locates `lld-link.exe` beside `dmd.exe`, then resolves `lib64` and `lib64\mingw` relative to that directory. Both tested releases include LLD 9.0.0.
 
 ## What the build checks
 
 - The [file register](../PROVENANCE.json), license markers and SHA-256 checksums cover the project sources, documentation and art.
 - The editor, probe, native tests and Live fixture use DMD’s [BetterC mode](https://dlang.org/spec/betterc.html), explicit entry points and explicit Windows import libraries. The [startup module](../source/studio/platform/startup.d) supplies the floating-point marker and a byte comparison emitted by DMD 2.114. The editor imports nine Windows DLLs. [Phase 276](PHASE-276.md) sets and verifies an 8 MiB stack reserve for native BetterC targets. Windows grows the committed stack as needed.
 - The bridge, sheet companion and bridge integration tests use the D runtime and Phobos supplied with DMD. They import KERNEL32, ADVAPI32, SHELL32, MSVCRT and UCRTBASE from Windows. The [sheet companion](PHASE-230.md) also uses Direct2D and OLE32 to render previews. Both companions share the editor’s document parser. The large MCP assertion driver skips the optimizer to keep local iteration practical. The editor and bridge still use optimization.
-- Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. The script checks DMD’s import report against the listed project files and compiler headers. It allows Phobos only for the standard D targets. It reads each executable’s x64 PE import directory and compares the DLLs with that target’s list.
-- The build uses reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay in `build/`. Run `.\check.ps1 -Candidate` to leave the main editor executable and its build record untouched while Studio is open. Close active bridge clients before rebuilding the bridge. Run one build at a time.
-- The [Windows probe](../tests/windows_probe.d) checks the desktop handle and a Direct2D factory. The editor uses DirectWrite for interface text, Segoe UI from Windows and Windows Imaging Component for PNG encoding. The document tests parse exported SVG and decode PNG pixels using Windows components.
+- Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. The D driver checks DMD’s import report against the listed project files and compiler headers. It allows Phobos only for the standard D targets. It reads each executable’s x64 PE import directory and compares the DLLs with that target’s list.
+- The build uses reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay in `build/`. Run `dmd.exe -m64 -i=tools -run check.d --candidate` to leave the main editor executable and its build record untouched while Studio is open. Close active bridge clients before rebuilding the bridge. Run one build at a time.
+- The [Windows probe](../tests/windows_probe.d) checks the desktop handle and a Direct2D factory. The editor uses DirectWrite for interface text, Segoe UI from Windows and Windows Imaging Component for PNG encoding. The document tests verify the complete exported SVG bytes and decode PNG pixels using Windows components.
 
 The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amber Lift preset](../art/eye-001/Amber-Lift.gaslook) are tested together. The checks open the actual files, verify the seven-layer stack and 90-pixel wing difference, apply both choices and undo them. Each documentation screenshot is checked against its registered source, JPEG format, dimensions and SHA-256.
 
@@ -34,7 +34,7 @@ The entries below record when each test was added. Tool counts in earlier entrie
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
-Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringing the total to eight direct imports. The native eye test uses KERNEL32.dll, d2d1.dll and ole32.dll. The live protocol test uses only KERNEL32.dll. It runs synthetic requests in a temporary directory. The script runs both tests without connecting to any open user session. The [live client](../live.ps1) uses the .NET named pipe classes supplied with PowerShell. No additional runtime is distributed. See [Phase 005](PHASE-005.md).
+Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringing the total to eight direct imports. The native eye test uses KERNEL32.dll, d2d1.dll and ole32.dll. The live protocol test uses only KERNEL32.dll. It runs synthetic requests in a temporary directory. The D driver runs both tests without connecting to any open user session. The [D client](../assistant/live.d) and MCP share one Windows pipe implementation. No additional runtime is distributed. See [Phase 005](PHASE-005.md).
 
 [Phase 006](PHASE-006.md) adds an object test that uses only KERNEL32.dll. The Studio app now also imports GDI32.dll for the native search and rename fields, for a total of nine direct imports.
 
@@ -140,7 +140,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 057](PHASE-057.md) checks a complete four-column Live reply, hidden settings, invalid input, a paused session, fractional centers on an odd canvas and unchanged drawing bytes. The bridge exposes ten read-only tools. Tests exercise all 40 tools on the private fixture and verify a single request for each guide snapshot.
 
-[Phase 058](PHASE-058.md) writes and reopens a named guide layout in the isolated preset tests. PowerShell checks the stored fields separately. Tests compare a landmark on two page sizes and cover invalid heights, bad flags, old or unknown headers, truncation, duplicate or reordered fields, excess data, the 512-byte limit and preservation of an existing destination when settings are invalid.
+[Phase 058](PHASE-058.md) writes and reopens a named guide layout in the isolated preset tests. The D driver checks the stored fields separately. Tests compare a landmark on two page sizes and cover invalid heights, bad flags, old or unknown headers, truncation, duplicate or reordered fields, excess data, the 512-byte limit and preservation of an existing destination when settings are invalid.
 
 [Phase 059](PHASE-059.md) partitions every page width from 1 through 3200 into one to four columns. Tests check adjacency, half-pixel ties, exact coverage, too few pixels, scale retention and the editing view after leaving framing. The workspace probe exercises three window widths at three display scales. The bridge passes the middle crop of a 1537 × 911 sheet directly to the preview tool.
 
@@ -222,7 +222,7 @@ Phase 005 adds ADVAPI32.dll to the app for the pipe security descriptor, bringin
 
 [Phase 098](PHASE-098.md) checks two simultaneous folder choices, an untouched third folder, malformed input, conflicting choices, stale and locked requests, exact serialized state and one-step Undo. The assistant suite covers 49 tools, including the new writing tool, and keeps 11 tools in read-only mode.
 
-[Phase 099](PHASE-099.md) checks exact `.gaslook` bytes, UTF-8 names, selective capture, stable IDs across reordering, renamed layers and folders, invalid files, stale saves, locked choices and one-step Undo and Redo. PowerShell independently reads the expression from the temporary test folder.
+[Phase 099](PHASE-099.md) checks exact `.gaslook` bytes, UTF-8 names, selective capture, stable IDs across reordering, renamed layers and folders, invalid files, stale saves, locked choices and one-step Undo and Redo. The D driver independently reads the expression from the temporary test folder.
 
 [Phase 100](PHASE-100.md) checks a two-folder preview against Lagoon Variants, the two panes at three display scales, a protected target, a later paint edit, invalidated identities, repeated application and Undo. The reference buffer survives a rejected preview.
 
@@ -386,7 +386,7 @@ The [release workflow](../.github/workflows/windows-release.yml) runs after chan
 
 The workflow compares the compiled editor with `build/BUILD.json`, then launches it in a folder containing only the executable. The test removes DMD from the process search path, waits for the window message loop, checks that the editor stays open and rejects runtime modules outside Windows. On success it publishes `Genesis-Art-Studio.exe` with a SHA-256 file in [Releases](https://github.com/Federic20-collab/Genesis-Art-Studio/releases). Each build has a numbered tag linked to its source. The [download link](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest/download/Genesis-Art-Studio.exe) follows the latest successful release. A failed build never reaches publication. Maintainers can run the same workflow manually on `main`.
 
-The executable is unsigned. To check a download, run `Get-FileHash .\Genesis-Art-Studio.exe -Algorithm SHA256` in its folder and compare with the matching release checksum. The assistant bridge is available from the source build.
+The executable is unsigned. To check a download, run `certutil.exe -hashfile Genesis-Art-Studio.exe SHA256` in its folder and compare with the matching release checksum. The assistant bridge is available from the source build.
 
 ## External components
 
@@ -408,7 +408,7 @@ Before distributing any future binary, review its linked libraries, bundled file
 
 [Phases 240–249](PHASE-249.md) verify 2,048 objects on 128 rows, expression paging, unique copy names, full-ID Live requests, 8K output, accelerated viewport equivalence and recreated rendering resources. The spatial-index and higher-count storage probes are isolated.
 
-[Phases 250–260](PHASE-260.md) verify scale, transparent families, stale inputs, incremental output and view orientation metadata in the DMD-only checks. The additional background import was exercised separately with Blender 5.3.1. See [the projection check](PHASE-260.md).
+[Phases 250–260](PHASE-260.md) verify scale, transparent families, stale inputs, incremental output and view orientation metadata in the DMD-only checks. The original background import used Blender 5.3.1. The current D exporter reopens and checks the four GLB files before installation. See [the projection check](PHASE-260.md).
 
 [Phases 261–268](PHASE-268.md) exercise the isolated save interruption and recovery processes, history endurance, competing writes, pressure history and a full layer list at several simulated display scales. Separate hardware trials are still required.
 

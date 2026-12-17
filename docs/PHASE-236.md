@@ -4,7 +4,7 @@
 
 Compare each working view with its own baseline and compare side, back and three-quarter proportions to the current front.
 
-```powershell
+```text
 .\build\studio-sheet.exe compare .\Version1 .\Work
 ```
 

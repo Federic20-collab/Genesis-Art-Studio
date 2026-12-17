@@ -277,6 +277,8 @@ private void writeLine(HANDLE handle, string text)
 version (BridgeTests) {}
 else int main(string[] args)
 {
+    import assistant.live : liveMain;
+    if (args.length>1 && args[1]=="--live") return liveMain(args[2..$]);
     bool readOnly, config, painting;
     foreach (arg; args[1..$])
     {

@@ -35,7 +35,7 @@ For a live session, enable **Live** on a working copy. See the [assistant guide]
 ## Verification
 
 - The [eye test](../tests/eye_tests.d) reads each native source, saves and reopens it, compares every record and checks that names are unique. It applies B as an edit to A while the pupil is selected, then verifies Undo and Redo object by object.
-- The [build check](../check.ps1) compares the regenerated native drawings, SVG paths, transparent PNGs and side-by-side proof against the tracked files. A raster mismatch on another Windows build calls for a review of the rendering environment.
+- The [build check](../check.d) compares the regenerated native drawings, SVG paths, transparent PNGs and side-by-side proof against the tracked files. A raster mismatch on another Windows build calls for a review of the rendering environment.
 - In the running app, ten live commands raised the wing, refined controls, changed highlights and added two curves. A direct save of A restored its lower wing with the pupil still selected and zoom still at 54.1%. A live change back to B matched B's SHA-256. A local Undo paused the link and a further command was rejected. Redo restored the saved view.
 - One local wing change took about 6 ms from writing to the connected pipe to reading the reply after the repaint request. This observation excludes model generation and connection setup. It is not a performance guarantee.
 

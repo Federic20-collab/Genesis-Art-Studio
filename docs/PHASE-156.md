@@ -5,7 +5,7 @@ Studio 0.156.0 still accepts **1,024 objects**. A separate test program saved an
 
 ## What changed
 
-Run `./check.ps1` from the repository in PowerShell with [DMD installed](TOOLCHAIN.md). The [capacity profile](../tests/scale_profile.d) runs in a fresh directory without connecting to an artist's window. The standard checks print three lines beginning with `Profile limit=` and one rollback result. The test data is disposable.
+Run `dmd.exe -m64 -i=tools -run check.d` from the repository with [DMD installed](TOOLCHAIN.md). The [capacity profile](../tests/scale_profile.d) runs in a fresh directory without connecting to an artist's window. The standard checks print three lines beginning with `Profile limit=` and one rollback result. The test data is disposable.
 
 Each drawing has eight layers. Half the paths are open curves and half are four-anchor filled shapes. The extra 1,024 objects fill the gaps between the first ones. A second page uses the same construction at 4,200 × 8,000 pixels. The two editor layouts are compiled independently. Only the larger test host receives `CapacityProfile2048`.
 

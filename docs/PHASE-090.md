@@ -5,16 +5,13 @@
 
 ## Check a file on Windows
 
-For example, if you have two files named `Front.png`, open PowerShell in the extracted folder and compare the current image with the record.
+In the extracted folder, open `Origin.json` and locate `Front.png`. Compare its byte count with the size in Properties. Run the Windows checksum tool in the same folder and compare its output with `sha256`.
 
-```powershell
-$origin = Get-Content -LiteralPath .\Origin.json -Raw | ConvertFrom-Json
-$front = $origin.files | Where-Object { $_.file -ceq 'Front.png' }
-(Get-Item -LiteralPath .\Front.png).Length -eq $front.bytes
-(Get-FileHash -LiteralPath .\Front.png -Algorithm SHA256).Hash -eq $front.sha256
+```text
+certutil.exe -hashfile Front.png SHA256
 ```
 
-Two `True` results mean the size and fingerprint match. If either is false, check whether you edited or replaced the image. Extract the original ZIP to a fresh folder to recover a matching set.
+If either value differs, check for edits or replacements. Extract the original ZIP to a fresh folder to recover a matching set.
 
 ## What the record includes
 

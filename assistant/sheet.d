@@ -581,6 +581,13 @@ int main(string[] args)
                 exportPackage(original,args);
                 return 0;
             }
+            if (args.length == 5 && args[1] == "scene")
+            {
+                import assistant.scene : exportScenes;
+                exportScenes(checkPackage(original,args[3]),args[3],args[4]);
+                report("Verified four GLB views at "~original.stamp);
+                return 0;
+            }
             if (args.length == 4 && args[1] == "check-planes")
             {
                 checkPackage(original,args[3]);
@@ -627,6 +634,7 @@ int main(string[] args)
         report("             restore VERSION PARENT NEW");
         report("             planes VERSION HEIGHT_MM NEW [OLD_VERSION OLD_PACKAGE]");
         report("             check-planes VERSION PACKAGE");
+        report("             scene VERSION PACKAGE NEW_FOLDER");
         return 2;
     }
     catch (Exception e) { report(e.msg,true); return 1; }

@@ -2,7 +2,7 @@
 
 # Phase 260 · Validate exchange and round trip
 
-After saving, the importer reopens the file, checks packed bytes and projects all joints, image corners, crown and floor through the saved cameras. The maximum permitted error is 0.1 pixel. The JSON report records recovered pixel coordinates per view. Hidden images are evaluated during the check. Retain the report together with the package.
+The D exporter reopens each GLB, checks embedded image bytes and projects all joints, image corners, crown and floor through its orthographic camera in page coordinates. Each separated plate is checked at its aligned origin. Error must stay below 0.1 pixel. Report.json records the results. Actual importer behavior needs a separate check in the target application.
 
 This round trip verifies alignment of flat references. It does not import Blender edits into editable paths. Return to the source version and make a separate revision to update the references.
 
