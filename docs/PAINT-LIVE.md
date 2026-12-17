@@ -8,7 +8,7 @@ Use **Assistant** in [Paint or Materials](PAINT.md). Studio ships a drawing engi
 
 1. Open a working copy or start a draft. Select one visible paint layer or material channel. Turn off Light preview. Leave the layer unlocked for edits.
 2. For a smaller grant, press **R** and drag the rectangle to share. Without a selection the client can see the entire page. The visible composite inside the area can include other visible layers and the embedded vector base. Locks protect from writing. Hide private content or open a separate document before sharing.
-3. Choose **Assistant**. Check the area shown at the top of the menu. Start with **Allow inspection only**. **Review each proposed stroke** allows a single temporary change. Switch between **Original** and **Proposal**. Return to Proposal to **Apply**, or **Discard**. **Allow live painting** commits each accepted stroke immediately to the journal. Both write modes are restricted to the chosen plane and rectangle.
+3. Choose **Assistant**. Check the area shown at the top of the menu. Start with **Allow inspection only**. **Review each proposed stroke** allows a single temporary change. Switch between **Original** and **Proposal**. Return to Proposal to **Apply**, or **Discard**. **Allow live painting** commits each accepted stroke immediately to the journal. These two write modes stay within the chosen plane and rectangle. Additional options for linked grants appear only when configured below.
 4. Choose **Take over** or **Esc** to end access, discard any pending preview and resume manual work. Undo accepted strokes with **Ctrl+Z**. End sharing before changing the grant. Closing a client leaves the grant open for reconnection until stopped in Studio. The local pipe accepts one client at a time under your Windows account. Other processes under your account can request access while it is open. The session number helps detect stale work. It is not a password.
 
 ## Connect a compatible MCP client
@@ -30,6 +30,14 @@ The first entry offers three inspection tools. The second adds a stroke tool. St
 | `paint_stroke` | Submit one stroke with an increasing positive ID, the current plane and brush settings plus up to 1,024 ordered samples. One accepted stroke is one undo step. |
 
 Use the returned session and revision on each request. Positions start at the upper left. Right and bottom edges of rectangles are exclusive. For preview column i, the source column is floor(x + (i + 0.5) × width / pixelWidth). Use the same rule with y, height and pixelHeight. The longest output edge is at most 1,024. Request a smaller crop for one-to-one inspection. Full-page previews use nearest pixel sampling and can omit small marks.
+
+### Linked material strokes
+
+In [Materials](MATERIALS.md), choose **Single** and **Channel** in Surface before sharing. A normal grant always permits one target. For a multi-map session, the owner selects Base color, sets up the links and chooses one of the two additional linked options in Assistant. During the session the owner can cycle the upper-left channel button to compare each map and the original. Applying or discarding a proposal affects the complete stroke.
+
+For materials, `paint_info` returns `wrap`, `widthMm`, `reliefUm`, `zeroLevel`, `greenDown` and an array of authorized `linkedMaps` with plane and value. Omit `linked` or send false to edit only the granted target. A base-color stroke can set `linked` to true only with a nonempty grant. Each linked map receives the configured numerical value at the same coverage. Locked targets reject the group.
+
+Use mode 4 of `paint_view` for height-derived normals on a full-page height grant or a linked grant including height. It excludes manual normal overrides and is disabled for a restricted rectangle because slopes require neighbors. Modes 5 through 10 inspect individual authorized linked maps in order from height through emission. These views show the proposed or current data. The crop and revision checks still apply.
 
 ### Masks and layer state
 

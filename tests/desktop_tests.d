@@ -66,6 +66,15 @@ private int run()
         desk.choose(DeskAction.material);
     }
     desk.choose(DeskAction.paint);
+    desk.choose(DeskAction.material);
+    foreach (p;0u..3u)
+    {
+        desk.choose(DeskAction.surfacePane,p);
+        if (auto q=layout(Pixels(624,440),96)) return q+160;
+        if (auto q=layout(Pixels(1280,800),96)) return q+170;
+        if (auto q=layout(Pixels(1200,768),144)) return q+180;
+    }
+    desk.choose(DeskAction.paint);
     if (!desk.fromVector("vector.genart"w.ptr,"hybrid.gaspaint"w.ptr)) return 31;
     const window = Pixels(1280,800);
     desk.resize(window.w,window.h,96);
@@ -134,6 +143,27 @@ private int run()
         desk.book.file.image.pixel(0,1024,1024).a) return 42;
     desk.choose(DeskAction.plane,uint.max);
     if (!renderer.paintDesktop(null,window,desk)) return 43;
+    desk.choose(DeskAction.plane,0);
+    desk.choose(DeskAction.surfacePane);
+    desk.choose(DeskAction.surfaceOption,0);
+    desk.choose(DeskAction.linkMap,0);
+    desk.choose(DeskAction.linkMap,1);
+    desk.choose(DeskAction.inspectMap,2);
+    const previousBrush=desk.brush;
+    desk.brush.size=355;
+    desk.brush.rgb=0x218fa2;
+    if (!desk.down(center,0)) return 185;
+    desk.move(Point(center.x+31,center.y+12),20);desk.finish();
+    auto mat=&desk.book.file.image;
+    if (!mat.pixel(0,0,0).a || !mat.pixel(0,2047,2047).a || !mat.scalar(16,0,0) || !mat.scalar(17,0,0)) return 186;
+    desk.choose(DeskAction.inspectMap,1);
+    desk.choose(DeskAction.nextLight,1);
+    if (!renderer.paintDesktop(null,window,desk) || !probe.capture(capture) ||
+        !writePixels("surface.png"w.ptr,(cast(uint*)capture.bytes.ptr)[0..window.w*window.h],window.w,window.h)) return 187;
+    capture.free();
+    desk.choose(DeskAction.undo);
+    if (mat.scalar(16,0,0) || mat.scalar(17,0,0) || mat.pixel(0,2047,2047).a) return 188;
+    desk.brush=previousBrush;
     desk.choose(DeskAction.paint);
     if (desk.book.display(1200,1600,true) != 0xff02ac56) return 44;
     desk.choose(DeskAction.selection);

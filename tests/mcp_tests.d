@@ -204,6 +204,10 @@ private void runTests()
             info["blend"].integer==0 && info["layerOpacity"].integer==100);
         auto mark = obj("session",713,"revision",0,"id",1,"plane",0,"size",512,
             "tip",2,"rgb","#BA3300","points",[obj("x",256,"y",256,"pressure",1)]);
+        mark["linked"]=true;
+        runPaint("stroke",mark,true);
+        assert(runPaint("info",obj())["revision"].integer==0);
+        mark["linked"]=false;
         assert(runPaint("stroke",mark)["revision"].integer==1);
         assert(runPaint("stroke",mark)["duplicate"].boolean);
         auto area = obj("session",713,"revision",1,"x",0,"y",0,"width",512,"height",512);

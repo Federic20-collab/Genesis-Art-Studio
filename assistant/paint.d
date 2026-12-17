@@ -36,7 +36,7 @@ J[] paintCatalog(bool readOnly)
         "Get a mapped PNG inside the permitted area. Use pixel centers with crop origin plus (index + 0.5) times crop extent divided by output extent. Modes are 0 composite, 1 grayscale, 2 isolated plane and 3 before a pending proposal.",
         obj("session",session,"revision",rev,"x",pos,"y",pos,"width",extent,"height",extent,
             "edge",number(1,1024,"Maximum output edge, default 768.",true),
-            "mode",number(0,3,"View mode, default 0.",true)),["session","revision","x","y","width","height"]);
+            "mode",number(0,10,"0 composite, 1 gray, 2 isolated, 3 original, 4 material normals for a full height grant, 5 to 10 granted linked maps in order from plane 16.",true)),["session","revision","x","y","width","height"]);
     auto point = obj("type","object","properties",obj("x",number(-1024,9216,"Horizontal pixel coordinate."),
         "y",number(-1024,9216,"Vertical pixel coordinate."),"pressure",unit,
         "ms",number(0,3600000,"Elapsed milliseconds in this stroke.",true)),
@@ -49,6 +49,7 @@ J[] paintCatalog(bool readOnly)
             "angle",number(0,7,"Nib rotation in steps of 22.5 degrees.",true),
             "teeth",number(1,65535,"Sixteen-bit nib pattern for split nib and pencil.",true),
             "sampleVisible",obj("type","boolean","description","Pick up visible paint layers inside the grant. Default is the target alone."),
+            "linked",obj("type","boolean","description","Also paint the authorized linkedMaps from paint_info using their specified values. Default false. Requires a linked base grant."),
             "rgb",obj("type","string","pattern","^#[0-9A-Fa-f]{6}$"),
             "value",number(0,65535,"Numerical plane value.",true),"size",number(.5,1024,"Diameter in document pixels."),
             "hardness",unit,"flow",number(.001,1,"Paint per dab."),"opacity",number(.001,1,"Stroke ceiling."),
@@ -82,7 +83,7 @@ J paintTool(string delegate(string) send,J tool,J args)
         check(args.field("erase",J(false)).boolean || args.has(color?"rgb":"value"),
             color?"Specify rgb for this paint layer.":"Specify value for this data plane.");
         auto points = args["points"].array;
-        string line = "paint-brush"~prefix~" "~integral(args["id"])~" "~integral(args["plane"])~
+        string line = (args.field("linked",J(false)).boolean?"paint-linked":"paint-brush")~prefix~" "~integral(args["id"])~" "~integral(args["plane"])~
             " "~integral(args.field("tip",J(0)))~" "~args.field("rgb",J("#000000")).str~
             " "~integral(args.field("value",J(65535)))~" "~decimal(args["size"])~
             " "~decimal(args.field("hardness",J(.88)))~" "~decimal(args.field("flow",J(1)))~

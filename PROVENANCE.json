@@ -139,7 +139,8 @@
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled."
+        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -402,7 +403,8 @@
         "2026-12-17 Distinguish the local 0.281.0 painting workspace from the earlier vector-only release.",
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -945,7 +947,8 @@
         "2026-12-17 Painting M1. Full desktop, integrated pixel and material workspaces, vector and figure access, native raster export.",
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -1054,7 +1057,8 @@
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled."
+        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -1413,7 +1417,8 @@
         "2026-12-17 Painting M1. Full desktop, integrated pixel and material workspaces, vector and figure access, native raster export.",
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -1870,7 +1875,8 @@
         "2026-12-17 Distinguish the local 0.281.0 painting workspace from the earlier vector-only release.",
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3305,7 +3311,8 @@
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -7204,7 +7211,8 @@
         "2026-12-17 Distinguish the local 0.281.0 painting workspace from the earlier vector-only release.",
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -13418,7 +13426,8 @@
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled."
+        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -13436,7 +13445,8 @@
         "2026-12-17 Painting M1. Full desktop, integrated pixel and material workspaces, vector and figure access, native raster export.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled."
+        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -13452,7 +13462,8 @@
         "source/studio/pencil.d",
         "check.ps1",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -13470,7 +13481,8 @@
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled."
+        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -13501,7 +13513,8 @@
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
         "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
-        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled."
+        "2026-12-17 M4. Native PNG decoding. Checked Windows Imaging Component COM method order against the local Windows SDK 10.0.26100.0 um/wincodec.h. No headers or external image assets bundled.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -13517,7 +13530,8 @@
         "source/studio/workspace.d",
         "source/studio/platform/pen.d",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -13534,7 +13548,8 @@
         "assistant/server.d",
         "assistant/catalog.d",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -13551,7 +13566,8 @@
         "assistant/server.d",
         "assistant/catalog.d",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -13568,7 +13584,8 @@
         "assistant/server.d",
         "assistant/catalog.d",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -13585,7 +13602,8 @@
         "assistant/server.d",
         "assistant/catalog.d",
         "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting.",
-        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls."
+        "2026-12-17 Painting M4. Reversible layer finishes, masks, selection operations, replay and color controls.",
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces."
       ]
     },
     {
@@ -13626,6 +13644,45 @@
         "source/studio/raster.d",
         "source/studio/paintfile.d",
         "source/studio/desktop.d"
+      ]
+    },
+    {
+      "path": "source/studio/surface.d",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Original D material settings, physical height derivatives, lighting, and repeat operations.",
+      "inputs": [
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "source/studio/raster.d",
+        "source/studio/desktop.d",
+        "source/studio/paintfile.d"
+      ]
+    },
+    {
+      "path": "tests/surface_tests.d",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "0BSD",
+      "source": "Original material and map tests including repeated fields and multiple target stroke reversibility.",
+      "inputs": [
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "source/studio/raster.d",
+        "source/studio/desktop.d",
+        "source/studio/paintfile.d"
+      ]
+    },
+    {
+      "path": "docs/MATERIALS.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Material authoring controls, conventions and verification boundaries.",
+      "inputs": [
+        "2026-12-17 Painting M5. Original native material controls, wrap and continuous sampling, linked map editing, physical scales, repeated preview and verification against continuous reference surfaces.",
+        "source/studio/raster.d",
+        "source/studio/desktop.d",
+        "source/studio/paintfile.d"
       ]
     }
   ],
@@ -13721,6 +13778,7 @@
               "source/studio/paintfile.d",
               "source/studio/raster.d",
               "source/studio/finish.d",
+              "source/studio/surface.d",
             "source/studio/view.d",
             "source/studio/workspace.d",
             "source/studio/platform/direct2d.d",

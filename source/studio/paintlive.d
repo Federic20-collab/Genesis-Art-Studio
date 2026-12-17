@@ -33,7 +33,7 @@ struct PaintSession
     private Desktop* desk;
     private Book* doc;
     private Area clip;
-    private uint grant, plane, lastID, lastRevision;
+    private uint grant, plane, lastID, lastRevision, links;
     private char[liveLineBytes] previous;
     private size_t previousSize;
     private Permission permission;
@@ -43,16 +43,21 @@ struct PaintSession
     private Area crop;
     private bool restricted;
 
-    bool start(ref Desktop workspace, Permission mode, uint token)
+    bool start(ref Desktop workspace, Permission mode, uint token,bool allowLinks=false)
     {
         if (desk || !token || mode == Permission.closed ||
             workspace.drag != DeskAction.none || !workspace.book.file.opened ||
-            workspace.book.file.image.active || workspace.book.lit) return false;
+            workspace.book.file.image.active || workspace.book.inspecting) return false;
         auto b = workspace.book;
         const bit = layerBit(b.layer);
         if ((b.hidden & bit) || (mode != Permission.inspect &&
             (!b.file.writable || (b.file.image.locked & bit) ||
             (b.layer<colorCount && b.file.image.style(b.layer).has(Effect.adjustment))))) return false;
+        const targets=allowLinks?b.file.image.surface.links:0;
+        if (allowLinks && (!targets || b.layer!=0 || !b.file.image.material ||
+            (b.file.image.locked&(targets<<colorCount)))) return false;
+        links=targets;
+        b.sharedLinks=links; b.review=0;
         desk = &workspace; doc = b;
         plane = b.layer; grant = token; permission = mode;
         restricted = b.selection.valid(b.w,b.h);
@@ -71,7 +76,8 @@ struct PaintSession
     private bool current()
     {
         if (!desk || desk.book != doc || desk.drag != DeskAction.none || doc.layer != plane ||
-            doc.lit || (doc.hidden & layerBit(plane))) return false;
+            doc.inspecting || (doc.hidden & layerBit(plane))) return false;
+        if (links && (links!=doc.file.image.surface.links || (doc.file.image.locked&(links<<colorCount)))) return false;
         if (permission != Permission.inspect && doc.file.image.locked & layerBit(plane)) return false;
         return restricted ? doc.selection == clip : !doc.selection.valid(doc.w,doc.h);
     }
@@ -80,6 +86,7 @@ struct PaintSession
         if (desk)
         {
             if (desk.proposed) doc.file.cancel();
+            doc.sharedLinks=doc.review=0;
             desk.sharing = desk.proposed = desk.compareOriginal = false;
             desk.access = null; desk.report = "Assistant stopped. You have control."w;
             desk.repaint();
@@ -110,6 +117,25 @@ struct PaintSession
         w.add(",\"revision\":");w.number(doc.file.image.revision);
         w.add(",\"width\":");w.number(doc.w); w.add(",\"height\":");w.number(doc.h);
         w.add(",\"plane\":");w.number(plane);
+        if (doc.file.image.material)
+        {
+            const m=doc.file.image.surface;
+            w.add(",\"wrap\":"); w.add(m.wraps?"true":"false");
+            w.add(",\"widthMm\":");w.number(m.widthMm);
+            w.add(",\"reliefUm\":");w.number(m.reliefUm);
+            w.add(",\"zeroLevel\":");w.number(m.zeroLevel);
+            w.add(",\"greenDown\":"); w.add(m.flags&SurfaceFlag.flipGreen?"true":"false");
+            w.add(",\"linkedMaps\":[");
+            bool comma;
+            foreach (i;0..6) if (links&(1u<<i))
+            {
+                if (comma) w.put(',');
+                w.add("{\"plane\":");w.number(colorCount+i);
+                w.add(",\"value\":");w.number(m.values[i]);w.put('}');
+                comma=true;
+            }
+            w.put(']');
+        }
         const f=doc.file.image.style(owner(plane));
         w.add(",\"layer\":");w.number(owner(plane));
         w.add(",\"onMask\":");w.add(plane>=maskBase?"true":"false");
@@ -149,6 +175,8 @@ struct PaintSession
     private uint sample(int x,int y,uint mode)
     {
         const prior = mode==3;
+        if (mode==4) return doc.file.image.normal(x,y,false,false).encoded((doc.file.image.surface.flags&SurfaceFlag.flipGreen)!=0);
+        if (mode>=5) return 0xff000000u|(doc.file.image.scalar(colorCount+mode-5,x,y)/257u)*0x10101u;
         if (mode == 2 && plane < colorCount)
             return doc.file.image.transfer.display(doc.file.image.isolated(plane,x,y));
         if (mode==2 && plane>=maskBase)
@@ -163,9 +191,12 @@ struct PaintSession
     {
         const x = r.number(doc.w), y = r.number(doc.h);
         const width = r.number(doc.w), height = r.number(doc.h);
-        const edge = r.number(1024), mode = r.number(3);
+        const edge = r.number(1024), mode = r.number(10);
         if (!end(r) || !edge || !width || !height || !clip.contains(x,y) ||
             !clip.contains(x+width-1,y+height-1)) return error(w,"bounds");
+        if (mode==4 && (!doc.file.image.material || restricted ||
+            (plane!=Plane.height && !(links&1)))) return error(w,"target");
+        if (mode>=5 && !(links & (1u<<(mode-5)))) return error(w,"target");
         image.free();
         crop = Area(x,y,x+width,y+height);
         const longest = width>height?width:height;
@@ -221,7 +252,8 @@ struct PaintSession
         }
         const token = r.number(uint.max), revision = r.number(uint.max);
         if (r.failed || token != grant) return error(w,"session");
-        const detailed = isWord(op,"paint-brush");
+        const useLinks = isWord(op,"paint-linked");
+        const detailed = useLinks || isWord(op,"paint-brush");
         const editing = detailed || isWord(op,"paint-stroke");
         uint id;
         if (editing)
@@ -295,7 +327,8 @@ struct PaintSession
             if (r.failed) return error(w,"point");
         }
         if (!end(r)) return error(w,"format");
-        if (doc.file.begin(revision,recipe) != Status.ok) return error(w,"locked");
+        if (useLinks && !links) return error(w,"target");
+        if (doc.file.begin(revision,recipe,useLinks) != Status.ok) return error(w,"locked");
         foreach (p;samples[0..count])
         {
             if (doc.file.append(p)!=Status.ok) { doc.file.cancel(); return error(w,"stroke"); }

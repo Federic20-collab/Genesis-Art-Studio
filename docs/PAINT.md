@@ -39,7 +39,7 @@ Use **Save** and **Open** in brush setup to store a new `.gasbrush` preset or lo
 
 ## Materials
 
-Choose **Materials** for a separate document. Paint the base color. Choose Height or Roughness and select a grayscale value, then paint again. Metallic and occlusion are independent numerical planes. Light preview toggles a simple relief view while retaining the selected paint target. Export an individual map with Light preview off. The numerical planes store 16-bit values. PNG output currently uses eight bits per channel. This preview is an inspection aid. Calibrated physically based shading and game-engine import testing remain open.
+Choose **Materials** for a separate document. Select **Surface** above the map list to repeat the tile, offset its seams, set physical scale, change the light or paint linked values alongside the base color. See [Material authoring](MATERIALS.md) for all channels, orientation and export conventions.
 
 ## Native storage and current boundaries
 
@@ -47,6 +47,6 @@ The Windows application and tests use the shared BetterC raster module and the e
 
 The current working format uses 16-bit normalized linear premultiplied RGBA and independent scalar planes, with 128-pixel tiles allocated on demand. A document has a 512 MiB journal limit, a 128 MiB undo budget and a 1.5 GiB tile and stroke staging limit. A stroke has at most 65,536 samples and a bounded dab workload. Limits reject edits instead of silently flattening work. Large journals replay on open. Saving a copy preserves journal size. Layer locks, visibility, selection, zoom and brush presets are session settings. Keep backups before testing new builds.
 
-This build reads earlier paint journals and extends them with layer settings, masks and area edits. Earlier builds may refuse a file containing new records or PNG source data. Save a working copy before editing an older project.
+This build reads earlier paint journals and extends them with layer settings, masks, area edits, material settings and linked strokes. Earlier builds may refuse a file containing new records or PNG source data. Save a working copy before editing an older project.
 
 See [Live painting](PAINT-LIVE.md) for scoped inspection, proposals, direct painting and takeover with a compatible local client. The native tests use a scripted input route and simulated pressure and tilt samples. Physical pen validation, freeform selection, material exchange and finished illustration trials require their own checks. See [the existing vector guide](GUIDE.md) for the earlier workflow.

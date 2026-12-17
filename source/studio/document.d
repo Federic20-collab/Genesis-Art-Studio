@@ -9,7 +9,7 @@ import studio.contour;
 import studio.platform.files;
 
 // Shared producer version for the editor, assistant and exported records.
-enum studioVersion = "0.284.0";
+enum studioVersion = "0.285.0";
 // One complete UTF-8 Live line including its newline. Allow full ID sets
 // with ten-digit IDs, plus coordinates for an eraser stroke.
 // Worst case includes 2,048 pairs of source and copy IDs or 128 named

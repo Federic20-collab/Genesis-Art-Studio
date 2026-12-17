@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: 0BSD
 module studio.raster;
 public import studio.finish;
+public import studio.surface;
 
 import core.sys.windows.winbase : VirtualAlloc, VirtualFree, GetProcessHeap, HeapAlloc, HeapFree;
 import core.sys.windows.winnt : MEM_COMMIT, MEM_RESERVE, MEM_RELEASE, PAGE_READWRITE;
@@ -24,7 +25,7 @@ enum Plane : uint { paint = 0, height = colorCount, roughness, metallic, occlusi
                     opacity, emission, normalX, normalY }
 enum Tip : uint { solid, soft, grain, liner, bristle, air, smudge, wet, rake, pencil }
 enum Status { ok, invalid, busy, stale, locked, memory, empty, capacity, io, corrupt, versionError }
-enum Action : uint { stroke = 1, undo, redo, extended, finish, patch }
+enum Action : uint { stroke = 1, undo, redo, extended, finish, patch, material, linked }
 
 struct Area
 {
@@ -216,6 +217,8 @@ struct Raster
     @disable this(this);
     int width, height, side, columns, rows;
     bool material;
+    Material surface;
+    private bool linked;
     uint locked, revision;
     ulong occupied;
     private Finish[colorCount] finishes;
@@ -260,6 +263,8 @@ struct Raster
         slots = null;
         revision = locked = special = 0;
         occupied = 0;
+        surface=Material.init;
+        linked=false;
         foreach (ref f; finishes) f=Finish.init;
         allocated = staging = peak = copied = 0;
         width = height = 0;
@@ -275,6 +280,37 @@ struct Raster
         return (cast(int)plane*rows+y/side)*columns+x/side;
     }
     private int address(int x, int y) const { return (y%side)*side+x%side; }
+    private uint tilePlane(const(Tile)* t) const { return cast(uint)((t-slots)/(columns*rows)); }
+    private int neighbor(int i,int extent) const
+    {
+        return surface.wraps ? periodic(i,extent) : i<0?0:i>=extent?extent-1:i;
+    }
+    Direction normal(int x,int y,bool original=false,bool includeOverrides=true) const
+    {
+        const dx=scalar(Plane.height,neighbor(x+1,width),y,original)-
+                 scalar(Plane.height,neighbor(x-1,width),y,original);
+        const dy=scalar(Plane.height,x,neighbor(y+1,height),original)-
+                 scalar(Plane.height,x,neighbor(y-1,height),original);
+        const scale=surface.slope(width);
+        if (!includeOverrides) return Direction.fromSlopes(dx*scale,dy*scale);
+        return Direction.fromSlopes(dx*scale,dy*scale,scalar(Plane.normalX,x,y,original),
+                                   scalar(Plane.normalY,x,y,original));
+    }
+    // Code zero means "use the derived normal". Interpolating directly
+    // from code zero would bend a soft positive dab in the wrong direction.
+    private ushort mapMix(uint plane,int x,int y,uint before,uint target,uint amount) const
+    {
+        if ((plane==Plane.normalX || plane==Plane.normalY) && (!before || !target))
+        {
+            if (!amount || before==target) return cast(ushort)before;
+            if (amount==65535) return cast(ushort)target;
+            const n=normal(x,y,true,false);
+            const value=cast(uint)(32768.5+(plane==Plane.normalX?n.x:n.y)*32767);
+            if (!before) before=value;
+            if (!target) target=value;
+        }
+        return mix(before,target,amount);
+    }
     Status initializePaint(const(char)[] bytes)
     {
         if (!slots || occupied || material || writing || revision || bytes.length!=width*height*4)
@@ -362,12 +398,15 @@ struct Raster
         return group.a ? compositePair(group,result,mode) : result;
     }
 
-    Status begin(uint base, ref const Recipe brush)
+    Status begin(uint base, ref const Recipe brush,bool linkMaps=false)
     {
         if (!slots || !brush.valid(width,height,material)) return Status.invalid;
         if (writing) return Status.busy;
         if (base != revision) return Status.stale;
         if (locked & layerBit(brush.plane)) return Status.locked;
+        if (linkMaps && (!material || brush.plane!=0 || !surface.links)) return Status.invalid;
+        if (linkMaps && (locked & (surface.links<<colorCount))) return Status.locked;
+        linked=linkMaps;
         if (brush.plane<colorCount && (finishes[brush.plane].has(Effect.adjustment) ||
             (brush.erase && finishes[brush.plane].has(Effect.keepAlpha)))) return Status.locked;
         recipe = brush;
@@ -383,7 +422,8 @@ struct Raster
     private bool prepare(Tile* tile)
     {
         if (tile.coverage) return true;
-        const bytes = side*side*(recipe.plane < colorCount ? Pixel.sizeof : ushort.sizeof);
+        const plane=tilePlane(tile);
+        const bytes = side*side*(plane < colorCount ? Pixel.sizeof : ushort.sizeof);
         const area = side*side*ushort.sizeof;
         const cost = bytes+area+(tile.pixels ? 0 : bytes);
         if (allocated+staging+cost > maxRasterBytes) return false;
@@ -407,7 +447,7 @@ struct Raster
         tile.coverage = block + bytes/2;
         tile.dirty = Area(side,side,0,0);
         tile.next = touched; touched = tile;
-        occupied |= 1UL << recipe.plane;
+        occupied |= 1UL << plane;
         return true;
     }
 
@@ -426,8 +466,9 @@ struct Raster
         for (int j=-1;j<=1;++j) for (int i=-1;i<=1;++i)
         {
             const u=x+i*step, v=y+j*step;
-            if (u<0 || v<0) continue;
-            const px=cast(int)u, py=cast(int)v;
+            if (!surface.wraps && (u<0 || v<0)) continue;
+            const px=surface.wraps?periodic(cast(int)u-(u<cast(int)u),width):cast(int)u;
+            const py=surface.wraps?periodic(cast(int)v-(v<cast(int)v),height):cast(int)v;
             if (!recipe.clip.contains(px,py)) continue;
             if (!reveal(recipe.plane,px,py,true)) continue;
             const c=recipe.dynamics.visible ?
@@ -462,10 +503,11 @@ struct Raster
             cy+=(random()/32767.5-1)*r*recipe.dynamics.scatter;
         }
         const rr = r*r;
-        const x0 = max(recipe.clip.left,cast(int)(cx-r-1));
-        const y0 = max(recipe.clip.top,cast(int)(cy-r-1));
-        const x1 = min(recipe.clip.right,cast(int)(cx+r+1));
-        const y1 = min(recipe.clip.bottom,cast(int)(cy+r+1));
+        const wrap=surface.wraps;
+        const x0 = wrap?cast(int)(cx-r-1):max(recipe.clip.left,cast(int)(cx-r-1));
+        const y0 = wrap?cast(int)(cy-r-1):max(recipe.clip.top,cast(int)(cy-r-1));
+        const x1 = wrap?cast(int)(cx+r+1):min(recipe.clip.right,cast(int)(cx+r+1));
+        const y1 = wrap?cast(int)(cy+r+1):min(recipe.clip.bottom,cast(int)(cy+r+1));
         if (x1 <= x0 || y1 <= y0) return Status.ok;
         work += (x1-x0)*(y1-y0);
         if (work > 300_000_000UL) return Status.capacity;
@@ -486,13 +528,16 @@ struct Raster
         const style=recipe.plane<colorCount?finishes[recipe.plane]:Finish.init;
         const keep=style.has(Effect.keepAlpha);
         const protect=style.has(Effect.protectMask) && style.has(Effect.mask);
-        for (int y=y0; y<y1; ++y)
+        for (int row=y0; row<y1; ++row)
         {
-            const dy = y+0.5-cy;
-            for (int x=x0; x<x1; ++x)
+            const dy = row+0.5-cy;
+            const y=wrap?periodic(row,height):row;
+            for (int col=x0; col<x1; ++col)
             {
-                const dx = x+0.5-cx, d = (dx*dx+dy*dy)/rr;
+                const dx = col+0.5-cx, d = (dx*dx+dy*dy)/rr;
                 if (d >= 1) continue;
+                const x=wrap?periodic(col,width):col;
+                if (wrap && !recipe.clip.contains(x,y)) continue;
                 double f = d <= hard ? 1 : (1-d)/(1-hard);
                 f *= f;
                 if (recipe.tip==Tip.rake || recipe.tip==Tip.pencil)
@@ -528,8 +573,21 @@ struct Raster
                     const target=keep?attenuate(source,p.a):source;
                     (cast(Pixel*)tile.pixels)[i] = Pixel(mix(p.r,target.r,amount),mix(p.g,target.g,amount),
                         mix(p.b,target.b,amount),keep?p.a:mix(p.a,target.a,amount));
+                    if (linked)
+                    {
+                        foreach (n;0..6)
+                        {
+                            if (!(surface.links&(1u<<n))) continue;
+                            auto map=slots+index(colorCount+n,x,y);
+                            if (!prepare(map)) return Status.memory;
+                            map.pixels[i]=mix(map.original[i],recipe.erase?0:surface.values[n],amount);
+                            const a=x%side,b=y%side;
+                            map.dirty.left=min(map.dirty.left,a); map.dirty.right=max(map.dirty.right,a+1);
+                            map.dirty.top=min(map.dirty.top,b); map.dirty.bottom=max(map.dirty.bottom,b+1);
+                        }
+                    }
                 }
-                else tile.pixels[i] = mix(tile.original[i],recipe.erase ? 0 : recipe.value,amount);
+                else tile.pixels[i] = mapMix(recipe.plane,x,y,tile.original[i],recipe.erase ? 0 : recipe.value,amount);
                 const u = x%side, v = y%side;
                 tile.dirty.left = min(tile.dirty.left,u); tile.dirty.right = max(tile.dirty.right,u+1);
                 tile.dirty.top = min(tile.dirty.top,v); tile.dirty.bottom = max(tile.dirty.bottom,v+1);
@@ -543,7 +601,8 @@ struct Raster
     Status append(Sample p)
     {
         if (!writing || pending) return Status.invalid;
-        if (!(p.x >= -1024 && p.x <= width+1024 && p.y >= -1024 && p.y <= height+1024 &&
+        const marginX=surface.wraps?width+1024:1024,marginY=surface.wraps?height+1024:1024;
+        if (!(p.x >= -marginX && p.x <= width+marginX && p.y >= -marginY && p.y <= height+marginY &&
               p.pressure >= 0 && p.pressure <= 1) || (count && p.milliseconds < previous.milliseconds))
             return abort(Status.invalid);
         if (count >= sampleLimit) return abort(Status.capacity);
@@ -593,10 +652,10 @@ struct Raster
 
     private void finishTiles(bool revert)
     {
-        const bytes = side*side*(recipe.plane < colorCount ? Pixel.sizeof : ushort.sizeof);
         while (touched)
         {
             auto t = touched;
+            const bytes = side*side*(tilePlane(t)<colorCount ? Pixel.sizeof : ushort.sizeof);
             touched = t.next;
             if (revert && t.fresh) { release(t.pixels); t.pixels = null; allocated -= bytes; }
             else if (revert) foreach (i; 0 .. bytes/2) t.pixels[i] = t.original[i];
@@ -644,9 +703,9 @@ struct Raster
         if (!pending) return abort(Status.memory);
         *pending = Change(null,null,Change.sizeof,damage,recipe.plane);
         cached += Change.sizeof;
-        const channels = recipe.plane < colorCount ? 4 : 1;
         for (auto t=touched;t;t=t.next)
         {
+            const channels = tilePlane(t)<colorCount ? 4 : 1;
             const b = t.dirty;
             const bytes = Delta.sizeof + (b.right-b.left)*(b.bottom-b.top)*channels*ushort.sizeof;
             if (bytes + pending.bytes > historyBytes) return abort(Status.capacity);
@@ -669,6 +728,12 @@ struct Raster
     // journals drops the same edits when replayed by a newer build.
     private void swapStyle(Change* c)
     {
+        if (c.plane==planeCount+colorCount)
+        {
+            auto saved=cast(Material*)(c+1);
+            const old=surface; surface=*saved; *saved=old;
+            return;
+        }
         const at=c.plane-planeCount;
         auto saved=cast(Finish*)(c+1);
         const old=finishes[at];
@@ -676,6 +741,20 @@ struct Raster
         *saved=old;
         if (finishes[at]==Finish.init) special&=~(1u<<at);
         else special|=1u<<at;
+    }
+    Status stageMaterial(uint base,ref const Material m)
+    {
+        if (!slots || !material || !m.valid) return Status.invalid;
+        if (base!=revision) return Status.stale;
+        if (writing) return Status.busy;
+        if (m==surface) return Status.empty;
+        enum length=Change.sizeof+Material.sizeof;
+        pending=cast(Change*)HeapAlloc(GetProcessHeap(),0,length);
+        if (!pending) return Status.memory;
+        *pending=Change(null,null,length,page,planeCount+colorCount);
+        *cast(Material*)(pending+1)=m;
+        cached+=length; damage=page; writing=true;
+        return Status.ok;
     }
     Status stageStyle(uint base,uint layer,ref const Finish f)
     {
@@ -757,7 +836,7 @@ struct Raster
                 const before=scalar(plane,x,y,true);
                 uint value=clear?0:q.value;
                 if (q.op==RegionOp.silhouette) value=65535u-pixel(owner(plane),x,y,true).a;
-                data=moving?(receive?scalar(plane,u,v,true):cast(ushort)0):mix(before,value,amount);
+                data=moving?(receive?scalar(plane,u,v,true):cast(ushort)0):mapMix(plane,x,y,before,value,amount);
                 if (before==data) continue;
             }
             auto tile=slots+index(plane,x,y);
@@ -792,9 +871,9 @@ struct Raster
         ++revision;
     }
 
-    Status apply(uint base, ref const Recipe brush, const(Sample)[] samples)
+    Status apply(uint base, ref const Recipe brush, const(Sample)[] samples,bool linkMaps=false)
     {
-        auto result = begin(base,brush);
+        auto result = begin(base,brush,linkMaps);
         if (result != Status.ok) return result;
         foreach (p; samples)
         {
@@ -813,11 +892,15 @@ struct Raster
         auto b = back ? &future : &past;
         auto c = *a;
         if (!c) return Status.empty;
-        if (locked & layerBit(c.plane>=planeCount?c.plane-planeCount:c.plane)) return Status.locked;
+        if (c.plane>=planeCount && c.plane<planeCount+colorCount &&
+            (locked & layerBit(c.plane-planeCount))) return Status.locked;
+        if (locked)
+            for (auto d=c.first;d;d=d.next)
+                if (locked & layerBit(tilePlane(d.tile))) return Status.locked;
         if (c.plane>=planeCount) swapStyle(c);
-        const channels = c.plane < colorCount ? 4 : 1;
         for (auto d=c.first;d;d=d.next)
         {
+            const channels = tilePlane(d.tile)<colorCount ? 4 : 1;
             const bounds = d.bounds;
             auto p = cast(ushort*)(d+1);
             foreach (y; bounds.top .. bounds.bottom)

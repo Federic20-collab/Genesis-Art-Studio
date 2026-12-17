@@ -30,7 +30,7 @@ import studio.workspace;
 import studio.objects;
 import studio.layers;
 import studio.groups : suggestGroup;
-import studio.desktop : Desktop, DeskAction, tips;
+import studio.desktop : Desktop, DeskAction, tips, dataNames;
 import studio.paintlive : PaintSession, Permission;
 import studio.document : Writer;
 import core.sys.windows.winbase : GetCurrentProcessId, GetTickCount;
@@ -148,6 +148,7 @@ private struct Studio
         const pan = desk.book.pan;
         const tool = desk.tool;
         const lit = desk.book.lit;
+        const normals=desk.book.normals, repeatView=desk.book.repeatView, lighting=desk.book.lighting;
         const hidden = desk.book.hidden;
         const success = desk.create(drafts.ptr,desk.maps,2048,2048,null,true);
         drafts[draftRoot] = 0;
@@ -155,6 +156,7 @@ private struct Studio
         {
             desk.book.selection = selection;
             desk.book.layer = plane; desk.book.lit = lit; desk.book.hidden = hidden;
+            desk.book.normals=normals;desk.book.repeatView=repeatView;desk.book.lighting=lighting;
             desk.book.zoom = zoom; desk.book.pan = pan; desk.tool = tool;
             desk.layout();
         }
@@ -223,9 +225,9 @@ private struct Studio
     void startPaintLive()
     {
         if (desk.sharing || link.active() || desk.drag != DeskAction.none) return;
-        if (desk.book.lit)
+        if (desk.book.inspecting)
         {
-            desk.report = "Turn off Light preview and select the target channel first."w;
+            desk.report = "Choose Single and Channel in Surface before sharing."w;
             return;
         }
         auto menu = CreatePopupMenu();
@@ -237,13 +239,23 @@ private struct Studio
         AppendMenuW(menu,0,Permission.inspect,"Allow inspection only"w.ptr);
         AppendMenuW(menu,0,Permission.propose,"Review each proposed stroke"w.ptr);
         AppendMenuW(menu,0,Permission.live,"Allow live painting on the selected layer or map"w.ptr);
+        if (desk.maps && desk.book.layer==0 && desk.book.file.image.surface.links)
+        {
+            AppendMenuW(menu,MF_SEPARATOR,0,null);
+            foreach (i;0..6)
+                if (desk.book.file.image.surface.links&(1u<<i))
+                    AppendMenuW(menu,MF_DISABLED,0,dataNames[i].ptr);
+            AppendMenuW(menu,0,102,"Review base color and all linked maps"w.ptr);
+            AppendMenuW(menu,0,103,"Allow live painting on base color and all linked maps"w.ptr);
+        }
         POINT pt;
         GetCursorPos(&pt);
-        const mode = cast(Permission)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,pt.x,pt.y,0,window,null);
+        const choice=TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,pt.x,pt.y,0,window,null);
+        const mode = cast(Permission)(choice>=102?choice-100:choice);
         if (mode == Permission.closed || !sketch()) return;
         if (!lastGrant) lastGrant = GetTickCount() ^ GetCurrentProcessId();
         if (!++lastGrant) ++lastGrant;
-        if (!collaboration.start(desk,mode,lastGrant))
+        if (!collaboration.start(desk,mode,lastGrant,choice>=102))
         {
             desk.report = "Choose a visible layer and check the lock or file status."w;
             return;
@@ -283,7 +295,7 @@ private struct Studio
             }
             else if (op == DeskAction.accept || op == DeskAction.decline)
                 collaboration.resolve(op == DeskAction.accept);
-            else if (op == DeskAction.zoomIn || op == DeskAction.zoomOut || op == DeskAction.fit)
+            else if (op == DeskAction.zoomIn || op == DeskAction.zoomOut || op == DeskAction.fit || op==DeskAction.reviewMap)
                 desk.choose(op);
             else desk.report = "Take over to edit or change the granted scope."w;
             return;
@@ -311,6 +323,7 @@ private struct Studio
                 break;
             case DeskAction.patch: case DeskAction.effect: case DeskAction.adjust:
             case DeskAction.editMask: case DeskAction.mixMode:
+            case DeskAction.surfaceOption: case DeskAction.linkMap: case DeskAction.linkValue:
                 if (sketch()) desk.choose(op,arg);
                 break;
             case DeskAction.screenMode:
