@@ -234,6 +234,22 @@ private struct Studio
     }
 
     bool namingGroup, namingLayer, namingFolder;
+    int namingBrush = -1;
+
+    bool finishBrushName(const(wchar)[] name)
+    {
+        import studio.curves : validName;
+        if (namingBrush < 0 || namingBrush >= brushCount || (name.length && !validName(name))) return false;
+        auto next = ui.editor.brushes;
+        auto b = &next.slots[namingBrush];
+        b.title[] = 0;
+        b.title[0..name.length] = name;
+        if (next == ui.editor.brushes) return true;
+        if (!brushFile.save(next)) return false;
+        ui.editor.brushes = next;
+        if (link.active()) link.session.advance();
+        return true;
+    }
 
     void expressionFile(bool save)
     {
@@ -359,10 +375,10 @@ private struct Studio
         return ui.editor.changeLayer(owner.folder[0] ? LayerOp.renameFolder : LayerOp.folder,owner.id,name);
     }
 
-    void beginRename(bool group = false, bool layer = false, bool folder = false)
+    void beginRename(bool group = false, bool layer = false, bool folder = false, int slot = -1)
     {
         if (nameBox || ui.editor.plotting() || ui.editor.busy()) return;
-        if (folder ? !ui.enabled(Action.folders) : layer ? !ui.enabled(Action.layerRename) :
+        if (slot >= 0 ? slot >= brushCount : folder ? !ui.enabled(Action.folders) : layer ? !ui.enabled(Action.layerRename) :
             (!group && ui.editor.multiple()) || ui.editor.selected < 0 || ui.editor.protectedSelection()) return;
         namingGroup = group;
         namingLayer = layer;
@@ -381,6 +397,7 @@ private struct Studio
             value = owner.folder[0] ? owner.folder : owner.name;
         }
         else if (layer) value = ui.editor.layers.rows[ui.editor.layers.find(ui.editor.activeLayer)].name;
+        else if (slot >= 0) value = ui.editor.brushes.slots[slot].title;
         else if (!group) value = ui.editor.strokes[ui.editor.selected].name;
         const left = ui.windowWidth >= 980 ? 417 : 56;
         const width = ui.windowWidth >= 980 ? ui.button(Action.undo).left-12-left : ui.windowWidth-80;
@@ -390,7 +407,9 @@ private struct Studio
             window,null,GetModuleHandleW(null),null);
         if (!nameBox) return;
         styleField(nameBox);
-        ui.report = folder ? "Name the folder. Enter applies. Esc cancels."w :
+        namingBrush = slot;
+        ui.report = slot >= 0 ? "Name the brush. Enter saves. Esc cancels."w :
+            folder ? "Name the folder. Enter applies. Esc cancels."w :
             layer ? "Name the layer. Enter applies. Esc cancels."w : group ? "Name the group. Enter applies. Esc cancels."w :
             "Enter to rename   /   Escape to cancel"w;
         refresh();
@@ -403,14 +422,15 @@ private struct Studio
         {
             ObjectName name = 0;
             const n = GetWindowTextW(nameBox,name.ptr,name.length);
-            const ok = namingFolder ? finishFolderName(name[0..n]) : namingLayer ?
+            const ok = namingBrush >= 0 ? finishBrushName(name[0..n]) : namingFolder ? finishFolderName(name[0..n]) : namingLayer ?
                 (name == ui.editor.layers.rows[ui.editor.layers.find(ui.editor.activeLayer)].name ||
                  ui.editor.changeLayer(LayerOp.rename,ui.editor.activeLayer,name[0..n])) :
                 namingGroup ? n > 0 && ui.editor.setGroup(name[0..n]) : ui.editor.rename(name[0..n]);
             if ((namingFolder || namingLayer) && ok) ui.list.reset();
             if (!ok)
             {
-                MessageBoxW(window,namingFolder ? "Use a unique folder name without quotes or leading or trailing spaces."w.ptr :
+                MessageBoxW(window,namingBrush >= 0 ? "Check the brush name and that the library is writable and current."w.ptr :
+                            namingFolder ? "Use a unique folder name without quotes or leading or trailing spaces."w.ptr :
                             namingLayer ? "Use a unique layer name without quotes or leading or trailing spaces."w.ptr :
                             "Enter a name without double quotes or spaces at the beginning or end."w.ptr,
                             appName.ptr,MB_OK | MB_ICONWARNING);
@@ -421,6 +441,7 @@ private struct Studio
         DestroyWindow(nameBox);
         nameBox = null;
         namingGroup = namingLayer = namingFolder = false;
+        namingBrush = -1;
         ui.report = null;
         SetFocus(window);
         refresh();
@@ -754,6 +775,7 @@ private struct Studio
                 ui.paletteNotice = "Use Pencil or select a curve"w;
                 return;
             }
+            if (!control) next.slots[slot].title = ui.editor.brushes.slots[slot].title;
             if (!brushFile.save(next))
             {
                 ui.paletteNotice = "Save failed. Reopen Studio."w;
@@ -855,6 +877,8 @@ private struct Studio
         if (action == Action.eyedropper) { togglePick(); return; }
         ui.dropper.clear();
         if (action >= Action.brush0 && action <= Action.brush5) brushSlot(action);
+        else if (action == Action.steady && GetKeyState(VK_SHIFT) < 0) ui.editor.cycleStabilizer(true);
+        else if (action == Action.pressure && GetKeyState(VK_SHIFT) < 0) ui.nextInk();
         else if (ui.libraryOpen && !ui.showingBrushes && ui.pageIndex == personalIndex && GetKeyState(VK_SHIFT) < 0 &&
             ((action >= Action.color0 && action <= Action.color15) ||
              (action >= Action.ramp0 && action <= Action.ramp5))) storeSlot(action);
@@ -1045,6 +1069,7 @@ private struct Studio
 
     void pointerMove(Point p, ubyte level = 100)
     {
+        ui.editor.inputMillis = cast(uint)GetMessageTime();
         if (ui.layerDrag.index >= 0)
         {
             const moving = ui.layerDrag.moving;
@@ -1138,6 +1163,7 @@ private struct Studio
 
     void down(uint message, Point p, ubyte level = 100)
     {
+        ui.editor.inputMillis = cast(uint)GetMessageTime();
         if (held || !finishRename(false)) return;
         finishSearch();
         ui.report = null;
@@ -1252,6 +1278,7 @@ private struct Studio
             }
             else if (ui.pressed == Action.graph)
             {
+                ui.knot = -1;
                 if (!ui.editor.beginPressure()) { ui.pressed = Action.none; return; }
                 ui.updatePressure(p);
                 refresh();
@@ -1833,6 +1860,11 @@ private struct Studio
         if (!held && code == VK_F3) { command(Command.objects); return true; }
         if (!held && code == VK_F2)
         {
+            if (ui.libraryOpen && ui.showingBrushes && ui.focus >= Action.brush0 && ui.focus <= Action.brush5)
+            {
+                beginRename(false,false,false,cast(int)ui.focus-Action.brush0);
+                return true;
+            }
             if (ui.list.opened && ui.list.layers) beginRename(false,true);
             else command(Command.rename);
             return true;
@@ -2100,7 +2132,8 @@ private struct Studio
                 break;
             case 'W':
                 if (!ui.editor.canPressure()) return false;
-                ui.activate(Action.pressure);
+                if (GetKeyState(VK_SHIFT) < 0) ui.nextInk();
+                else ui.activate(Action.pressure);
                 ui.focus = Action.none;
                 break;
             case 'E': ui.activate(Action.eraser); ui.focus = Action.none; break;
@@ -2112,7 +2145,8 @@ private struct Studio
                 break;
             case 'S':
                 if (ui.editor.tool != Tool.pencil) return false;
-                ui.activate(Action.steady);
+                if (GetKeyState(VK_SHIFT) < 0) ui.editor.cycleStabilizer(true);
+                else ui.activate(Action.steady);
                 ui.focus = Action.none;
                 break;
             case 'V': ui.activate(Action.edit); ui.focus = Action.none; break;

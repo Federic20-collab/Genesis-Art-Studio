@@ -121,7 +121,8 @@
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -369,7 +370,8 @@
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -561,7 +563,8 @@
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -759,7 +762,8 @@
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -972,7 +976,8 @@
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -1167,7 +1172,8 @@
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -1321,7 +1327,8 @@
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -1402,7 +1409,8 @@
         "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
         "2026-12-16 Phase 156 measure capacity and rollback in isolated 1024 and 2048 path profiles",
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
-        "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches"
+        "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1502,7 +1510,8 @@
         "2026-12-16 Phase 157 allocate compact reversible changes on demand under a fixed history budget and test rollback",
         "2026-12-16 Phase 158 profile detailed contours and gradient stops and report gradient capacity",
         "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -1753,7 +1762,8 @@
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2275,7 +2285,8 @@
         "2026-12-17 Phase 174 add thumb placement and index opposition to the pose editor, saved layouts and Live",
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2568,7 +2579,8 @@
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -2898,7 +2910,8 @@
         "2026-12-17 Phase 174 add thumb placement and index opposition to the pose editor, saved layouts and Live",
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3005,7 +3018,8 @@
         "2026-12-17 Phase 174 add thumb placement and index opposition to the pose editor, saved layouts and Live",
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3129,7 +3143,8 @@
         "2026-12-17 Phase 174 add thumb placement and index opposition to the pose editor, saved layouts and Live",
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3269,7 +3284,8 @@
         "2026-12-17 Phase 174 add thumb placement and index opposition to the pose editor, saved layouts and Live",
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3476,7 +3492,8 @@
         "2026-12-16 Phase 109 adjust saturation across selected strokes, fills and gradient stops in Studio and Live",
         "2026-12-16 Phase 118 double the object budget and index stable IDs for large drawings",
         "2026-12-16 Phase 128 paste vector appearance without replacing geometry",
-        "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches"
+        "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3776,7 +3793,8 @@
         "2026-12-17 Phase 174 add thumb placement and index opposition to the pose editor, saved layouts and Live",
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -3956,7 +3974,8 @@
         "Phase 028 live Pencil symmetry, movable axis, paired strokes and one saved Live edit",
         "Phase 029 radial Pencil symmetry with a movable center and saved Live strokes",
         "Phase 030 Kaleidoscope symmetry, alternating reflections and saved Live strokes",
-        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -4037,7 +4056,8 @@
         "Phase 032 whole-layer opacity, compositing, editing and file compatibility",
         "Phase 034 clipping masks, alpha-preserving paint and saved Live edits",
         "Phase 035 editable layer masks, saved Live actions and rendering checks",
-        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live"
+        "Phase 041 document canvas presets and page-aware editing, export, recovery and Live",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -4080,7 +4100,8 @@
         "Windows pointer input API declarations",
         "https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-pointer_pen_info",
         "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getpointerpeninfohistory",
-        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift"
+        "2026-12-16 Phase 131 preserve batched Pencil contact samples on pen lift",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -4120,7 +4141,8 @@
       "inputs": [
         "source/studio/curves.d",
         "source/studio/pencil.d",
-        "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches"
+        "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -4133,7 +4155,8 @@
         "source/studio/brushes.d",
         "source/studio/editor.d",
         "source/studio/platform/swatchfile.d",
-        "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches"
+        "2026-12-16 Phase 159 preserve half-pixel outline widths and report Live page-size mismatches",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -4247,7 +4270,8 @@
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -6977,7 +7001,8 @@
         "2026-12-17 Phase 175 add curved knuckles, tapered digits and a continuous wrist outline to the pose editor, saved layouts and Live",
         "2026-12-17 Phases 176-179 add prop and shoe guides, split ground and foot rolls in the editor, saved layouts and Live",
         "2026-12-17 Phases 180-181 add rigid limb mapping, selected path preview and reversible drawing edits",
-        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review"
+        "2026-12-17 Phases 182-189 add reach, smooth joint transitions, dependency checks, reusable bindings and assistant review",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
       ]
     },
     {
@@ -10311,6 +10336,397 @@
         "source/studio/platform/dialogs.d",
         "source/studio/pose.d",
         "source/studio/curves.d",
+        "source/studio/view.d",
+        "source/studio/history.d",
+        "source/studio/ink.d",
+        "source/studio/platform/files.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "check.ps1",
+        "2026-12-17 Phases 190-199 add editable line profiles, adaptive stabilization, named brush slots, guarded Live edits and technical line trials"
+      ]
+    },
+    {
+      "path": "docs/PHASE-190.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document a separate five-point width envelope.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-189.md",
+        "source/studio/document.d",
+        "source/app.d",
+        "source/studio/brushes.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/eraser.d",
+        "source/studio/selection.d",
+        "source/studio/workspace.d",
+        "source/studio/pencil.d",
+        "source/studio/live.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/brush_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "docs/PHASE-009.md",
+        "source/studio/platform/pen.d",
+        "source/studio/pose.d",
+        "source/studio/view.d",
+        "source/studio/history.d",
+        "source/studio/ink.d",
+        "source/studio/platform/files.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "check.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-191.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document positioned width controls and distance interpolation.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-189.md",
+        "source/studio/document.d",
+        "source/app.d",
+        "source/studio/brushes.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/eraser.d",
+        "source/studio/selection.d",
+        "source/studio/workspace.d",
+        "source/studio/pencil.d",
+        "source/studio/live.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/brush_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "docs/PHASE-009.md",
+        "source/studio/platform/pen.d",
+        "source/studio/pose.d",
+        "source/studio/view.d",
+        "source/studio/history.d",
+        "source/studio/ink.d",
+        "source/studio/platform/files.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "check.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-192.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document editable width ranges across cuts and document exchange.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-189.md",
+        "source/studio/document.d",
+        "source/app.d",
+        "source/studio/brushes.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/eraser.d",
+        "source/studio/selection.d",
+        "source/studio/workspace.d",
+        "source/studio/pencil.d",
+        "source/studio/live.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/brush_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "docs/PHASE-009.md",
+        "source/studio/platform/pen.d",
+        "source/studio/pose.d",
+        "source/studio/view.d",
+        "source/studio/history.d",
+        "source/studio/ink.d",
+        "source/studio/platform/files.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "check.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-193.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document pressure response and pressure floor.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-189.md",
+        "source/studio/document.d",
+        "source/app.d",
+        "source/studio/brushes.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/eraser.d",
+        "source/studio/selection.d",
+        "source/studio/workspace.d",
+        "source/studio/pencil.d",
+        "source/studio/live.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/brush_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "docs/PHASE-009.md",
+        "source/studio/platform/pen.d",
+        "source/studio/pose.d",
+        "source/studio/view.d",
+        "source/studio/history.d",
+        "source/studio/ink.d",
+        "source/studio/platform/files.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "check.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-194.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document independent entry and exit tapers.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-189.md",
+        "source/studio/document.d",
+        "source/app.d",
+        "source/studio/brushes.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/eraser.d",
+        "source/studio/selection.d",
+        "source/studio/workspace.d",
+        "source/studio/pencil.d",
+        "source/studio/live.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/brush_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "docs/PHASE-009.md",
+        "source/studio/platform/pen.d",
+        "source/studio/pose.d",
+        "source/studio/view.d",
+        "source/studio/history.d",
+        "source/studio/ink.d",
+        "source/studio/platform/files.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "check.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-195.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document sample speed smoothing with exact endpoints.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-189.md",
+        "source/studio/document.d",
+        "source/app.d",
+        "source/studio/brushes.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/eraser.d",
+        "source/studio/selection.d",
+        "source/studio/workspace.d",
+        "source/studio/pencil.d",
+        "source/studio/live.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/brush_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "docs/PHASE-009.md",
+        "source/studio/platform/pen.d",
+        "source/studio/pose.d",
+        "source/studio/view.d",
+        "source/studio/history.d",
+        "source/studio/ink.d",
+        "source/studio/platform/files.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "check.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-196.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document repeatable seeded line-weight changes.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-189.md",
+        "source/studio/document.d",
+        "source/app.d",
+        "source/studio/brushes.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/eraser.d",
+        "source/studio/selection.d",
+        "source/studio/workspace.d",
+        "source/studio/pencil.d",
+        "source/studio/live.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/brush_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "docs/PHASE-009.md",
+        "source/studio/platform/pen.d",
+        "source/studio/pose.d",
+        "source/studio/view.d",
+        "source/studio/history.d",
+        "source/studio/ink.d",
+        "source/studio/platform/files.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "check.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-197.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document named brush storage and recovery.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-189.md",
+        "source/studio/document.d",
+        "source/app.d",
+        "source/studio/brushes.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/eraser.d",
+        "source/studio/selection.d",
+        "source/studio/workspace.d",
+        "source/studio/pencil.d",
+        "source/studio/live.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/brush_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "docs/PHASE-009.md",
+        "source/studio/platform/pen.d",
+        "source/studio/pose.d",
+        "source/studio/view.d",
+        "source/studio/history.d",
+        "source/studio/ink.d",
+        "source/studio/platform/files.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "check.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-198.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document assistant inspection and revision-checked width editing.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-189.md",
+        "source/studio/document.d",
+        "source/app.d",
+        "source/studio/brushes.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/eraser.d",
+        "source/studio/selection.d",
+        "source/studio/workspace.d",
+        "source/studio/pencil.d",
+        "source/studio/live.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/brush_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "docs/PHASE-009.md",
+        "source/studio/platform/pen.d",
+        "source/studio/pose.d",
+        "source/studio/view.d",
+        "source/studio/history.d",
+        "source/studio/ink.d",
+        "source/studio/platform/files.d",
+        "art/pose-001/Weight-Shift.gasguides",
+        "check.ps1"
+      ]
+    },
+    {
+      "path": "docs/PHASE-199.md",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Document fine-line comparisons at two scales and export checks.",
+      "inputs": [
+        "docs/GUIDE.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TOOLCHAIN.md",
+        "docs/LIVE.md",
+        "docs/PHASE-189.md",
+        "source/studio/document.d",
+        "source/app.d",
+        "source/studio/brushes.d",
+        "source/studio/curves.d",
+        "source/studio/editor.d",
+        "source/studio/eraser.d",
+        "source/studio/selection.d",
+        "source/studio/workspace.d",
+        "source/studio/pencil.d",
+        "source/studio/live.d",
+        "source/studio/platform/swatchfile.d",
+        "tests/brush_tests.d",
+        "tests/workspace_tests.d",
+        "tests/mcp_tests.d",
+        "assistant/catalog.d",
+        "assistant/tools.d",
+        "docs/PHASE-009.md",
+        "source/studio/platform/pen.d",
+        "source/studio/pose.d",
         "source/studio/view.d",
         "source/studio/history.d",
         "source/studio/ink.d",
@@ -15740,6 +16156,56 @@
             "docs/PHASE-188.md",
             "docs/PHASE-189.md",
             "Local verified Phase 181 editor, bridge and registered project source inputs"
+          ]
+        },
+        {
+          "path": "build/phase199-*",
+          "created": "2026-12-17",
+          "creator": "Codex under the direction of the project owner",
+          "spdx": "0BSD AND CC0-1.0",
+          "source": "Hidden verification hosts, compiler outputs, temporary files, local provenance and backup. Original code 0BSD. Original data and notes CC0-1.0. Third-party terms stay separate.",
+          "inputs": [
+            "docs/GUIDE.md",
+            "docs/ARCHITECTURE.md",
+            "docs/TOOLCHAIN.md",
+            "docs/LIVE.md",
+            "docs/PHASE-189.md",
+            "source/studio/document.d",
+            "source/app.d",
+            "source/studio/brushes.d",
+            "source/studio/curves.d",
+            "source/studio/editor.d",
+            "source/studio/eraser.d",
+            "source/studio/selection.d",
+            "source/studio/workspace.d",
+            "source/studio/pencil.d",
+            "source/studio/live.d",
+            "source/studio/platform/swatchfile.d",
+            "tests/brush_tests.d",
+            "tests/workspace_tests.d",
+            "tests/mcp_tests.d",
+            "assistant/catalog.d",
+            "assistant/tools.d",
+            "docs/PHASE-009.md",
+            "source/studio/platform/pen.d",
+            "source/studio/pose.d",
+            "source/studio/view.d",
+            "source/studio/history.d",
+            "source/studio/ink.d",
+            "source/studio/platform/files.d",
+            "art/pose-001/Weight-Shift.gasguides",
+            "check.ps1",
+            "docs/PHASE-190.md",
+            "docs/PHASE-191.md",
+            "docs/PHASE-192.md",
+            "docs/PHASE-193.md",
+            "docs/PHASE-194.md",
+            "docs/PHASE-195.md",
+            "docs/PHASE-196.md",
+            "docs/PHASE-197.md",
+            "docs/PHASE-198.md",
+            "docs/PHASE-199.md",
+            "Local verified Phase 189 editor, bridge and registered project source inputs"
           ]
         }
       ]

@@ -441,10 +441,11 @@ AppearanceResult applyAppearance(Stroke[] items, ref const Members parts, ref co
                 if (!fill.valid()) return AppearanceResult.range;
             }
         }
-        if (dest.style == source.style && dest.pressure == source.pressure &&
+        if (dest.style == source.style && dest.dynamics == source.dynamics && dest.pressure == source.pressure &&
             dest.taperFrom == source.taperFrom && dest.taperTo == source.taperTo &&
             dest.gradient == fill) continue;
         dest.style = source.style;
+        dest.dynamics = source.dynamics;
         dest.pressure = source.pressure;
         dest.taperFrom = source.taperFrom;
         dest.taperTo = source.taperTo;

@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 85);
+    assert(tools.length == 86);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1999,6 +1999,19 @@ private void runTests()
     auto drawn = get(brushId);
     assert(drawn["width"].integer == 36 && drawn["pressure"][4].integer == 50 &&
         drawn["stroke"]["color"].str == "#315EC4");
+    assert(brushes[2]["dynamics"]["response"].integer == 50);
+    reject("dynamics",obj("id",brushId,"stops",[10,10,90]));
+    reject("dynamics",obj("id",brushId,"entry",22,"reset",true));
+    assert(get(brushId) == drawn);
+    edit("dynamics",obj("id",brushId,"levels",[20,50,95,60,30],"stops",[10,65,90],"entry",22,"exit",15,
+                        "response",78,"floor",10,"variation",20,"seed",42));
+    auto tunedStroke = get(brushId);
+    assert(tunedStroke["pressure"] == drawn["pressure"] && tunedStroke["nodes"] == drawn["nodes"] &&
+           tunedStroke["dynamics"]["stops"][1].integer == 65 && tunedStroke["dynamics"]["seed"].integer == 42);
+    edit("dynamics",obj("id",brushId,"seed",9));
+    assert(get(brushId)["dynamics"]["entry"].integer == 22);
+    edit("dynamics",obj("id",brushId,"reset",true));
+    assert(get(brushId) == drawn);
     edit("apply_brush",obj("slot",4,"id",brushId));
     auto restyled = get(brushId);
     assert(restyled["nodes"] == drawn["nodes"] && restyled["stroke"]["opacity"].integer == 68 &&

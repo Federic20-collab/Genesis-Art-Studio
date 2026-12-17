@@ -600,6 +600,14 @@ J[] catalog(bool readOnly)
         ["revision", "ids", "diameter", "points"], true, true);
 
     auto pressure = integer(1, 100, "Percentage of the chosen width before taper.");
+    auto percentInk = integer(0,100,"Setting from zero to one hundred.");
+    add("dynamics","Adjust a curve's width controls",
+        "Preserve the recorded pressure samples. Edit only supplied fields, or use reset alone. " ~
+        "Stops are three increasing internal distances. Response 50 is linear. Studio 0.199.0+.",
+        obj("revision",revision,"id",id,"levels",arrayOf(pressure,5,5,"Width percentages including both ends."),
+            "stops",arrayOf(integer(1,99,"Distance percentage."),3,3,"Positions of the three internal points."),
+            "floor",percentInk,"response",percentInk,"entry",percentInk,"exit",percentInk,
+            "variation",percentInk,"seed",percentInk,"reset",obj("type","boolean")),["revision","id"],true);
     add("pressure", "Set variable stroke width",
         "Replace the width profile of one visible, unlocked open curve. Supply nine percentages at " ~
         "equal distances along this piece, from the first anchor to the last. Nine 100s reset it.",
@@ -610,7 +618,7 @@ J[] catalog(bool readOnly)
     auto brushSlot = integer(1, 6, "One-based slot from studio_brushes at this revision.");
     add("brushes", "Inspect Pencil brushes",
         "List all six brushes in this Studio window with width, color, opacity, taper, stabilization " ~
-        "and nine pressure percentages. The artist manages the saved slots.", obj(), []);
+        "and nine pressure percentages, names and width controls. The artist manages the saved slots.", obj(), []);
     auto symmetry = choices("vertical", "horizontal", "radial", "kaleidoscope");
     auto sectors = integer(2, 16, "Includes the original. Radial uses 2–16 (default 6). Kaleidoscope uses even counts 4–16 (default 8).");
     auto center = arrayOf(delta, 2, 2, "Radial or kaleidoscope. Pivot [x,y] on the page. Defaults to page center.");
@@ -640,7 +648,7 @@ J[] catalog(bool readOnly)
         "low or high reduces jitter before fitting and preserves endpoints. It defaults to off." ~ symmetryHelp,
         obj("revision", revision, "layer", layerId, "points", arrayOf(point, 2, 128, "Ordered [x, y] samples on the current page."),
             "color", rgb, "width", width, "taper", taper, "opacity", opacity, "mode", choices("smooth", "fine"),
-            "stabilizer", choices("off", "low", "high"), "symmetry", symmetry, "position", axisPosition,
+            "stabilizer", choices("off", "low", "high", "adaptive"), "symmetry", symmetry, "position", axisPosition,
             "sectors", sectors, "center", center,
             "pressure", arrayOf(pressure, 2, 128, "One percentage per input point. Defaults to 100.")),
         ["revision", "points", "color"], true);

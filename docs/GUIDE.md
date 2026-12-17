@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 189** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 199** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -134,6 +134,10 @@ Choose **Contact** in Pose. Press **2** for a [card grip](PHASE-176.md), **3** f
 To [move artwork with a joint](PHASE-180.md), first select the artwork in Edit. Open Pose, line up the guide, select a wrist, elbow, knee or ankle and choose **Bind** or **Z**. Drag to preview. **P** toggles fixed-length pivots. [Apply](PHASE-181.md) with **Shift+Enter** for one undoable drawing edit. **Esc** releases the binding and retains the current pose. Only the selected paths move. The temporary binding ends when applied or canceled.
 
 Use **M** for [Fit](PHASE-182.md) or [Bend](PHASE-183.md), **D** for the transition and **B** to [compare](PHASE-186.md). Check [handles and gradients](PHASE-184.md) and include [linked rows](PHASE-185.md). **Store** saves a [binding](PHASE-187.md) for the unchanged source drawing. Choose **Load** from Pose to try another target.
+
+### Shape Pencil lines
+
+Use **W** for pressure. Press **Shift+W** to cycle [width](PHASE-190.md), response, minimum pressure, start taper, end taper, variation and seed. Drag a dot horizontally and vertically on Width, or drag across the other strips. **W** finishes. **Shift+S** selects [adaptive stabilization](PHASE-195.md). Use **F2** on a focused [brush slot](PHASE-197.md) to name it. Inspect the result [at export size](PHASE-199.md).
 
 With Head open, choose [Face](PHASE-168.md) or press **M**. Adjust **Nose**, **Mouth**, **Width** (mouth span), **Ears** (center level) or **Ear size** with **J / K** or **− / +**. The eyes, nose and mouth stay at least four percentage points apart vertically in the head frame. **Back**, **M** or **Esc** returns to Head. **Remove** in Face removes only the new marks. **Remove** in Head removes the entire head guide. With Face enabled and head pitch at zero, **Ctrl+F8** saves a separate version 9 layout for Studio 0.168.0 or later.
 

@@ -5,7 +5,7 @@ import assistant.catalog;
 import studio.pose : contactFields, shapeFields, thumbFields, fingerBendFields, fingerFields, baseFields, palmKeys, palmFields, HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
-import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
+import studio.curves : Dynamics, ObjectName, Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
 import studio.view : Point, Page, PageRegion, RegionScale, maxPageEdge, FigureGuides, Landmarks, FaceGuides;
 import std.algorithm : canFind, min, max;
 import std.array : split, join;
@@ -109,6 +109,13 @@ private J lineWidth(float value)
     return cast(int)value == value ? J(cast(int)value) : J(cast(double)value);
 }
 
+private J describeInk(ref const Dynamics d)
+{
+    return obj("levels",d.levels[].dup,"stops",d.stops[].dup,"range",[d.start,d.end],
+               "response",d.response,"floor",d.floor,"entry",d.entry,"exit",d.exit,
+               "variation",d.variation,"seed",d.seed);
+}
+
 private J nullableID(uint id) { return id ? J(id) : J.init; }
 private string rgb(uint value) { return format!"#%06X"(value); }
 private J pair(Point p) { return J([p.x, p.y]); }
@@ -130,6 +137,7 @@ private J describe(ref const Stroke s, bool summary)
     {
         item["taperRange"] = J([s.taperFrom,s.taperTo]);
         item["pressure"] = J(s.pressure.levels[].dup);
+        item["dynamics"] = describeInk(s.dynamics);
         item["pressureRange"] = J([s.pressure.start,s.pressure.end]);
     }
     item["stroke"] = obj("color", rgb(p.stroke), "enabled", p.outline, "opacity", p.strokeOpacity);
@@ -510,7 +518,7 @@ private J brushes(Reply r)
         auto opacity = number(r.body);
         auto steady = take(r.body);
         check(width && width <= 96 && profiles[].canFind(taper) && isRGB(color) && opacity <= 100 &&
-              ["off","low","high"].canFind(steady));
+              ["off","low","high","adaptive"].canFind(steady));
         uint[] levels;
         foreach (i; 0 .. 9)
         {
@@ -521,7 +529,31 @@ private J brushes(Reply r)
         list ~= obj("slot",slot,"width",lineWidth(width),"taper",taper,"color",color,"opacity",opacity,
                     "stabilizer",steady,"pressure",levels);
     }
-    check(!r.body.length);
+    const extended = r.body.length != 0;
+    auto input = Reader(r.body);
+    if (extended) check(input.take("extended"));
+    foreach (ref b; list)
+    {
+        Dynamics ink;
+        b["name"] = J.init;
+        if (extended)
+        {
+            auto tag = input.token();
+            if (tag == "name")
+            {
+                ObjectName title = 0;
+                check(input.name(title));
+                size_t n;
+                while (n < title.length && title[n]) ++n;
+                b["name"] = title[0..n].toUTF8;
+            }
+            else check(tag == "none");
+            check(input.envelope(ink));
+        }
+        b["dynamics"] = describeInk(ink);
+    }
+    input.skip();
+    check(!input.failed && input.pos == r.body.length);
     return obj("revision",r.revision,"brushes",list);
 }
 
@@ -853,6 +885,19 @@ private string editCommand(string tool, J a)
                 line ~= " symmetry " ~ val("symmetry") ~ (a.has("position") ? values("position") : "");
             }
             return line;
+        case "dynamics":
+        {
+            auto line = tool ~ values("id");
+            if (a.has("reset"))
+            {
+                check(a["reset"].boolean && a.object.length == 3,"Use reset alone with revision and id.");
+                return line ~ " reset";
+            }
+            check(a.object.length > 2,"Choose at least one width control.");
+            foreach (k; ["levels","stops","response","floor","entry","exit","variation","seed"])
+                if (a.has(k)) line ~= " " ~ k ~ " " ~ val(k);
+            return line;
+        }
         case "pressure": return tool ~ values("id levels");
         case "width": return tool ~ values("id width");
         case "order": return tool ~ values("id index");

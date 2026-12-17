@@ -451,6 +451,14 @@ void writeBrushes(ref Writer w, ref const BrushBook book)
         w.put(' '); w.add(steadyKeys[b.steady]);
         foreach (level; b.pressure.levels) { w.put(' '); w.number(level); }
     }
+    if (!book.extended()) return;
+    w.add(" extended");
+    foreach (ref b; book.slots)
+    {
+        if (b.title[0]) { w.add(" name \""); w.name(b.caption()); w.add("\" "); }
+        else w.add(" none ");
+        w.envelope(b.dynamics);
+    }
 }
 
 private int choice(alias labels)(ref Reader r)
@@ -466,24 +474,35 @@ private int choice(alias labels)(ref Reader r)
 
 bool parseBrushes(const(char)[] bytes, ref BrushBook result)
 {
-    if (bytes.length > 2048) return false;
+    if (bytes.length > 4096) return false;
     auto r = Reader(bytes);
     if (!r.take("GenesisArtStudioBrushes")) return false;
     const form = r.token();
-    if ((form != "1" && form != "2") || !r.take("brushes")) return false;
+    if ((form != "1" && form != "2" && form != "3") || !r.take("brushes")) return false;
     BrushBook book;
     foreach (ref b; book.slots)
     {
-        b.width = r.lineWidth(form == "2");
+        b.width = r.lineWidth(form != "1");
         const taper = choice!profiles(r);
         if (taper < 0 || !r.rgb(b.rgb)) return false;
         b.taper = cast(Profile)taper;
         b.opacity = r.number(100);
         const steady = choice!steadyKeys(r);
-        if (steady < 0) return false;
+        if (steady < 0 || (steady == Stabilizer.adaptive && form != "3")) return false;
         b.steady = cast(Stabilizer)steady;
         foreach (ref level; b.pressure.levels) level = cast(ubyte)r.number(100);
         if (r.failed || !b.valid()) return false;
+    }
+    if (form == "3")
+    {
+        if (!r.take("extended")) return false;
+        foreach (ref b; book.slots)
+        {
+            const tag = r.token();
+            if (tag == "name") { if (!r.name(b.title)) return false; }
+            else if (tag != "none") return false;
+            if (!r.envelope(b.dynamics) || !b.valid()) return false;
+        }
     }
     r.skip();
     if (r.failed || r.pos != bytes.length) return false;
@@ -552,14 +571,14 @@ private struct LibraryFile(Page, Page defaults, wstring leaf, string header, ali
     {
         if (!ready || !next.valid()) return false;
         Block copy;
-        if (!copy.allocate(2048)) return false;
+        if (!copy.allocate(4096)) return false;
         auto w = Writer(copy.bytes);
         static if (is(Page == BrushBook))
         {
             bool halves;
             foreach (ref slot; next.slots)
                 if (slot.width != cast(int)slot.width) halves = true;
-            w.add(halves ? "GenesisArtStudioBrushes 2\n" : header);
+            w.add(next.extended() ? "GenesisArtStudioBrushes 3\n" : halves ? "GenesisArtStudioBrushes 2\n" : header);
         }
         else w.add(header);
         encode(w,next);

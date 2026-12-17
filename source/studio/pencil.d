@@ -7,7 +7,7 @@ import studio.view : Point, Sheet, Page;
 import studio.transform : Mapping;
 import studio.mirror : MirrorAxis;
 
-enum Stabilizer { off, low, high }
+enum Stabilizer { off, low, high, adaptive }
 
 // A zero sector count selects reflection. All copies derive from the
 // original geometry, so rounding cannot accumulate around the circle.
@@ -96,9 +96,10 @@ private struct DistanceIntegral
 // Average over equal distances on either side. The window shrinks near
 // both ends, keeping the pointer exactly on the latest preview endpoint.
 private void stabilize(const(Point)[] points, const(double)[] distance,
-                       double radius, Point[] dest, Page page)
+                       double radius, Point[] dest, Page page, const(uint)[] stamps)
 {
     DistanceIntegral left, right;
+    double previous;
     const total = distance[$-1];
     dest[0] = points[0];
     dest[$-1] = points[$-1];
@@ -106,8 +107,19 @@ private void stabilize(const(Point)[] points, const(double)[] distance,
     {
         const d = distance[i];
         double span = radius;
+        if (stamps.length)
+        {
+            // A fast sweep needs less filtering than a slow, careful trace.
+            // Keep both integration cursors monotone even across a pause.
+            const elapsed = stamps[i+1]-stamps[i-1];
+            const ms = elapsed && elapsed <= 2000 ? elapsed : 16u;
+            const speed = (distance[i+1]-distance[i-1])*24/(ms*radius);
+            const delta = d-distance[i-1];
+            span = clamp(radius*(0.2+0.8/(1+speed*2)),previous-delta,previous+delta);
+        }
         if (d < span) span = d;
         if (total-d < span) span = total-d;
+        previous = span;
         // Leave isolated corners drawn with two long edges intact.
         if (span < 1e-6 || (d-distance[i-1] >= radius && distance[i+1]-d >= radius))
         {
@@ -129,6 +141,8 @@ struct PencilTrace
     enum outsideGuide = -2;
     private Point[capacity] samples = void;
     private ubyte[capacity] force = void;
+    private uint[capacity] stamps = void;
+    private bool adaptive;
     private double spacing = 0;
     private double radius = 0;
     int count;
@@ -136,8 +150,10 @@ struct PencilTrace
     private Page page;
 
     void start(Point first, double gap, Stabilizer setting = Stabilizer.off, double scale = 1, ubyte level = 100,
-               Page canvas = Page.init)
+               Page canvas = Page.init, uint ms = 0)
     {
+        adaptive = setting == Stabilizer.adaptive;
+        stamps[0] = ms;
         page = canvas;
         samples[0] = first;
         force[0] = level;
@@ -147,7 +163,7 @@ struct PencilTrace
         radius = setting == Stabilizer.off ? 0 : (setting == Stabilizer.low ? 10.0 : 24.0)/scale;
     }
 
-    bool append(Point p, ubyte level = 100)
+    bool append(Point p, ubyte level = 100, uint ms = 0)
     {
         if (!count || !inPage(p,page) || !level || level > 100) return false;
         if (p == samples[count-1])
@@ -159,7 +175,7 @@ struct PencilTrace
         if (count > 1 && length(minus(samples[count-1],samples[count-2])) < spacing)
         {
             if (p == samples[count-2]) --count;
-            else samples[count-1] = p;
+            else { samples[count-1] = p; stamps[count-1] = ms; }
             force[count-1] = level;
             return true;
         }
@@ -169,13 +185,16 @@ struct PencilTrace
             {
                 samples[i] = samples[2*i];
                 force[i] = force[2*i];
+                stamps[i] = stamps[2*i];
             }
             force[capacity/2] = force[capacity-1];
+            stamps[capacity/2] = stamps[capacity-1];
             samples[capacity/2] = samples[capacity-1];
             count = capacity/2+1;
             spacing *= 2;
         }
         force[count] = level;
+        stamps[count] = ms;
         samples[count++] = p;
         return true;
     }
@@ -184,7 +203,8 @@ struct PencilTrace
     // total pieces, zero for a tap, -1 for a limit or -2 for a copy
     // outside the page. A failed preview never consumes an ID.
     int fit(Stroke[] drawing, int base, Style pen, double tolerance, uint seed, out uint nextId,
-            Pressure brush = Pressure.init, const(PencilGuide)* symmetry = null) const
+            Pressure brush = Pressure.init, const(PencilGuide)* symmetry = null,
+            Dynamics dynamics = Dynamics.init) const
     {
         nextId = seed;
         if (count < 2) return 0;
@@ -204,6 +224,8 @@ struct PencilTrace
         f.page = page;
         if (!force[0] || force[0] > 100 || !brush.valid(false)) return -1;
         f.force = force[0..count];
+        if (!dynamics.valid() || dynamics.start != 0 || dynamics.end != 1) return -1;
+        f.dynamics = dynamics;
         f.brush = brush;
         f.points = samples[0..count];
         f.output = drawing[base..$];
@@ -213,7 +235,7 @@ struct PencilTrace
         Point[capacity] filtered = void;
         if (radius > 0 && count > 2)
         {
-            stabilize(f.points,f.distance[0..count],radius,filtered[0..count],page);
+            stabilize(f.points,f.distance[0..count],radius,filtered[0..count],page,adaptive ? stamps[0..count] : null);
             f.points = filtered[0..count];
             if (f.measure() < 0.01) return 0;
         }
@@ -290,6 +312,7 @@ private struct Fitter
     const(Point)[] points;
     const(ubyte)[] force;
     Pressure brush;
+    Dynamics dynamics;
     double[PencilTrace.capacity] distance = void;
     Stroke[] output;
     int used;
@@ -349,6 +372,12 @@ private struct Fitter
         auto s = &output[used++];
         const length = distance[hi]-distance[lo];
         const total = distance[points.length-1];
+        if (dynamics.active())
+        {
+            s.dynamics = dynamics;
+            s.dynamics.start = distance[lo]/total;
+            s.dynamics.end = distance[hi]/total;
+        }
         int k = lo;
         foreach (j; 0 .. Pressure.size)
         {

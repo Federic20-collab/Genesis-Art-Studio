@@ -75,6 +75,7 @@ void queueContacts(ref Editor editor, ref const View view, uint id, const(PenPac
         const pixel = sample.pointer.pixel;
         const past = Point((pixel.x+offset.x)/view.pixelRatio,(pixel.y+offset.y)/view.pixelRatio);
         level = sample.level(level);
+        editor.inputMillis = sample.pointer.time;
         editor.queuePen(view,past,level);
     }
 }

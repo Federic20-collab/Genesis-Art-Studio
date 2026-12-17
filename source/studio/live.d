@@ -177,6 +177,7 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
         const level = r.token();
         if (equal(level,"low")) setting = Stabilizer.low;
         else if (equal(level,"high")) setting = Stabilizer.high;
+        else if (equal(level,"adaptive")) setting = Stabilizer.adaptive;
         else if (!equal(level,"off")) return false;
     }
     else r.pos = optional;
@@ -227,7 +228,7 @@ private bool drawPencil(ref Reader r, ref Document next, uint seed, out int adde
     foreach (i; 1 .. n) trace.append(points[i],force[i]);
     uint nextId;
     added = trace.fit(next.items,next.count,pen,fine ? 0.65 : 2.25,seed,nextId,profile,
-                      symmetric ? &guide : null);
+                      symmetric ? &guide : null,preset ? preset.dynamics : Dynamics.init);
     if (added <= 0) return false;
     next.count += added;
     return true;
@@ -883,6 +884,40 @@ private bool modify(ref Reader r, ref Document next, ref const Editor e, ref Ses
     {
         const slot = r.number(brushCount);
         if (!slot || r.failed || !e.brushes.slots[slot-1].apply(*s)) return false;
+    }
+    else if (equal(op,"dynamics"))
+    {
+        if (s.hidden || s.closed()) return false;
+        auto d = s.dynamics;
+        uint seen;
+        for (;;)
+        {
+            r.skip();
+            if (r.pos == r.text.length) break;
+            const key = r.token();
+            if (equal(key,"reset"))
+            {
+                if (seen || !complete(r)) return false;
+                d = Dynamics.init;
+                seen = 1;
+                break;
+            }
+            int field = -1;
+            foreach (j,k; ["levels","stops","response","floor","entry","exit","variation","seed"])
+                if (equal(key,k)) field = cast(int)j;
+            if (field < 0 || (seen & (1u<<field))) return false;
+            seen |= 1u<<field;
+            if (field == 0) foreach (ref v; d.levels) v = cast(ubyte)r.number(100);
+            else if (field == 1) foreach (ref v; d.stops) v = cast(ubyte)r.number(100);
+            else
+            {
+                ubyte*[6] p = [&d.response,&d.floor,&d.entry,&d.exit,&d.variation,&d.seed];
+                *p[field-2] = cast(ubyte)r.number(100);
+            }
+            if (r.failed) return false;
+        }
+        if (!seen || !d.valid()) return false;
+        s.dynamics = d;
     }
     else if (equal(op,"pressure"))
     {

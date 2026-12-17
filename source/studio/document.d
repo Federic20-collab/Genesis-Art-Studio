@@ -9,7 +9,7 @@ import studio.contour;
 import studio.platform.files;
 
 // Shared producer version for the editor, assistant and exported records.
-enum studioVersion = "0.189.0";
+enum studioVersion = "0.199.0";
 // One complete UTF-8 Live line including its newline. Allow full ID sets
 // with ten-digit IDs, plus coordinates for an eraser stroke.
 enum liveLineBytes = 32*1024;
@@ -106,6 +106,14 @@ struct Writer
         foreach_reverse (i; 0 .. 6) put("0123456789ABCDEF"[(rgb >> (4*i)) & 15]);
     }
 
+    void envelope(ref const Dynamics d)
+    {
+        add("dynamics "); decimal(d.start); put(' '); decimal(d.end);
+        foreach (p; d.levels) { put(' '); number(p); }
+        foreach (p; d.stops) { put(' '); number(p); }
+        foreach (p; [d.response,d.floor,d.entry,d.exit,d.variation,d.seed]) { put(' '); number(p); }
+    }
+
     void name(const(wchar)[] s, bool xml = false)
     {
         if (!validName(s)) { failed = true; return; }
@@ -199,7 +207,7 @@ void writeLayers(ref Writer w, ref const LayerStack layers, bool full = false)
 bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerStack.init)
 {
     if (items.length > maxCurves || !layers.valid() || !layers.ordered(items)) return false;
-    bool halves;
+    bool halves, dynamics;
     bool states, groups, opacity, gradients, stops, coats, ranges, pressures;
     foreach (ref s; items)
     {
@@ -212,6 +220,8 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
         if (s.gradient.active()) states = groups = opacity = gradients = true;
         if (s.gradient.extended()) stops = true;
         if (s.coat > maxCurves || (s.closed() && s.coat)) return false;
+        if (!s.dynamics.valid(s.closed())) return false;
+        if (s.dynamics != Dynamics.init) dynamics = halves = true;
         if (!s.validTaper() || !s.pressure.valid(s.closed())) return false;
         if (!s.pressure.flat()) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
         if (s.clippedTaper()) states = groups = opacity = gradients = stops = coats = ranges = true;
@@ -219,7 +229,7 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
     }
     const layered = halves || layers != LayerStack.init;
     if (layered) states = groups = opacity = gradients = stops = coats = ranges = pressures = true;
-    w.add(halves ? "GenesisArtStudio 19" :
+    w.add(dynamics ? "GenesisArtStudio 20" : halves ? "GenesisArtStudio 19" :
           !layers.page.preset() ? "GenesisArtStudio 18" : layers.page != Page.init ? "GenesisArtStudio 17" :
           layers.hiddenFolders() ? "GenesisArtStudio 16" :
           layers.folders() ? "GenesisArtStudio 15" : layers.masked() ? "GenesisArtStudio 14" : layers.clipping() ? "GenesisArtStudio 13" :
@@ -274,6 +284,7 @@ bool serialize(ref Writer w, const(Stroke)[] items, LayerStack layers = LayerSta
             foreach (level; s.pressure.levels) { w.put(' '); w.number(level); }
             w.add("\n  ");
         }
+        if (dynamics) { w.envelope(s.dynamics); w.add("\n  "); }
         w.add("width ");
         w.lineWidth(s.style.width); w.add(" taper "); w.add(profiles[s.style.profile]);
         const p = s.style.paint;
@@ -373,6 +384,18 @@ struct Reader
         const value = whole + (half ? 0.5f : 0f);
         if (!validWidth(value)) { failed = true; return 0; }
         return value;
+    }
+
+    bool envelope(ref Dynamics d)
+    {
+        if (!take("dynamics")) return false;
+        d.start = decimal();
+        d.end = decimal();
+        foreach (ref p; d.levels) p = cast(ubyte)number(100);
+        foreach (ref p; d.stops) p = cast(ubyte)number(100);
+        static foreach (field; ["response","floor","entry","exit","variation","seed"])
+            __traits(getMember,d,field) = cast(ubyte)number(100);
+        return !failed && d.valid();
     }
 
     bool name(ref ObjectName name)
@@ -549,7 +572,7 @@ struct Reader
         return true;
     }
 
-    bool item(ref Stroke s, RecordForm form = RecordForm.plain, Page page = Page.init, bool allowPreset = false, bool halves = false)
+    bool item(ref Stroke s, RecordForm form = RecordForm.plain, Page page = Page.init, bool allowPreset = false, bool halves = false, bool dynamicInk = false)
     {
         size_t start = pos;
         const shape = take("shape");
@@ -635,6 +658,7 @@ struct Reader
             if (form == RecordForm.pressures) return false;
             pos = start;
         }
+        if (dynamicInk && !envelope(s.dynamics)) return false;
         if (!take("width")) return false;
         s.style.width = lineWidth(halves || form == RecordForm.either);
         if (s.style.width < minWidth || !take("taper")) return false;
@@ -672,7 +696,7 @@ struct Reader
         {
             const mark = pos;
             if (allowPreset && take("preset"))
-                return construct(s.loop,page) && !failed && s.validTaper() && s.pressure.valid(s.closed());
+                return construct(s.loop,page) && !failed && s.dynamics.valid(true) && s.validTaper() && s.pressure.valid(s.closed());
             pos = mark;
             if (!take("nodes")) return false;
             s.loop.count = number(maxNodes);
@@ -691,7 +715,7 @@ struct Reader
             s.a = point(); s.h1 = point(); s.h2 = point(); s.b = point();
             if (!inPage(s.a,page) || !inPage(s.b,page)) return false;
         }
-        return !failed && s.validTaper() && s.pressure.valid(s.closed());
+        return !failed && s.dynamics.valid(s.closed()) && s.validTaper() && s.pressure.valid(s.closed());
     }
 }
 
@@ -779,12 +803,13 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (bytes.length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) r.pos = 3;
     if (!r.take("GenesisArtStudio")) return false;
     const n = r.token();
-    const layered = n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '9';
+    const dynamicInk = n == "20";
+    const layered = dynamicInk || (n.length == 2 && n[0] == '1' && n[1] >= '0' && n[1] <= '9');
     if (!layered && (n.length != 1 || n[0] < '1' || n[0] > '9')) return false;
     const form = layered ? RecordForm.pressures : cast(RecordForm)(n[0]-'1');
     if (!r.take("canvas")) return false;
     Page page;
-    if (layered && n[1] >= '7')
+    if (layered && (dynamicInk || n[1] >= '7'))
     {
         page.width = r.number(maxPageEdge);
         page.height = r.number(maxPageEdge);
@@ -794,7 +819,7 @@ bool parse(const(char)[] bytes, ref Document doc)
     if (!r.take("objects")) return false;
     const count = r.number(maxCurves);
     doc.layers = LayerStack.init;
-    if (layered && !readLayers(r,doc.layers,10+n[1]-'0')) return false;
+    if (layered && !readLayers(r,doc.layers,dynamicInk ? 20 : 10+n[1]-'0')) return false;
     doc.layers.page = page;
     ObjectIndex ids;
     int rank;
@@ -807,7 +832,7 @@ bool parse(const(char)[] bytes, ref Document doc)
             if (next < rank) return false;
             rank = next;
         }
-        if (!r.item(doc.items[i],form,page,false,layered && n[1] == '9')) return false;
+        if (!r.item(doc.items[i],form,page,false,dynamicInk || (layered && n[1] == '9'),dynamicInk)) return false;
         doc.layers.bind(rank,doc.items[i]);
         if (!ids.add(doc.items[i].id,cast(int)i)) return false;
     }

@@ -1811,6 +1811,40 @@ struct Workspace
     double windowWidth = 0;
     bool scrolling;
     bool pressureOpen;
+    int inkPage, knot = -1;
+    enum wstring[8] inkHelp = [
+        "Pressure   /   Shift + W for width controls"w,
+        "Width   /   Drag dots   /   Shift + W next   /   W done"w,
+        "Response   /   50 linear   /   Shift + W next   /   W done"w,
+        "Minimum pressure   /   Shift + W next   /   W done"w,
+        "Start taper   /   Shift + W next   /   W done"w,
+        "End taper   /   Shift + W next   /   W done"w,
+        "Variation   /   Shift + W next   /   W done"w,
+        "Seed   /   Shift + W for width   /   W done"w
+    ];
+
+    void nextInk()
+    {
+        if (!editor.canPressure() || editor.busy()) return;
+        inkPage = pressureOpen ? inkPage%7+1 : 1;
+        pressureOpen = true;
+        knot = -1;
+    }
+
+    int inkValue() const
+    {
+        const d = editor.profileInk();
+        switch (inkPage)
+        {
+            case 1: return knot < 0 ? 100 : d.levels[knot];
+            case 2: return d.response;
+            case 3: return d.floor;
+            case 4: return d.entry;
+            case 5: return d.exit;
+            case 6: return d.variation;
+            default: return d.seed;
+        }
+    }
 
     bool pressureMode() const { return pressureOpen && editor.canPressure(); }
 
@@ -1822,7 +1856,31 @@ struct Workspace
 
     void updatePressure(Point p)
     {
-        editor.adjustPressure(pressureIndex(p.x),cast(int)(1.5+99*clamp((100-p.y)/25,0,1)));
+        const value = cast(ubyte)(1.5+99*clamp((100-p.y)/25,0,1));
+        if (!inkPage) { editor.adjustPressure(pressureIndex(p.x),value); return; }
+        const b = button(Action.graph);
+        const x = cast(ubyte)(0.5+100*clamp((p.x-b.left-7)/(b.right-b.left-14),0,1));
+        auto d = editor.profileInk();
+        switch (inkPage)
+        {
+            case 1:
+                if (knot < 0)
+                {
+                    knot = 0;
+                    while (knot < 4 && x*2 > d.stop(knot)+d.stop(knot+1)) ++knot;
+                }
+                d.levels[knot] = value;
+                if (knot > 0 && knot < 4)
+                    d.stops[knot-1] = cast(ubyte)clamp(x,d.stop(knot-1)+1,d.stop(knot+1)-1);
+                break;
+            case 2: d.response = x; break;
+            case 3: d.floor = x; break;
+            case 4: d.entry = x; break;
+            case 5: d.exit = x; break;
+            case 6: d.variation = x; break;
+            default: d.seed = x; break;
+        }
+        editor.adjustInk(d);
     }
     double grab = 0;
     Channel channel;
@@ -3360,8 +3418,8 @@ struct Workspace
                 if (action == Action.curve || action == Action.pencil) channel = Channel.stroke;
                 if (action >= Action.ellipse) channel = Channel.fill;
                 break;
-            case Action.pressure: pressureOpen = !pressureOpen; break;
-            case Action.resetPressure: editor.resetPressure(); break;
+            case Action.pressure: pressureOpen = !pressureOpen; inkPage = 0; break;
+            case Action.resetPressure: if (inkPage) editor.resetInk(); else editor.resetPressure(); break;
             case Action.graph: break;
             case Action.steady: editor.cycleStabilizer(); break;
             case Action.symmetry:
@@ -5475,6 +5533,7 @@ struct Renderer
             Stroke tip;
             preset.configure(tip.style);
             tip.pressure = preset.pressure;
+            tip.dynamics = preset.dynamics;
             tip.style.width = 2+cast(int)(preset.width+3)/8;
             const x = strip.left+10, right = strip.right-10;
             const mid = strip.top+10;
@@ -5496,7 +5555,7 @@ struct Renderer
                 desc.number(preset.opacity);
                 desc.data[desc.count++] = '%';
             }
-            label(desc.text(),keyFont,Box(b.left+16,b.top+24,b.right-4,b.bottom),muted);
+            label(preset.title[0] ? preset.caption() : desc.text(),keyFont,Box(b.left+16,b.top+24,b.right-4,b.bottom),muted);
             if (hot || active || ui.focus == action) panel(b,6,ui.focus == action ? light : accent,true);
         }
     }
@@ -5777,8 +5836,8 @@ struct Renderer
                 const level = ui.editor.stabilizer();
                 const on = level != Stabilizer.off;
                 const text = ui.narrow() ?
-                    (level == Stabilizer.high ? "S  High"w : on ? "S  Low"w : "S  Off"w) :
-                    (level == Stabilizer.high ? "Steady high"w : on ? "Steady low"w : "Steady off"w);
+                    (level == Stabilizer.adaptive ? "Auto"w : level == Stabilizer.high ? "S  High"w : on ? "S  Low"w : "S  Off"w) :
+                    (level == Stabilizer.adaptive ? "Adaptive"w : level == Stabilizer.high ? "Steady high"w : on ? "Steady low"w : "Steady off"w);
                 panel(b,6,on ? 0x503630 : hot ? 0x484952 : 0x373840);
                 if (on) panel(b,6,accent,true);
                 label(text,ui.narrow() ? keyFont : buttonFont,b,on || hot ? accent : light);
@@ -6672,13 +6731,13 @@ struct Renderer
             const p = ui.editor.profilePoints();
             const left = active ? ui.button(Action.graph).left : profile.left;
             panel(Box(left-2,68,b.right+2,107),8,0x1e1f25);
-            const marked = active || !p.flat();
+            const marked = active || !p.flat() || ui.editor.profileInk().active();
             panel(b,6,marked ? 0x503630 : hover == Action.pressure ? 0x484953 : 0x383942);
             if (ui.focus == Action.pressure) panel(b,6,accent,true);
             if (ui.editor.part == Part.pressure)
             {
                 Label value;
-                value.number(p.levels[ui.pressureIndex(ui.pointer.x)]);
+                value.number(ui.inkPage ? ui.inkValue() : p.levels[ui.pressureIndex(ui.pointer.x)]);
                 value.data[value.count++] = '%';
                 label(value.text(),keyFont,b,accent);
             }
@@ -6690,21 +6749,56 @@ struct Renderer
                 const reset = ui.button(Action.resetPressure);
                 panel(reset,6,hover == Action.resetPressure ? 0x484953 : 0x383942);
                 if (ui.focus == Action.resetPressure) panel(reset,6,accent,true);
-                label(ui.narrow() ? "100"w : "Reset"w,keyFont,reset,light);
+                label(ui.narrow() ? (ui.inkPage ? "All"w : "100"w) : "Reset"w,keyFont,reset,light);
                 const graph = ui.button(Action.graph);
-                const step = (graph.right-graph.left-14)/(Pressure.size-1);
-                float lastY = 0;
-                foreach (i; 0 .. Pressure.size)
+                if (ui.inkPage)
                 {
-                    const x = graph.left+7+i*step;
-                    const y = 100.0f-(p.levels[i]-1)*25.0f/99;
-                    line(x,75,x,100,0x45464f);
-                    if (i) line(x-step,lastY,x,y,accent);
-                    lastY = y;
-                    auto dot = Oval(XY(x,y),3.1f,3.1f);
-                    const hot = (hover == Action.graph || ui.editor.part == Part.pressure) &&
-                                    ui.pressureIndex(ui.pointer.x) == i;
-                    target.fillEllipse(&dot,ink(hot ? 0xffffff : accent));
+                    const d = ui.editor.profileInk();
+                    const x0 = graph.left+7, dx = (graph.right-graph.left-14)/100;
+                    float priorY = 0;
+                    foreach (i; 0 .. 101)
+                    {
+                        const y = cast(float)(100-25*d.factor(i/100.0,p.at(i/100.0)/100));
+                        if (i) line(x0+(i-1)*dx,priorY,x0+i*dx,y,0x68bfa9);
+                        priorY = y;
+                    }
+                    if (ui.inkPage == 1)
+                    {
+                        foreach (i; 0 .. 5)
+                        {
+                            const x = cast(float)(x0+dx*d.stop(i));
+                            const y = 100.0f-(d.levels[i]-1)*25.0f/99;
+                            if (i) line(cast(float)(x0+dx*d.stop(i-1)),priorY,x,y,accent);
+                            priorY = y;
+                            auto dot = Oval(XY(x,y),3.1f,3.1f);
+                            target.fillEllipse(&dot,ink(ui.knot==i ? 0xffffff : accent));
+                        }
+                    }
+                    else
+                    {
+                        const x = x0+dx*ui.inkValue();
+                        line(x,72,x,103,accent);
+                        Label number;
+                        number.number(ui.inkValue());
+                        label(number.text(),keyFont,Box(graph.left+1,70,graph.right-1,105),light);
+                    }
+                }
+                else
+                {
+                    const step = (graph.right-graph.left-14)/(Pressure.size-1);
+                    float lastY = 0;
+                    foreach (i; 0 .. Pressure.size)
+                    {
+                        const x = graph.left+7+i*step;
+                        const y = 100.0f-(p.levels[i]-1)*25.0f/99;
+                        line(x,75,x,100,0x45464f);
+                        if (i) line(x-step,lastY,x,y,accent);
+                        lastY = y;
+                        auto dot = Oval(XY(x,y),3.1f,3.1f);
+                        const hot = (hover == Action.graph || ui.editor.part == Part.pressure) &&
+                                        ui.pressureIndex(ui.pointer.x) == i;
+                        target.fillEllipse(&dot,ink(hot ? 0xffffff : accent));
+                    }
                 }
             }
         }
@@ -7008,10 +7102,10 @@ struct Renderer
                 "Connect local assistants. Live edits save instantly."w) :
             hit == Action.file ? "New, open, save or export a drawing"w :
             hit == Action.rename && ui.editor.multiple() ? "Select one object to rename it"w :
-            hit == Action.pressure ? "Pressure   /   W     Adjust width along the stroke"w :
-            hit == Action.resetPressure ? "Restore full pressure at every point"w :
+            hit == Action.pressure ? "W pressure   /   Shift + W width, response and taper"w :
+            hit == Action.resetPressure ? (ui.inkPage ? "Reset all width controls. Keep the pressure samples."w : "Restore full pressure at every point"w) :
             hit == Action.graph || ui.editor.part == Part.pressure ?
-                "Drag across the dots   /   Up for thicker, down for thinner"w :
+                Workspace.inkHelp[ui.inkPage] :
             ui.editor.eraseFailure().length ? ui.editor.eraseFailure() :
             ui.editor.part == Part.eraser ? "Release to erase   /   Esc to cancel"w :
             ui.editor.pencilRejected() ? ui.editor.pencilFailure() :
@@ -7056,7 +7150,7 @@ struct Renderer
             ui.editor.editingGradient() && hit == Action.resetAxis ? "Fit the gradient to the shape"w :
             ui.editor.editingGradient() && hit == Action.swapColors ? "Reverse colors, positions and opacities   /   Shift + X"w :
             ui.editor.editingGradient() ? "Click the color bar to add a stop. X selects next."w :
-            hit == Action.steady ? "Pencil stabilizer   /   S cycles Off, Low and High"w :
+            hit == Action.steady ? "S cycles Off, Low and High   /   Shift + S adaptive"w :
             hit == Action.closePath && ui.editor.closedSelection() ?
                 (ui.editor.canGradient() ? "Edit the fill gradient   /   J"w : "Enable Fill or Both for a gradient"w) :
             hit == Action.closePath ? "Join the selected curve ends with an editable edge"w :
@@ -7101,8 +7195,7 @@ struct Renderer
             ui.editor.part == Part.incoming || ui.editor.part == Part.outgoing ?
                 "Ctrl links handles. Ctrl + Shift mirrors them."w :
             ui.editor.tool == Tool.eraser ? "Drag to erase   /   [ ] for size   /   Ctrl + Z to undo"w :
-            ui.pressureMode() ? (ui.editor.selected >= 0 ? "Adjust this curve   /   W to finish"w :
-                "Adjust the next Pencil stroke   /   W to finish"w) :
+            ui.pressureMode() ? Workspace.inkHelp[ui.inkPage] :
             ui.editor.layers.rows[ui.editor.folderOwner()].folderHidden && ui.editor.tool != Tool.pan ?
                 "Folder hidden   /   Shift + F3 to show its eye"w :
             ui.editor.layers.writable(ui.editor.activeLayer) && !ui.editor.shownLayerOpacity() &&

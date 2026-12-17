@@ -426,6 +426,32 @@ struct Editor
     }
 
     private Pressure brush, oldBrush;
+    private Dynamics curveInk, oldInk;
+    uint inputMillis;
+
+    Dynamics profileInk() const
+    {
+        return selected >= 0 ? strokes[selected].dynamics : curveInk;
+    }
+
+    bool adjustInk(Dynamics next)
+    {
+        if (part != Part.pressure || !next.valid()) return false;
+        if (selected >= 0) strokes[selected].dynamics = next;
+        else
+        {
+            if (next.start != 0 || next.end != 1) return false;
+            curveInk = next;
+        }
+        return true;
+    }
+
+    void resetInk()
+    {
+        if (!beginPressure()) return;
+        adjustInk(Dynamics.init);
+        finish();
+    }
     private int lastIndex;
 
     bool canPressure() const
@@ -443,6 +469,7 @@ struct Editor
     {
         if (busy() || !canPressure()) return false;
         oldBrush = brush;
+        oldInk = curveInk;
         if (selected >= 0) original = strokes[selected];
         lastIndex = -1;
         part = Part.pressure;
@@ -510,10 +537,10 @@ struct Editor
     private Stabilizer steady;
     Stabilizer stabilizer() const { return steady; }
 
-    bool cycleStabilizer()
+    bool cycleStabilizer(bool adaptive = false)
     {
         if (tool != Tool.pencil || busy() || plotting()) return false;
-        steady = steady == Stabilizer.off ? Stabilizer.low :
+        steady = adaptive ? Stabilizer.adaptive : steady == Stabilizer.off ? Stabilizer.low :
                  steady == Stabilizer.low ? Stabilizer.high : Stabilizer.off;
         return true;
     }
@@ -540,7 +567,7 @@ struct Editor
         pendingSamples = false;
         // Keep the feel consistent at different zoom levels and display DPIs.
         tolerance = clamp((fine ? 0.65 : 2.25)/view.scale(),0.001,100);
-        pencil.start(p,(fine ? 1.5 : 3.5)/view.scale(),steady,view.scale(),level,layers.page);
+        pencil.start(p,(fine ? 1.5 : 3.5)/view.scale(),steady,view.scale(),level,layers.page,inputMillis);
         part = Part.pencil;
         return true;
     }
@@ -1411,6 +1438,7 @@ struct Editor
             s.coat = 0;
             s.resetTaper();
             s.pressure = Pressure.init;
+            s.dynamics = Dynamics.init;
             s.loop.closeCurve(s.a,s.h1,s.h2,s.b);
             record(selected,old,*s);
         }
@@ -1698,6 +1726,9 @@ struct Editor
         if (!canPressure() || busy()) return false;
         const s = style();
         item = Brush(s.width,s.profile,s.paint.stroke,s.paint.strokeOpacity,steady,profilePoints());
+        item.dynamics = profileInk();
+        item.dynamics.start = 0;
+        item.dynamics.end = 1;
         return item.valid();
     }
 
@@ -1709,6 +1740,7 @@ struct Editor
         use(Tool.pencil);
         item.configure(pen);
         brush = item.pressure;
+        curveInk = item.dynamics;
         steady = item.steady;
         return true;
     }
@@ -2381,7 +2413,7 @@ struct Editor
 
     void queuePen(ref const View view, Point p, ubyte level)
     {
-        if (part == Part.pencil && pencil.append(onPage(view.document(p),layers.page),level)) pendingSamples = true;
+        if (part == Part.pencil && pencil.append(onPage(view.document(p),layers.page),level,inputMillis)) pendingSamples = true;
     }
 
     bool movingOnAxis() const
@@ -2411,11 +2443,11 @@ struct Editor
         }
         if (part == Part.pencil)
         {
-            if (pencil.append(onPage(pos,layers.page),level) || pendingSamples)
+            if (pencil.append(onPage(pos,layers.page),level,inputMillis) || pendingSamples)
             {
                 if (layers.count > 1) snapshot();
                 pieces = pencil.fit(staged,count,pen,tolerance,nextId,pencilSeed,brush,
-                                    symmetric ? &pencilGuide : null);
+                                    symmetric ? &pencilGuide : null,curveInk);
                 if (pieces > 0 && layers.place(staged[0..count+pieces],count,activeLayer) < 0) pieces = -1;
             }
             pendingSamples = false;
@@ -2540,7 +2572,7 @@ struct Editor
         // Modal previews own their staged data and finish through their dialogs.
         if (part == Part.none) return;
         if (part == Part.eraser || part == Part.pencil || part == Part.layerOpacity) { part = Part.none; return; }
-        if (part == Part.pressure) brush = oldBrush;
+        if (part == Part.pressure) { brush = oldBrush; curveInk = oldInk; }
         if (part == Part.width && tool == Tool.eraser) diameter = oldDiameter;
         if (part == Part.marquee) { focusSelection(area.before); part = Part.none; return; }
         if (multiple())

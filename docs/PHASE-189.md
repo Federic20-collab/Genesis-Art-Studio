@@ -8,4 +8,4 @@ Use `studio_review_edit` to retrieve a pending preview again. Compare the ID and
 
 A moved rectangle in the bridge test adds 30 × 60 pixels of coverage. The accepted crop must match the second PNG exactly. The fixture verifies Undo and Redo against the disk images. A stale ID, a changed source or a failed write cannot commit the proposed drawing.
 
-[Previous](PHASE-188.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)
+[Previous](PHASE-188.md) · [Next](PHASE-190.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)

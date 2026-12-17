@@ -146,6 +146,12 @@ private struct Piece
         dest.h2 = blossom(s,a,b,b);
         dest.b = blossom(s,b,b,b);
         if (!inPage(dest.a,page) || !inPage(dest.b,page)) return false;
+        if (s.dynamics != Dynamics.init)
+        {
+            dest.dynamics.start = s.dynamics.position(from);
+            dest.dynamics.end = s.dynamics.position(to);
+            if (!dest.dynamics.valid()) return false;
+        }
         if (!s.pressure.flat())
         {
             dest.pressure.start = s.pressure.position(from);

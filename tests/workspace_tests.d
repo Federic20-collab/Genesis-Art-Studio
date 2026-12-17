@@ -2055,6 +2055,27 @@ private int bindingChecks()
         if (!desk.editor.nudge(Point(1,0)) || desk.applyBinding() || desk.bindingReady) return 719;
         desk.resetDrawingView();
         if (desk.binding) return 720;
+        desk.editor.load(items[]);
+        if (!desk.editor.selectId(12)) return 732;
+        desk.pressureOpen = false;
+        foreach (pageIndex; 1 .. 8)
+        {
+            desk.nextInk();
+            if (desk.inkPage!=pageIndex || !desk.editor.beginPressure()) return 733;
+            const graph = desk.button(Action.graph);
+            desk.updatePressure(Point((graph.left+graph.right)/2,91));
+            if (pageIndex==1)
+                desk.updatePressure(Point(graph.left+7+0.58*(graph.right-graph.left-14),90));
+            desk.editor.finish();
+            if (!renderer.paint(null,size,desk) || desk.editor.profilePoints()!=items[1].pressure) return 734;
+        }
+        const ink = desk.editor.profileInk();
+        if (ink.stops[1]!=58 || ink.levels[2]!=41 || ink.seed!=50 || ink.exit!=50 || ink.variation!=50) return 735;
+        desk.editor.resetInk();
+        if (desk.editor.profileInk().active()) return 736;
+        desk.editor.undo();
+        if (desk.editor.profileInk()!=ink) return 737;
+        desk.activate(Action.pressure);
     }
     return 0;
 }

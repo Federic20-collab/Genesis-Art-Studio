@@ -364,6 +364,73 @@ struct Pressure
     }
 }
 
+// Width controls follow distance along a gesture. A cut retains the
+// source interval, including the phase of the deterministic variation.
+struct Dynamics
+{
+    ubyte[5] levels = 100;
+    ubyte[3] stops = [25,50,75];
+    ubyte response = 50;
+    ubyte floor, entry, exit, variation, seed;
+    double start = 0, end = 1;
+
+    bool valid(bool closed = false) const
+    {
+        if (closed) return this == Dynamics.init;
+        if (!(start >= 0 && start < end && end <= 1) || response > 100 || floor > 100 ||
+            entry > 100 || exit > 100 || variation > 100 || seed > 100) return false;
+        foreach (p; levels) if (!p || p > 100) return false;
+        return stops[0] > 0 && stops[0] < stops[1] && stops[1] < stops[2] && stops[2] < 100;
+    }
+
+    bool active() const
+    {
+        return entry || exit || variation || floor || response != 50 ||
+               levels != Dynamics.init.levels || stops != Dynamics.init.stops || seed;
+    }
+
+    double position(double u) const
+    {
+        return u <= 0 ? start : u >= 1 ? end : start+(end-start)*u;
+    }
+
+    double stop(int i) const { return i <= 0 ? 0 : i >= 4 ? 100 : stops[i-1]; }
+
+    double width(double x) const
+    {
+        int i;
+        while (i < 3 && x > stop(i+1)) ++i;
+        const t = (x-stop(i))/(stop(i+1)-stop(i));
+        return (levels[i]+(levels[i+1]-levels[i])*t)/100;
+    }
+
+    private double noise(uint index) const
+    {
+        uint h = seed*0x9e3779b9u + (index+1)*0x85ebca6bu;
+        h = (h^(h>>16))*0x7feb352du;
+        h = (h^(h>>15))*0x846ca68bu;
+        return ((h^(h>>16))&65535)/65535.0;
+    }
+
+    double factor(double u, double pressure) const
+    {
+        if (!active()) return pressure;
+        const x = position(u);
+        const p = pressure+(50.0-response)*0.02*pressure*(1-pressure);
+        double value = width(x*100)*(floor+(100-floor)*p)/100;
+        if (entry && x*100 < entry) value *= x*100/entry;
+        if (exit && (1-x)*100 < exit) value *= (1-x)*100/exit;
+        if (variation)
+        {
+            const i = cast(uint)(x*16);
+            const t = x*16-i;
+            const a = noise(i), b = noise(i+1);
+            value *= 1-variation*0.01*(a+(b-a)*t*t*(3-2*t));
+        }
+        return value;
+    }
+}
+
 struct Stroke
 {
     ObjectName name = 0;
@@ -424,6 +491,7 @@ struct Stroke
     // A surviving part of a tapered stroke keeps its original width profile.
     double taperFrom = 0, taperTo = 1;
     Pressure pressure;
+    Dynamics dynamics;
 
     bool clippedTaper() const { return taperFrom != 0 || taperTo != 1; }
     void resetTaper() { taperFrom = 0; taperTo = 1; }
@@ -441,7 +509,7 @@ struct Stroke
 
     double radius(double u) const
     {
-        return style.radius(taperAt(u)) * (pressure.at(u)/100);
+        return style.radius(taperAt(u)) * dynamics.factor(u,pressure.at(u)/100);
     }
 
     bool closed() const nothrow { return loop.count != 0; }
@@ -458,7 +526,7 @@ struct Stroke
     // Box construction corners and unused path slots are transient.
     bool equivalent(ref const Stroke other) const
     {
-        if (pressure != other.pressure || taperFrom != other.taperFrom || taperTo != other.taperTo ||
+        if (dynamics != other.dynamics || pressure != other.pressure || taperFrom != other.taperFrom || taperTo != other.taperTo ||
             layer != other.layer || layerHidden != other.layerHidden || layerLocked != other.layerLocked ||
             layerOpacity != other.layerOpacity || layerBlend != other.layerBlend || clipBase != other.clipBase ||
             maskFor != other.maskFor || layerMask != other.layerMask ||
@@ -495,7 +563,7 @@ struct Stroke
         const l0 = length(d0), l1 = length(d1);
         const curvature = 6 * (l0 > l1 ? l0 : l1);
         const widthChange = style.profile == Profile.even ? 0 : style.width * 4;
-        int n = pressure.flat() ? 32 : 128;
+        int n = dynamics.active() ? 256 : pressure.flat() ? 32 : 128;
         while (n < Samples.capacity && (curvature + widthChange) * zoom > n*n * 1.2)
             n *= 2;
         return n;
