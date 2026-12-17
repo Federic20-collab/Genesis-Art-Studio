@@ -121,7 +121,7 @@ private void fileTest(string name,string exe)
         auto img=Image(path("hybrid.png"));
         img.size(2400,3200);
         enforce((img.pixel(1200,1600)&0xffffff)==0x02ac56 && exists(path("material.gastiles")),"Hybrid paint mismatch");
-        foreach(leaf;["desktop","brush","layers","surface","ground","projection","islands"])
+        foreach(leaf;["desktop","brush","layers","surface","ground","projection","islands","keyboard"])
             copy(path(leaf~".png"),"build/paint-"~leaf~".png");
     }
     else if(name=="production_tests")

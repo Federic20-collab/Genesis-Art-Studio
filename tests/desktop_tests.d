@@ -28,8 +28,9 @@ private int layout(Pixels window, uint dpi)
     if (p.left < desk.canvas.left || p.right > desk.canvas.right ||
         p.top < desk.canvas.top || p.bottom > desk.canvas.bottom) return 2;
     uint present;
-    foreach (ref hit;desk.hits[0..desk.hitCount])
+    foreach (i,ref hit;desk.hits[0..desk.hitCount])
     {
+        if(!desk.named(i)) return 9;
         const b = hit.area;
         if (b.left<0 || b.top<0 || b.right>desk.width || b.bottom>desk.height-26 ||
             b.left>=b.right || b.top>=b.bottom) return 3;
@@ -42,12 +43,112 @@ private int layout(Pixels window, uint dpi)
     if (present != 4) return 5;
     return 0;
 }
+private bool search(wstring name, DeskAction action,uint arg=0,bool apply=true)
+{
+    desk.clearKeys();
+    desk.seekControl();
+    foreach(c;name) desk.typeControl(c);
+    auto hit=desk.selectedControl();
+    if(hit.action!=action || hit.arg!=arg) return false;
+    if(apply) { desk.clearKeys();desk.choose(hit.action,hit.arg); }
+    return true;
+}
+private int navigation()
+{
+    alias A=DeskAction;
+    auto window=Pixels(1280,800);
+    desk.resize(window.w,window.h,96);
+    if(!desk.create("keyboard.gaspaint"w.ptr,false,512,512) ||
+        !renderer.attachProbe(probe,window)) return 200;
+    scope(exit) { renderer.discard();probe.close(); }
+    auto b=desk.book;
+    if(!renderer.paintDesktop(null,window,desk) || !search("soft"w,A.tip,Tip.soft) ||
+       !search("layer 2"w,A.plane,1) || !search("larger"w,A.larger) ||
+       b.layer!=1 || desk.brush.size<=28 || desk.brush.tip!=Tip.soft) return 201;
+    desk.startCursor();
+    desk.stepCursor(-16,0,50);
+    if (!desk.aiming || !desk.down(desk.cursor,100)) return 202;
+    desk.stepCursor(16,0,130);
+    desk.stepCursor(16,0,160);
+    desk.finish();
+    if(b.file.image.revision!=1 || !b.file.image.pixel(1,256,256).a ||
+       b.file.image.pixel(0,256,256).a) return 203;
+    if(!renderer.paintDesktop(null,window,desk) ||
+       !search("lock layer 2"w,A.lock,1) || !b.file.image.locked) return 204;
+    desk.startCursor();
+    if(desk.down(desk.cursor,200)) return 205;
+    if(!renderer.paintDesktop(null,window,desk) || !search("unlock layer 2"w,A.lock,1) ||
+       !search("undo"w,A.undo) || b.file.image.pixel(1,256,256).a) return 206;
+    desk.choose(A.redo);
+    desk.choose(A.selection);
+    desk.startCursor();
+    if(!desk.down(desk.cursor,300)) return 207;
+    desk.stepCursor(16,16,330);
+    desk.finish();
+    auto area=b.selection;
+    if(!area.valid(b.w,b.h) || area.right-area.left!=17 || area.bottom-area.top!=17) return 208;
+    if(!desk.down(desk.cursor,400)) return 209;
+    desk.stepCursor(3,5,430);
+    desk.finish(true);
+    if(b.selection!=area) return 210;
+    desk.clearKeys();
+    auto anchor=Point(desk.page.left+141,desk.page.top+187);
+    auto before=desk.local(anchor);
+    desk.zoom(1.37,anchor);
+    auto now=desk.local(anchor);
+    if((now.x-before.x)*(now.x-before.x)+(now.y-before.y)*(now.y-before.y)>.0001) return 211;
+    const pan=b.pan;
+    desk.choose(A.material);
+    desk.choose(A.plane,Plane.roughness);
+    desk.choose(A.paint);
+    if(desk.book!=b || b.layer!=1 || b.pan!=pan || b.selection!=area) return 212;
+    desk.choose(A.swap);desk.choose(A.dockSize,1);
+    if(!desk.profile("painting.layout"w.ptr,true)) return 213;
+    desk.choose(A.resetLayout);
+    if(desk.swap || desk.dockWidth || !desk.profile("painting.layout"w.ptr,false) ||
+       !desk.swap || desk.dockWidth!=1 || b.layer!=1 || b.selection!=area ||
+       desk.profile("vector.genart"w.ptr,false) || !desk.swap || desk.dockWidth!=1) return 214;
+    if(!renderer.paintDesktop(null,window,desk) || !search("Soft"w,A.tip,Tip.soft,false) ||
+       !renderer.paintDesktop(null,window,desk)) return 215;
+    Block capture;scope(exit) capture.free();
+    if(!probe.capture(capture) ||
+       !writePixels("keyboard.png"w.ptr,(cast(uint*)capture.bytes.ptr)[0..window.w*window.h],window.w,window.h)) return 216;
+    desk.typeControl('z');
+    if(desk.selectedControl().action!=A.none) return 217;
+    desk.typeControl(8);
+    if(desk.selectedControl().action!=A.tip) return 218;
+    desk.clearKeys();
+    desk.seekControl(-1);
+    auto last=desk.selectedControl();
+    desk.seekControl(1);
+    if(last.action==A.none || desk.selectedControl().action!=A.file) return 219;
+    desk.clearKeys();
+    desk.sharing=true;
+    if(!renderer.paintDesktop(null,window,desk) ||
+       !search("take over"w,A.stop,0,false) || desk.profile("painting.layout"w.ptr,true)) return 220;
+    desk.startCursor();
+    if(desk.aiming || search("layer 2"w,A.plane,1,false)) return 221;
+    desk.sharing=false;
+    desk.choose(A.resetLayout);
+    desk.choose(A.resetPreset);
+    desk.choose(A.fit);
+    desk.choose(A.material);
+    if(desk.book.layer!=Plane.roughness) return 222;
+    desk.choose(A.plane,0);
+    desk.choose(A.paint);
+    return 0;
+}
 private int run()
 {
     if (CoInitializeEx(null,2)<0) return 6;
     scope(exit) CoUninitialize();
     if (!renderer.initialize()) return 7;
     scope(exit) { desk.close(); renderer.close(); }
+    if(auto error=navigation()) return error;
+    desk.choose(DeskAction.dockSize,2);
+    desk.choose(DeskAction.swap);
+    if(auto q=layout(Pixels(1280,800),96)) return q+230;
+    desk.choose(DeskAction.resetLayout);
     foreach (i;0..2)
     {
         foreach (p;1u..4u)

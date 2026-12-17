@@ -65,7 +65,7 @@ private struct Studio
     bool exitAfterTerrain;
     PaintSession collaboration;
     uint lastGrant;
-    bool painting, deskSpace;
+    bool painting, deskSpace, keyDrag;
     uint deskPointer;
     ubyte deskPressure;
     FilePath drafts = 0;
@@ -197,6 +197,40 @@ private struct Studio
         return (save ? GetSaveFileNameW(&dialog) : GetOpenFileNameW(&dialog)) != 0;
     }
 
+    bool workspaceLayout(bool save)
+    {
+        FilePath path=0;
+        size_t used=GetEnvironmentVariableW("LOCALAPPDATA"w.ptr,path.ptr,path.length);
+        if (!used || used>path.length-90) return false;
+        foreach(c;"\\Genesis Art Studio"w) path[used++]=c;
+        if (save) CreateDirectoryW(path.ptr,null);
+        foreach(c;"\\Painting.layout"w) path[used++]=c;
+        return desk.profile(path.ptr,save);
+    }
+
+    uint layoutChoices()
+    {
+        auto menu=CreatePopupMenu();
+        if (!menu) return 0;
+        scope(exit) DestroyMenu(menu);
+        AppendMenuW(menu,0,DeskAction.findControl,"Find a visible control\tF6"w.ptr);
+        AppendMenuW(menu,0,DeskAction.keyCursor,"Keyboard cursor\tF2"w.ptr);
+        AppendMenuW(menu,0,DeskAction.full,desk.full?"Show panels\tTab"w.ptr:"Hide panels\tTab"w.ptr);
+        AppendMenuW(menu,MF_SEPARATOR,0,null);
+        AppendMenuW(menu,0,DeskAction.swap,desk.swap?"Dock on right"w.ptr:"Dock on left"w.ptr);
+        AppendMenuW(menu,desk.width>=980?0:MF_GRAYED,DeskAction.controls,
+            desk.collapsed?"Show brush shelf"w.ptr:"Hide brush shelf"w.ptr);
+        foreach(i,t;["Standard dock"w,"Roomy dock"w,"Wide dock"w])
+            AppendMenuW(menu,(desk.width<800?MF_GRAYED:0)|(desk.dockWidth==i?MF_CHECKED:0),211+i,t.ptr);
+        AppendMenuW(menu,MF_SEPARATOR,0,null);
+        AppendMenuW(menu,0,DeskAction.saveLayout,"Save layout for startup"w.ptr);
+        AppendMenuW(menu,0,DeskAction.loadLayout,"Reload saved layout"w.ptr);
+        AppendMenuW(menu,0,DeskAction.resetLayout,"Restore default layout"w.ptr);
+        POINT pos;
+        GetCursorPos(&pos);
+        return cast(uint)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,pos.x,pos.y,0,window,null);
+    }
+
     private uint paintMenu(bool preset)
     {
         auto menu = CreatePopupMenu();
@@ -225,6 +259,7 @@ private struct Studio
             AppendMenuW(menu,0,DeskAction.selection,"Rectangular selection\tR"w.ptr);
             AppendMenuW(menu,0,DeskAction.clearSelection,"Clear selection\tCtrl+D"w.ptr);
             AppendMenuW(menu,0,DeskAction.layers,"Layers, area and history\tL"w.ptr);
+            AppendMenuW(menu,0,DeskAction.layoutMenu,"Layout and keyboard…"w.ptr);
             AppendMenuW(menu,0,DeskAction.screenMode,desk.screen ? "Exit full screen\tF11"w.ptr : "Full screen\tF11"w.ptr);
             AppendMenuW(menu,0,DeskAction.vector,"Vector studio\tCtrl+Tab"w.ptr);
         }
@@ -333,8 +368,21 @@ private struct Studio
             }
             else op = cast(DeskAction)id;
         }
+        if (op==DeskAction.layoutMenu)
+        {
+            const id=layoutChoices();
+            if (!id) return;
+            if (id>=211 && id<=213) { op=DeskAction.dockSize;arg=id-211; }
+            else op=cast(DeskAction)id;
+        }
         switch (op)
         {
+            case DeskAction.loadLayout: case DeskAction.saveLayout:
+                const storing=op==DeskAction.saveLayout;
+                desk.report=workspaceLayout(storing)?
+                    (storing?"Layout saved for startup"w:"Layout restored"w):
+                    (storing?"Could not save layout"w:"No valid saved layout"w);
+                break;
             case DeskAction.revise:
                 if (desk.revisionReady && deskPath(path,true)) desk.revise(path.ptr);
                 break;
@@ -424,14 +472,17 @@ private struct Studio
     {
         KillTimer(window,sprayTimer);
         desk.finish(cancel);
+        keyDrag=false;
         deskPointer = 0;
         if (GetCapture() == window) ReleaseCapture();
         InvalidateRect(window,null,FALSE);
     }
 
-    void paintDown(Point p, uint time, bool pan, uint pen = 0, float pressure = 1, uint tiltAngle=uint.max)
+    void paintDown(Point p, uint time, bool pan, uint pen = 0, float pressure = 1, uint tiltAngle=uint.max,
+                   bool keyboard=false)
     {
         if (desk.drag != DeskAction.none) return;
+        if (!keyboard) desk.clearKeys();
         const hit = desk.find(p);
         if (hit.action != DeskAction.none)
         {
@@ -454,11 +505,85 @@ private struct Studio
         if (desk.down(p,time,pressure,pan,tiltAngle))
         {
             deskPointer = pen;
-            if (!pen) SetCapture(window);
+            keyDrag=keyboard;
+            if (!pen && !keyboard) SetCapture(window);
             if (desk.spraying && !SetTimer(window,sprayTimer,16,null))
                 desk.report="Timer unavailable. Move the airbrush to spray."w;
         }
         InvalidateRect(window,null,FALSE);
+    }
+
+    bool paintKeys(WPARAM key, bool repeat)
+    {
+        // Always allow Esc to stop a grant even while searching.
+        if (key==VK_ESCAPE)
+        {
+            if (repeat) return true;
+            if (desk.sharing)
+            {
+                if (desk.drag!=DeskAction.none) endPaint(true);
+                desk.clearKeys();stopPaintLive();
+            }
+            else if (desk.drag!=DeskAction.none) endPaint(true);
+            else if (desk.finding || desk.aiming) desk.clearKeys();
+            else if (desk.book.file.preview) paintCommand(DeskAction.decline);
+            else if (desk.full) paintCommand(DeskAction.full);
+            else if (desk.screen) paintCommand(DeskAction.screenMode);
+            else paintCommand(DeskAction.clearSelection);
+            return true;
+        }
+        if (desk.drag==DeskAction.none && (key==VK_F6 || key==VK_F2))
+        {
+            if (repeat) return true;
+            deskSpace=false;
+            if (key==VK_F6)
+            {
+                if (desk.finding) desk.clearKeys();
+                else desk.seekControl();
+            }
+            else if (desk.aiming) desk.clearKeys();
+            else desk.startCursor();
+            return true;
+        }
+        if (desk.finding)
+        {
+            if (key==VK_RETURN && !repeat)
+            {
+                const hit=desk.selectedControl();
+                if (hit.action!=DeskAction.none)
+                {
+                    desk.clearKeys();
+                    paintCommand(hit.action,hit.arg);
+                }
+            }
+            else if (key==VK_LEFT || key==VK_UP) desk.seekControl(-1);
+            else if (key==VK_RIGHT || key==VK_DOWN) desk.seekControl(1);
+            else if (key==VK_TAB) desk.seekControl(GetKeyState(VK_SHIFT)<0?-1:1);
+            return true;
+        }
+        if (!desk.aiming) return false;
+        if (key==VK_RETURN)
+        {
+            if (!repeat)
+            {
+                if (keyDrag) endPaint(false);
+                else paintDown(desk.cursor,GetMessageTime(),false,0,1,uint.max,true);
+            }
+            return true;
+        }
+        if (key==VK_LEFT || key==VK_RIGHT || key==VK_UP || key==VK_DOWN)
+        {
+            const step=GetKeyState(VK_SHIFT)<0?16:1;
+            desk.stepCursor(key==VK_LEFT?-step:key==VK_RIGHT?step:0,
+                            key==VK_UP?-step:key==VK_DOWN?step:0,GetMessageTime());
+            if (keyDrag && desk.drag==DeskAction.none) endPaint(true);
+            return true;
+        }
+        if (keyDrag || key==VK_SHIFT) return true;
+        if (key=='B' || key=='E' || key=='I' || key=='R' || key=='H' || key==0xdb || key==0xdd)
+            return false;
+        desk.clearKeys();
+        return false;
     }
 
     bool desktopEvent(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
@@ -485,7 +610,7 @@ private struct Studio
                     desk.paper(p) ? (deskSpace || desk.tool == DeskAction.move ? move : cross) : arrow);
                 return true;
             case WM_MOUSEMOVE:
-                if (!deskPointer && desk.drag != DeskAction.none)
+                if (!keyDrag && !deskPointer && desk.drag != DeskAction.none)
                 {
                     desk.move(local(lp),GetMessageTime());
                     if (desk.drag == DeskAction.none) endPaint(true);
@@ -496,7 +621,7 @@ private struct Studio
                 if (!deskPointer) paintDown(local(lp),GetMessageTime(),deskSpace || msg==WM_MBUTTONDOWN);
                 return true;
             case WM_LBUTTONUP: case WM_MBUTTONUP:
-                if (!deskPointer && desk.drag != DeskAction.none)
+                if (!keyDrag && !deskPointer && desk.drag != DeskAction.none)
                 {
                     desk.move(local(lp),GetMessageTime());
                     endPaint(false);
@@ -514,7 +639,9 @@ private struct Studio
                 deskSpace = false;
                 if (desk.drag != DeskAction.none) endPaint(true);
                 return true;
-            case WM_CONTEXTMENU: paintCommand(DeskAction.popup); return true;
+            case WM_CONTEXTMENU:
+                if (!keyDrag) { desk.clearKeys(); paintCommand(DeskAction.popup); }
+                return true;
             case penEnter: case penDown: case penLeave: case penUp: case penUpdate: case penCaptureChanged:
                 const id = cast(uint)(wp&0xffff);
                 PenPacket packet;
@@ -553,21 +680,23 @@ private struct Studio
                 }
                 else if (msg == penLeave && id == deskPointer && !packet.contact) endPaint(true);
                 return true;
+            case WM_CHAR:
+                if (desk.finding)
+                {
+                    desk.typeControl(cast(wchar)wp);
+                    InvalidateRect(window,null,FALSE);
+                }
+                return true;
             case WM_KEYUP:
                 if (wp == VK_SPACE) deskSpace = false;
                 return true;
             case WM_KEYDOWN:
-                if (wp == VK_SPACE) { deskSpace = true; return true; }
-                if (wp == VK_ESCAPE)
+                if (paintKeys(wp,(lp & (1L<<30))!=0))
                 {
-                    if (desk.drag != DeskAction.none) endPaint(true);
-                    else if (desk.book.file.preview) paintCommand(DeskAction.decline);
-                    else if (desk.sharing) stopPaintLive();
-                    else if (desk.full) paintCommand(DeskAction.full);
-                    else if (desk.screen) paintCommand(DeskAction.screenMode);
-                    else paintCommand(DeskAction.clearSelection);
+                    InvalidateRect(window,null,FALSE);
                     return true;
                 }
+                if (wp == VK_SPACE) { deskSpace = true; return true; }
                 if (desk.drag != DeskAction.none) return true;
                 if (GetKeyState(VK_CONTROL) < 0)
                 {
@@ -2803,6 +2932,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
         case WM_CREATE:
             host.window = hwnd;
             host.recovery.initialize();
+            host.workspaceLayout(false);
             host.ui.paletteUnavailable = !host.personalFile.initialize(host.ui.editor.personal);
             host.ui.brushesUnavailable = !host.brushFile.initialize(host.ui.editor.brushes);
             host.dpi = GetDpiForWindow(hwnd);

@@ -19,6 +19,7 @@ Open `build\Genesis Art Studio.exe` after verification. The released editor runs
 | No arguments | Check registered files, licenses, checksums, target imports and DLLs. Run the complete test suite and build the editor. |
 | `--candidate` | Install the editor under a candidate filename while the main copy is open. |
 | `--test=raster_tests` | Build and run one focused test. This skips the full repository checks. See [targets](../tools/targets.d) for names. |
+| `--keyboard` | Exercise the editor on a separate Windows desktop with a fresh local profile. Check the saved draft for the expected layer, brush, sample positions, undo and redo. Use with a full build or `--test=studio`. Requires permission to create a desktop. |
 | `--standalone` | After the full build, launch a temporary copy with a separate user profile, only Windows on PATH and no other files beside the editor. Check the message loop and loaded modules. |
 | `--update-hashes` | After reviewing and registering changes, run the full suite and rewrite SHA256SUMS only on success. Review the diff before committing. |
 

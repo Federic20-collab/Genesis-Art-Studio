@@ -22,6 +22,7 @@ enum DeskAction
     assistant, stop, accept, decline, compare, screenMode, navigator,
     settings, tweak, tooth, sampleAll, loadPreset, savePreset, resetPreset, shelf, tilt,
     tip, plane, visible, lock, palette, strength, popup, swap, controls, value,
+    findControl, keyCursor, dockSize, saveLayout, loadLayout, resetLayout, layoutMenu,
     layers, pane, pageGroup, effect, mixMode, adjust, editMask, changeLayer,
     resizeSelection, feather, patch, shift, distance, browse, recall, revise,
     surfacePane, surfaceOption, linkMap, linkValue, inspectMap, nextLight, reviewMap,
@@ -471,7 +472,7 @@ struct Desktop
         layout();
     }
     private bool wide() const { return !collapsed && width >= 980; }
-    private float rightSize() const { return width < 800 ? 166 : 210; }
+    private float rightSize() const { return width < 800 ? 166 : 210+40*dockWidth; }
     private float leftSize() const { return wide ? 164 : 0; }
     void layout()
     {
@@ -512,6 +513,181 @@ struct Desktop
         b.pan = Point(dx+(b.pan.x-dx)*ratio,dy+(b.pan.y-dy)*ratio);
         layout();
     }
+    // Save presentation only. The profile has no path, document, active
+    // target, protection, pending operation or assistant permission.
+    uint dockWidth;
+    bool profile(const(wchar)* path,bool save)
+    {
+        import studio.platform.files : writeFile;
+        if (sharing || drag!=DeskAction.none || book.file.preview) return false;
+        uint[3] record=[0x31445347u,0,0];
+        if (save)
+        {
+            if (dockWidth>2) return false;
+            record[1]=(dockWidth<<2)|(swap?1u:0)|(collapsed?2u:0);
+            record[2]=~record[1];
+            return writeFile(path,(cast(const(ubyte)*)record.ptr)[0..record.sizeof]);
+        }
+        Block bytes;
+        if (!readProject(path,bytes)) return false;
+        scope(exit) bytes.free();
+        if (bytes.bytes.length!=record.sizeof) return false;
+        const data=cast(const(uint)*)bytes.bytes.ptr;
+        if (data[0]!=record[0] || data[1]>=12 || data[2]!=~data[1]) return false;
+        swap=(data[1]&1)!=0; collapsed=(data[1]&2)!=0; dockWidth=data[1]>>2;
+        full=settings=false;pane=0;
+        if (width>0 && height>0) layout();
+        return true;
+    }
+
+    private Label[128] controlNames;
+    private Label filter;
+    bool finding, aiming;
+    private DeskHit focus;
+    private size_t focusIndex;
+    Point cursor;
+    void clearKeys()
+    {
+        finding=aiming=false;
+        filter.used=0;
+        focus=DeskHit.init;
+    }
+    private void describe(size_t index,DeskAction op,uint arg,const(wchar)[] caption)
+    {
+        auto n=&controlNames[index]; n.used=0;
+        alias A=DeskAction;
+        static immutable wstring[8] tuning=["Flow"w,"Edge"w,"Spacing"w,"Pickup"w,"Scatter"w,"Smooth"w,"Angle"w,"Seed"w];
+        static immutable wstring[4] grade=["Opacity"w,"Light"w,"Contrast"w,"Chroma"w];
+        static immutable wstring[4] shifts=["Move left"w,"Move right"w,"Move up"w,"Move down"w];
+        switch (op)
+        {
+            case A.smaller: n.add("Smaller brush"w);return;
+            case A.larger: n.add("Larger brush"w);return;
+            case A.less: n.add("Decrease opacity"w);return;
+            case A.more: n.add("Increase opacity"w);return;
+            case A.zoomOut: n.add("Zoom out"w);return;
+            case A.zoomIn: n.add("Zoom in"w);return;
+            case A.tip: n.add(tips[arg]);return;
+            case A.popup: n.add("Brush menu"w);return;
+            case A.tooth: n.add("Nib tooth "w);n.number(arg+1);return;
+            case A.navigator: n.add("Navigator"w);return;
+            case A.palette:
+                n.add("Color #"w);
+                foreach_reverse(i;0..6)
+                {
+                    wchar[1] digit;
+                    digit[0]="0123456789ABCDEF"w[(swatches[arg]>>(4*i))&15];
+                    n.add(digit[]);
+                }
+                return;
+            case A.strength: n.add(caption);n.add(" Value "w);n.number(arg);return;
+            case A.lock: case A.visible:
+                n.add(op==A.lock?(caption=="Free"w?"Unlock "w:"Lock "w):
+                    (caption=="On"w?"Hide "w:"Show "w));
+                if (maps && !arg) n.add("base color"w);
+                else if (arg<colorCount) { n.add("layer "w);n.number(arg+1); }
+                else if (arg<maskBase) n.add(dataNames[arg-colorCount]);
+                else if (arg>=groundBase && arg-groundBase<groundNames.length) n.add(groundNames[arg-groundBase]);
+                else n.add(caption);
+                return;
+            case A.shift: n.add(shifts[arg]);return;
+            case A.nextLight: n.add(arg?"Next light"w:"Previous light"w);return;
+            case A.cameraStep: n.add(arg?"Next view"w:"Previous view"w);return;
+            case A.faceStep: n.add(arg?"Next face"w:"Previous face"w);return;
+            case A.pageGroup: n.add(arg?"Next layers"w:"Previous layers"w);return;
+            case A.changeLayer: n.add(arg?"Next layer"w:"Previous layer"w);return;
+            case A.feather: n.add("Feather"w);break;
+            case A.tweak: n.add(tuning[arg/2]);break;
+            case A.adjust: n.add(grade[arg/2]);break;
+            case A.linkValue: n.add(dataNames[arg/2]);break;
+            case A.surfaceOption:
+                if (arg<2 || arg>5) { n.add(caption);return; }
+                n.add(arg<4?"Physical width"w:"Relief"w);break;
+            default: n.add(caption);return;
+        }
+        n.add(arg%2?" increase"w:" decrease"w);
+    }
+    private static wchar lower(wchar c) { return c>='A' && c<='Z'?cast(wchar)(c+32):c; }
+    private bool matches(size_t i,bool prefixOnly=false)
+    {
+        const op=hits[i].action;
+        if (op==DeskAction.navigator) return false;
+        if (book.file.preview && op!=DeskAction.accept && op!=DeskAction.decline &&
+            op!=DeskAction.compare) return false;
+        if (sharing && op!=DeskAction.stop && op!=DeskAction.compare && op!=DeskAction.accept &&
+            op!=DeskAction.decline && op!=DeskAction.reviewMap && op!=DeskAction.fit &&
+            op!=DeskAction.zoomIn && op!=DeskAction.zoomOut) return false;
+        auto s=controlNames[i].value;
+        if (!s.length) return false;
+        foreach(start;0..s.length)
+        {
+            if (prefixOnly && start) return false;
+            if (start+filter.used>s.length) return false;
+            size_t k;
+            while(k<filter.used && lower(s[start+k])==filter.data[k]) ++k;
+            if (k==filter.used) return true;
+        }
+        return false;
+    }
+    void seekControl(int direction=0)
+    {
+        if (drag!=DeskAction.none) return;
+        if (!finding) { clearKeys();finding=true; }
+        size_t pos=direction && focus.action!=DeskAction.none ? focusIndex :
+            (direction<0 || !hitCount?0:hitCount-1);
+        focus=DeskHit.init;
+        // Prefer a control beginning with the query. "Layer 2" must
+        // select that layer before actions like "Hide layer 2".
+        foreach(pass;0..(direction || !filter.used?1:2))
+        foreach(k;0..hitCount)
+        {
+            pos=direction<0?(pos+hitCount-1)%hitCount:(pos+1)%hitCount;
+            if (!matches(pos,!direction && !pass)) continue;
+            focus=hits[pos]; focusIndex=pos;return;
+        }
+    }
+    void typeControl(wchar c)
+    {
+        if (!finding) return;
+        if (c==8) { if (filter.used) --filter.used; }
+        else if (c>=32 && c<127 && filter.used<22)
+            filter.data[filter.used++]=lower(c);
+        else return;
+        seekControl();
+    }
+    DeskHit selectedControl()
+    {
+        if (!finding || focus.action==DeskAction.none || focusIndex>=hitCount ||
+            hits[focusIndex].action!=focus.action || hits[focusIndex].arg!=focus.arg ||
+            !matches(focusIndex)) return DeskHit.init;
+        return hits[focusIndex];
+    }
+    bool named(size_t i) const { return i<hitCount && controlNames[i].used!=0; }
+    private void constrainCursor()
+    {
+        const l=page.left>canvas.left?page.left:canvas.left;
+        const t=page.top>canvas.top?page.top:canvas.top;
+        const r=page.right<canvas.right?page.right:canvas.right;
+        const b=page.bottom<canvas.bottom?page.bottom:canvas.bottom;
+        if (r<=l || b<=t) { aiming=false;return; }
+        cursor.x=limit(cursor.x,l,r-.0001);cursor.y=limit(cursor.y,t,b-.0001);
+    }
+    void startCursor()
+    {
+        if (sharing || book.file.preview || drag!=DeskAction.none) return;
+        clearKeys(); aiming=true;
+        cursor=Point((canvas.left+canvas.right)*.5,(canvas.top+canvas.bottom)*.5);
+        constrainCursor();
+    }
+    void stepCursor(int dx,int dy,uint time)
+    {
+        if (!aiming || sharing || book.file.preview) return;
+        const step=drag==DeskAction.move?1.0:scale;
+        cursor.x+=dx*step;cursor.y+=dy*step;
+        constrainCursor();
+        if (drag!=DeskAction.none) move(cursor,time);
+    }
+
     DeskHit find(Point p) const
     {
         foreach_reverse (ref hit; hits[0..hitCount]) if (inside(hit.area,p)) return hit;
@@ -691,6 +867,12 @@ struct Desktop
         {
             case DeskAction.paint: case DeskAction.material:
                 maps = op == DeskAction.material; tool = DeskAction.pen; chosen=StrokeRef.init; pane=0; layout(); break;
+            case DeskAction.findControl: seekControl();break;
+            case DeskAction.keyCursor: startCursor();break;
+            case DeskAction.dockSize: dockWidth=arg%3;layout();break;
+            case DeskAction.resetLayout:
+                clearKeys();full=swap=collapsed=settings=false;pane=dockWidth=0;
+                layout(); report="Default layout restored. Save layout to keep it."w;break;
             case DeskAction.full: full = !full; layout(); break;
             case DeskAction.swap: swap = !swap; layout(); break;
             case DeskAction.controls: collapsed = !collapsed; layout(); break;
@@ -923,7 +1105,11 @@ struct Desktop
             rect(Box(b.left,b.bottom-2,b.right,b.bottom),accent);
         }
         label(b,s,!enabled ? 0x767883 : selected ? accent : light,true);
-        if (enabled && hitCount < hits.length) hits[hitCount++] = DeskHit(action,arg,b);
+        if (enabled && hitCount < hits.length)
+        {
+            describe(hitCount,action,arg,s);
+            hits[hitCount++] = DeskHit(action,arg,b);
+        }
     }
 
     // Keep the output row independent from the sampled document coordinates.
@@ -1044,6 +1230,8 @@ struct Desktop
             button(Box(start+52,2,start+114,37),DeskAction.open,"Open"w);
             if (width>=980) button(Box(start+120,2,start+240,37),DeskAction.screenMode,
                                  screen ? "Exit full screen"w : "Full screen"w,screen);
+            if (width>=980) button(Box(416,2,494,37),DeskAction.layoutMenu,"Layout"w);
+            if (width>=1100) button(Box(495,2,581,37),DeskAction.findControl,"Find   F6"w);
         }
         const edge = width-8;
         const span = width < 720 ? 67f : 82f;
@@ -1722,6 +1910,61 @@ struct Desktop
             button(Box(x+7,height-72,x+w-7,height-37),DeskAction.png,"Export PNG"w,false,0,b.file.opened);
         }
     }
+    private void keyboardOverlay(ref Label status)
+    {
+        if (finding)
+        {
+            status.add("Find   "w);status.add(filter.used?filter.value:"type a name"w);
+            status.add("    /    "w);
+            const hit=selectedControl();
+            if (hit.action==DeskAction.none) status.add("No match    /    Backspace or Esc"w);
+            else
+            {
+                status.add(controlNames[focusIndex].value);
+                status.add(width>=880?"    /    Arrows browse    Enter choose    Esc close"w:"    /    ↑ ↓   Enter   Esc"w);
+                Box box=hit.area;
+                box.left+=1.5f;box.top+=1.5f;box.right-=1.5f;box.bottom-=1.5f;
+                target.rectangle(&box,tint(coal),3.0f,null);
+                target.rectangle(&box,tint(light),1.5f,null);
+            }
+        }
+        else if (aiming)
+        {
+            constrainCursor();
+            if (!aiming) return;
+            const x=cast(float)cursor.x,y=cast(float)cursor.y;
+            target.pushClip(&canvas,1);
+            foreach(i;0..2)
+            {
+                auto pen=tint(i?light:coal);
+                const weight=i?1.5f:3.5f;
+                target.line(XY(x-11,y),XY(x+11,y),pen,weight,null);
+                target.line(XY(x,y-11),XY(x,y+11),pen,weight,null);
+            }
+            target.popClip();
+            if (report.length) return;
+            const p=local(cursor);
+            status.add(tool==DeskAction.selection?"Select  "w:tool==DeskAction.move?"Pan  "w:
+                       tool==DeskAction.sampler?"Pick  "w:tool==DeskAction.erase?"Erase  "w:"Brush  "w);
+            status.number(cast(uint)p.x);status.add(", "w);status.number(cast(uint)p.y);
+            status.add(drag==DeskAction.none?"    /    Arrows    Enter start    F2 exit"w:
+                "    /    Enter finish    Esc cancel"w);
+        }
+    }
+
+    private void describeTarget(ref Label status)
+    {
+        auto b=book;
+        const id=b.layer;
+        if (id>=groundBase) status.add(groundNames[id-groundBase]);
+        else if (isMask(id)) { status.add("Mask "w);status.number(owner(id)+1); }
+        else if (id>=colorCount) status.add(dataNames[id-colorCount]);
+        else if (maps && !id) status.add("Base color"w);
+        else { status.add("Layer "w);status.number(id+1); }
+        if (b.file.image.locked&layerBit(id)) status.add("  Locked"w);
+        if (b.hidden&layerBit(id)) status.add("  Hidden"w);
+    }
+
     void draw(WindowTarget dest, SolidBrush brushHandle, TextFormat body, TextFormat small)
     {
         target = dest; paint = brushHandle; regular = body; key = small;
@@ -1755,11 +1998,18 @@ struct Desktop
             maps && !b.layer && b.file.image.surface.links ? "Base color + linked maps   /   Surface to review targets"w :
             b.draft ? "Local draft saved  /  File > Open local draft  /  Ctrl+S to name"w :
             "Saved  /  Ctrl+Tab for the vector studio"w;
-        label(Box(11,height-27,width-200,height),info,report.length?accent:teal);
-        Label status;
-        status.add("Revision "w); status.number(b.file.image.revision);
-        status.add("     "w); status.number(cast(uint)(scale*dpi/96*100/(b.repeatView==1?3:1)+.5)); status.add("%"w);
-        label(Box(width-200,height-27,width,height),status.value,muted,true);
+        Label hint,status;
+        keyboardOverlay(hint);
+        describeTarget(status);
+        const reserve=width<880?165f:318f;
+        if (width>=880 && !finding)
+        {
+            status.add("     Rev "w);status.number(b.file.image.revision);
+            status.add("     "w);status.number(cast(uint)(scale*dpi/96*100/(b.repeatView==1?3:1)+.5));status.add("%"w);
+        }
+        const divide=width-(finding?165f:reserve);
+        label(Box(11,height-27,divide,height),hint.used?hint.value:info,report.length&&!finding?accent:teal);
+        label(Box(divide,height-27,width,height),status.value,muted,true);
         target = null; paint = null; regular = key = null;
     }
 }

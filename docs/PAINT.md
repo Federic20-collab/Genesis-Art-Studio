@@ -4,6 +4,8 @@
 
 This local development build opens maximized in Paint. The original drawing editor remains available through **Vector**. **Figure** opens its pose tools. Exit the pose editor before returning with **File → Painting studio** or **Ctrl+Tab**. Finish any active vector operation and stop the vector Live session before switching. Both workspaces retain their open documents.
 
+Use **F6** to find visible controls, **F2** to move a keyboard cursor and **Layout** to save or reset the panels. See [workspace controls](WORKSPACE.md).
+
 In Materials, open [Surface → 3D](PROJECTION.md) to paint on a block and inspect the texture on a sphere.
 
 ## Paint
