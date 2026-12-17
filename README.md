@@ -17,7 +17,7 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phases 220–229](docs/PHASE-229.md)
+[Latest development notes · Phases 230–239](docs/PHASE-239.md)
 
 ## Draw with Mira
 
@@ -70,6 +70,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Shape a line](docs/PHASE-190.md) | Press **Shift+W** for movable width points, pressure response, taper and seeded variation. **Shift+S** enables [adaptive stabilization](docs/PHASE-195.md). |
 | [Light selected shapes](docs/PHASE-200.md) | Set a shared direction, choose one of [seven treatments](docs/PHASE-206.md) and [recolor linked shapes](docs/PHASE-208.md) while preserving their shading. |
 | [Read a whole drawing at one revision](docs/PHASE-220.md) | Compare a complete drawing, pose and lighting with a saved in-memory reference. Protect important paths during a proposal. |
+| [Define a reusable character](docs/PHASE-230.md) | Use the offline `studio-sheet` companion to compare four views and preview a shared color on separate native copies. |
 | [Attach parts](docs/PHASE-210.md) | Build cuffs, seams, folds, hair and pins from a curve. [Refresh linked copies](docs/PHASE-216.md) and [insert layered drawings](docs/PHASE-218.md). |
 | [Control a bend](docs/PHASE-162.md) | Select a limb in the pose editor. **B** changes bend direction, **L** changes the angle limit and **X** applies the side with both endpoints fixed. |
 | [Pivot and plant](docs/PHASE-161.md) | In the pose editor press **P** to rotate limbs at fixed length. Press **A** to pin the left, right or both ankles while moving the hips. |

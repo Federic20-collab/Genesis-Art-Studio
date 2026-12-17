@@ -234,6 +234,8 @@ function Invoke-ProjectBuild {
     Invoke-Target 'studio-mcp' '' $assistant $runtime -StandardD
     Invoke-Target 'mcp_tests' '' ($assistant + 'tests/mcp_tests.d') $runtime -StandardD
     Test-AssistantBridge
+    $sheet=@('assistant/sheet.d','source/studio/document.d','source/studio/ink.d','source/studio/preview.d','source/studio/platform/png.d','source/studio/platform/files.d','source/studio/platform/swatchfile.d','source/studio/platform/direct2d.d','source/studio/curves.d','source/studio/view.d','source/studio/pose.d','source/studio/presets.d','source/studio/contour.d','source/studio/palette.d','source/studio/transform.d','source/studio/selection.d','source/studio/pencil.d','source/studio/brushes.d','source/studio/layers.d','source/studio/mirror.d')
+    Invoke-Target 'studio-sheet' '' $sheet ($runtime + @('d2d1','ole32')) -StandardD
     $sources = @('source/app.d', "$platform/viewset.d", $pen, 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
                  $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, $swatchFile, "$platform/link.d", $objects, $recovery) + $geometry + $documents
     Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
@@ -1119,6 +1121,7 @@ function Invoke-Target {
     $subsystem = if ($Windowed) { 'WINDOWS' } else { 'CONSOLE' }
     $linkOptions = @('/NOLOGO','/MACHINE:X64','/Brepro',"/SUBSYSTEM:$subsystem", "/OUT:$exe", "$out\$name.obj")
     if ($StandardD) {
+        if ($name -eq 'studio-sheet') { $linkOptions += @("$libs\ole32.lib", "$libs\d2d1.lib") }
         # Resolve the C file handles in one runtime before supplying the remaining UCRT symbols.
         $linkOptions += @("/libpath:$lib64", "/libpath:$libs", "$lib64\phobos64.lib", "$libs\msvcrt.lib", "$libs\ucrtbase.lib")
     } else {
@@ -1178,6 +1181,8 @@ function Invoke-Target {
         # Test-DetailProfile runs these together in a fresh directory.
     } elseif ($name -in 'phase156-1024','phase156-2048') {
         # Test-CapacityProfile runs these together in a fresh directory.
+    } elseif ($name -eq 'studio-sheet') {
+        & "$PSScriptRoot/tests/sheet_tests.ps1" -StudioSheet $exe -Project $PSScriptRoot
     } elseif ($name -in 'bridge_fixture','studio-mcp','mcp_tests') {
         # Test-AssistantBridge runs these together once all three binaries pass their import checks.
     } elseif ($name -eq 'document_tests') {

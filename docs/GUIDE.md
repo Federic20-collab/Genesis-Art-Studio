@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 229** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 239** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+
+With the [source build](TOOLCHAIN.md), collect four native drawings, poses and expressions into a [character definition](PHASE-230.md). [Compare views](PHASE-236.md) and [preview a shared change](PHASE-237.md) in a new folder.
 
 Ask an assistant to [review the whole drawing](PHASE-220.md). Capture a reference before editing, compare the affected IDs and [check protected features](PHASE-227.md) after the correction.
 
