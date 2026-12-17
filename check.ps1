@@ -172,6 +172,8 @@ function Invoke-ProjectBuild {
     $editor = 'source/studio/editor.d'
     $geometry = @('source/studio/pose.d', 'source/studio/presets.d', 'source/studio/contour.d', 'source/studio/palette.d', 'source/studio/transform.d', 'source/studio/nodes.d', 'source/studio/history.d', 'source/studio/selection.d', 'source/studio/groups.d', 'source/studio/mirror.d', 'source/studio/pencil.d', 'source/studio/eraser.d', 'source/studio/brushes.d', 'source/studio/layers.d')
     $testInputs = @($curves, $editor, $view, $startup) + $geometry
+    $paint = @('source/studio/raster.d','source/studio/paintfile.d')
+    Invoke-Target 'raster_tests' 'rasterEntry' (@('tests/raster_tests.d','source/studio/document.d',"$platform/files.d") + $paint + $testInputs) @('kernel32')
     Invoke-Target 'curve_tests' 'curveTestEntry' (@('tests/curve_tests.d') + $testInputs) @('kernel32')
     Invoke-Target 'shape_tests' 'shapeTestEntry' (@('tests/shape_tests.d') + $testInputs) @('kernel32')
     $objects = 'source/studio/objects.d'
@@ -194,6 +196,8 @@ function Invoke-ProjectBuild {
     $workspaceTests = @('tests/workspace_tests.d', 'source/studio/workspace.d', $d2d, "$platform/directwrite.d",
                         'source/studio/ink.d', $objects, $preview, 'source/studio/document.d', "$platform/files.d", "$platform/png.d") + $testInputs
     Invoke-Target 'workspace_tests' 'workspaceTestEntry' $workspaceTests @('kernel32','d2d1','dwrite','ole32')
+    $paintDesk = @('source/studio/desktop.d') + $paint
+    Invoke-Target 'desktop_tests' 'desktopEntry' (@('tests/desktop_tests.d') + $paintDesk + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','dwrite','ole32')
     Invoke-Target 'production_tests' 'productionEntry' (@('tests/production_tests.d') + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','dwrite','ole32')
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d', "$platform/viewset.d", "$platform/swatchfile.d") + $testInputs + $documents
     Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32','advapi32')
@@ -240,7 +244,7 @@ function Invoke-ProjectBuild {
     Invoke-Target 'studio-sheet' '' $sheet ($runtime + @('d2d1','ole32')) -StandardD
     $sources = @('source/app.d', "$platform/viewset.d", $pen, 'source/studio/workspace.d', $view, $startup, $d2d, "$platform/directwrite.d",
                  $curves, $editor, 'source/studio/ink.d', "$platform/dialogs.d", $live, $swatchFile, "$platform/link.d", $objects, $recovery) + $geometry + $documents
-    Invoke-Target 'studio' 'studioEntry' $sources ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
+    Invoke-Target 'studio' 'studioEntry' ($sources + $paintDesk) ($native + @('dwrite','dwmapi','comdlg32','ole32','advapi32','gdi32')) -Windowed
 }
 
 function Test-ViewOrigin($zip,[string]$kind) {
@@ -1090,7 +1094,7 @@ function Invoke-Target {
     # 2.114 can spend minutes optimizing just one test function. Keep the
     # shipped programs, performance profiles and other tests optimized.
     if ($name -in 'mcp_tests','live_tests') { $flags = @($flags | Where-Object { $_ -ne '-O' }) }
-    if ($name -in 'workspace_tests','production_tests','phase156-1024','phase156-2048') { $flags += '-version=WorkspaceTests' }
+    if ($name -in 'workspace_tests','desktop_tests','production_tests','phase156-1024','phase156-2048') { $flags += '-version=WorkspaceTests' }
     if ($name -in 'phase156-1024','phase158-standard','phase158-wide') { $flags += '-version=CapacityProfile1024' }
     if ($name -in 'phase158-standard','phase158-wide','phase158-combined') { $flags += '-version=DetailProfileTests' }
     if ($name -in 'phase158-wide','phase158-combined') { $flags += '-version=DetailProfileWide' }
@@ -1193,6 +1197,25 @@ function Invoke-Target {
         # Test-DetailProfile runs these together in a fresh directory.
     } elseif ($name -in 'phase156-1024','phase156-2048') {
         # Test-CapacityProfile runs these together in a fresh directory.
+    } elseif ($name -eq 'desktop_tests') {
+        $deskRoot = Join-Path $out ('paint-desktop-' + [guid]::NewGuid().ToString('N'))
+        [void](New-Item -ItemType Directory -Path $deskRoot)
+        Copy-Item -LiteralPath 'art/mira-001/Mira.genart' -Destination (Join-Path $deskRoot 'vector.genart')
+        $child = Start-Process -FilePath $exe -WorkingDirectory $deskRoot -WindowStyle Hidden -PassThru -Wait
+        if ($child.ExitCode) { throw "Desktop check $($child.ExitCode) failed in $deskRoot" }
+        Add-Type -AssemblyName System.Drawing
+        $image = [Drawing.Bitmap]::FromFile((Join-Path $deskRoot 'hybrid.png'))
+        try {
+            if ($image.Width -ne 2400 -or $image.Height -ne 3200 -or
+                ($image.GetPixel(1200,1600).ToArgb() -band 0xffffff) -ne 0x02ac56) { throw 'Paint PNG mismatch' }
+        } finally { $image.Dispose() }
+        Copy-Item -LiteralPath (Join-Path $deskRoot 'desktop.png') -Destination (Join-Path $out 'paint-desktop.png')
+        foreach ($leaf in 'vector.genart','hybrid.gaspaint','copy.gaspaint','material.gaspaint','desktop.png','hybrid.png') {
+            Remove-Item -LiteralPath (Join-Path $deskRoot $leaf)
+        }
+        [IO.Directory]::Delete($deskRoot,$false)
+    } elseif ($name -eq 'raster_tests') {
+        & "$PSScriptRoot/tests/raster_tests.ps1" -Exe $exe -Project $PSScriptRoot
     } elseif ($name -eq 'endurance_tests') {
         & "$PSScriptRoot/tests/endurance_tests.ps1" -Exe $exe -Project $PSScriptRoot
     } elseif ($name -eq 'production_tests') {

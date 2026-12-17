@@ -679,6 +679,48 @@ bool renderOverview(ref Block result, const(Stroke)[] items, bool paper, Page ca
            produce(null,&result,items,frame,true);
 }
 
+// The paint renderer supplies straight-alpha BGRA. Use the same Windows
+// encoder as vector documents, without a second premultiplication round trip.
+bool writePixels(const(wchar)* path, const(uint)[] rgba, uint width, uint height)
+{
+    if (!width || !height || width > 8192 || height > 8192 ||
+        rgba.length != width*height || CoInitializeEx(null,2) < 0) return false;
+    scope(exit) CoUninitialize();
+    Imaging factory;
+    auto cls = factoryClass, iid = factoryInterface;
+    if (CoCreateInstance(&cls,null,1,&iid,cast(void**)&factory) < 0) return false;
+    scope(exit) release(factory);
+    Bitmap bitmap;
+    if (factory.bitmap(width,height,&bgra,2,&bitmap) < 0) return false;
+    scope(exit) release(bitmap);
+    {
+        Access pixels;
+        scope(exit) release(pixels.handle);
+        if (!pixels.open(bitmap,2,width,height)) return false;
+        foreach (y; 0 .. height)
+        {
+            auto row = cast(uint*)(pixels.data+y*pixels.stride);
+            foreach (x; 0 .. width) row[x] = rgba[y*width+x];
+        }
+    }
+    Converter pixels;
+    if (factory.converter(&pixels) < 0) return false;
+    scope(exit) release(pixels);
+    if (pixels.initialize(bitmap,&bgra,0,null,0,0) < 0) return false;
+    IStream stream;
+    if (CreateStreamOnHGlobal(null,1,&stream) < 0) return false;
+    scope(exit) release(stream);
+    if (!encode(factory,pixels,stream,width,height,null)) return false;
+    ULARGE_INTEGER end;
+    HGLOBAL data;
+    if (stream.Seek(LARGE_INTEGER.init,2,&end) < 0 || !end.QuadPart ||
+        GetHGlobalFromStream(stream,&data) < 0) return false;
+    auto first = cast(const(ubyte)*)GlobalLock(data);
+    if (!first) return false;
+    scope(exit) GlobalUnlock(data);
+    return writeFile(path,first[0..end.QuadPart],false);
+}
+
 bool renderPixels(ref Block result, const(Stroke)[] items, bool paper, Page canvas = Page.init)
 {
     RasterFrame area;

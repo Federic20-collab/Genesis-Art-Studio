@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: 0BSD
+module desktop_tests;
+
+import studio.desktop;
+import studio.workspace : Renderer;
+import studio.platform.png : CanvasProbe, writePixels;
+import studio.platform.direct2d : Pixels;
+import studio.platform.files : Block;
+import studio.view : Point;
+import studio.raster : Plane;
+import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
+import core.sys.windows.winbase : ExitProcess;
+private __gshared Desktop desk;
+private __gshared Renderer renderer;
+private __gshared CanvasProbe probe;
+
+private int layout(Pixels window, uint dpi)
+{
+    desk.resize(window.w,window.h,dpi);
+    if (!renderer.attachProbe(probe,window) || !renderer.paintDesktop(null,window,desk)) return 1;
+    scope(exit) { renderer.discard(); probe.close(); }
+    const p = desk.page;
+    if (p.left < desk.canvas.left || p.right > desk.canvas.right ||
+        p.top < desk.canvas.top || p.bottom > desk.canvas.bottom) return 2;
+    uint present;
+    foreach (ref hit;desk.hits[0..desk.hitCount])
+    {
+        const b = hit.area;
+        if (b.left<0 || b.top<0 || b.right>desk.width || b.bottom>desk.height-26 ||
+            b.left>=b.right || b.top>=b.bottom) return 3;
+        const center = Point((b.left+b.right)/2,(b.top+b.bottom)/2);
+        const test = desk.find(center);
+        if (test.action != hit.action || test.arg != hit.arg) return 4;
+        if (hit.action==DeskAction.paint || hit.action==DeskAction.material ||
+            hit.action==DeskAction.vector || hit.action==DeskAction.figure) ++present;
+    }
+    if (present != 4) return 5;
+    return 0;
+}
+private int run()
+{
+    if (CoInitializeEx(null,2)<0) return 6;
+    scope(exit) CoUninitialize();
+    if (!renderer.initialize()) return 7;
+    scope(exit) { desk.close(); renderer.close(); }
+    foreach (i;0..2)
+    {
+        if (auto q = layout(Pixels(624,440),96)) return q;
+        if (auto q = layout(Pixels(1920,1080),144)) return q+10;
+        desk.choose(DeskAction.swap);
+        if (auto q = layout(Pixels(1280,790),96)) return q+20;
+        desk.choose(DeskAction.material);
+    }
+    desk.choose(DeskAction.paint);
+    if (!desk.fromVector("vector.genart"w.ptr,"hybrid.gaspaint"w.ptr)) return 31;
+    const window = Pixels(1280,800);
+    desk.resize(window.w,window.h,96);
+    if (!renderer.attachProbe(probe,window) || !renderer.paintDesktop(null,window,desk)) return 32;
+    scope(exit) { renderer.discard(); probe.close(); }
+    Block capture;
+    if (!probe.capture(capture) ||
+        !writePixels("desktop.png"w.ptr,(cast(uint*)capture.bytes.ptr)[0..window.w*window.h],window.w,window.h)) return 33;
+    capture.free();
+    desk.brush.rgb = 0x02ac56;
+    desk.brush.size = 82;
+    desk.choose(DeskAction.plane,1);
+    const center = Point((desk.page.left+desk.page.right)/2,(desk.page.top+desk.page.bottom)/2);
+    const previous = desk.book.display(1200,1600,true);
+    if (!desk.down(center,0)) return 34;
+    desk.move(Point(center.x+15,center.y+7),50,.5f);
+    if (!renderer.paintDesktop(null,window,desk) || desk.book.file.image.revision) return 52;
+    if (desk.page.bottom-desk.page.top < 631 || desk.page.right-desk.page.left < 473) return 53;
+    if (desk.book.display(1200,1600,true) != 0xff02ac56) return 54;
+    if (probe.rgb(cast(uint)center.x,cast(uint)center.y) != 0x02ac56) return 35;
+    desk.finish();
+    if (desk.book.file.image.revision != 1 || desk.book.display(1200,1600,true) != 0xff02ac56) return 36;
+    desk.choose(DeskAction.undo);
+    if (desk.book.display(1200,1600,true) != previous) return 37;
+    desk.choose(DeskAction.redo);
+    if (!desk.book.file.saveCopy("copy.gaspaint"w.ptr) || !desk.open("copy.gaspaint"w.ptr) ||
+        desk.book.display(1200,1600,true) != 0xff02ac56 ||
+        !desk.book.file.source.bytes.length || !desk.book.backdrop.bytes.length) return 38;
+    if (!desk.book.exportPng("hybrid.png"w.ptr)) return 39;
+    if (desk.open("vector.genart"w.ptr) || desk.book.display(1200,1600,true) != 0xff02ac56 ||
+        desk.book.file.image.revision != 3 || !desk.book.file.writable) return 55;
+    if (!desk.create("material.gaspaint"w.ptr,true,2048,2048)) return 40;
+    desk.choose(DeskAction.plane,Plane.height);
+    if (!desk.down(center,1)) return 41;
+    desk.finish();
+    if (desk.book.file.image.scalar(Plane.height,1024,1024) != 65535 ||
+        desk.book.file.image.scalar(Plane.roughness,1024,1024) ||
+        desk.book.file.image.pixel(0,1024,1024).a) return 42;
+    desk.choose(DeskAction.plane,uint.max);
+    if (!renderer.paintDesktop(null,window,desk)) return 43;
+    desk.choose(DeskAction.paint);
+    if (desk.book.display(1200,1600,true) != 0xff02ac56) return 44;
+    desk.choose(DeskAction.selection);
+    if (!desk.down(center,1)) return 45;
+    desk.move(Point(center.x+24,center.y+25),40); desk.finish();
+    desk.choose(DeskAction.pen);
+    desk.brush.rgb = 0x991345;
+    desk.choose(DeskAction.plane,2);
+    if (!desk.down(center,1)) return 46;
+    desk.finish();
+    if (desk.book.file.image.pixel(2,1180,1600).a || !desk.book.file.image.pixel(2,1210,1610).a) return 47;
+    desk.choose(DeskAction.lock,2);
+    if (desk.down(center,2)) return 48;
+    desk.choose(DeskAction.full);
+    if (!renderer.paintDesktop(null,window,desk)) return 49;
+    desk.choose(DeskAction.fit);
+    desk.zoom(2,center);
+    if (!renderer.paintDesktop(null,window,desk)) return 50;
+    return 0;
+}
+extern(C) void desktopEntry() { ExitProcess(run()); }

@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio
 
-Genesis Art Studio is an offline vector editor written in D for **Windows x64**. Sketch with a pressure-sensitive pencil, pose a figure and reshape individual curves. A compatible assistant can work alongside you on the same editable drawing.
+Genesis Art Studio is an offline drawing application written in D for **Windows x64**. The 0.281.0 development build adds a [painting and material workspace](docs/PAINT.md). Choose **Vector** for the original curve editor, expressions, recovery and Live assistant tools. Choose **Figure** for pose guides. Use **Ctrl+Tab** to return after closing any active pose or Live session.
+
+The public 0.280.0 download and the examples below cover the earlier vector workflow. Build the current source for painting.
 
 [**Download the Windows editor**](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest/download/Genesis-Art-Studio.exe) · [Release notes and SHA-256](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest) · [User guide](docs/GUIDE.md) · [Build from source](#build-and-check)
 

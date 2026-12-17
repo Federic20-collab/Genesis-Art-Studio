@@ -26,7 +26,7 @@ import studio.preview : PngResult;
 import studio.platform.recovery;
 
 enum Command { none, blank, open, save, saveAs, svg, png, rename, live, objects, search, recover, retry, preview, transformBox, about,
-               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths, pathsPng, pathsSvg, capacity, pose, lighting, parts, importStack }
+               portrait, square, hd, large, largePortrait, custom, resize, pngSize, transparency, pngRegion, navigator, figures, proportions, landmarks, levels, loadGuides, saveGuides, nextView, previousView, matchPointers, alignGuide, copyView, reverseShading, matchShading, frameLive, followLive, compareViews, chooseReference, grayscale, compareValues, tone, sameColor, replaceColor, saveCopy, compareDrawing, nextChange, previousChange, selectReview, restorePaths, viewSet, planeSet, face, faceLevels, loadLook, saveLook, compareLook, useLook, saveComparedLook, pngComparison, hue, saturation, alignObjects, selectionSize, drawingActions, savePaths, insertPaths, pathsPng, pathsSvg, capacity, pose, lighting, parts, importStack, paintDesktop }
 
 bool newCanvas(Command cmd)
 {
@@ -40,6 +40,7 @@ Command fileMenu(HWND owner, int x, int y, bool selected, bool live, bool object
     auto menu = CreatePopupMenu();
     if (!menu) return Command.none;
     scope(exit) DestroyMenu(menu);
+    AppendMenuW(menu,0,Command.paintDesktop,"&Painting studio\tCtrl+Tab"w.ptr);
     AppendMenuW(menu,0,Command.blank,"&New  1600 × 1000\tCtrl+N"w.ptr);
     auto sizes = CreatePopupMenu();
     if (sizes)
@@ -2663,6 +2664,8 @@ struct Projects
     private bool titleDirty, initialized, cleanView, liveView, onHold, grayView;
 
     bool named() const { return path[0] != 0; }
+
+    void invalidateTitle() { initialized = false; }
 
     void updateTitle(HWND owner, bool dirty, bool preview, bool linked, bool paused, bool grayscale)
     {

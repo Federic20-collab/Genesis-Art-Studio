@@ -30,6 +30,11 @@ import studio.workspace;
 import studio.objects;
 import studio.layers;
 import studio.groups : suggestGroup;
+import studio.desktop : Desktop, DeskAction;
+import studio.platform.files : FilePath;
+import core.sys.windows.commdlg : OPENFILENAMEW, OFN_EXPLORER, OFN_PATHMUSTEXIST,
+    OFN_NOCHANGEDIR, OFN_HIDEREADONLY, OFN_FILEMUSTEXIST, GetOpenFileNameW, GetSaveFileNameW;
+import core.sys.windows.winbase : GetEnvironmentVariableW, CreateDirectoryW, GetSystemTimeAsFileTime, FILETIME;
 
 private extern(Windows)
 {
@@ -48,6 +53,343 @@ private struct Studio
 {
     HWND window, nameBox, searchBox;
     HFONT fieldFont;
+
+    Desktop desk;
+    bool painting, deskSpace;
+    uint deskPointer;
+    ubyte deskPressure;
+    FilePath drafts = 0;
+    size_t draftRoot;
+
+    void showPaint()
+    {
+        if (occupied() || ui.editor.busy() || ui.editor.plotting() || ui.region.active ||
+            ui.pose.editing || ui.preview || ui.picking() || searchBox || link.active())
+        {
+            ui.report = "Finish editing and exit Live, preview or pose mode first."w;
+            refresh(); return;
+        }
+        painting = true;
+        layout();
+        projects.invalidateTitle();
+        SetWindowTextW(window,"Genesis Art Studio    /    Paint and materials"w.ptr);
+        InvalidateRect(window,null,FALSE);
+    }
+
+    bool sketchFolder()
+    {
+        const n = GetEnvironmentVariableW("LOCALAPPDATA"w.ptr,drafts.ptr,drafts.length);
+        if (!n || n >= drafts.length-100) return false;
+        draftRoot = n;
+        foreach (suffix; ["\\Genesis Art Studio"w,"\\Paint drafts"w])
+        {
+            foreach (c;suffix) drafts[draftRoot++] = c;
+            drafts[draftRoot] = 0;
+            CreateDirectoryW(drafts.ptr,null);
+        }
+        return true;
+    }
+
+    bool sketch()
+    {
+        if (desk.book.file.opened) return true;
+        if (!sketchFolder()) { desk.report = "Choose File > New to set a project path."w; return false; }
+        FILETIME ft;
+        GetSystemTimeAsFileTime(&ft);
+        const stamp = (cast(ulong)ft.dwHighDateTime<<32)|ft.dwLowDateTime;
+        size_t pos = draftRoot;
+        foreach (c;desk.maps ? "\\Material-"w : "\\Paint-"w) drafts[pos++] = c;
+        foreach_reverse (i;0..16) drafts[pos++] = "0123456789ABCDEF"w[(stamp>>(4*i))&15];
+        foreach (c;".gaspaint"w) drafts[pos++] = c;
+        drafts[pos] = 0;
+        const selection = desk.book.selection;
+        const plane = desk.book.layer;
+        const zoom = desk.book.zoom;
+        const pan = desk.book.pan;
+        const tool = desk.tool;
+        const lit = desk.book.lit;
+        const hidden = desk.book.hidden;
+        const success = desk.create(drafts.ptr,desk.maps,2048,2048,null,true);
+        drafts[draftRoot] = 0;
+        if (success)
+        {
+            desk.book.selection = selection;
+            desk.book.layer = plane; desk.book.lit = lit; desk.book.hidden = hidden;
+            desk.book.zoom = zoom; desk.book.pan = pan; desk.tool = tool;
+            desk.layout();
+        }
+        return success;
+    }
+
+    bool deskPath(ref FilePath path, bool save, bool png = false, bool vector = false, bool localDraft = false)
+    {
+        OPENFILENAMEW dialog = void;
+        (cast(ubyte*)&dialog)[0..dialog.sizeof] = 0;
+        dialog.lStructSize = dialog.sizeof;
+        dialog.hwndOwner = window;
+        dialog.lpstrFilter = vector ? "Genesis drawing (*.genart)\0*.genart\0"w.ptr :
+            png ? "PNG image (*.png)\0*.png\0"w.ptr : "Genesis paint document (*.gaspaint)\0*.gaspaint\0"w.ptr;
+        dialog.lpstrFile = path.ptr;
+        dialog.nMaxFile = path.length;
+        dialog.lpstrDefExt = vector ? "genart"w.ptr : png ? "png"w.ptr : "gaspaint"w.ptr;
+        dialog.lpstrTitle = vector ? "Choose an editable vector drawing to preserve"w.ptr :
+            png ? "Export current view to a new PNG"w.ptr :
+            save ? "Choose a new painting filename"w.ptr : "Open a painting or material"w.ptr;
+        if (localDraft && sketchFolder()) dialog.lpstrInitialDir = drafts.ptr;
+        dialog.Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY |
+                      (save ? 0 : OFN_FILEMUSTEXIST);
+        return (save ? GetSaveFileNameW(&dialog) : GetOpenFileNameW(&dialog)) != 0;
+    }
+
+    private uint paintMenu(bool preset)
+    {
+        auto menu = CreatePopupMenu();
+        if (!menu) return 0;
+        scope(exit) DestroyMenu(menu);
+        if (preset)
+        {
+            AppendMenuW(menu,0,101,"Studio ink"w.ptr);
+            AppendMenuW(menu,0,102,"Airbrush"w.ptr);
+            AppendMenuW(menu,0,103,"Dry grain"w.ptr);
+            AppendMenuW(menu,0,104,"Fine liner"w.ptr);
+            AppendMenuW(menu,0,105,"Flat bristle"w.ptr);
+        }
+        else
+        {
+            AppendMenuW(menu,0,DeskAction.newPage,"New 2048 × 2048\tCtrl+N"w.ptr);
+            AppendMenuW(menu,0,202,"New 2400 × 3200"w.ptr);
+            AppendMenuW(menu,0,203,"New 4096 × 4096"w.ptr);
+            AppendMenuW(menu,0,DeskAction.open,"Open painting or material…\tCtrl+O"w.ptr);
+            AppendMenuW(menu,0,201,"Open local draft…"w.ptr);
+            AppendMenuW(menu,0,DeskAction.underlay,"Paint over a vector copy…"w.ptr);
+            AppendMenuW(menu,0,DeskAction.save,"Save as new painting…\tCtrl+S"w.ptr);
+            AppendMenuW(menu,0,DeskAction.png,"Export PNG…\tCtrl+E"w.ptr);
+            AppendMenuW(menu,MF_SEPARATOR,0,null);
+            AppendMenuW(menu,0,DeskAction.selection,"Rectangular selection\tR"w.ptr);
+            AppendMenuW(menu,0,DeskAction.clearSelection,"Clear selection\tCtrl+D"w.ptr);
+            AppendMenuW(menu,0,DeskAction.vector,"Vector studio\tCtrl+Tab"w.ptr);
+        }
+        POINT pt;
+        GetCursorPos(&pt);
+        return cast(uint)TrackPopupMenu(menu,TPM_RETURNCMD | TPM_NONOTIFY,pt.x,pt.y,0,window,null);
+    }
+
+    void paintCommand(DeskAction op, uint arg = 0)
+    {
+        if (desk.drag != DeskAction.none) return;
+        scope(exit) InvalidateRect(window,null,FALSE);
+        FilePath path = 0;
+        bool draft;
+        int w = 2048, h = 2048;
+        if (op == DeskAction.file || op == DeskAction.popup)
+        {
+            const id = paintMenu(op == DeskAction.popup);
+            if (!id) return;
+            if (id >= 101 && id <= 105) { desk.choose(DeskAction.tip,id-101); return; }
+            if (id == 201) { draft = true; op = DeskAction.open; }
+            else if (id == 202 || id == 203)
+            {
+                op = DeskAction.newPage;
+                w = id == 202 ? 2400 : 4096; h = id == 202 ? 3200 : 4096;
+            }
+            else op = cast(DeskAction)id;
+        }
+        switch (op)
+        {
+            case DeskAction.figure: case DeskAction.vector:
+                painting = false; deskSpace = false; ui.space = false;
+                if (op == DeskAction.figure) command(Command.pose);
+                refresh(); break;
+            case DeskAction.newPage:
+                if (deskPath(path,true)) desk.create(path.ptr,desk.maps,w,h);
+                break;
+            case DeskAction.open:
+                if (deskPath(path,false,false,false,draft)) desk.open(path.ptr);
+                break;
+            case DeskAction.underlay:
+                FilePath vectorPath = 0;
+                if (deskPath(vectorPath,false,false,true) && deskPath(path,true) &&
+                    !desk.fromVector(vectorPath.ptr,path.ptr))
+                    desk.report = "Could not read the vector source or create the painting."w;
+                break;
+            case DeskAction.save:
+                if (deskPath(path,true))
+                {
+                    if (!desk.book.file.opened) desk.create(path.ptr,desk.maps);
+                    else if (!desk.book.file.saveCopy(path.ptr) || !desk.open(path.ptr))
+                        desk.report = "Save as failed. Choose an unused filename and check space."w;
+                }
+                break;
+            case DeskAction.png:
+                if (!desk.book.file.opened) { desk.report = "Paint a stroke before exporting."w; break; }
+                if (deskPath(path,true,true))
+                    desk.report = desk.book.exportPng(path.ptr) ? "PNG exported"w :
+                        "Export failed. Choose an unused PNG name and check space."w;
+                break;
+            case DeskAction.color:
+                auto request = CHOOSECOLORW(CHOOSECOLORW.sizeof,window,null,swapRedBlue(desk.brush.rgb),
+                    customColors.ptr,CC_FULLOPEN | CC_RGBINIT | CC_ANYCOLOR,0,null,null);
+                if (ChooseColorW(&request)) desk.brush.rgb = swapRedBlue(request.rgbResult);
+                break;
+            default: desk.choose(op,arg);
+        }
+    }
+
+    void endPaint(bool cancel)
+    {
+        desk.finish(cancel);
+        deskPointer = 0;
+        if (GetCapture() == window) ReleaseCapture();
+        InvalidateRect(window,null,FALSE);
+    }
+
+    void paintDown(Point p, uint time, bool pan, uint pen = 0, float pressure = 1)
+    {
+        if (desk.drag != DeskAction.none) return;
+        const hit = desk.find(p);
+        if (hit.action != DeskAction.none)
+        {
+            if (!pan) paintCommand(hit.action,hit.arg);
+            return;
+        }
+        if (!pan && desk.paper(p) && (desk.tool == DeskAction.pen || desk.tool == DeskAction.erase) &&
+            !sketch()) { InvalidateRect(window,null,FALSE); return; }
+        if (desk.down(p,time,pressure,pan))
+        {
+            deskPointer = pen;
+            if (!pen) SetCapture(window);
+        }
+        InvalidateRect(window,null,FALSE);
+    }
+
+    bool desktopEvent(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+    {
+        switch (msg)
+        {
+            case WM_SETCURSOR:
+                if (cast(HWND)wp != hwnd || cast(ushort)lp != HTCLIENT) return false;
+                POINT pos;
+                GetCursorPos(&pos);
+                ScreenToClient(window,&pos);
+                const p = Point(pos.x*96.0/dpi,pos.y*96.0/dpi);
+                SetCursor(desk.find(p).action != DeskAction.none ? hand :
+                    desk.paper(p) ? (deskSpace || desk.tool == DeskAction.move ? move : cross) : arrow);
+                return true;
+            case WM_MOUSEMOVE:
+                if (!deskPointer && desk.drag != DeskAction.none)
+                {
+                    desk.move(local(lp),GetMessageTime());
+                    if (desk.drag == DeskAction.none) endPaint(true);
+                    else InvalidateRect(window,null,FALSE);
+                }
+                return true;
+            case WM_LBUTTONDOWN: case WM_MBUTTONDOWN:
+                if (!deskPointer) paintDown(local(lp),GetMessageTime(),deskSpace || msg==WM_MBUTTONDOWN);
+                return true;
+            case WM_LBUTTONUP: case WM_MBUTTONUP:
+                if (!deskPointer && desk.drag != DeskAction.none)
+                {
+                    desk.move(local(lp),GetMessageTime());
+                    endPaint(false);
+                }
+                return true;
+            case WM_MOUSEWHEEL:
+                POINT point = POINT(cast(short)lp,cast(short)(lp>>16));
+                if (ScreenToClient(window,&point))
+                {
+                    desk.zoom(cast(short)(wp>>16)>0 ? 1.16 : 1/1.16,Point(point.x*96.0/dpi,point.y*96.0/dpi));
+                    InvalidateRect(window,null,FALSE);
+                }
+                return true;
+            case WM_KILLFOCUS: case WM_CANCELMODE: case WM_CAPTURECHANGED:
+                deskSpace = false;
+                if (desk.drag != DeskAction.none) endPaint(true);
+                return true;
+            case WM_CONTEXTMENU: paintCommand(DeskAction.popup); return true;
+            case penEnter: case penDown: case penLeave: case penUp: case penUpdate: case penCaptureChanged:
+                const id = cast(uint)(wp&0xffff);
+                PenPacket packet;
+                Point penPoint;
+                if (msg == penCaptureChanged || !readPen(id,packet) || packet.cancelled() ||
+                    !packet.local(window,dpi/96.0,penPoint))
+                {
+                    if (deskPointer && id == deskPointer) endPaint(true);
+                    return true;
+                }
+                if (msg == penDown && !deskPointer)
+                {
+                    deskPressure = packet.level();
+                    paintDown(penPoint,packet.pointer.time,deskSpace,id,deskPressure/100f);
+                }
+                else if (deskPointer == id && (msg == penUpdate || msg == penUp))
+                {
+                    if (packet.pointer.history > 1)
+                    {
+                        PenPacket[128] packets = void;
+                        const n = readHistory(id,packets[]);
+                        if (n > 1) foreach_reverse (ref pkt; packets[1..n])
+                        {
+                            Point at;
+                            if (pkt.pointer.id != id || pkt.cancelled || !pkt.contact ||
+                                !pkt.local(window,dpi/96.0,at)) continue;
+                            deskPressure = pkt.level(deskPressure);
+                            desk.move(at,pkt.pointer.time,deskPressure/100f);
+                        }
+                    }
+                    deskPressure = packet.level(deskPressure);
+                    desk.move(penPoint,packet.pointer.time,deskPressure/100f);
+                    if (msg == penUp || desk.drag == DeskAction.none) endPaint(false);
+                    else InvalidateRect(window,null,FALSE);
+                }
+                else if (msg == penLeave && id == deskPointer && !packet.contact) endPaint(true);
+                return true;
+            case WM_KEYUP:
+                if (wp == VK_SPACE) deskSpace = false;
+                return true;
+            case WM_KEYDOWN:
+                if (wp == VK_SPACE) { deskSpace = true; return true; }
+                if (wp == VK_ESCAPE)
+                {
+                    if (desk.drag != DeskAction.none) endPaint(true);
+                    else if (desk.full) paintCommand(DeskAction.full);
+                    else paintCommand(DeskAction.clearSelection);
+                    return true;
+                }
+                if (desk.drag != DeskAction.none) return true;
+                if (GetKeyState(VK_CONTROL) < 0)
+                {
+                    if (lp & (1L<<30)) return true;
+                    switch (wp)
+                    {
+                        case 'Z': paintCommand(DeskAction.undo); break;
+                        case 'Y': paintCommand(DeskAction.redo); break;
+                        case 'N': paintCommand(DeskAction.newPage); break;
+                        case 'S': paintCommand(DeskAction.save); break;
+                        case 'E': paintCommand(DeskAction.png); break;
+                        case 'O': paintCommand(DeskAction.open); break;
+                        case 'D': paintCommand(DeskAction.clearSelection); break;
+                        case VK_TAB: paintCommand(DeskAction.vector); break;
+                        default: break;
+                    }
+                    return true;
+                }
+                switch (wp)
+                {
+                    case VK_F11: case VK_TAB: if (!(lp & (1L<<30))) paintCommand(DeskAction.full); break;
+                    case 'B': paintCommand(DeskAction.pen); break;
+                    case 'E': paintCommand(DeskAction.erase); break;
+                    case 'I': paintCommand(DeskAction.sampler); break;
+                    case 'F': paintCommand(DeskAction.fit); break;
+                    case 'H': paintCommand(DeskAction.move); break;
+                    case 'R': paintCommand(DeskAction.selection); break;
+                    case 0xdb: paintCommand(DeskAction.smaller); break;
+                    case 0xdd: paintCommand(DeskAction.larger); break;
+                    default: break;
+                }
+                return true;
+            default: return false;
+        }
+    }
 
     void styleField(HWND field)
     {
@@ -492,6 +834,7 @@ private struct Studio
 
     void command(Command op)
     {
+        if (op == Command.paintDesktop) { showPaint(); return; }
         ui.dropper.clear();
         ui.focus = Action.none;
         ui.space = false;
@@ -975,6 +1318,13 @@ private struct Studio
         if (!GetClientRect(window, &bounds)) return;
         pixels = Pixels(bounds.right, bounds.bottom);
         if (pixels.w && pixels.h) ui.resize(pixels.w, pixels.h, dpi);
+        if (painting)
+        {
+            endPaint(true);
+            desk.resize(pixels.w,pixels.h,dpi);
+            InvalidateRect(window,null,FALSE);
+            return;
+        }
         refresh();
     }
 
@@ -1682,6 +2032,7 @@ private struct Studio
 
     bool key(WPARAM code)
     {
+        if (code == VK_TAB && GetKeyState(VK_CONTROL) < 0) { showPaint(); return true; }
         ui.report = null;
         ui.paletteNotice = null;
         if (ui.pose.editing) return poseKey(code);
@@ -2196,6 +2547,7 @@ private __gshared Studio host;
 
 private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
+    if (host.painting && host.desktopEvent(hwnd,msg,wp,lp)) return 0;
     switch (msg)
     {
         case WM_CREATE:
@@ -2247,7 +2599,8 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             PAINTSTRUCT ps;
             BeginPaint(hwnd, &ps);
             host.ui.previewBinding();
-            const ok = host.renderer.paint(hwnd, host.pixels, host.ui);
+            const ok = host.painting ? host.renderer.paintDesktop(hwnd,host.pixels,host.desk) :
+                                       host.renderer.paint(hwnd, host.pixels, host.ui);
             EndPaint(hwnd, &ps);
             if (!ok) PostQuitMessage(30);
             return 0;
@@ -2329,6 +2682,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             if (host.key(wp)) return 0;
             break;
         case WM_CLOSE:
+            if (host.painting) host.endPaint(true);
             host.finishSearch();
             if (host.held) host.stopGesture(true);
             if (!host.finishRename(false) || !host.projects.canLeave(hwnd,host.ui.editor)) return 0;
@@ -2337,6 +2691,7 @@ private extern(Windows) LRESULT procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM
             host.brushFile.close();
             break;
         case WM_DESTROY:
+            host.desk.close();
             host.ui.releaseBinding();
             host.ui.editor.releaseHistory();
             PostQuitMessage(0);
@@ -2398,7 +2753,8 @@ private int run()
     if (!hwnd) return 13;
     int dark = 1;
     DwmSetWindowAttribute(hwnd, 20, &dark, int.sizeof);
-    ShowWindow(hwnd, SW_SHOWNORMAL);
+    host.showPaint();
+    ShowWindow(hwnd, SW_SHOWMAXIMIZED);
     UpdateWindow(hwnd);
 
     MSG message;

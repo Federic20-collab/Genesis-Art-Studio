@@ -3646,6 +3646,24 @@ struct Renderer
         return true;
     }
 
+    // Both desktops own the same Direct2D lifetime and device-loss path.
+    bool paintDesktop(D)(HWND hwnd, Pixels next, ref D desk)
+    {
+        if (!next.w || !next.h) return true;
+        foreach (attempt; 0 .. 2)
+        {
+            if (!ready(hwnd,next)) return false;
+            target.setDpi(desk.dpi,desk.dpi);
+            target.begin();
+            desk.draw(target,brush,caption,keyFont);
+            const hr = target.end(null,null);
+            if (hr >= 0) return true;
+            discard();
+            if (hr != recreateTarget) return false;
+        }
+        return false;
+    }
+
     bool paint(HWND hwnd, Pixels next, ref const Workspace ui)
     {
         if (!next.w || !next.h) return true;
