@@ -2006,7 +2006,7 @@ package struct RepeatDialog
         EnableWindow(GetDlgItem(window,dx),c != 1);
         EnableWindow(GetDlgItem(window,dy),r != 1);
         EnableWindow(GetDlgItem(window,IDOK),valid);
-        const info = !counts ? "Use whole counts for 2 to 1,024 positions in total."w :
+        const info = !counts ? "Use whole counts for 2 to 2,048 positions in total."w :
             !steps ? "Enter a nonzero step for each repeated direction."w :
             valid ? "Previewing the grid. Use a negative step to repeat left or up."w :
                     "The grid exceeds the page or object limit. Reduce the step or count."w;

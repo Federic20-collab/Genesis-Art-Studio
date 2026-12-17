@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 239** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 249** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+
+[Studio 0.249.0](PHASE-241.md) allows 2,048 objects, 128 layer rows and [16 MiB per native file](PHASE-247.md). Keep a version compatible with older readers when sharing large work.
 
 With the [source build](TOOLCHAIN.md), collect four native drawings, poses and expressions into a [character definition](PHASE-230.md). [Compare views](PHASE-236.md) and [preview a shared change](PHASE-237.md) in a new folder.
 
@@ -43,7 +45,7 @@ Choose **F1 → Grid and snapping** for [fixed spacing](PHASE-135.md) in drawing
 
 ### Space for a detailed drawing
 
-[Phase 118](PHASE-118.md) allows **1,024 objects across all layers**. Each shape takes one slot. A long Pencil stroke may split into several curves, and symmetry can multiply that count. Hidden objects still count. From [Phase 119](PHASE-119.md), rendering buffers grow as you draw. Closing a saved comparison or the Navigator frees its private rendering storage. If a copy or symmetry stroke would exceed the limit, Studio leaves the original drawing intact.
+[Phase 241](PHASE-241.md) allows **2,048 objects across all layers**. Each shape takes one slot. A long Pencil stroke may split into several curves, and symmetry can multiply that count. Hidden objects still count. From [Phase 119](PHASE-119.md), rendering buffers grow as you draw. Closing a saved comparison or the Navigator frees its private rendering storage. If a copy or symmetry stroke would exceed the limit, Studio leaves the original drawing intact.
 
 Keep a separate copy before sharing with someone on an older build. Studio 0.117.0 accepts at most 512 objects, coat numbers through 512 and files up to 4 MiB. A smaller drawing can still contain a higher coat number after you erase other strokes. Use Studio 0.118.0 or later for those files.
 
@@ -221,9 +223,9 @@ Use **File → [Drawing capacity…](PHASE-152.md)** to count free object and la
 
 [Gradient capacity](PHASE-158.md) counts both endpoints of a linear or radial gradient. **Most stops in a gradient** shows zero when there are none. **Gradients at the limit** counts paths with eight stops. Use **Ctrl+F** with the ID under that count to find the first one. To change the ramp without adding a ninth stop, adjust an existing stop or remove an interior one first.
 
-The editor holds 1,024 objects. The [2,048-object test](PHASE-156.md) runs only in an isolated program. Check **History storage** for the [shared Undo and Redo budget](PHASE-157.md). Up to 128 edits fit within 6 MiB. A large change can retire older steps sooner. Save a separate version before replacing most of a drawing.
+The editor holds 2,048 objects. The [production checks](PHASE-248.md) exercise this capacity at 8K. Check **History storage** for the [shared Undo and Redo budget](PHASE-157.md). Up to 128 edits fit within 12 MiB. A large change can retire older steps sooner. Save a separate version before replacing most of a drawing.
 
-[Phase 151](PHASE-151.md) allows **64 layers including masks**. The empty search box in the full Layers panel shows how many slots are in use. A folder groups existing layers. Each mask takes one slot. If a copy would exceed the limit, the existing drawing and history stay intact.
+[Phase 242](PHASE-242.md) allows **128 layers including masks**. The empty search box in the full Layers panel shows how many slots are in use. A folder groups existing layers. Each mask takes one slot. If a copy would exceed the limit, the existing drawing and history stay intact.
 
 Press **Shift+F3** to open [Layers](PHASE-031.md). Choose **+ New**, name it with **F2** and start drawing. Use the eye to hide a layer or the lock to protect it. To move existing artwork, select it, choose a destination layer and click **Move selection here**. [Drag a layer name or folder header](PHASE-038.md) to the mint line and release to change the stacking order. **Ctrl+Z** reverses the entire move. Use **Raise** or **Lower** for one step.
 
@@ -235,7 +237,7 @@ Select a layer and choose **Folders → New folder from layer…**. Name it, the
 
 For expressions or alternate colors, put the alternatives in one folder on separate base layers. Choose **Folders → [Show only this variant](PHASE-096.md)** to switch the visible choice. Each variant keeps its masks and clipped shading. Press **Ctrl+Page Down** or **Ctrl+Page Up** to [step through variants](PHASE-097.md), even with the folder collapsed.
 
-Use **Ctrl+Shift+M** to [combine variants](PHASE-098.md) across up to 32 folders. Use **Previous** and **Next** to see eight folders at a time. Choices on other pages are kept until you apply or cancel. For example, choose an eye and a mouth together, leave colors alone and undo the whole expression with **Ctrl+Z**.
+Use **Ctrl+Shift+M** to [combine variants](PHASE-098.md) across up to 64 folders. Use **Previous** and **Next** to see eight folders at a time. Choices on other pages are kept until you apply or cancel. For example, choose an eye and a mouth together, leave colors alone and undo the whole expression with **Ctrl+Z**.
 
 Choose [Compare](PHASE-105.md) in that dialog to see **New expression** beside your drawing. **Keep current** leaves a folder out of the proposal. Use **Apply** to adopt the choices or **Close** to dismiss them. If Compare is unavailable, close any open comparison and make room for both panes.
 

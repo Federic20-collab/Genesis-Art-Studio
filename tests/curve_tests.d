@@ -113,9 +113,9 @@ private int test()
     foreach (i; 2 .. maxCurves)
     {
         // Keep all 52 rows inside the bottom strip of the 1,000-pixel page.
-        const start = Point(20 + (i % 20)*74,800 + (i/20)*3);
+        const start = Point(20 + (i % 40)*39,800 + (i/40)*3);
         if (!e.begin(view,view.screen(start)) || e.part != Part.draw) return 33;
-        e.move(view,view.screen(plus(start, Point(35,0))));
+        e.move(view,view.screen(plus(start, Point(29,0))));
         e.finish();
         if (e.count != i+1) return 34;
     }

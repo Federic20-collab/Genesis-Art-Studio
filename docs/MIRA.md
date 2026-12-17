@@ -31,6 +31,6 @@ The [automated test](../tests/eye_tests.d) checks every path, allowing the new s
 | F04 · Fine outlines | In a half-size fit, 112 of 269 outlines rounded up by half a pixel. | Open. Compare lashes, hands and stitching at final size. |
 | A01 · Hand and letter | The first grip looked stiff. Revising the hand added 32 paths and left 492 other paths unchanged. | Art review remains open. Check grip, wrist and contact from other angles. |
 
-T002 leaves 465 of 1024 object slots. The next drawing test should establish the full silhouette and measure that budget before adding detail. The two examples and the capacity checks do not establish tablet latency or long-session reliability.
+T002 used 559 of 1,024 objects in the original test. [Studio 0.249.0](PHASE-241.md) leaves 1,489 of 2,048 slots for the same drawing. The two examples and the capacity checks do not establish tablet latency or long-session reliability.
 
 [Back to Studio](../README.md) · [User guide](GUIDE.md)

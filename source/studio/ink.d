@@ -120,12 +120,12 @@ struct InkCrop
 
     bool outside(ref const Stroke s) const
     {
-        // Leave potentially long miter joins to Direct2D. Open paths are
-        // sampled inside their control hull. A full width also covers the
-        // cubic controls of both rounded caps at maximum pen pressure.
-        if (!active || (s.closed() && s.style.paint.outline)) return false;
+        // A full width covers round pressure caps. Allow ten full widths
+        // around closed outlines for the default miter join, well beyond
+        // a straight edge. The viewport already includes the selection halo.
+        if (!active) return false;
         const hull = boundsOf(s,true);
-        const pad = s.closed() ? 0 : s.style.width;
+        const pad = !s.closed() ? s.style.width : s.style.paint.outline ? 10*s.style.width : 0;
         return hull.right+pad < visible.left || hull.left-pad > visible.right ||
                hull.bottom+pad < visible.top || hull.top-pad > visible.bottom;
     }

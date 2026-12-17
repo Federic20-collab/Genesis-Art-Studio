@@ -244,7 +244,7 @@ private int expressions()
     if (VariantPreset.capture(locked,paths[]).count != 1 || !loaded.load(path.ptr,locked) ||
         e.setVariants(loaded.choices()) != Placement.locked || e.layers != locked ||
         e.scene() != paths[] || e.canUndo() || e.dirty()) return 63;
-    // Long UTF-8 names in all 32 folders exceed the previous 4 KiB file budget.
+    // Long UTF-8 names in all 64 folders exceed the previous 4 KiB file budget.
     import studio.layers : maxLayers;
     LayerStack full;
     full.count = maxLayers;
@@ -258,7 +258,7 @@ private int expressions()
         full.rows[i].folder = layerName(label[]);
     }
     const all = VariantPreset.capture(full,null);
-    if (!full.valid() || all.count != 32 || !all.save("Full.gaslook"w.ptr,full,null) ||
+    if (!full.valid() || all.count != maxLayers/2 || !all.save("Full.gaslook"w.ptr,full,null) ||
         !loaded.load("Full.gaslook"w.ptr,full) || loaded != all) return 64;
     return 0;
 }

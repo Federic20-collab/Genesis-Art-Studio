@@ -495,7 +495,7 @@ struct Editor
         final switch (cuts.error)
         {
             case EraseError.none: return null;
-            case EraseError.capacity: return "Too many pieces for 1024 objects. Erase cancelled."w;
+            case EraseError.capacity: return "Too many pieces for 2048 objects. Erase cancelled."w;
             case EraseError.boundary: return "Cut would leave an invalid endpoint. Erase cancelled."w;
         }
     }

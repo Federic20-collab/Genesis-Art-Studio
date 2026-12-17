@@ -202,13 +202,13 @@ private int invalidFiles()
     enum base = v7 ~ "curve 7 \"Marked\" " ~ fields ~ "50 100 ";
     enum style = " width 10 taper even stroke #112233 on fill #ffffff off ";
     enum path = "cubic 1 1 1 1 2 2 2 2 end";
-    static foreach (s; ["","coat","coat -1","coat 1025","coat 1.5","coat 1 coat 1"])
+    static foreach (s; ["","coat","coat -1","coat 2049","coat 1.5","coat 1 coat 1"])
         if (parse(base ~ s ~ style ~ "gradient solid " ~ path,doc)) return 61;
     if (parse(base ~ "coat 1" ~ style ~ path,doc) ||
         parse(v7 ~ "shape 1 \"S\" " ~ fields ~ "50 100 coat 1" ~ style ~ "gradient solid" ~ nodes,doc) ||
         parse(v7 ~ "shape 1 \"S\" " ~ fields ~ "50 100 coat 0" ~ style ~
               "gradient linear #123456 0 0 100 0" ~ nodes,doc) ||
-        !parse(base ~ "coat 1024" ~ style ~ "gradient solid " ~ path,doc) ||
+        !parse(base ~ "coat 2048" ~ style ~ "gradient solid " ~ path,doc) ||
         doc.items[0].coat != maxCurves) return 62;
     enum v8 = "GenesisArtStudio 8 canvas 1600 1000 objects 1 ";
     enum trimmed = v8 ~ "curve 7 \"Marked\" " ~ fields ~ "50 100 coat 0 ";
@@ -662,9 +662,9 @@ private int layered()
         wchar[2] name = ['L',cast(wchar)(0x410+id)];
         if (!e.changeLayer(LayerOp.add,id,name[])) return 106;
     }
-    if (e.layers.count != maxLayers || e.changeLayer(LayerOp.add,99,"Extra"w)) return 107;
+    if (e.layers.count != maxLayers || e.changeLayer(LayerOp.add,999,"Extra"w)) return 107;
     enum head = "GenesisArtStudio 10 canvas 1600 1000 objects 0 layers ";
-    static foreach (bad; ["0 end","65 end","1 layer 0 visible editable \"X\" end",
+    static foreach (bad; ["0 end","129 end","1 layer 0 visible editable \"X\" end",
         "2 layer 1 visible editable \"A\" layer 1 hidden locked \"B\" end",
         "2 layer 1 visible editable \"A\" layer 2 hidden locked \"A\" end"])
         if (parse(head ~ bad,doc)) return 108;
@@ -1173,17 +1173,17 @@ private int copyLimits()
         e.layers.rows[2].label() != "123456789012345678901234567890123456789012 copy"w) return 244;
     while (e.layers.count < maxLayers)
         if (!e.chooseLayer(1) || !e.duplicateLayer(false)) return 245;
-    if (e.layers.rows[1].label() != "1234567890123456789012345678901234567890 copy 63"w) return 245;
+    if (e.layers.rows[1].label() != "123456789012345678901234567890123456789 copy 127"w) return 245;
     e.markSaved();
     if (e.copyStatus(false) != CopyStatus.layersFull || e.duplicateLayer(false) || e.dirty()) return 246;
     e.load(null);
-    foreach (i; 1 .. 33)
+    foreach (i; 1 .. 65)
     {
         wchar[1] label = [cast(wchar)(0x410+i)];
         if (i > 1 && !e.changeLayer(LayerOp.add,e.layers.freeId(),label[])) return 246;
         if (!e.changeLayer(LayerOp.mask,e.activeLayer)) return 246;
     }
-    if (e.layers.rows[63].label() != "Mask 32"w) return 246;
+    if (e.layers.rows[127].label() != "Mask 64"w) return 246;
     e.load(null);
     if (!e.changeLayer(LayerOp.add,2,"Top"w) || !e.changeLayer(LayerOp.clip,2) ||
         !e.changeLayer(LayerOp.folder,2,"Top only"w) || e.duplicateLayer(true) ||

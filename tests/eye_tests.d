@@ -227,11 +227,11 @@ private int mira()
     while (edit.layers.count < maxLayers)
     {
         const id = cast(uint)(edit.layers.count+1);
-        wchar[3] name = ['L',cast(wchar)('0'+id/10),cast(wchar)('0'+id%10)];
+        wchar[4] name = ['L',cast(wchar)('0'+id/100),cast(wchar)('0'+id/10%10),cast(wchar)('0'+id%10)];
         if (!edit.changeLayer(LayerOp.add,id,name[])) return 46;
     }
     const rev = edit.revision();
-    if (edit.changeLayer(LayerOp.add,65,"Extra"w) || edit.changeLayer(LayerOp.mask,16) ||
+    if (edit.changeLayer(LayerOp.add,129,"Extra"w) || edit.changeLayer(LayerOp.mask,16) ||
         edit.resizeCanvas(Page(2400,8193),ResizeAnchor.top) != ResizeResult.invalid ||
         edit.revision() != rev || edit.layers.page != Page(2400,8192) || edit.scene() != b.content()) return 47;
     enum file = "Extended.genart"w;

@@ -939,8 +939,8 @@ private void runTests()
     const beforeCapacity = sends;
     auto room = call("capacity");
     assert(sends == beforeCapacity+1 && drawing() == baseline && room["revision"].integer == revision);
-    assert(room["objects"] == obj("used",0,"limit",1024,"free",1024) &&
-           room["layers"] == obj("used",1,"limit",64,"free",63));
+    assert(room["objects"] == obj("used",0,"limit",2048,"free",2048) &&
+           room["layers"] == obj("used",1,"limit",128,"free",127));
     assert(room["canvas"] == obj("width",1600,"height",1000,"maxEdge",8192));
     assert(room["closedPaths"] == obj("mostAnchors",0,"anchorLimit",16,"atLimit",0,"firstAtLimit",J.init));
     assert(!room["undo"].integer && !room["redo"].integer && room["historyLimit"].integer == 128);
@@ -950,7 +950,7 @@ private void runTests()
     call("capacity",obj("gradients",1),true);
     auto memory = call("capacity",obj("historyMemory",true))["historyMemory"];
     assert(memory["usedBytes"].integer > 0 && memory["usedBytes"].integer < 256*1024 &&
-           memory["budgetBytes"].integer == 6*1024*1024 && drawing() == baseline);
+           memory["budgetBytes"].integer == 12*1024*1024 && drawing() == baseline);
     call("capacity",obj("historyMemory",2),true);
     const beforeGuides = sends;
     auto guides = call("guides");
@@ -2453,7 +2453,7 @@ private void runTests()
     reject("preview",obj("variants",[13,99]));
     reject("preview",obj("variants",[13,9]));
     reject("preview",obj("variants",[7,7]));
-    reject("preview",obj("variants",[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33]));
+    reject("preview",obj("variants",[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65]));
     assert(render(viewArgs,640,400) == originalView && call("layers")["layers"] == beforeLayers);
     assert(drawing() == beforeSet);
     server.finish();
@@ -2687,10 +2687,10 @@ private void runTests()
     edit("position",obj("ids",[roundId,starId],"reference","upper-left","point",[50,55]));
     point(call("measure",obj("ids",[roundId,starId]))["upperLeft"],50,55);
     assert(get(roundId)["nodes"][0]["anchor"][1].get!double == 130);
-    // A valid 1,024-ID request reaches Studio and fails there on missing IDs.
+    // A valid 2,048-ID request reaches Studio and fails there on missing IDs.
     // The bridge must reject an over-limit array before writing to the pipe.
     uint[] manyIds;
-    foreach (i; 0 .. 1024) manyIds ~= uint.max-1-i;
+    foreach (i; 0 .. 2048) manyIds ~= uint.max-1-i;
     const batchStart = sends;
     reject("resize_objects",obj("ids",manyIds,"width",90));
     assert(sends == batchStart+1);

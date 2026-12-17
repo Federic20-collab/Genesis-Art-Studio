@@ -10,4 +10,4 @@ The version number and parent digest connect successive character folders. Verif
 
 The two inputs stay intact. The verifier checks the source, layout, expression and preview hashes and recomputes measurements. A missing or altered parent must be recovered from a backup. A shared paint preview can include other working edits. Restoring its parent restores the entire parent version.
 
-[Previous](PHASE-238.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)
+[Previous](PHASE-238.md) · [Next](PHASE-240.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)

@@ -103,28 +103,28 @@ private int pagedControls()
     D draft;
     draft.collect(model);
     draft.allowCompare = true;
-    if (draft.count != 32) return 212;
+    if (draft.count != maxLayers/2) return 212;
     auto layout = D.build(draft.count,true);
     auto window = CreateDialogIndirectParamW(GetModuleHandleW(null),cast(const(DLGTEMPLATE)*)layout.words.ptr,
                                               null,&D.respond,cast(LPARAM)&draft);
     if (!window) return 213;
     scope(exit) DestroyWindow(window);
-    foreach (page; 0 .. 4)
+    foreach (page; 0 .. maxLayers/16)
     {
-        if (draft.offset != 8*page || !!IsWindowEnabled(GetDlgItem(window,D.next)) != (page < 3) ||
+        if (draft.offset != 8*page || !!IsWindowEnabled(GetDlgItem(window,D.next)) != (page+1 < maxLayers/16) ||
             !!IsWindowEnabled(GetDlgItem(window,D.previous)) != (page > 0)) return 214;
         foreach (i; 0 .. 8) SendDlgItemMessageW(window,D.first+i,CB_SETCURSEL,1+page%2,0);
         SendMessageW(window,WM_COMMAND,D.first | (CBN_SELCHANGE << 16),0);
         if (draft.selected != 8*(page+1)) return 215;
-        if (page < 3) SendMessageW(window,WM_COMMAND,D.next,0);
+        if (page+1 < maxLayers/16) SendMessageW(window,WM_COMMAND,D.next,0);
     }
     SendMessageW(window,WM_COMMAND,D.previous,0);
     if (SendDlgItemMessageW(window,D.first,CB_GETCURSEL,0,0) != 1) return 216;
     VariantPreset proposal;
-    if (draft.finish(D.compare,model,proposal).length || proposal.count != 32 || model.dirty() ||
+    if (draft.finish(D.compare,model,proposal).length || proposal.count != maxLayers/2 || model.dirty() ||
         !draft.finish(IDOK,model,proposal).length || !model.dirty()) return 217;
-    foreach (i; 0 .. 32)
-        if (model.layers.rows[63-2*i].hidden != !!((i/8)%2)) return 218;
+    foreach (i; 0 .. maxLayers/2)
+        if (model.layers.rows[maxLayers-1-2*i].hidden != !!((i/8)%2)) return 218;
     model.undo();
     return model.layers == stack && !model.dirty() ? 0 : 219;
 }
@@ -821,15 +821,15 @@ private int capacityReport()
             if (text[i..i+part.length] == part) return true;
         return false;
     }
-    if (!n || text[n] || !contains("559 / 1024    (465 free)"w) || !contains("16 / 64"w) ||
+    if (!n || text[n] || !contains("559 / 2048    (1489 free)"w) || !contains("16 / 128"w) ||
         !contains("2400 x 3200 px"w) || !contains("16 / 16"w) || !contains("#178"w) ||
         !contains("Undo    0    /    Redo    0    (up to 128 total steps)"w) ||
         !contains("Most stops in a gradient    4 / 8"w) || !contains("Gradients at the limit    0"w) ||
-        !contains("History storage    "w) || !contains(" / 6144 KiB"w)) return 202;
+        !contains("History storage    "w) || !contains(" / 12288 KiB"w)) return 202;
     if (model.revision() != revision || model.dirty() || model.scene() != saved.content()) return 203;
     if (!model.changeLayer(LayerOp.mask,15)) return 204;
     n = describeCapacity(model,text);
-    if (!contains("17 / 64    (47 free, masks included)"w) || !contains("Undo    1"w)) return 205;
+    if (!contains("17 / 128    (111 free, masks included)"w) || !contains("Undo    1"w)) return 205;
     model.undo();
     if (model.dirty() || model.capacity().redo != 1 || model.scene() != saved.content()) return 206;
     // Keep both first-ID hints visible, even with a hidden, locked gradient.

@@ -7,7 +7,8 @@ import core.sys.windows.windef;
 
 enum pathLimit = 1024;
 alias FilePath = wchar[pathLimit];
-enum maxInput = 8*1024*1024;
+version (DetailProfileTests) enum maxInput = 8*1024*1024;
+else enum maxInput = 16*1024*1024;
 
 struct Block
 {

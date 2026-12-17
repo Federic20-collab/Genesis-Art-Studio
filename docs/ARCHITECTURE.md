@@ -569,3 +569,5 @@ Native format 22 adds a part record before lighting. The record carries a source
 [Phases 220–229](PHASE-220.md) transfer a native snapshot and a 128-square BGRA overview in revision-checked blocks. The editor clears both on revision change or disconnect from Live mode. Each bridge process keeps four references. The client checks pose records on both sides of the transfer. Earlier single-preview behavior is superseded by two composite and two isolated mappings.
 
 [Phases 230–239](PHASE-230.md) add a separate D character tool. It validates native files, measurements and per-view presets before writing a fresh version directory. Stable view names and fixed file extensions constrain input paths. Shared paint matches the original path and named part within each view. A new snapshot is read back before installation.
+
+[Phases 240–249](PHASE-240.md) expand the editor and bridge to 2,048 objects, 128 layers, 64 variant folders, 16 MiB per native file, 12 MiB of history and 64 KiB per Live line. The renderer culls distant outlines conservatively. Legacy reader and wider contour profiles stay separate from the installed configuration.

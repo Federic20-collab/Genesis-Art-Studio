@@ -95,7 +95,7 @@ struct LivePipe
             pipe = openLive(endpoint.ptr,cancelled);
         }
         check(command.length < liveLineBytes && !command.canFind('\n') && !command.canFind('\r') &&
-              !command.canFind('\0'), "Expected a single Live command of at most 32767 bytes.");
+              !command.canFind('\0'), "Expected a single Live command of at most 65535 bytes.");
         auto line = command ~ "\n";
         check(transfer(cast(void*)line.ptr, cast(uint)line.length, true) == line.length, disconnected);
         char[liveLineBytes] buffer = void;

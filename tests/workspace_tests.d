@@ -1539,10 +1539,10 @@ private int overlapChecks()
     desk.inside = true;
     e.load(art[]);
     if (e.pick(desk.view,desk.pointer) != maxCurves-1 ||
-        !desk.pickUnder(false) || e.selected != maxCurves-1 || desk.report[0..9] != "1 of 1024"w ||
+        !desk.pickUnder(false) || e.selected != maxCurves-1 || desk.report[0..9] != "1 of 2048"w ||
         !desk.pickUnder(false) || e.selected != maxCurves-2 ||
         !desk.pickUnder(true) || e.selected != maxCurves-1 ||
-        !desk.pickUnder(true) || e.selected != 0 || desk.report[0..12] != "1024 of 1024"w ||
+        !desk.pickUnder(true) || e.selected != 0 || desk.report[0..12] != "2048 of 2048"w ||
         e.style().paint.fill != art[0].style.paint.fill ||
         e.dirty() || e.canUndo() || e.scene() != art[]) return 464;
     art[1].locked = true;
@@ -1825,8 +1825,8 @@ private int storageChecks()
     {
         s.id = cast(uint)(i+1);
         s.defaultName();
-        const x = 56+(i%32)*48, y = 52+(i/32)*28;
-        s.loop.box(Point(x,y),Point(x+36,y+20),false);
+        const x = 56+(i%32)*48, y = 52+(i/32)*14;
+        s.loop.box(Point(x,y),Point(x+36,y+10),false);
         s.style.paint.outline = false;
         s.style.paint.solid = true;
         s.style.paint.fill = i ? 0x1166cc : 0xff0000;
@@ -1839,7 +1839,7 @@ private int storageChecks()
         renderer.blendRows() || renderer.otherRows()) return 446;
     uint sample(size_t i)
     {
-        const p = scene.view.screen(Point(74+(i%32)*48,62+(i/32)*28));
+        const p = scene.view.screen(Point(74+(i%32)*48,57+(i/32)*14));
         return probe.rgb(cast(uint)p.x,cast(uint)p.y);
     }
     foreach (n; [1,16,17,65,maxCurves])

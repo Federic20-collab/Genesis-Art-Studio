@@ -98,7 +98,8 @@ struct History
 {
     @disable this(this);
     enum limit = 128;
-    enum byteBudget = 6*1024*1024;
+    version (DetailProfileTests) enum byteBudget = 6*1024*1024;
+    else enum byteBudget = 12*1024*1024;
     private Step[limit] steps;
     private int head, cursor, used;
     private uint payload;

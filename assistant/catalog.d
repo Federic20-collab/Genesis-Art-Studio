@@ -200,7 +200,7 @@ J[] catalog(bool readOnly)
         obj("revision",revision,
             "isolate",obj("type","object","properties",obj("kind",choices("path","group","layer","mask"),
                 "id",id),"required",["kind","id"],"additionalProperties",false),
-            "variants",arrayOf(layerId,1,32,"Base IDs from distinct variant folders. Requires revision."),
+            "variants",arrayOf(layerId,1,64,"Base IDs from distinct variant folders. Requires revision."),
             "output", obj("type", "object", "properties", obj(
             "width",integer(1,8192,"PNG width in pixels."), "height",integer(1,8192,"PNG height in pixels."),
             "anchor",choices(resizeNames[])), "required",["width","height"], "additionalProperties",false),
@@ -469,14 +469,14 @@ J[] catalog(bool readOnly)
         "distinct variant folders from studio_layers. Leaves the current drawing and file unchanged. " ~
         "The artist can apply it from File or close it. Never replaces an open comparison. " ~
         "Use studio_preview for a private PNG. Requires Studio 0.102.0 or newer.",
-        obj("revision",revision, "layers",arrayOf(layerId,1,32,"Base layer IDs from distinct folders.")),
+        obj("revision",revision, "layers",arrayOf(layerId,1,64,"Base layer IDs from distinct folders.")),
         ["revision","layers"],true);
     add("set_variants", "Combine layer variants",
         "Use studio_layers first. Select one independent base ID per included variant folder. " ~
         "Each folder must contain at least two bases and its complete clipping stacks. Unlock its contents first. " ~
         "Shows the chosen bases and hides their sibling bases together. Unlisted folders stay untouched. " ~
         "One save and one Undo. Requires Studio 0.98.0 or newer.",
-        obj("revision",revision, "layers",arrayOf(layerId,1,32,"Base layer IDs from distinct folders.")),
+        obj("revision",revision, "layers",arrayOf(layerId,1,64,"Base layer IDs from distinct folders.")),
         ["revision","layers"],true);
     add("layer", "Edit a drawing layer",
         "Add a top layer using nextId and a unique name, rename a layer, show, hide, raise, lower, lock, " ~
@@ -498,7 +498,7 @@ J[] catalog(bool readOnly)
         "For direct ordering use above, below, folder-above or folder-below with target set to an artwork ID. " ~
         "A base carries clipped followers. Masks follow artwork. A folder moves as a unit. Membership stays fixed. " ~
         "Use blend to set normal, multiply or screen. Supply mode only for blend. " ~
-        "Use opacity to fade the entire layer once. Supply percent only for opacity, name only for add, rename, folder or rename-folder, ids only for assign. Limit 64 layers.",
+        "Use opacity to fade the entire layer once. Supply percent only for opacity, name only for add, rename, folder or rename-folder, ids only for assign. Limit 128 layers.",
         obj("revision",revision,"layer",layerId,"action",choices("add","rename","hide","show","raise","lower","lock","remove","assign","opacity","blend","clip","unclip",
             "mask","conceal","reveal","release","folder","unfile","rename-folder","collapse","expand","dissolve",
             "hide-folder","show-folder","show-only","previous-variant","next-variant","raise-folder","lower-folder","above","below","folder-above","folder-below","duplicate","duplicate-folder"),

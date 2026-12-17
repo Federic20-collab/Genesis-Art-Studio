@@ -34,13 +34,9 @@ bool validWidth(float width) nothrow
 {
     return width >= minWidth && width <= maxWidth && width*2 == cast(int)(width*2);
 }
-// Only the offscreen capacity experiment may use a wider layout.
-version (CapacityProfile2048)
-{
-    version (WorkspaceTests) enum maxCurves = 2048;
-    else static assert(0, "The larger layout is only for the offscreen capacity profile.");
-}
-else enum maxCurves = 1024;
+// Keep an isolated legacy reader for rollback and compatibility checks.
+version (CapacityProfile1024) enum maxCurves = 1024;
+else enum maxCurves = 2048;
 
 // One index per stable drawing order. Never retain it across edits.
 // A half-full table bounds storage even for sparse 32-bit object IDs.

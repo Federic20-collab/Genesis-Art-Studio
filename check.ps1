@@ -194,6 +194,7 @@ function Invoke-ProjectBuild {
     $workspaceTests = @('tests/workspace_tests.d', 'source/studio/workspace.d', $d2d, "$platform/directwrite.d",
                         'source/studio/ink.d', $objects, $preview, 'source/studio/document.d', "$platform/files.d", "$platform/png.d") + $testInputs
     Invoke-Target 'workspace_tests' 'workspaceTestEntry' $workspaceTests @('kernel32','d2d1','dwrite','ole32')
+    Invoke-Target 'production_tests' 'productionEntry' (@('tests/production_tests.d') + $workspaceTests[1..($workspaceTests.Length-1)]) @('kernel32','d2d1','dwrite','ole32')
     $documentTests = @('tests/document_tests.d', $d2d, 'source/studio/ink.d', "$platform/viewset.d", "$platform/swatchfile.d") + $testInputs + $documents
     Invoke-Target 'document_tests' 'documentTestEntry' $documentTests @('kernel32','d2d1','ole32','advapi32')
     $eyeTests = @('tests/eye_tests.d', $d2d, 'source/studio/ink.d') + $testInputs + $documents
@@ -961,7 +962,7 @@ function Test-StudioFiles([string]$exe, [string]$target) {
             Write-Host 'PASS  Partial expression recall preserves both relaxed and lifted wings'
         }
         if ($target -eq 'eye_tests') {
-            Write-Host 'PASS  Mira, 559 objects, sleeve mask, Undo, Redo and reopen at 64 layers and 2400 x 8192'
+            Write-Host 'PASS  Mira, 559 objects, sleeve mask, Undo, Redo and reopen at 128 layers and 2400 x 8192'
             foreach ($file in $files) {
                 if ($file -ceq 'Extended.genart') { continue }
                 $saved = if ($file -ceq 'Amber-Orbit.genart') { Join-Path $PSScriptRoot "art/orbit-001/$file" }
@@ -1087,11 +1088,11 @@ function Invoke-Target {
     # The integration driver contains thousands of assertions in one function.
     # Skip its expensive optimization pass. Keep the shipped programs optimized.
     if ($name -eq 'mcp_tests') { $flags = @($flags | Where-Object { $_ -ne '-O' }) }
-    if ($name -in 'workspace_tests','phase156-1024','phase156-2048') { $flags += '-version=WorkspaceTests' }
-    if ($name -eq 'phase156-2048') { $flags += '-version=CapacityProfile2048' }
+    if ($name -in 'workspace_tests','production_tests','phase156-1024','phase156-2048') { $flags += '-version=WorkspaceTests' }
+    if ($name -in 'phase156-1024','phase158-standard','phase158-wide') { $flags += '-version=CapacityProfile1024' }
     if ($name -in 'phase158-standard','phase158-wide','phase158-combined') { $flags += '-version=DetailProfileTests' }
     if ($name -in 'phase158-wide','phase158-combined') { $flags += '-version=DetailProfileWide' }
-    if ($name -eq 'phase158-combined') { $flags += @('-version=WorkspaceTests','-version=CapacityProfile2048') }
+    if ($name -eq 'phase158-combined') { $flags += '-version=WorkspaceTests' }
     if ($name -in 'history_tests','live_tests') { $flags += '-version=HistoryFaultTests' }
     if ($StandardD) {
         $flags += @('-I.', '-mscrtlib=msvcrt')
@@ -1181,6 +1182,39 @@ function Invoke-Target {
         # Test-DetailProfile runs these together in a fresh directory.
     } elseif ($name -in 'phase156-1024','phase156-2048') {
         # Test-CapacityProfile runs these together in a fresh directory.
+    } elseif ($name -eq 'production_tests') {
+        $tempFolder = Join-Path $out ('phase249-production-' + [guid]::NewGuid().ToString('N'))
+        [void](New-Item -ItemType Directory -Path $tempFolder)
+        Push-Location -LiteralPath $tempFolder
+        try {
+            $process = Start-Process -FilePath $exe -WorkingDirectory $tempFolder -WindowStyle Hidden -PassThru `
+                -RedirectStandardOutput (Join-Path $tempFolder 'timings.txt')
+            $peak = 0L
+            while (!$process.WaitForExit(20)) {
+                $process.Refresh()
+                if (!$process.HasExited) { $peak = [Math]::Max($peak,$process.PeakWorkingSet64) }
+            }
+            $process.WaitForExit()
+            if ($process.ExitCode) { throw "Production test failed at check $($process.ExitCode)." }
+            Get-Content -LiteralPath 'timings.txt' | Write-Host
+            Add-Type -AssemblyName System.Drawing
+            $image = [Drawing.Bitmap]::FromFile((Join-Path $tempFolder 'dense.png'))
+            try {
+                if ($image.Width -ne 8192 -or $image.Height -ne 8192 -or $image.GetPixel(0,0).A) { throw 'Incorrect 8K output' }
+                foreach ($i in 0..2047) {
+                    $pixel=$image.GetPixel(($i%64)*128+64,($i -shr 6)*256+128)
+                    if ($pixel.A -ne 255 -or ($pixel.ToArgb() -band 0xffffff) -ne 0x407000+$i) { throw "8K mismatch $i" }
+                }
+            } finally { $image.Dispose() }
+            Write-Host "PASS  8192 x 8192 output, 2048 centers, 128 layers, device resource rebuild, sampled peak $peak bytes"
+        } finally {
+            Pop-Location
+            foreach ($leaf in 'dense.genart','dense.png','timings.txt') {
+                $file=Join-Path $tempFolder $leaf
+                if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
+            }
+            [IO.Directory]::Delete($tempFolder,$false)
+        }
     } elseif ($name -eq 'studio-sheet') {
         & "$PSScriptRoot/tests/sheet_tests.ps1" -StudioSheet $exe -Project $PSScriptRoot
     } elseif ($name -in 'bridge_fixture','studio-mcp','mcp_tests') {

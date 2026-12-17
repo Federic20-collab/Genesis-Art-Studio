@@ -17,7 +17,7 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phases 230–239](docs/PHASE-239.md)
+[Latest development notes · Phases 240–249](docs/PHASE-249.md)
 
 ## Draw with Mira
 
@@ -71,15 +71,16 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Light selected shapes](docs/PHASE-200.md) | Set a shared direction, choose one of [seven treatments](docs/PHASE-206.md) and [recolor linked shapes](docs/PHASE-208.md) while preserving their shading. |
 | [Read a whole drawing at one revision](docs/PHASE-220.md) | Compare a complete drawing, pose and lighting with a saved in-memory reference. Protect important paths during a proposal. |
 | [Define a reusable character](docs/PHASE-230.md) | Use the offline `studio-sheet` companion to compare four views and preview a shared color on separate native copies. |
+| [Profile working sets before expansion](docs/PHASE-240.md) | Draw up to 2,048 paths on 128 rows. Check the history budget before a large edit. |
 | [Attach parts](docs/PHASE-210.md) | Build cuffs, seams, folds, hair and pins from a curve. [Refresh linked copies](docs/PHASE-216.md) and [insert layered drawings](docs/PHASE-218.md). |
 | [Control a bend](docs/PHASE-162.md) | Select a limb in the pose editor. **B** changes bend direction, **L** changes the angle limit and **X** applies the side with both endpoints fixed. |
 | [Pivot and plant](docs/PHASE-161.md) | In the pose editor press **P** to rotate limbs at fixed length. Press **A** to pin the left, right or both ankles while moving the hips. |
 | [Plan a pose](docs/PHASE-160.md) | On a 1000 × 2000 page, load [Weight Shift](art/pose-001/Weight-Shift.gasguides) with **Ctrl+F7**. Press **Ctrl+Shift+F9** to move the joints, then **Enter** to trace. Save the guide separately with **Ctrl+F8**. |
-| [Make room for a full figure](docs/PHASE-151.md) | Work with **64 layers including masks** and canvases up to **8192 × 8192 px**. Choose **File → Resize canvas…** and anchor the drawing at the top to add room below. |
+| [Make room for a full figure](docs/PHASE-242.md) | Work with **128 layers including masks** and canvases up to **8192 × 8192 px**. Choose **File → Resize canvas…** and anchor the drawing at the top to add room below. |
 | [Reuse a detail](docs/PHASE-150.md) | Press **F1** to save selected paths, insert a saved detail or export the selection as PNG or SVG. |
-| [Switch expressions](docs/PHASE-096.md) | Select a layer in a variant folder and use **Ctrl+Page Up** or **Ctrl+Page Down**. [Combine up to 32 folders](docs/PHASE-151.md) in one edit. |
+| [Switch expressions](docs/PHASE-096.md) | Select a layer in a variant folder and use **Ctrl+Page Up** or **Ctrl+Page Down**. [Combine up to 64 folders](docs/PHASE-242.md) in one edit. |
 | [Check a saved version](docs/PHASE-083.md) | Save a copy with **Ctrl+Shift+V**. During a comparison, use **F12** to review a change and **Ctrl+F12** to select it. [Restore selected paths](docs/PHASE-085.md) from a related version. |
-| [Draw a larger scene](docs/PHASE-118.md) | Studio 0.118.0 holds up to **1,024 objects** across all layers. Use this version or later to open drawings above the previous 512-object limit. [Phase 119](docs/PHASE-119.md) reduces rendering storage and [Phase 120](docs/PHASE-120.md) speeds up zoomed redraws. |
+| [Draw a larger scene](docs/PHASE-241.md) | Studio 0.249.0 holds up to **2,048 objects** across all layers. Use this version or later above the previous 1,024-object limit. [Phase 119](docs/PHASE-119.md) reduces rendering storage and [Phase 120](docs/PHASE-120.md) speeds up zoomed redraws. |
 | [Select behind a shape](docs/PHASE-122.md) | In **Edit**, point at overlapping objects. Press **Q** to step through them or **Shift+Q** to go back. [Hollow outlines](docs/PHASE-121.md) let you click through. |
 | [Reuse artwork](docs/PHASE-126.md) | Use **Ctrl+C** or **Ctrl+X**. Paste in place with **Ctrl+V** or [at the pointer](docs/PHASE-127.md) with **Ctrl+Alt+V**, even in another drawing in the same window. |
 | [Reuse a style](docs/PHASE-128.md) | Copy with **Ctrl+C**, then press **Ctrl+Shift+B** on compatible paths to apply paint and line settings. |

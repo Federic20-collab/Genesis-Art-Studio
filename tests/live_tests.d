@@ -91,8 +91,8 @@ private int runTests()
     if (!saveProject(project.ptr,null,&baseline)) return 2;
     session.revision = 42;
     if (!expect("status\n","ok 42 ready objects 0")) return 3;
-    if (!expect("capacity\n","ok 42 capacity objects 0 1024 layers 1 64 canvas 1600 1000 8192 nodes 0 16 0 0 undo 0 redo 0 steps 128") ||
-        !expect("capacity gradients","ok 42 capacity objects 0 1024 layers 1 64 canvas 1600 1000 8192 nodes 0 16 0 0 undo 0 redo 0 steps 128 gradients 0 8 0 0") ||
+    if (!expect("capacity\n","ok 42 capacity objects 0 2048 layers 1 128 canvas 1600 1000 8192 nodes 0 16 0 0 undo 0 redo 0 steps 128") ||
+        !expect("capacity gradients","ok 42 capacity objects 0 2048 layers 1 128 canvas 1600 1000 8192 nodes 0 16 0 0 undo 0 redo 0 steps 128 gradients 0 8 0 0") ||
         !expect("capacity gradients history","invalid 42") ||
         !expect("capacity gradients gradients","invalid 42") ||
         !expect("capacity history gradients extra","invalid 42") ||
@@ -1415,7 +1415,7 @@ private int colorQueries()
     session.revision = 42;
     if (!expect("find-color fill #443322\n","ok 42 matches 1 4294967291") ||
         !expect("find-color stroke #443322\n","ok 42 matches 0") ||
-        !expect("find-color stroke #445566\n","ok 42 matches 1024 4294967294 ") ||
+        !expect("find-color stroke #445566\n","ok 42 matches 2048 4294967294 ") ||
         !expect("find-color fill #aabbcc\n","paused 42",false,true)) return 288;
     static foreach (invalid; ["both #ABCDEF","fill #ABC","fill 123456","fill #112233 extra","stroke #xxaa00",""])
         if (!expect("find-color " ~ invalid ~ "\n","invalid 42")) return 289;
@@ -1432,7 +1432,7 @@ private int colorQueries()
         session.revision != 42 || session.updates != updates) return 293;
 
     if (!saveProject(project.ptr,all[],&baseline) || !loadProject(project.ptr,doc) ||
-        doc.count != maxCurves || !expect("ids","ok 42 ids 1024 4294967294 ") ||
+        doc.count != maxCurves || !expect("ids","ok 42 ids 2048 4294967294 ") ||
         !expect("ids extra","invalid 42") || !expect("ids","paused 42",false,true)) return 350;
     static __gshared char[liveLineBytes] command;
     auto edit = Writer(command[]);
@@ -1512,15 +1512,15 @@ private int repeatChecks()
         !expect("42 position-set 1 4294967294 upper-left 0 0","ok 42 unchanged") ||
         !unchanged(project.ptr,baseline) || e.dirty() || e.canUndo()) return 370;
     enum base = "42 repeat-grid 1 4294967294 ";
-    if (!expect(base ~ "32 33 10 10","repeat-full 42") ||
+    if (!expect(base ~ "64 33 10 10","repeat-full 42") ||
         !expect(base ~ "2 2 -10 10","repeat-outside 42") ||
         !expect(base ~ "2 2 0 0","invalid 42") ||
         !expect(base ~ "2 2 12 12","paused 42",false,true) ||
         !expect("41 repeat-ring 1 4294967294 4 200 200","stale 42") ||
         !unchanged(project.ptr,baseline) || e.count != 1) return 367;
-    if (!expect(base ~ "32 32 10 10","ok 43 copies 1023 4294967294 ",true) ||
+    if (!expect(base ~ "64 32 10 10","ok 43 copies 2047 4294967294 ",true) ||
         e.count != maxCurves || !loadProject(project.ptr,doc) || doc.count != maxCurves ||
-        !e.strokes[1023].equivalent(doc.items[1023]) || e.strokes[1023].a != Point(310,310)) return 368;
+        !e.strokes[2047].equivalent(doc.items[2047]) || e.strokes[2047].a != Point(630,310)) return 368;
     e.undo();
     return e.scene() == single[] ? 0 : 369;
 }

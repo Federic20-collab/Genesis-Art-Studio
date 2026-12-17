@@ -429,13 +429,13 @@ private int radial()
         if (s.a != Sheet.middle || distance < 174.999999 || distance > 175.000001) return 130;
     }
     e.cancel();
-    // Exactly 64 pieces per sector fill the page. A 65th rejects all 16 sectors.
+    // Exactly 128 pieces per sector fill the page. A 129th rejects all 16 sectors.
     v.actualSize();
     guide.sectors = 16;
     if (!e.setSymmetry(true,guide) || !e.begin(v,Point(650,450),true)) return 131;
-    foreach (i; 1 .. maxCurves/16+1) e.move(v,Point(650+8*i,i%2 ? 550 : 450));
+    foreach (i; 1 .. maxCurves/16+1) e.move(v,Point(650+4*i,i%2 ? 550 : 450));
     if (e.scene().length != maxCurves) return 132;
-    e.move(v,Point(650+8*(maxCurves/16+1),550));
+    e.move(v,Point(650+4*(maxCurves/16+1),550));
     if (!e.pencilRejected() || e.scene().length) return 133;
     e.finish();
     if (e.count || e.dirty() || e.copySeed() != 1 || e.canUndo()) return 134;
@@ -539,9 +539,9 @@ private int kaleidoscope()
         e.cancel();
     }
     if (!e.begin(v,Point(650,450),true)) return 166;
-    foreach (i; 1 .. maxCurves/16+1) e.move(v,Point(650+8*i,i%2 ? 550 : 450));
+    foreach (i; 1 .. maxCurves/16+1) e.move(v,Point(650+4*i,i%2 ? 550 : 450));
     if (e.scene().length != maxCurves) return 167;
-    e.move(v,Point(650+8*(maxCurves/16+1),550));
+    e.move(v,Point(650+4*(maxCurves/16+1),550));
     if (!e.pencilRejected() || e.scene().length) return 168;
     e.finish();
     if (e.count || e.dirty() || e.canUndo() || e.copySeed() != 1) return 169;

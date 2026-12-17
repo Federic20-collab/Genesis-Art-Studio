@@ -26,7 +26,7 @@ private string reason(string code)
     switch (code)
     {
         case "paused": return "A manual edit or a gesture is in progress. Wait for the artist to finish.";
-        case "repeat-full": return "Reduce the number of copies to fit the 1,024-object limit.";
+        case "repeat-full": return "Reduce the number of copies to fit the 2,048-object limit.";
         case "repeat-outside": return "Some artwork would leave the page. Reduce the step or move the center.";
         case "appearance-kind": return "Match open paths to open paths or closed shapes to closed shapes.";
         case "needs-gradients": return "Use visible, unlocked shapes with gradient fills. Check each ID with studio_get.";

@@ -1940,7 +1940,7 @@ struct Workspace
         }
         if (editor.count+editor.selectionCount() > maxCurves)
         {
-            report = "Too many copies for this page (1024 object limit)"w;
+            report = "Too many copies for this page (2048 object limit)"w;
             return;
         }
         focus = Action.none;
@@ -3017,8 +3017,8 @@ struct Workspace
             case CopyStatus.invalid: return "Finish the current edit first"w;
             case CopyStatus.locked: return "Unlock the layers, masks and objects to copy"w;
             case CopyStatus.clipping: return "Keep the clipping base and its followers in the same folder"w;
-            case CopyStatus.layersFull: return "The copy would exceed 64 layers, including masks"w;
-            case CopyStatus.objectsFull: return "The copy would exceed 1024 objects"w;
+            case CopyStatus.layersFull: return "The copy would exceed 128 layers, including masks"w;
+            case CopyStatus.objectsFull: return "The copy would exceed 2048 objects"w;
             case CopyStatus.ready:
                 if (folder) return "Duplicate the whole folder   /   Ctrl + Shift + D"w;
                 return "Duplicate this layer with its mask and attached clips   /   Ctrl + Shift + D"w;
@@ -6671,7 +6671,7 @@ struct Renderer
                       caption,Box(x+455,70,w-162,105),ui.fitsMirror ? muted : tone);
             Label total;
             total.number(ui.editor.count+(ui.fitsMirror ? ui.editor.selectionCount() : 0));
-            foreach (c; " / 1024 objects"w) total.data[total.count++] = c;
+            foreach (c; " / 2048 objects"w) total.data[total.count++] = c;
             const counter = Box(w-x-148,73,w-x,102);
             panel(counter,5,0x1e1f25);
             label(total.text(),buttonFont,counter,light);
@@ -7048,7 +7048,7 @@ struct Renderer
             ui.editor.part == Part.layerOpacity || hit == Action.layerOpacity ?
                 (ui.enabled(Action.layerOpacity) ? "Layer opacity   /   Drag, scroll or use arrow keys"w :
                  ui.editor.plotting() ? "Finish the path to adjust this layer"w : "Unlock this layer to adjust opacity"w) :
-            hit == Action.layerAdd ? "Add an empty layer on top   /   Up to 64 layers"w :
+            hit == Action.layerAdd ? "Add an empty layer on top   /   Up to 128 layers"w :
             hit == Action.layerDuplicate ? ui.duplicateHint() :
             hit == Action.layerRename ? "Rename the active layer   /   F2"w :
             hit == Action.layerRemove ? "Delete an empty, unlocked layer"w :
@@ -7128,7 +7128,7 @@ struct Renderer
             ui.editor.transformRejected() ? "Limit reached. Keeping the last valid position."w :
             ui.editor.transforming() && hit == Action.none ?
                 "Shift locks proportions or snaps rotation. Esc exits."w :
-            ui.editor.full ? "Not enough space. Maximum 1024 objects."w :
+            ui.editor.full ? "Not enough space. Maximum 2048 objects."w :
             ui.editor.multiple() && hit == Action.none && !ui.isPan() ?
                 (ui.editor.canReverseSelection() ? "Ctrl + Shift + drag for a shared gradient axis"w :
                  coat == CoatState.combined ? "One coat   /   Ctrl + Shift + J to separate"w :
