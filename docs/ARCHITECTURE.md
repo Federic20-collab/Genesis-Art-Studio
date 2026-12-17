@@ -577,3 +577,5 @@ Native format 22 adds a part record before lighting. The record carries a source
 [Phases 261–268](PHASE-261.md) exercise interruption between flush and replacement with a conditional test hook. The isolated writer and reader use their own directory. A read-only staging check gives the editor a specific Save as message. Existing siblings and contested files remain protected.
 
 [Phases 269–275](PHASE-269.md) add separate expression versions using the same variant planner as the editor. Detail exports come directly from the verified paths at the requested scale. The full-figure trials use private editable study files outside the source tree.
+
+[Phases 276–280](PHASE-276.md) keep the standalone editor, optional source companions and external Blender host separate. Screenshots are native offscreen renders of the existing samples. Release staging uses the editor and its own checksum only.

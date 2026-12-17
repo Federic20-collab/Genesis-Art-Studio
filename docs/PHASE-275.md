@@ -6,4 +6,4 @@ Review the whole silhouette, compare facial proportions and inspect fingers, cuf
 
 The trial identified heavy joins at the thumb, similar boot construction and simplified side contours. Keep artistic acceptance separate from the technical results. A rigid camera match does not establish anatomy or connected pose deformation.
 
-[Previous](PHASE-274.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)
+[Previous](PHASE-274.md) · [Next](PHASE-276.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)

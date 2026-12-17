@@ -1,7 +1,11 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 275** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 280** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+
+## Start with a working copy
+
+[Download or build the editor](../README.md#get-started) and check **File → About Genesis Art Studio**. This guide describes 0.280.0. An earlier download may have different limits. Open [the waist-up study](MIRA.md), use **Ctrl+Shift+S** and save under a new name. Press **F1** for drawing actions. [Read the checkpoint review](PHASE-280.md) before relying on a new workflow.
 
 ## Check a character at drawing scale
 

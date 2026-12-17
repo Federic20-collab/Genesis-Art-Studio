@@ -34,12 +34,12 @@ function Get-ProjectChecksums {
             if ($digest -cne $record.sha256) { throw 'The 0BSD license text changed.' }
         } elseif ($path -ceq 'LICENSE-CC0') {
             if ($digest -ne $record.upstream_sha256) { throw 'The CC0 legal text changed.' }
-        } elseif ($path -cmatch '^docs/Studio-(018|019|020|040(?:-Brushes)?|099-(?:Variants|Values|Review)|151-(?:Mira|Portrait))\.jpg$') {
+        } elseif ($path -cmatch '^docs/Studio-(018|019|020|040(?:-Brushes)?|099-(?:Variants|Values|Review)|(?:151|280)-(?:Mira|Portrait))\.jpg$') {
             $drawing = if ($path -clike 'docs/Studio-040*' -or $path -ceq 'docs/Studio-099-Values.jpg') {
                 'art/orbit-001/Amber-Orbit.genart'
             } elseif ($path -clike 'docs/Studio-099-*') { 'art/eye-001/Lagoon-Variants.genart' }
-            elseif ($path -ceq 'docs/Studio-151-Mira.jpg') { 'art/mira-001/Mira.genart' }
-            elseif ($path -ceq 'docs/Studio-151-Portrait.jpg') { 'art/mira-001/Mira-Portrait.genart' }
+            elseif ($path -in 'docs/Studio-151-Mira.jpg','docs/Studio-280-Mira.jpg') { 'art/mira-001/Mira.genart' }
+            elseif ($path -in 'docs/Studio-151-Portrait.jpg','docs/Studio-280-Portrait.jpg') { 'art/mira-001/Mira-Portrait.genart' }
             else { 'art/eye-001/Lagoon-Prism.genart' }
             if ($record.format -cne 'jpg' -or $record.inputs[0] -cne $drawing) {
                 throw 'Incorrect Studio screenshot record.'
@@ -1086,9 +1086,10 @@ function Invoke-Target {
           [switch]$Windowed, [switch]$StandardD, [string[]]$LinkOnly = @())
 
     $flags = @('-m64', '-O', '-w', '-c', '-Isource', "-deps=build/$name.imports.txt", "-of=build/$name.obj")
-    # The integration driver contains thousands of assertions in one function.
-    # Skip its expensive optimization pass. Keep the shipped programs optimized.
-    if ($name -eq 'mcp_tests') { $flags = @($flags | Where-Object { $_ -ne '-O' }) }
+    # The Live and MCP drivers contain long sequences of assertions. DMD
+    # 2.114 can spend minutes optimizing just one test function. Keep the
+    # shipped programs, performance profiles and other tests optimized.
+    if ($name -in 'mcp_tests','live_tests') { $flags = @($flags | Where-Object { $_ -ne '-O' }) }
     if ($name -in 'workspace_tests','production_tests','phase156-1024','phase156-2048') { $flags += '-version=WorkspaceTests' }
     if ($name -in 'phase156-1024','phase158-standard','phase158-wide') { $flags += '-version=CapacityProfile1024' }
     if ($name -in 'phase158-standard','phase158-wide','phase158-combined') { $flags += '-version=DetailProfileTests' }
@@ -1128,7 +1129,9 @@ function Invoke-Target {
         # Resolve the C file handles in one runtime before supplying the remaining UCRT symbols.
         $linkOptions += @("/libpath:$lib64", "/libpath:$libs", "$lib64\phobos64.lib", "$libs\msvcrt.lib", "$libs\ucrtbase.lib")
     } else {
-        $linkOptions += @('/NODEFAULTLIB', "/ENTRY:$entry")
+        # DMD 2.114 can use over 1 MiB for nested transforms on 128 layers.
+        # Reserve address space for native frames. Windows commits pages on demand.
+        $linkOptions += @('/NODEFAULTLIB', "/ENTRY:$entry", '/STACK:8388608')
         $linkOptions += @(($libraries + $LinkOnly) | ForEach-Object { "$libs\$_.lib" })
     }
     $savedLib = $env:LIB
@@ -1138,6 +1141,12 @@ function Invoke-Target {
         if ($LASTEXITCODE) { throw "Link failed for $name." }
     } finally { $env:LIB = $savedLib }
 
+    if (!$StandardD) {
+        $header = [IO.File]::ReadAllBytes($exe)
+        $optional = [BitConverter]::ToInt32($header,60) + 24
+        if ([BitConverter]::ToUInt16($header,$optional) -ne 0x20b -or
+            [BitConverter]::ToUInt64($header,$optional+72) -ne 8388608) { throw "Missing x64 stack reserve in $name." }
+    }
     $dlls = @(Get-DirectImports $exe)
     $dlls | Set-Content -LiteralPath "$out\$name.dependencies.txt" -Encoding UTF8
     $expected = @($libraries | ForEach-Object { "$_.dll" })

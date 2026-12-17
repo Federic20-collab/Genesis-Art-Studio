@@ -5,11 +5,11 @@ Draw with a pressure-sensitive pencil, reshape Bézier curves and try different 
 
 [**Download the Windows editor**](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest/download/Genesis-Art-Studio.exe) · [Release notes and SHA-256](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest) · [User guide](docs/GUIDE.md) · [Build from source](#build-and-check)
 
-![Mira holding a letter in Genesis Art Studio. The Layers panel shows a sleeve mask and 18 of 64 slots in use.](docs/Studio-151-Mira.jpg)
+![Mira holding a letter in Genesis Art Studio. The Layers panel shows a sleeve mask and 18 of 128 slots in use.](docs/Studio-280-Mira.jpg)
 
 ## Get started
 
-Run `Genesis-Art-Studio.exe` directly. The standalone download is unsigned and needs no installer or compiler. Check **File → About Genesis Art Studio** for the version. The Mira screenshots show **0.151.0 · Phase 151**. The Lagoon and Amber Orbit examples below show Phase 099.
+Run `Genesis-Art-Studio.exe` directly. The standalone download is unsigned and needs no installer or compiler. Check **File → About Genesis Art Studio** for the version. This source tree and the two Mira screenshots show **0.280.0 · Phase 280**. The public download can be an earlier version. The Lagoon and Amber Orbit examples below show Phase 099.
 
 Press **N** to sketch, **Shift+B** to choose a brush or **V** to edit a path. Scroll to zoom, hold **Space** and drag to pan, then press **F** to fit the page. [Draw your first shape](docs/GUIDE.md#draw-and-edit).
 
@@ -17,7 +17,11 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phases 269–275](docs/PHASE-275.md)
+[Latest development notes · Phases 276–280](docs/PHASE-280.md)
+
+## Work with a character sheet
+
+The optional [sheet companion](docs/PHASE-230.md) is built from source. Keep front, side, back and three-quarter drawings together. [Preview a shared color](docs/PHASE-237.md), [switch an expression](docs/PHASE-270.md) or [inspect a full-resolution detail](docs/PHASE-271.md). The [Blender handoff](docs/GUIDE.md#blender-reference-scenes) places measured images and landmarks in four scenes. Blender is optional.
 
 ## Draw with Mira
 
@@ -27,7 +31,7 @@ Open `Mira.genart` with **Ctrl+O** and save a copy with **Ctrl+Shift+S**. Press 
 
 Open the portrait and press **Ctrl+F11** to study the light and shadows side by side.
 
-![Mira portrait in Studio's color and grayscale comparison view.](docs/Studio-151-Portrait.jpg)
+![Mira portrait in Studio's color and grayscale comparison view.](docs/Studio-280-Portrait.jpg)
 
 ## Try a saved expression
 
@@ -75,6 +79,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Define the four-view handoff](docs/PHASE-250.md) | Send measured images, pose guides and swatches to a clean Blender file. |
 | [Exercise long editing sessions](docs/PHASE-261.md) | Recover from interrupted writes and test repeated edits, pen packets and compact layouts. |
 | [Construct a first original full figure](docs/PHASE-269.md) | Inspect full figures, save expression versions and export close-ups. |
+| [Triage and retest blocking workflows](docs/PHASE-276.md) | Check recovery, current examples, licenses and release readiness. |
 | [Attach parts](docs/PHASE-210.md) | Build cuffs, seams, folds, hair and pins from a curve. [Refresh linked copies](docs/PHASE-216.md) and [insert layered drawings](docs/PHASE-218.md). |
 | [Control a bend](docs/PHASE-162.md) | Select a limb in the pose editor. **B** changes bend direction, **L** changes the angle limit and **X** applies the side with both endpoints fixed. |
 | [Pivot and plant](docs/PHASE-161.md) | In the pose editor press **P** to rotate limbs at fixed length. Press **A** to pin the left, right or both ankles while moving the hips. |
@@ -147,7 +152,7 @@ Open `build\Genesis Art Studio.exe` after the checks pass. The offline build als
 
 | Original project files | Terms |
 | --- | --- |
-| D code, tests, PowerShell scripts and the release workflow | [BSD Zero Clause License (0BSD)](LICENSE) |
+| D code, tests, PowerShell scripts, the Blender host script and the release workflow | [BSD Zero Clause License (0BSD)](LICENSE) |
 | Documentation, artwork, screenshots and project data | [CC0 1.0 Universal](LICENSE-CC0) |
 
 The [register](PROVENANCE.json) lists the license of each file. The split starts with Phase 020. Material published under CC0 in earlier commits remains available under CC0. The licenses apply to the extent of the contributors’ rights. Your own drawings are yours to license.

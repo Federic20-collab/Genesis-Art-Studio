@@ -20,7 +20,7 @@ If the command cannot find DMD, run `Get-Command dmd.exe` in a new shell. Check 
 ## What the build checks
 
 - The [file register](../PROVENANCE.json), license markers and SHA-256 checksums cover the project sources, documentation and art.
-- The editor, probe, native tests and Live fixture use DMD’s [BetterC mode](https://dlang.org/spec/betterc.html), explicit entry points and explicit Windows import libraries. The [startup module](../source/studio/platform/startup.d) supplies the floating-point marker and a byte comparison emitted by DMD 2.114. The editor imports nine Windows DLLs.
+- The editor, probe, native tests and Live fixture use DMD’s [BetterC mode](https://dlang.org/spec/betterc.html), explicit entry points and explicit Windows import libraries. The [startup module](../source/studio/platform/startup.d) supplies the floating-point marker and a byte comparison emitted by DMD 2.114. The editor imports nine Windows DLLs. [Phase 276](PHASE-276.md) sets and verifies an 8 MiB stack reserve for native BetterC targets. Windows grows the committed stack as needed.
 - The bridge, sheet companion and bridge integration tests use the D runtime and Phobos supplied with DMD. They import KERNEL32, ADVAPI32, SHELL32, MSVCRT and UCRTBASE from Windows. The [sheet companion](PHASE-230.md) also uses Direct2D and OLE32 to render previews. Both companions share the editor’s document parser. The large MCP assertion driver skips the optimizer to keep local iteration practical. The editor and bridge still use optimization.
 - Each target produces `build/<target>.imports.txt` and `build/<target>.dependencies.txt`. The script checks DMD’s import report against the listed project files and compiler headers. It allows Phobos only for the standard D targets. It reads each executable’s x64 PE import directory and compares the DLLs with that target’s list.
 - The build uses reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay in `build/`. Run `.\check.ps1 -Candidate` to leave the main editor executable and its build record untouched while Studio is open. Close active bridge clients before rebuilding the bridge. Run one build at a time.
@@ -30,7 +30,7 @@ The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amb
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 275 checks 89 MCP tools, including 17 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 280 checks 89 MCP tools, including 17 in read-only mode.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 
@@ -413,3 +413,5 @@ Before distributing any future binary, review its linked libraries, bundled file
 [Phases 261–268](PHASE-268.md) exercise the isolated save interruption and recovery processes, history endurance, competing writes, pressure history and a full layer list at several simulated display scales. Separate hardware trials are still required.
 
 [Phases 269–275](PHASE-275.md) exercise four-view expression changes, protected repeats, 200% crops and rejected rectangles with the existing study. Two separate local character trials are described in [the review](PHASE-275.md).
+
+[Phases 276–280](PHASE-280.md) cover licenses, registered examples, 1,600 × 1,000 captures, an isolated source tree and standalone startup. The [release review](PHASE-280.md) identifies checks that require a separate workstation and an artist.

@@ -10,16 +10,16 @@ Mira is an original courier character drawn with Studio's editable paths. Both e
 
 The portrait established the face, palette and hair. The second drawing extended the costume, added a mail satchel and tested a hand holding a letter. The grip was revised once. All 116 paths in Skin, Face and Eyes retained their paint and geometry after moving the portrait 400 pixels right and 96 pixels down.
 
-![The waist-up drawing with an additional shadow layer and sleeve mask.](Studio-151-Mira.jpg)
+![The waist-up drawing with an additional shadow layer and sleeve mask.](Studio-280-Mira.jpg)
 
 ## Reproduce the Phase 151 check
 
 1. Open a copy of the waist-up study. Press **Shift+F3**, click **+ New** and name the layer **Coat shadows** with **F2**.
-2. Select **Raised sleeve** and click **+ Mask**. The screenshot shows this point, with 18 of 64 slots used. The downloadable original keeps its 16 layers.
+2. Select **Raised sleeve** and click **+ Mask**. The Phase 280 screenshot shows this point, with 18 of 128 slots used. The downloadable original keeps its 16 layers.
 3. Choose **File → Resize canvas…**. Use **2400 × 8192**, anchor at **Top** and keep scaling off. Press **F** to see the blank space below the figure.
 4. Undo three times to return to the opening drawing. Redo the edits, save under a different name and reopen.
 
-The [automated test](../tests/eye_tests.d) checks every path, allowing the new sleeve mask binding. It then adds empty layers through row 64, rejects overflow and compares the reopened result. A separate local export check used the same 559 paths on an 8192 × 8192 page, saved and reopened the native file, rendered a PNG and checked the SVG dimensions. This verifies the page boundary with sparse artwork. Performance with a fully painted page at that size remains unmeasured.
+The [automated test](../tests/eye_tests.d) checks every path, allowing the new sleeve mask binding. It then adds empty layers through row 128, rejects overflow and compares the reopened result. A separate local export check used the same 559 paths on an 8192 × 8192 page, saved and reopened the native file, rendered a PNG and checked the SVG dimensions. This verifies the page boundary with sparse artwork. The [dense 8K check](PHASE-248.md) covers a separate 2,048-object grid. More complex paintings can have different costs.
 
 ## Findings from the drawings
 
