@@ -2,7 +2,7 @@
 
 # Painting and materials on Windows
 
-This local development build opens maximized in Paint. The original drawing editor remains available through **Vector**. **Figure** opens its pose tools. Exit the pose editor before returning with **File → Painting studio** or **Ctrl+Tab**. Finish any active vector operation and stop the vector Live session before switching. Both workspaces retain their open documents.
+Studio 0.289.0 opens maximized in Paint. The original drawing editor remains available through **Vector**. **Figure** opens its pose tools. Exit the pose editor before returning with **File → Painting studio** or **Ctrl+Tab**. Finish any active vector operation and stop the vector Live session before switching. Both workspaces retain their open documents.
 
 Use **F6** to find visible controls, **F2** to move a keyboard cursor and **Layout** to save or reset the panels. See [workspace controls](WORKSPACE.md).
 
@@ -25,6 +25,16 @@ Use **Ctrl+N** for a named document, or choose 2400 × 3200 or 4096 × 4096 from
 - **File → Paint over a vector copy** takes an existing drawing and a new paint filename. The exact vector file is retained as a protected base. Open the original separately in Vector to change its paths. The two views do not propagate changes between those copies.
 - **File → Import PNG as painting** makes a new paint project with the decoded image on Layer 1. Treat the source as sRGB. For details see [Color and exchange](FINISH.md#color-and-exchange).
 - **Ctrl+E** exports the visible composite to a new PNG. Blank pixels appear white on screen and retain transparency on export.
+
+## Neri at drawing scale
+
+![Detail of Neri at native pixel size. The irises, fringe and face are on separate paint layers.](Studio-289-Detail.png)
+
+[See the complete painting in Studio](Studio-289-Neri.png). Neri is an original star courier painted from a blank 2640 × 3840 page. A private D test client sent art-directed pressure strokes to Studio's Live interface. It mirrored selected strokes and filled contours with closely spaced brush passes. These shortcuts belonged to the test client. Studio applied the marks and saved the editable journal. No imported picture, vector base or image generator was used.
+
+The study used 1,205 accepted strokes on 15 layers. At full size the shadow beneath the belt and pouch extended into the background. A 42-stroke repair changed 15,910 pixels and left all 9,584,928 pixels outside the rectangle identical. The test reopened the painting, resumed a checkpoint with sharing off, undid the repair and redid it. Both exported PNGs matched the saved versions byte for byte.
+
+For a similar edit, keep shading and line work on separate layers. Press **R** to draw a selection, zoom in and inspect the edge. Save a [task checkpoint](HANDOFF.md) before a longer correction. Each accepted Live stroke adds a separate undo step. Only the approved screenshots are published here under [CC0](../LICENSE-CC0).
 
 ## Brush setup
 

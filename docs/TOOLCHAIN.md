@@ -26,11 +26,11 @@ If the command cannot find DMD, run `where.exe dmd.exe` in a new shell. Check th
 - The build uses reproducible linking and compares executable hashes before replacing a previous copy. Generated files and reports stay in `build/`. Run `dmd.exe -m64 -i=tools -run check.d --candidate` to leave the main editor executable and its build record untouched while Studio is open. Close active bridge clients before rebuilding the bridge. Run one build at a time.
 - The [Windows probe](../tests/windows_probe.d) checks the desktop handle and a Direct2D factory. The editor uses DirectWrite for interface text, Segoe UI from Windows and Windows Imaging Component for PNG encoding. The document tests verify the complete exported SVG bytes and decode PNG pixels using Windows components.
 
-The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amber Lift preset](../art/eye-001/Amber-Lift.gaslook) are tested together. The checks open the actual files, verify the seven-layer stack and 90-pixel wing difference, apply both choices and undo them. Each documentation screenshot is checked against its registered source, JPEG format, dimensions and SHA-256.
+The [Lagoon Variants sample](../art/eye-001/Lagoon-Variants.genart) and its [Amber Lift preset](../art/eye-001/Amber-Lift.gaslook) are tested together. The checks open the actual files, verify the seven-layer stack and 90-pixel wing difference, apply both choices and undo them. The checks verify documentation screenshots against their registered source, JPEG or PNG format, dimensions and SHA-256. The 0.289.0 captures show the [Neri painting](PAINT.md#neri-at-drawing-scale) and [block projection](PROJECTION.md).
 
 ## Test coverage by phase
 
-The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Phase 280 checks 89 MCP tools, including 17 in read-only mode.
+The entries below record when each test was added. Tool counts in earlier entries describe those revisions. Studio 0.289.0 checks 89 Vector tools, including 17 read-only tools. The separate Paint mode has three inspection tools and one stroke tool.
 
 [Phase 001](PHASE-001.md) covers navigation. [Phase 002](PHASE-002.md) and [Phase 003](PHASE-003.md) check cubic curves, closed shapes and paint using only KERNEL32.dll. [Phase 004](PHASE-004.md) checks saved documents, SVG structure, transparency, antialiasing and the colors of overlapping objects. Its tests use KERNEL32.dll, d2d1.dll and ole32.dll.
 

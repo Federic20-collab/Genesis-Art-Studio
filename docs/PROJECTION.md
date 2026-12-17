@@ -2,7 +2,7 @@
 
 # Painting a material on a block
 
-Use **Materials → Surface → 3D** in the 0.287.0 development build. Start on a new material or a copy. The texture you already have becomes the surface of the block. Edits change that texture. A 3∶2 document such as 1536 × 1024 gives each face a square region.
+Use **Materials → Surface → 3D** in Studio 0.289.0. Start on a new material or a copy. The texture you already have becomes the surface of the block. Edits change that texture. A 3∶2 document such as 1536 × 1024 gives each face a square region.
 
 ## Try a seam
 
@@ -14,6 +14,10 @@ Use **Materials → Surface → 3D** in the 0.287.0 development build. Start on 
 6. Enable **Use opacity map** to inspect cutouts. A zero value makes a surface transparent. If the view disappears, turn off the option or paint the opacity map. **Export view** saves the lit PNG with a transparent background. In **UV layout**, **Export texture** omits the guides. Keep the editable project for later changes.
 
 ## Limits and history
+
+![The Studio Materials test paints one orange stripe over the visible edge of a block.](Studio-289-Block.png)
+
+The brush crosses two faces in this example. The surface light changes the apparent brightness on each side. Select **UV layout** to inspect the painted regions in the texture.
 
 Block projection supports ink, soft round, fine liner and timed airbrush, including erasure. It covers the visible faces within the projected brush. Choose a color layer, a mask or a material map. Use the flat texture for other brushes, rectangular selections and terrain work. The sphere is for inspection only.
 

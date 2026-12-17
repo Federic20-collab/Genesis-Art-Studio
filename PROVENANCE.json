@@ -11,6 +11,7 @@
       "spdx": "CC0-1.0",
       "source": "File origin and license register",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "Owner's Phase 000 instructions",
         "Project file plan",
         "Owner's Phase 001 instructions",
@@ -203,6 +204,7 @@
       "spdx": "CC0-1.0",
       "source": "Project purpose, dedication and setup",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "Owner's project goals",
         "Local verification workflow",
         "Phase 001 implementation and local test results",
@@ -424,6 +426,7 @@
       "spdx": "CC0-1.0",
       "source": "Prototype design and acceptance criteria",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "Owner's collaborative drawing goals",
         "Local platform capabilities",
         "Phase 001 implementation and local test results",
@@ -627,6 +630,7 @@
       "spdx": "CC0-1.0",
       "source": "Development inventory and dependency notes",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "Installed tool versions and license files",
         "Windows SDK headers",
         "Probe import report",
@@ -869,6 +873,7 @@
       "spdx": "CC0-1.0",
       "source": "SHA-256 baseline",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "check.d",
         "Registered files excluding this checksum list",
         "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
@@ -2475,6 +2480,7 @@
       "path": "docs/LIVE.md",
       "source": "AI and local tool integration guide and protocol reference",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "Owner's live editing request",
         "Local Windows test results",
         "Windows API documentation",
@@ -7032,6 +7038,7 @@
       "spdx": "CC0-1.0",
       "source": "User guide reorganized from the project README and checked against the Phase 099 editor, Live commands and format guides.",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "README.md at 435ba30",
         "docs/PHASE-099.md",
         "docs/PHASE-095.md",
@@ -13362,6 +13369,7 @@
       "spdx": "CC0-1.0",
       "source": "Native painting workflow, acceptance evidence and limits.",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "2026-12-17 Painting M1. Shared tiled strokes, numerical maps, journal, replay and old drawing preservation.",
         "source/studio/platform/files.d",
         "source/studio/view.d",
@@ -13490,6 +13498,7 @@
       "spdx": "CC0-1.0",
       "source": "Local paint protocol and tool permissions.",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
         "source/studio/paintfile.d",
         "source/studio/desktop.d",
@@ -13658,6 +13667,7 @@
       "spdx": "0BSD",
       "source": "D validation of tracked inputs, rights, hashes and examples.",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
         "Project sources at local revision 7c0f4dc and prior build and verification tools"
@@ -13735,6 +13745,7 @@
       "spdx": "0BSD",
       "source": "D checks for release staging, standalone Windows launch and publishing at a verified revision.",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "2026-12-17 Owner correction. Only D for project implementation, tests, build and support tools. Keep existing original terms, release checks, editor and legacy interoperability.",
         "Owner direction for the D-only implementation on 2026-12-17",
         "Project sources at local revision 7c0f4dc and prior build and verification tools"
@@ -13812,6 +13823,7 @@
       "spdx": "CC0-1.0",
       "source": "Material projection, cutouts, map inspection, supported geometry and limits.",
       "inputs": [
+        "2026-12-17 Studio 0.289.0 release. Owner requested current documentation, features, licensing and screenshots. Verified D build at 7d455e8, native Paint and Materials views and authorized CC0 Neri screenshots.",
         "2026-12-17 Painting M5 projection. Original D analytic test geometry, UV projection, tangent frame, material inspection and checks of adjacent and unrelated islands.",
         "source/studio/surface.d",
         "source/studio/raster.d",
@@ -13861,6 +13873,60 @@
         "assistant/paint.d",
         "tests/mcp_tests.d"
       ]
+    },
+    {
+      "path": "docs/Studio-289-Neri.png",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Native Paint workspace with the original Neri courier. Publication of the screenshot authorized by the owner.",
+      "inputs": [
+        "Neri.gaspaint revision 1216 (private editable original, owner-approved screenshot only)",
+        "source/studio/paintlive.d",
+        "source/studio/desktop.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/png.d"
+      ],
+      "width": 1472,
+      "height": 1030,
+      "format": "png",
+      "sha256": "31a1284e75c856b3a2af836b57560250993e450ac7bd5a02c69a977857a2cc6b"
+    },
+    {
+      "path": "docs/Studio-289-Detail.png",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Native 1:1 inspection of the original Neri painting at (957,75). Owner authorized the CC0 image.",
+      "inputs": [
+        "Neri.gaspaint revision 1216 (private editable original, owner-approved screenshot only)",
+        "source/studio/paintlive.d",
+        "source/studio/desktop.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/png.d"
+      ],
+      "width": 735,
+      "height": 744,
+      "format": "png",
+      "sha256": "db0f022a4d8c19c3c39588bb273ba73a7994e69a6474bd082b2993e63142f2a1"
+    },
+    {
+      "path": "docs/Studio-289-Block.png",
+      "created": "2026-12-17",
+      "creator": "Codex under the direction of the project owner",
+      "spdx": "CC0-1.0",
+      "source": "Native Materials workspace showing a brush stroke across two faces of the built-in block.",
+      "inputs": [
+        "tests/desktop_tests.d",
+        "source/studio/atlas.d",
+        "source/studio/desktop.d",
+        "source/studio/workspace.d",
+        "source/studio/platform/png.d"
+      ],
+      "width": 1280,
+      "height": 800,
+      "format": "png",
+      "sha256": "0c48e711eb1bd9a3991e1d5dd8aace4f04ec3bae37c5bde4172e18d350bce6c9"
     }
   ],
   "lineage": {

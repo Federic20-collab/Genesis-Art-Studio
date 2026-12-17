@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Live editing with a local assistant
 
-Open a working copy in Genesis Art Studio. Click **Live** beside File, choose **File → Live edits**, or press **Ctrl+L**. Studio needs a saved drawing. It saves any pending edits when starting Live and asks for a filename for a new page.
+For a `.gaspaint` painting or material use [Assistant in Paint](PAINT-LIVE.md). For an editable `.genart` drawing, choose **Vector** and open a working copy. Click **Live** beside File, choose **File → Live edits**, or press **Ctrl+L**. Studio needs a saved drawing. It saves any pending edits when starting Live and asks for a filename for a new page.
 
 The green indicator means Live is enabled. The count shows committed drawing edits in this session when no object is selected. Press Ctrl+L again to disconnect. Opening another drawing, starting a new page or changing the file through Save as also disconnects.
 
@@ -28,7 +28,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 For [Studio 0.249.0](PHASE-242.md) and later, use up to 128 layer rows including masks, 64 variant folders and 8192 pixels per side. With older builds stay within their reported capabilities. Through Phase 150 the respective maximums were 16, 8 and 3200. Use a matching bridge and editor.
 
-Studio 0.280.0 provides [89 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 17 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+The 0.289.0 bridge in Vector mode provides [89 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 17 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 In Studio 0.181.0 an artist can [bind selected artwork](PHASE-181.md) before a local or assistant pose move. A pose update can move the on-screen preview. The temporary paths stay outside the saved drawing, Live drawing reads and mapped previews. The artist must apply or cancel in the editor. Applying returns to the drawing with unsaved edits. Save normally before resuming Live drawing changes. Bind and Apply have no assistant command in this version.
 

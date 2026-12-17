@@ -138,14 +138,16 @@ private string notes(string ver,string sha)
         }
         else if(found) highlights~=line~"\n";
     }
+    enforce(found && highlights.strip.length,"Missing README highlights for Studio "~ver);
     auto repo="https://github.com/"~repository;
     auto base=repo~"/blob/"~sha~"/";
     return "Download **"~artifact~"** and run it on Windows x64. No compiler or installer is needed.\n"~
         "This build is unsigned. Use the SHA-256 file to verify the download.\n\n"~highlights.strip~"\n\n"~
-        "[Recent features and screenshots]("~base~"README.md#recent-features) · [User guide]("~base~"docs/GUIDE.md) · "~
-        "[Try a saved expression]("~base~"README.md#try-a-saved-expression)\n\n"~
+        "[Screenshots and features]("~base~"README.md) · [Painting]("~base~"docs/PAINT.md) · "~
+        "[Materials]("~base~"docs/MATERIALS.md) · [Local assistants]("~base~"docs/PAINT-LIVE.md) · "~
+        "[Vector and Figure]("~base~"docs/GUIDE.md)\n\n"~
         "[Source and instructions]("~repo~"/tree/"~sha~") · [0BSD code]("~base~"LICENSE) · "~
-        "[CC0 artwork and documentation]("~base~"LICENSE-CC0)\n";
+        "[CC0 documentation, art and project data]("~base~"LICENSE-CC0)\n";
 }
 
 void publishRelease()

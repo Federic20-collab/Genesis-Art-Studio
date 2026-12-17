@@ -1,11 +1,20 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-The [painting and material guide](PAINT.md) covers the new desktop in development build 0.289.0. Use [task checkpoints](HANDOFF.md) to resume in a fresh copy. See [keyboard painting and saved layouts](WORKSPACE.md). Use [block projection](PROJECTION.md) to paint across a seam and inspect the texture in 3D. Select **Vector** for the Phase 280 controls described below. Open **File → About Genesis Art Studio** there to check your version. The [project page](../README.md) has the Windows download and a worked example.
+Studio 0.289.0 starts in **Paint**. [Download the editor](../README.md#get-started) or [build it with DMD](D-BUILD.md).
+
+| Workspace | First steps |
+| --- | --- |
+| Paint | [Brushes, drafts and PNG](PAINT.md) · [Layers and masks](FINISH.md) · [Keyboard and layout](WORKSPACE.md) |
+| Materials | [Seamless surfaces](MATERIALS.md) · [Connected terrain](TERRAIN.md) · [3D block and sphere](PROJECTION.md) |
+| Vector and Figure | [Start with an editable drawing](#start-with-a-working-copy) · [Plan a pose](PHASE-160.md) |
+| Assistant | [Paint permissions](PAINT-LIVE.md) · [Resume a private checkpoint](HANDOFF.md) · [Vector Live](LIVE.md) |
+
+The sections below cover **Vector** and **Figure**. The shortcuts in Paint and Materials differ.
 
 ## Start with a working copy
 
-[Download or build the editor](../README.md#get-started) and check **File → About Genesis Art Studio**. This guide describes 0.280.0. An earlier download may have different limits. Open [the waist-up study](MIRA.md), use **Ctrl+Shift+S** and save under a new name. Press **F1** for drawing actions. [Read the checkpoint review](PHASE-280.md) before relying on a new workflow.
+Choose **Vector** and check **File → About Genesis Art Studio**. Open [the waist-up study](MIRA.md), use **Ctrl+Shift+S** and save under a new name. Press **F1** for drawing actions. [Read the checkpoint review](PHASE-280.md) before relying on a new workflow.
 
 ## Check a character at drawing scale
 

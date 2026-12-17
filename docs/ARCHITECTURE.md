@@ -1,7 +1,11 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio architecture
 
-The Windows editor stores editable vector paths and a layer stack in a versioned drawing. Navigation, comparison panes and reference guides stay separate from the artwork. Manual edits and accepted Live operations share the editor's undo history.
+Studio 0.289.0 starts in [Paint](PAINT.md). The [desktop](../source/studio/desktop.d) keeps separate Paint and Materials documents. Both use a [tiled raster engine](../source/studio/raster.d), a [checksummed journal](../source/studio/paintfile.d) and [scoped client requests](../source/studio/paintlive.d). The same engine handles brush samples from the artist and authorized Live strokes. [Layer effects](FINISH.md), [material channels](MATERIALS.md), [terrain](TERRAIN.md) and [projection](PROJECTION.md) share that history. A [task checkpoint](HANDOFF.md) stores the journal and editing context for a new working copy.
+
+## Vector and Figure architecture
+
+The vector editor stores editable vector paths and a layer stack in a versioned drawing. Navigation, comparison panes and reference guides stay separate from the artwork. Manual edits and accepted Live operations share the editor's undo history.
 
 Phase 159 reads drawing formats 1–19. Figure layouts (`.gasguides`) and saved expressions (`.gaslook`) are separate files. The [artist’s guide](GUIDE.md) covers the controls. The sections below describe the implementation and how it evolved.
 
@@ -16,7 +20,7 @@ Phase 159 reads drawing formats 1–19. Figure layouts (`.gasguides`) and saved 
 | Renderer | Convert paths to Direct2D geometry at draw time. Rebuild device resources from the document after a lost render target. |
 | Storage and export | Write and validate versioned UTF-8 drawings. Preserve editable centerlines in the project file. Derive outlines for SVG and transparent PNG. |
 
-## Current implementation
+## Vector implementation
 
 [The Windows host](../source/app.d) owns one top-level window and one UI thread. It captures mouse drags and forwards input in client coordinates. The [view](../source/studio/view.d) is independent of Windows. It stores the document coordinate at the center of the viewport, a physical pixel zoom factor, and the monitor scale. [Phase 041](PHASE-041.md) stores the page size in the document's layer stack. A new drawing defaults to 1600 × 1000. Editing, history, file parsing, rendering and recovery use the page of the drawing they operate on. Changing dimensions refits both the editing view and any active preview. Formats 1–16 require 1600 × 1000. Format 17 includes the full layer table and accepts only the original six page sizes. [Phase 042](PHASE-042.md) adds format 18 with the same layer table and custom dimensions. [Phase 151](PHASE-151.md) increases the accepted range from 1–3200 to 1–8192 pixels on each side. The writer keeps the earliest compatible format for every drawing.
 

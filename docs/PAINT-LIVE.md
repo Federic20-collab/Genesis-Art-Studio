@@ -2,7 +2,7 @@
 
 # Live painting with a local assistant
 
-Use **Assistant** in [Paint or Materials](PAINT.md). Studio ships a drawing engine and a D bridge for compatible clients. Supply your own client and model. Studio can work offline. A client may upload your prompts, artwork and previews to its provider. Check its settings before sharing private work.
+Use **Assistant** in [Paint or Materials](PAINT.md). The Windows download contains the editor. [Build the separate D bridge](D-BUILD.md) for a compatible client. Supply your own client and model. Studio can work offline. A client may upload your prompts, artwork and previews to its provider. Check its settings before sharing private work.
 
 For named checkpoints, client changes, text-only tools and the local JSON Lines interface, see [Resume a painting task](HANDOFF.md).
 

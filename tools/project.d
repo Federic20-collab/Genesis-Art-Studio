@@ -16,7 +16,17 @@ private void example(string path,J record)
     const fmt=extension(path)[1..$];
     enforce(record["format"].str==fmt,"Incorrect artwork format for "~path);
     auto inputs=strings(record["inputs"]);
-    if (fmt=="jpg")
+    if (fmt=="png" && path.startsWith("docs/"))
+    {
+        const magic=cast(ubyte[])read(path,8);
+        const source=path=="docs/Studio-289-Block.png" ? "tests/desktop_tests.d" :
+            "Neri.gaspaint revision 1216 (private editable original, owner-approved screenshot only)";
+        enforce(magic==[137,80,78,71,13,10,26,10] && inputs.length && inputs[0]==source &&
+            record["sha256"].str==digest(path),"Wrong capture, format or origin in "~path);
+        auto image=Image(path);
+        image.size(record["width"].integer.to!uint,record["height"].integer.to!uint);
+    }
+    else if (fmt=="jpg")
     {
         auto drawing=path.startsWith("docs/Studio-040") || path=="docs/Studio-099-Values.jpg"?
             "art/orbit-001/Amber-Orbit.genart":path.startsWith("docs/Studio-099-")?
@@ -86,7 +96,7 @@ string checksums(bool update)
         const hash=digest(path);
         if(path=="LICENSE"||path=="LICENSE-CC0")
             enforce(hash==item[path=="LICENSE"?"sha256":"upstream_sha256"].str.toLower,"Changed license "~path);
-        else if(path.startsWith("art/")||path.endsWith(".jpg")) example(path,item);
+        else if(path.startsWith("art/")||path.endsWith(".jpg",".png")) example(path,item);
         else if(path!="PROVENANCE.json")
         {
             auto marker="SPDX-License-Identifier: "~spdx;

@@ -1,35 +1,60 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio
 
-Genesis Art Studio is an offline drawing application written in D for **Windows x64**. The 0.289.0 development build includes [task checkpoints](docs/HANDOFF.md), [keyboard painting and saved layouts](docs/WORKSPACE.md), [painting and materials](docs/PAINT.md) with [editable masks and stroke revision](docs/FINISH.md), [seamless material brushes](docs/MATERIALS.md), [four-tile terrain](docs/TERRAIN.md) and [painting across block faces](docs/PROJECTION.md). Choose **Vector** for the original curve editor, expressions, recovery and Live assistant tools. Choose **Figure** for pose guides. Use **Ctrl+Tab** to return after closing any active pose or Live session.
+Paint an illustration, draw editable curves, plan a pose or make a seamless texture. Genesis Art Studio is an offline **Windows x64** editor written in **D**. You can draw by hand or give a compatible local assistant access to a selected area.
 
-The public 0.280.0 download and the examples below cover the earlier vector workflow. Build the current source for painting.
+[**Download the Windows editor**](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest/download/Genesis-Art-Studio.exe) · [Release notes and SHA-256](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest) · [User guide](docs/GUIDE.md) · [Build from source](#build-and-check) · [Licenses](#licenses)
 
-[**Download the Windows editor**](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest/download/Genesis-Art-Studio.exe) · [Release notes and SHA-256](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest) · [User guide](docs/GUIDE.md) · [Build from source](#build-and-check)
+![Neri, a pink-haired star courier in a full-body A-pose, open in Paint with the brush shelf, navigator and layers visible.](docs/Studio-289-Neri.png)
 
-![Mira holding a letter in Genesis Art Studio. The Layers panel shows a sleeve mask and 18 of 128 slots in use.](docs/Studio-280-Mira.jpg)
+*Studio 0.289.0 • Neri at 22% zoom • 2640 × 3840 • 15 painted layers.* [See the original-size detail and how the painting was tested](docs/PAINT.md#neri-at-drawing-scale).
 
-## Highlights in 0.280.0
+## Highlights in 0.289.0
 
-This development release covers Phases 152–280.
-
-- Draw with variable line weights, adjust shadows across several shapes and preview a bent sleeve before applying it.
-- Plan a pose with connected joints, finger guides and planted feet. Save the guide separately and keep the drawing editable.
-- Work with up to 2,048 paths, 128 layer rows including masks, 64 expression folders and canvas edges up to 8,192 pixels.
-- Inspect an interrupted save and recover an unfinished path from a draft. Save the recovered drawing under a new name.
-- Optional tools built from source let an assistant trace a preview pixel to its paths and compare revisions. The sheet companion prepares four measured views for Blender.
+- Paint on 16 layers with ten brush tips, including wet paint, smudge, airbrush and custom nibs. Use masks and adjustments, revise a stroke and export a transparent PNG.
+- Wrap a brush around a texture, link material channels, work across four terrain tiles or paint across the edges of a built-in 3D block.
+- Press F6 to find a control, F2 to paint with the keyboard or F11 for full screen. Save the dock layout for your next session.
+- Give a local client permission to inspect, propose or paint inside a selection. Save a private task checkpoint and resume on a fresh copy. The optional D bridge supports MCP and JSON Lines.
+- Open Vector for editable paths, expressions and comparison views, or Figure for pose guides. The editor runs offline. Assistant clients and the sheet companion are separate tools built from source.
 
 ## Get started
 
-Run `Genesis-Art-Studio.exe` directly. The standalone download is unsigned and needs no installer or compiler. Check **File → About Genesis Art Studio** for the version. The two Mira screenshots show **0.280.0**. The Lagoon and Amber Orbit screenshots show Phase 099.
+Run `Genesis-Art-Studio.exe` directly. The download is unsigned and needs no installer or compiler. The first screen is **Paint**. If you have an older copy, open **Vector → File → About Genesis Art Studio** to check the version.
 
-Press **N** to sketch, **Shift+B** to choose a brush or **V** to edit a path. Scroll to zoom, hold **Space** and drag to pan, then press **F** to fit the page. [Draw your first shape](docs/GUIDE.md#draw-and-edit).
+1. Choose **Studio ink** or **Soft round** and drag on the blank page. The first mark starts a local draft. Press **[** or **]** to resize the brush, **I** to pick color and **E** to erase.
+2. Zoom with the wheel. Hold **Space** and drag to pan. Press **F** to fit the page or **Tab** to hide the docks.
+3. Press **Ctrl+S** and choose a new name for an editable `.gaspaint` copy. Press **Ctrl+E** to export a PNG. Keep the editable file to change individual layers later.
 
-In **Phase 130** and later, press **F1** on the page for [Drawing actions and shortcuts](docs/PHASE-130.md). Copy a detail, paste it at the pointer or step through overlapping paths. The shortcut guide works offline.
+## Recent features
 
-Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
+| What you want to do | Where to start |
+| --- | --- |
+| [Paint and blend](docs/PAINT.md) | Choose a tip and open **Settings** for flow, edge, spacing and pickup. |
+| [Correct one area](docs/FINISH.md) | Open **Layers** for masks, alpha protection, blend modes and reversible edits. |
+| [Customize the workspace](docs/WORKSPACE.md) | Use **Layout** to change dock positions or save a preference. |
+| [Make a tileable material](docs/MATERIALS.md) | In **Materials → Surface**, turn on **Wrap brush** and check the seams in a 3 × 3 preview. |
+| [Paint terrain](docs/TERRAIN.md) | Choose **Land** to work across four connected tiles and export a tile pack. |
+| [Paint on a block](docs/PROJECTION.md) | Open **3D**, brush over a corner and inspect the same texture in the flat view. |
+| [Direct an assistant](docs/PAINT-LIVE.md) | Select a layer and drag a rectangle with **R**. Choose **Assistant** and start with inspection only. |
+| [Resume work with a different client](docs/HANDOFF.md) | Save a private task checkpoint, then reopen it in a fresh copy with sharing off. |
 
-[Explore the new controls](#recent-features) · [Try a pose guide](docs/PHASE-160.md) · [Release checks and remaining limits](docs/PHASE-280.md)
+![A single orange brush stroke crosses two faces in the Materials block preview.](docs/Studio-289-Block.png)
+
+*Materials in 0.289.0.* The same orange stroke appears darker on the left face because of the preview light. The block supports painting and the sphere supports inspection. Custom mesh import and game-engine validation remain open.
+
+## Live editing with an assistant
+
+Use **Assistant** in Paint or Materials to share a selected rectangle or the whole page. A compatible client can inspect the painting, propose a stroke for review or paint live on a selected layer, mask or map. In Materials you can also authorize linked channels. The [painting bridge](docs/PAINT-LIVE.md) provides four tools. Studio has no built-in image generator. You choose the client and model. A client can send previews to its provider. Check its privacy settings before sharing. [Checkpoint and JSON Lines guide](docs/HANDOFF.md). The [vector assistant tests](docs/PHASE-229.md) cover the earlier editing protocol.
+
+In **Vector**, open a saved working copy and press **Ctrl+L** to enable Live for a trusted local client. Studio checks, saves and redraws each committed drawing edit as it arrives. Pose moves update the separate guide. Unsaved manual changes pause assistant writes. Press **Ctrl+L** again to disconnect.
+
+The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. In Vector it offers **89 tools**, including **17** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. The assistant can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
+
+## Vector and Figure
+
+Choose **Vector** to work with `.genart` drawings. Press **N** to sketch, **Shift+B** to choose a brush, **V** to edit a path or **F1** for drawing actions. Choose **Figure** for pose guides. Finish any active operation, exit Pose and stop Vector Live before pressing **Ctrl+Tab** to return to Paint.
+
+The examples below use the original vector tools. The Mira screenshots show 0.280.0. Lagoon and Amber Orbit show Phase 099. [Vector and Figure guide](docs/GUIDE.md) · [Pose guide](docs/PHASE-160.md) · [Vector limits and checks](docs/PHASE-280.md)
 
 ## Work with a character sheet
 
@@ -39,7 +64,9 @@ The optional [sheet companion](docs/PHASE-230.md) is built from source. Keep fro
 
 [**Download Mira**](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/mira-001/Mira.genart) · [**Download the portrait**](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/mira-001/Mira-Portrait.genart) · [Drawing tests and known limits](docs/MIRA.md)
 
-Open `Mira.genart` with **Ctrl+O** and save a copy with **Ctrl+Shift+S**. Press **Shift+F3** to see the 16 original layers. Add a layer for coat shadows, then select **Raised sleeve** and click **+ Mask** to reproduce the 18-layer example above.
+Open `Mira.genart` with **Ctrl+O** and save a copy with **Ctrl+Shift+S**. Press **Shift+F3** to see the 16 original layers. Add a layer for coat shadows, then select **Raised sleeve** and click **+ Mask** to reproduce the 18-layer example below.
+
+![Mira holding a letter in Genesis Art Studio. The Layers panel shows a sleeve mask and 18 of 128 slots in use.](docs/Studio-280-Mira.jpg)
 
 Open the portrait and press **Ctrl+F11** to study the light and shadows side by side.
 
@@ -57,7 +84,8 @@ To check a preset before changing the drawing, use **File → [Compare saved exp
 
 Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHASE-105.md) to review them first or **Apply** to change the drawing immediately. In Layers, choose **Folders → Save shown variants as…**. A [saved expression](docs/PHASE-099.md) records the chosen layers by ID and name. Keep the drawing with it.
 
-## Recent features
+<details>
+<summary>Explore more vector and figure features by task</summary>
 
 | Task | Try it in Studio |
 | --- | --- |
@@ -115,6 +143,8 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Export a detail](docs/PHASE-049.md) | Frame a region with **Ctrl+R**. Set exact bounds, reuse a previous crop or set the output width or height. |
 | [Follow an assistant](#live-editing-with-an-assistant) | Press **Ctrl+F6** to follow Live edits. **Ctrl+Shift+F** frames the last change. |
 
+</details>
+
 ## Draw and edit
 
 Open [**Amber Orbit**](https://github.com/Federic20-collab/Genesis-Art-Studio/raw/refs/heads/main/art/orbit-001/Amber-Orbit.genart) and press **Ctrl+F11**. Compare the bright rings and the planet's shadow in color and grayscale. Edit on the left, then press **Shift+F5** to swap the two views. The exported colors stay the same.
@@ -141,14 +171,6 @@ Use **Ctrl+S** to keep editable paths, layers, masks and gradients in a `.genart
 | SVG | **Ctrl+Shift+E** | Vector outlines for tapered lines |
 
 [All save and export controls](docs/GUIDE.md#editable-drawings-and-export) · [Examples and file formats](docs/PHASE-004.md)
-
-## Live editing with an assistant
-
-Use **Assistant** in Paint or Materials to share a selected rectangle or the whole page. A compatible client can inspect the painting, propose a stroke for review or paint live on a selected layer, mask or map. In Materials you can also authorize linked channels. The [painting bridge](docs/PAINT-LIVE.md) provides four tools. Studio has no built-in image generator. You choose the client and model. The [vector assistant tests](docs/PHASE-229.md) cover the earlier editing protocol.
-
-In **Vector**, open a saved working copy and press **Ctrl+L** to enable Live for a trusted local client. Studio checks, saves and redraws each committed drawing edit as it arrives. Pose moves update the separate guide. Unsaved manual changes pause assistant writes. Press **Ctrl+L** again to disconnect.
-
-The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **89 tools**, including **17** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. The assistant can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
 
 ## Build and check
 
@@ -177,7 +199,7 @@ External tools, system libraries and third-party material keep their own terms. 
 
 1. Before creating a project file, enter its path, creation date, creator, source, inputs and license in `PROVENANCE.json`. Mark original text with the applicable SPDX identifier. For drawing and image formats, record the format and the editable inputs in the register. Keep the artwork checks in sync with any new paths.
 2. Keep editable originals and review the changes. Check the origin and terms of new inputs and preserve any applicable third-party notices.
-3. After reviewing intentional edits, append `-UpdateHashes` to the check command, inspect the diff and rerun the original command. Commit the reviewed files and checksums together.
+3. After reviewing intentional edits, append `--update-hashes` to the check command, inspect the diff and rerun the original command. Commit the reviewed files and checksums together.
 
 The checksum list omits itself. Git preserves each version of the list. Checksums detect changes against a baseline. They cannot establish authorship or clear rights.
 
