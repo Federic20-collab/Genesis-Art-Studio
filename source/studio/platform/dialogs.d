@@ -2133,7 +2133,7 @@ private void documentsFolder(ref FilePath folder)
 
 private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* current,
                     bool afterRecovery = false, PngMode* mode = null, RegionScale scale = RegionScale.init,
-                    int column = -1)
+                    int column = -1, bool binding = false)
 {
     const recovery = cmd == Command.recover;
     const layout = cmd == Command.loadGuides || cmd == Command.saveGuides;
@@ -2142,7 +2142,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     const svg = cmd == Command.svg || cmd == Command.pathsSvg;
     const png = cmd == Command.png || cmd == Command.pathsPng || cmd == Command.pngRegion || cmd == Command.pngComparison;
     const set = cmd == Command.viewSet || cmd == Command.planeSet;
-    const ext = look ? "gaslook"w : set ? "zip"w : layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
+    const ext = binding ? "gasbind"w : look ? "gaslook"w : set ? "zip"w : layout ? "gasguides"w : recovery ? "gasdraft"w : svg ? "svg"w : (png ? "png"w : "genart"w);
     const copy = cmd == Command.saveCopy || cmd == Command.savePaths;
     if (copy)
     {
@@ -2202,7 +2202,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
         documentsFolder(initial);
         if (initial[0]) dialog.lpstrInitialDir = initial.ptr;
     }
-    dialog.lpstrFilter = look ? "Studio expressions (*.gaslook)\0*.gaslook\0"w.ptr :
+    dialog.lpstrFilter = binding ? "Limb bindings (*.gasbind)\0*.gasbind\0"w.ptr :
+                         look ? "Studio expressions (*.gaslook)\0*.gaslook\0"w.ptr :
                          set ? "Figure views (*.zip)\0*.zip\0"w.ptr :
                          layout ? "Figure guide layouts (*.gasguides)\0*.gasguides\0"w.ptr :
                          recovery ? "Studio recovery copies (*.gasdraft)\0Draft-*.gasdraft\0"w.ptr :
@@ -2214,7 +2215,8 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     dialog.lpstrFile = path.ptr;
     dialog.nMaxFile = path.length;
     dialog.lpstrDefExt = ext.ptr;
-    dialog.lpstrTitle = cmd == Command.compareLook ? "Compare saved expression"w.ptr :
+    dialog.lpstrTitle = binding ? (open ? "Load a limb binding"w.ptr : "Save the current limb reference"w.ptr) :
+                         cmd == Command.compareLook ? "Compare saved expression"w.ptr :
                          cmd == Command.saveComparedLook ? "Save compared expression as"w.ptr :
                          look ? (open ? "Apply saved expression"w.ptr : "Save shown variants as an expression"w.ptr) :
                          cmd == Command.planeSet ? "Export 3D reference planes to a new ZIP"w.ptr :
@@ -2242,7 +2244,7 @@ private bool choose(HWND owner, Command cmd, ref FilePath path, const(wchar)* cu
     bool ok = n > ext.length+1 && path[n-ext.length-1] == '.';
     if (ok) foreach (i,c; ext)
         if ((path[n-ext.length+i] | 32) != c) ok = false;
-    if (!ok) error(owner,look ? "Choose a .gaslook filename for an expression."w : set ? "Choose a .zip filename for the figure views."w : layout ? "Choose a .gasguides file for a figure layout."w : recovery ? "Choose a Studio recovery copy."w : svg ? "Use a .svg filename."w : png ? "Use a .png filename."w :
+    if (!ok) error(owner,binding ? "Choose a .gasbind file."w : look ? "Choose a .gaslook filename for an expression."w : set ? "Choose a .zip filename for the figure views."w : layout ? "Choose a .gasguides file for a figure layout."w : recovery ? "Choose a Studio recovery copy."w : svg ? "Use a .svg filename."w : png ? "Use a .png filename."w :
                    "Use a .genart filename for an editable drawing."w);
     if (ok && png && mode)
     {
@@ -2275,6 +2277,11 @@ private const(wchar)[] expressionStatus(Placement status)
     if (status == Placement.unchanged) return "This expression is already visible"w;
     if (status == Placement.locked) return "Unlock the expression layers and masks first"w;
     return "Could not apply expression   /   Check the variant folders"w;
+}
+
+bool bindingFile(HWND owner, bool save, const(wchar)* drawing, ref FilePath path)
+{
+    return choose(owner,save ? Command.saveGuides : Command.loadGuides,path,drawing,true,null,RegionScale.init,-1,true);
 }
 
 // The layout has its own file picker and never replaces the drawing path,

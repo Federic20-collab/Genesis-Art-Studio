@@ -1232,7 +1232,7 @@ struct Session
         return proposalId && approvedRevision == revision && e.revision() == approvedHistory;
     }
 
-    private string propose(ref Reader r, const(wchar)* path, ref Block baseline, ref Editor e)
+    private string propose(ref Reader r, const(wchar)* path, ref Block baseline, ref Editor e, bool limb)
     {
         if (proposalId) return "proposal-busy";
         const area = PageRegion(r.number(maxPageEdge-1),r.number(maxPageEdge-1),
@@ -1243,14 +1243,31 @@ struct Session
         if (!area.valid(e.layers.page) || !readSet(r,e,allowed,locked))
             return locked ? "locked" : "invalid";
         foreach (i; 0 .. e.count)
-            if (allowed.has(i) && (e.strokes[i].invisible() || e.strokes[i].maskFor)) return "invalid";
-        const total = r.number(64);
+            if (allowed.has(i) && (e.strokes[i].invisible() || (!limb && e.strokes[i].maskFor))) return "invalid";
+        if (limb && !limbScope(e.scene(),allowed)) return "invalid";
+        const total = limb ? 1u : r.number(64);
         if (!total || r.failed) return "invalid";
         if (!unchanged(path,baseline)) return "conflict";
         proposed.count = e.count;
         proposed.layers = e.layers;
         proposed.items[0..e.count] = e.strokes[0..e.count];
-        foreach (j; 0 .. total)
+        if (limb)
+        {
+            const key = r.token();
+            auto mode = cast(LimbMode)(-1);
+            foreach (i, name; limbModeKeys)
+                if (equal(key,name)) mode = cast(LimbMode)i;
+            const band = r.number(100);
+            const origin = r.point();
+            const tip = r.point();
+            const dest = r.point();
+            const end = r.point();
+            LimbWarp warp;
+            if (!complete(r) || !warp.configure(e.layers.page,origin,tip,dest,end,mode,band)) return "invalid";
+            foreach (i; 0 .. e.count)
+                if (allowed.has(i) && !warp.apply(e.strokes[i],proposed.items[i])) return "invalid";
+        }
+        else foreach (j; 0 .. total)
         {
             r.skip();
             const start = r.pos;
@@ -1355,9 +1372,9 @@ struct Session
         const expected = r.number(uint.max);
         if (r.failed || !expected) { answer(w,"invalid"); return false; }
         if (expected != revision) { answer(w,"stale"); return false; }
-        if (equal(word,"propose-edit"))
+        if (equal(word,"propose-edit") || equal(word,"propose-limb"))
         {
-            const error = propose(r,path,baseline,e);
+            const error = propose(r,path,baseline,e,equal(word,"propose-limb"));
             if (error.length) answer(w,error);
             else describeProposal(w);
             return false;
@@ -2174,7 +2191,7 @@ struct Session
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-face"))
             return poseHead!true(word,probe,w,e.layers.page,path,baseline);
         if (pose && pose.editing) { answer(w,"paused"); return false; }
-        if (equal(word,"propose-edit") || equal(word,"review-edit") ||
+        if (equal(word,"propose-edit") || equal(word,"propose-limb") || equal(word,"review-edit") ||
             equal(word,"edit-image") || equal(word,"resolve-edit"))
             return proposalCommand(word,r,w,path,baseline,e);
         if (equal(word,"check-seam"))

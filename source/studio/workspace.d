@@ -249,7 +249,7 @@ enum PoseAction { none, undo, redo, reset, fit, pivot, pins, head, save, trace, 
                   palmDone, palmLeft, palmRight, palmAngle, palmWidth, palmLength, palmWrist,
                   palmLess, palmValue, palmMore, palmBases, palmTips, palmRemove, palmDetail, quickThumb,
                   contact, cardTab, shoeTab, depthTab, rollTab, contactSide, contactLess, contactField, contactMore, neutral,
-                  bindLimb, bindApply }
+                  bindLimb, bindApply, bindMode, bindBand, bindCompare, bindSave, bindOpen }
 
 struct Workspace
 {
@@ -264,7 +264,63 @@ struct Workspace
     private Page boundPage;
     private Point bindRoot, bindTip;
     private JointPoint shownRoot, shownTip;
-    private Mapping shownMap;
+    private LimbWarp shownMap;
+    LimbMode limbMode;
+    int limbBand = 50;
+    bool showRest;
+
+    bool captureLimb(out LimbReference frame) const
+    {
+        if (!currentBinding()) return false;
+        frame = LimbReference(boundJoint,limbMode,limbBand,bindRoot,bindTip,boundMembers);
+        return true;
+    }
+
+    bool recallLimb(ref const LimbReference frame)
+    {
+        if (!pose.editing || pose.dragging || binding || contactPanel || adjustingForms ||
+            adjustingHead || adjustingPalms || !pivotJoint(frame.joint) || !limbScope(editor.scene(),frame.parts))
+            return false;
+        LimbWarp check;
+        if (!check.configure(editor.layers.page,frame.root,frame.tip,frame.root,frame.tip,frame.mode,frame.transition))
+            return false;
+        int[maxCurves] selected = void, prior = void;
+        int count, old;
+        foreach (i; 0 .. editor.count)
+        {
+            if (frame.parts.has(i)) selected[count++] = i;
+            if (editor.selectedAt(i)) prior[old++] = i;
+        }
+        const original = pose.selected, primary = editor.selected;
+        pose.selected = frame.joint;
+        if (!editor.selectRows(selected[0..count]) || !beginBinding())
+        {
+            pose.selected = original;
+            editor.selectRows(prior[0..old],primary);
+            return false;
+        }
+        bindRoot = frame.root;
+        bindTip = frame.tip;
+        limbMode = frame.mode;
+        limbBand = frame.transition;
+        previewBinding();
+        return true;
+    }
+
+    void limbAction(PoseAction a, bool reverse)
+    {
+        if (!binding) return;
+        if (a == PoseAction.bindCompare) showRest = !showRest;
+        else
+        {
+            showRest = false;
+            if (a == PoseAction.bindMode) limbMode = cast(LimbMode)((limbMode+(reverse ? 2 : 1))%3);
+            else if (a == PoseAction.bindBand) limbBand = (limbBand+(reverse ? 80 : 0))%100+10;
+        }
+        previewBinding();
+    }
+
+
     private bool boundReady;
     private wstring bindStatus;
     private wstring bindHelp;
@@ -297,13 +353,12 @@ struct Workspace
             report = bindHelp;
             return false;
         }
-        foreach (i, ref item; editor.scene()) if (editor.selectedAt(cast(int)i))
-            if (!item.editable() || item.maskFor)
-            {
-                bindHelp = "Use visible, unlocked paths outside mask rows"w;
-                report = bindHelp;
-                return false;
-            }
+        if (!limbScope(editor.scene(),editor.selectedMask()))
+        {
+            bindHelp = "Select all linked rows and check locks"w;
+            report = bindHelp;
+            return false;
+        }
         boundPage = editor.layers.page;
         bindRoot = pose.pose.joints[j-1].pixels(boundPage);
         bindTip = pose.pose.joints[j].pixels(boundPage);
@@ -319,6 +374,9 @@ struct Workspace
             report = bindHelp;
             return false;
         }
+        limbMode = LimbMode.rigid;
+        limbBand = 50;
+        showRest = false;
         boundJoint = j;
         boundRevision = editor.revision;
         boundMembers = editor.selectedMask();
@@ -344,15 +402,16 @@ struct Workspace
         if (!currentBinding()) { bindStatus = "Selection changed. Cancel and bind again."w; return; }
         shownRoot = pose.pose.joints[boundJoint-1];
         shownTip = pose.pose.joints[boundJoint];
-        if (!rigidLimb(boundPage,bindRoot,bindTip,shownRoot.pixels(boundPage),shownTip.pixels(boundPage),shownMap))
-        { bindStatus = "Separate the two joints"w; return; }
-        if (shownMap.cosine == 1 && !shownMap.sine && shownMap.offset == Point.init)
+        if (!shownMap.configure(boundPage,bindRoot,bindTip,shownRoot.pixels(boundPage),shownTip.pixels(boundPage),limbMode,limbBand))
+        { bindStatus = "Check reach or angle"w; return; }
+        if (shownMap.rigid.cosine == 1 && !shownMap.rigid.sine && shownMap.rigid.offset == Point.init &&
+            (limbMode == LimbMode.rigid || shownMap.scale == 1))
         { bindStatus = "Move the limb to preview"w; return; }
         auto rows = (cast(Stroke*)boundMemory.bytes.ptr)[0..editor.count];
         bool difference;
         foreach (i, ref item; editor.scene()) if (boundMembers.has(cast(int)i))
         {
-            if (!item.editable() || item.maskFor || !shownMap.apply(item,rows[i]))
+            if (!item.editable() || !shownMap.apply(item,rows[i]))
             { bindStatus = "Blocked. Check page edges and locks."w; return; }
             if (rows[i] != item) difference = true;
         }
@@ -363,7 +422,7 @@ struct Workspace
 
     bool bindingReady() const
     {
-        return boundReady && currentBinding() && !pose.rejected &&
+        return boundReady && !showRest && currentBinding() && !pose.rejected &&
                pose.pose.joints[boundJoint-1] == shownRoot && pose.pose.joints[boundJoint] == shownTip;
     }
 
@@ -375,7 +434,7 @@ struct Workspace
     bool applyBinding()
     {
         if (!bindingReady || pose.dragging || dragging) return false;
-        if (!editor.changeGeometry(shownMap) || editor.revision == boundRevision)
+        if (!editor.changeLimb(shownMap) || editor.revision == boundRevision)
         {
             bindStatus = "Drawing unchanged. Check Undo memory."w;
             return false;
@@ -935,6 +994,8 @@ struct Workspace
         if (!pose.editing || pose.dragging || dragging) return false;
         if (a == PoseAction.bindLimb) return !contactPanel && !adjustingForms && !adjustingPalms && !adjustingHead;
         if (a == PoseAction.bindApply) return bindingReady;
+        if (a == PoseAction.bindOpen) return !binding && !contactPanel && !adjustingForms && !adjustingPalms && !adjustingHead;
+        if (a >= PoseAction.bindMode) return binding && (a != PoseAction.bindBand || limbMode == LimbMode.bend);
         if (binding && (a >= PoseAction.side || a == PoseAction.head || a == PoseAction.trace ||
                         a == PoseAction.reset || a == PoseAction.save)) return false;
         if (a >= PoseAction.contact) return a == PoseAction.contact || contactPanel;
@@ -1021,11 +1082,17 @@ struct Workspace
         if (a >= PoseAction.side)
         {
             const y = cast(float)(view.top+view.height);
-            if (a == PoseAction.bindLimb) return binding ? Box(8,y+5,98,y+35) : Box(220,y+5,282,y+35);
-            if (a == PoseAction.bindApply) return Box(windowWidth-112,y+5,windowWidth-8,y+35);
+            if (a == PoseAction.bindOpen) return Box(240,y+5,282,y+35);
+            if (a == PoseAction.bindLimb) return binding ? Box(6,y+5,72,y+35) : Box(195,y+5,236,y+35);
+            if (a == PoseAction.bindApply) return Box(windowWidth-80,y+5,windowWidth-6,y+35);
+            if (a >= PoseAction.bindMode)
+            {
+                const x = 76+64*(a-PoseAction.bindMode);
+                return Box(x,y+5,x+60,y+35);
+            }
             if (a >= PoseAction.contact)
             {
-                if (!contactPanel) return Box(143,y+5,216,y+35);
+                if (!contactPanel) return Box(139,y+5,192,y+35);
                 static immutable float[11] edges = [0,54,106,158,218,264,321,361,505,545,608];
                 const index = a-PoseAction.contact;
                 const scale = clamp((windowWidth-8)/608.0,1.0,1.26);
@@ -1045,7 +1112,7 @@ struct Workspace
                 const x = (cast(float)windowWidth-608*scale)/2;
                 return Box(cast(float)(x+edges[index]*scale+2),y+5,cast(float)(x+edges[index+1]*scale-2),y+35);
             }
-            if (a == PoseAction.palms) return Box(75,y+5,139,y+35);
+            if (a == PoseAction.palms) return Box(71,y+5,135,y+35);
             if (a >= PoseAction.front)
             {
                 static immutable float[12] headEdges = [0,54,100,148,201,255,321,363,429,471,527,598];
@@ -1062,7 +1129,7 @@ struct Workspace
                 // Leave the normal status line and pose controls intact
                 // until the artist opens the separate row of form controls.
                 const w = cast(float)windowWidth;
-                if (a == PoseAction.forms) return Box(8,y+5,adjustingForms ? 84 : 71,y+35);
+                if (a == PoseAction.forms) return Box(8,y+5,adjustingForms ? 84 : 67,y+35);
                 if (a == PoseAction.clearForms || a == PoseAction.backForms) return Box(w-92,y+5,w-8,y+35);
                 static immutable float[7] edges = [0,78,143,201,245,387,431];
                 const index = a >= PoseAction.highView ? a-PoseAction.highView : a-PoseAction.ribs;
@@ -1092,9 +1159,9 @@ struct Workspace
         if (!pose.editing) return PoseAction.none;
         if (p.y >= view.top+view.height && !adjustingForms && !adjustingHead && !adjustingPalms)
         {
-            if (!contactPanel) foreach (a; [PoseAction.bindLimb,PoseAction.bindApply])
+            if (!contactPanel) foreach (a; [PoseAction.bindLimb,PoseAction.bindOpen,PoseAction.bindApply,PoseAction.bindMode,PoseAction.bindBand,PoseAction.bindCompare,PoseAction.bindSave])
             {
-                if (a == PoseAction.bindApply && !binding) continue;
+                if (a != PoseAction.bindLimb && binding == (a == PoseAction.bindOpen)) continue;
                 const b = poseButton(a);
                 if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return a;
             }
@@ -4639,10 +4706,21 @@ struct Renderer
             panel(apply,5,ui.bindingReady ? 0x67d9b4 : 0x333640);
             label("Cancel"w,buttonFont,cancel,light);
             label("Apply"w,buttonFont,apply,ui.bindingReady ? pad : muted);
-            Label name;
+            Label band, name;
+            band.number(ui.limbBand); band.add("%"w);
+            foreach (a; [PoseAction.bindMode,PoseAction.bindBand,PoseAction.bindCompare,PoseAction.bindSave])
+            {
+                const b = ui.poseButton(a);
+                const nameText = a == PoseAction.bindMode ? limbModeNames[ui.limbMode] :
+                    a == PoseAction.bindBand ? band.text() : a == PoseAction.bindSave ? "Store"w :
+                    ui.showRest ? "Preview"w : "Before"w;
+                const current = a == PoseAction.bindMode || (a == PoseAction.bindCompare && ui.showRest);
+                panel(b,5,current ? 0xadd6ff : a == over ? 0x494c59 : 0x333640);
+                label(nameText,keyFont,b,current ? pad : ui.canPose(a) ? light : muted);
+            }
             name.add(jointNames[ui.boundJoint]); name.add("   /   "w); name.number(ui.boundMembers.count);
-            label(name.text(),keyFont,Box(100,h,243,h+ExportRegion.bottom),accent);
-            label(ui.bindStatus,keyFont,Box(243,h,apply.left-2,h+ExportRegion.bottom),light);
+            if (w >= 870) label(name.text(),keyFont,Box(336,h,474,h+ExportRegion.bottom),accent);
+            label(ui.showRest ? "Original artwork"w : ui.bindStatus,keyFont,Box(w >= 870 ? 474 : 336,h,apply.left-2,h+ExportRegion.bottom),light);
             return;
         }
         if (ui.contactPanel)
@@ -4823,6 +4901,9 @@ struct Renderer
             }
             return;
         }
+        const open = ui.poseButton(PoseAction.bindOpen);
+        panel(open,5,over == PoseAction.bindOpen ? 0x494c59 : 0x333640);
+        label("Load"w,keyFont,open,light);
         const bind = ui.poseButton(PoseAction.bindLimb);
         panel(bind,5,over == PoseAction.bindLimb ? 0x494c59 : 0x333640);
         label("Bind"w,keyFont,bind,light);

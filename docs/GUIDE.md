@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 181** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 189** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -132,6 +132,8 @@ From Palms, press **Q** or choose [Shape](PHASE-175.md) for a continuous hand ou
 Choose **Contact** in Pose. Press **2** for a [card grip](PHASE-176.md), **3** for a [shoe](PHASE-177.md), **4** for a [separate floor](PHASE-178.md) or **5** for [foot roll](PHASE-179.md). Use **Add** if a guide is missing. **C** switches sides. **D** cycles fields and **J / K** change the value. Hold Shift to step faster or reverse the field cycle. **X** uses the last button, which adds, resets or zeroes the current group. **Esc** returns to the main pose controls. Card, shoe and depth settings use layout 17. Feet can sit on different support lines. A positive roll holds the toe and raises the heel.
 
 To [move artwork with a joint](PHASE-180.md), first select the artwork in Edit. Open Pose, line up the guide, select a wrist, elbow, knee or ankle and choose **Bind** or **Z**. Drag to preview. **P** toggles fixed-length pivots. [Apply](PHASE-181.md) with **Shift+Enter** for one undoable drawing edit. **Esc** releases the binding and retains the current pose. Only the selected paths move. The temporary binding ends when applied or canceled.
+
+Use **M** for [Fit](PHASE-182.md) or [Bend](PHASE-183.md), **D** for the transition and **B** to [compare](PHASE-186.md). Check [handles and gradients](PHASE-184.md) and include [linked rows](PHASE-185.md). **Store** saves a [binding](PHASE-187.md) for the unchanged source drawing. Choose **Load** from Pose to try another target.
 
 With Head open, choose [Face](PHASE-168.md) or press **M**. Adjust **Nose**, **Mouth**, **Width** (mouth span), **Ears** (center level) or **Ear size** with **J / K** or **− / +**. The eyes, nose and mouth stay at least four percentage points apart vertically in the head frame. **Back**, **M** or **Esc** returns to Head. **Remove** in Face removes only the new marks. **Remove** in Head removes the entire head guide. With Face enabled and head pitch at zero, **Ctrl+F8** saves a separate version 9 layout for Studio 0.168.0 or later.
 

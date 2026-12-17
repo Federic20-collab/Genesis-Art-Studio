@@ -18,4 +18,4 @@ The preview uses temporary memory. Invalid motion shows the unchanged drawing. T
 
 This version moves all selected paths by one rigid transform. It preserves drawing order and identifiers and carries active gradient endpoints along with the contour. It does not infer a mask, attach unselected paths, blend across a joint or store a rig. Check for a gap or overlap at the join and compare the result with your original. See [Live](LIVE.md) for what an assistant can inspect.
 
-[Previous · Limb frame](PHASE-180.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)
+[Previous · Limb frame](PHASE-180.md) · [Next](PHASE-182.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)

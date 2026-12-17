@@ -6,7 +6,8 @@ import core.sys.windows.winerror : ERROR_FILE_NOT_FOUND;
 import core.sys.windows.winnt;
 import studio.curves;
 import studio.brushes;
-import studio.pose : Pose, jointKeys, jointCount, poseUnit, FootAction, footKeys;
+import studio.transform : LimbMode, LimbReference, LimbWarp, limbScope;
+import studio.pose : pivotJoint, Pose, jointKeys, jointCount, poseUnit, FootAction, footKeys;
 import studio.pencil : Stabilizer;
 import studio.view : Point, FigureGuides, Landmarks, FaceGuides;
 import studio.presets;
@@ -327,6 +328,79 @@ bool loadLayout(const(wchar)* path, ref GuideLayout result)
     if (!readProject(path,data)) return false;
     scope(exit) data.free();
     return parseLayout(data.bytes,result);
+}
+
+// Store references only. The canonical drawing checksum detects stale
+// input. It is a consistency check, never a trust or authorization token.
+private bool sourceStamp(const(Stroke)[] items, ref const LayerStack layers, out uint stamp)
+{
+    import studio.document : serialize;
+    Block bytes;
+    if (!bytes.allocate(maxInput)) return false;
+    scope(exit) bytes.free();
+    auto w = Writer(bytes.bytes);
+    LayerStack stack = layers;
+    if (!serialize(w,items,stack) || w.failed) return false;
+    stamp = 2166136261u;
+    foreach (ubyte b; cast(ubyte[])bytes.bytes[0 .. w.used]) stamp = (stamp ^ b)*16777619u;
+    return true;
+}
+
+bool parseBinding(const(char)[] bytes, const(Stroke)[] items, ref const LayerStack layers, ref LimbReference result)
+{
+    if (bytes.length > 16384) return false;
+    auto r = Reader(bytes);
+    if (!r.take("GenesisArtStudioBinding") || r.number(1) != 1 || !r.take("source")) return false;
+    const saved = r.number(uint.max);
+    uint stamp;
+    if (!sourceStamp(items,layers,stamp) || stamp != saved || !r.take("frame")) return false;
+    LimbReference next;
+    next.joint = r.number(jointCount-1);
+    next.mode = cast(LimbMode)r.number(LimbMode.max);
+    next.transition = r.number(100);
+    next.root = r.point();
+    next.tip = r.point();
+    LimbWarp check;
+    if (!pivotJoint(next.joint) || !check.configure(layers.page,next.root,next.tip,next.root,next.tip,next.mode,next.transition) ||
+        !r.take("paths")) return false;
+    const n = r.number(maxCurves);
+    if (!n || n > items.length) return false;
+    ObjectIndex index;
+    index.build(items);
+    foreach (i; 0 .. n)
+    {
+        const id = r.number(uint.max-1);
+        if (!id || !next.parts.add(index.find(id))) return false;
+    }
+    r.skip();
+    if (r.failed || r.pos != bytes.length || !limbScope(items,next.parts)) return false;
+    result = next;
+    return true;
+}
+
+bool loadBinding(const(wchar)* path, const(Stroke)[] items, ref const LayerStack layers, ref LimbReference frame)
+{
+    Block bytes;
+    if (!readProject(path,bytes)) return false;
+    scope(exit) bytes.free();
+    return parseBinding(bytes.bytes,items,layers,frame);
+}
+
+bool saveBinding(const(wchar)* path, const(Stroke)[] items, ref const LayerStack layers, ref const LimbReference frame)
+{
+    uint stamp;
+    if (!sourceStamp(items,layers,stamp) || !limbScope(items,frame.parts)) return false;
+    char[16384] bytes = void;
+    auto w = Writer(bytes[]);
+    w.add("GenesisArtStudioBinding 1\nsource "); w.number(stamp);
+    w.add("\nframe "); w.number(frame.joint); w.put(' '); w.number(frame.mode); w.put(' '); w.number(frame.transition);
+    w.point(frame.root); w.point(frame.tip);
+    w.add("\npaths "); w.number(frame.parts.count);
+    foreach (i, ref item; items) if (frame.parts.has(cast(int)i)) { w.put(' '); w.number(item.id); }
+    w.put('\n');
+    LimbReference verified;
+    return !w.failed && parseBinding(bytes[0 .. w.used],items,layers,verified) && verified == frame &&
+           writeFile(path,bytes[0 .. w.used]);
 }
 
 // The same bounded payload is used for local persistence and Live inspection.

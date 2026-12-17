@@ -1886,7 +1886,8 @@ private int bindingChecks()
 {
     import studio.pose : Joint, JointPoint, Pose;
     import studio.curves : Gradient, FillKind, length, minus;
-    import studio.transform : Mapping, rigidLimb;
+    import studio.transform : Mapping, rigidLimb, LimbMode, LimbWarp, LimbReference, Members, limbScope;
+    import studio.curves : plus, times;
     import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
     if (CoInitializeEx(null,2) < 0) return 690;
     scope(exit) CoUninitialize();
@@ -1908,6 +1909,34 @@ private int bindingChecks()
     items[1].h2 = Point(536,788);
     items[2].span(Point(770,790),Point(840,850));
     items[2].locked = true;
+    LimbWarp warp;
+    if (warp.configure(page,parent,start,parent,Point(421,800),LimbMode.fit,50) ||
+        warp.configure(page,parent,start,parent,Point(220,800),LimbMode.bend,50) ||
+        !warp.configure(page,parent,start,parent,Point(420,1100),LimbMode.fit,50) ||
+        warp.map(Point(520,815)) != Point(405,950) || warp.map(start) != Point(420,1100)) return 721;
+    if (!warp.configure(page,parent,start,parent,end,LimbMode.bend,50) ||
+        warp.map(Point(370,800)) != Point(370,800) || warp.map(Point(470,800)) != Point(420,850) ||
+        warp.map(Point(420,810)) != Point(415,805)) return 722;
+    const a = items[1].a, v = minus(items[1].h1,a);
+    const tangent = times(minus(warp.map(plus(a,times(v,1e-5))),warp.map(minus(a,times(v,1e-5)))),5e4);
+    if (length(minus(tangent,minus(warp.control(a,items[1].h1),warp.map(a)))) > 1e-5 ||
+        !warp.apply(items[0],applied[0]) || applied[0].gradient.start!=warp.map(items[0].gradient.start) ||
+        applied[0].gradient.end!=warp.map(items[0].gradient.end)) return 723;
+    foreach (useMask; [false,true])
+    {
+        applied[]=items[];
+        applied[0].layer=3;
+        applied[1].layer=4;
+        if (useMask) applied[0].maskFor=4;
+        else applied[0].clipBase=4;
+        Members scopeSet;
+        scopeSet.add(1);
+        if (limbScope(applied[],scopeSet)) return 724;
+        scopeSet.add(0);
+        if (!limbScope(applied[],scopeSet)) return 725;
+        applied[1].locked=true;
+        if (limbScope(applied[],scopeSet)) return 726;
+    }
     Mapping forward, back;
     if (rigidLimb(page,parent,parent,parent,end,forward) ||
         rigidLimb(page,parent,start,parent,parent,forward)) return 691;
@@ -1973,6 +2002,25 @@ private int bindingChecks()
             !renderer.paint(null,size,desk) || desk.editor.canUndo() || desk.editor.scene()!=items[]) return 705;
         const sample = desk.view.screen(Point(390,925));
         if (probe.rgb(cast(uint)(sample.x*dpi/96),cast(uint)(sample.y*dpi/96)) == 0xffffff) return 706;
+        desk.limbAction(PoseAction.bindMode,false);
+        desk.limbAction(PoseAction.bindMode,false);
+        desk.limbAction(PoseAction.bindBand,false);
+        LimbReference frame;
+        if (!desk.captureLimb(frame) || frame.mode != LimbMode.bend || frame.transition!=60) return 727;
+        desk.releaseBinding();
+        if (!desk.editor.selectId(12) || !desk.recallLimb(frame) || desk.editor.selectionCount()!=2 ||
+            desk.limbBand!=60 || !desk.bindingReady || desk.bindingScene()[1]==curve) return 728;
+        foreach (action; [PoseAction.bindMode,PoseAction.bindBand,PoseAction.bindCompare,PoseAction.bindSave])
+        {
+            const box = desk.poseButton(action);
+            if (desk.poseHit(Point(box.left+4,box.top+6))!=action) return 729;
+        }
+        desk.limbAction(PoseAction.bindCompare,false);
+        if (desk.bindingReady || desk.applyBinding() || desk.bindingScene()!=items[] ||
+            !renderer.paint(null,size,desk)) return 730;
+        desk.limbAction(PoseAction.bindCompare,false);
+        if (!desk.bindingReady || !renderer.paint(null,size,desk)) return 731;
+        desk.limbAction(PoseAction.bindMode,false);
         applied[] = desk.bindingScene()[];
         if (applied[0].gradient.start!=Point(440,820) || applied[0].gradient.end!=Point(400,940) ||
             applied[0].id!=11 || applied[1] != curve || applied[2]!=items[2] ||

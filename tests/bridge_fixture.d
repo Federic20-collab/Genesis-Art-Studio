@@ -66,7 +66,8 @@ private bool exchange(HANDLE sink, size_t length)
         foreach (i; 0 .. editor.count)
             if (!editor.strokes[i].equivalent(verify.items[i])) return false;
         editor.redo();
-        if (editor.canRedo()) return false;
+        // Compare the entire redone state with the newly committed disk image below.
+        if (editor.canRedo() || !editor.canUndo() || editor.dirty()) return false;
     }
     w.put('\n');
     const conflict = w.used >= 9 && output[0..9] == "conflict ";

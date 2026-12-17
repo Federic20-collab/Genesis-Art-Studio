@@ -983,6 +983,21 @@ struct Editor
         return result;
     }
 
+    // Revalidate all rows at the final drawing boundary. A failed
+    // mapping or history allocation cannot publish a partial selection.
+    bool changeLimb(ref const LimbWarp warp)
+    {
+        if (busy() || plotting() || selected < 0 || warp.rigid.page != layers.page ||
+            !limbScope(scene(),chosen.parts)) return false;
+        foreach (i; 0 .. count)
+        {
+            if (!chosen.parts.has(i)) staged[i] = strokes[i];
+            else if (!warp.apply(strokes[i],staged[i])) return false;
+        }
+        if (scene() == staged[0..count]) return false;
+        return commitAs(staged[0..count],chosen);
+    }
+
     bool changeGeometry(Mapping m)
     {
         m.page = layers.page;

@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 84);
+    assert(tools.length == 85);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -1146,6 +1146,44 @@ private void runTests()
         assert(drawing() == baseline);
         server.finish();
         server = new Server(false,execute,emit);
+        {
+            const testId = panel("Reach",1,40,60,90,120,100);
+            auto limbRest = drawing();
+            auto old = call("capacity");
+            auto region = obj("x",20,"y",40,"width",130,"height",100);
+            J limb(string kind, int end)
+            {
+                return obj("revision",revision,"allowedIds",[testId],"region",region,"scale",200,
+                           "mode",kind,"sourceRoot",[40,60],"sourceTip",[90,60],
+                           "targetRoot",[40,60],"targetTip",[end,60]);
+            }
+            auto stale = limb("bend",120);
+            stale["revision"] = revision-1;
+            reject("propose_limb",stale);
+            reject("propose_limb",limb("fit",40));
+            auto small = limb("fit",120);
+            small["region"] = obj("x",20,"y",40,"width",80,"height",100);
+            assert(call("propose_limb",small,true).str.canFind("outside the allowed region"));
+            auto offer = limb("bend",120);
+            offer["band"] = 80;
+            auto proof = call("propose_limb",offer);
+            assert(proof["changedIds"] == J([testId]) && reply["result"]["content"].array.length == 3);
+            assert(call("review_edit",obj("revision",revision)) == proof);
+            auto resolve = obj("revision",revision,"proposalId",proof["proposalId"],"action","discard");
+            assert(call("resolve_edit",resolve)["result"].str == "discarded");
+            assert(drawing() == limbRest && call("capacity") == old);
+            proof = call("propose_limb",limb("fit",120));
+            auto png = reply["result"]["content"][2]["data"].str;
+            assert(proof["changedPixels"].integer == 1800);
+            resolve["action"] = "accept";
+            reject("resolve_edit",resolve);
+            resolve["proposalId"] = proof["proposalId"];
+            edit("resolve_edit",resolve);
+            assert(call("capacity")["undo"].integer == old["undo"].integer+1);
+            assert(render(obj("crop",region,"scale",200,"background","transparent"),260,200) == png);
+            edit("remove",obj("id",testId));
+            assert(drawing() == baseline);
+        }
         // Original wrist test. Extend only the wrist across the four-pixel
         // gap. The cuff and all history must survive every rejected attempt.
         {

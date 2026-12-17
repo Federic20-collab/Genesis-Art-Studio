@@ -127,6 +127,18 @@ J[] catalog(bool readOnly)
             "scale",obj("type","integer","minimum",100,"maximum",400,"enum",[100,200,400]),
             "changes",arrayOf(correction,1,64,"Ordered geometry operations on the allowed IDs.")),
         ["revision","allowedIds","region","changes"],true);
+    add("propose_limb","Preview a limb movement",
+        "Propose a rigid turn, length fit or smooth joint bend between two root-to-tip frames. " ~
+        "Supply complete clip and mask sets. Inspect both PNGs before resolving the proposal. " ~
+        "This stages drawing paths only. Requires Studio 0.189.0+.",
+        obj("revision",revision,"allowedIds",arrayOf(id,1,maxCurves,"Unique, visible, unlocked artwork IDs."),
+            "region",obj("type","object","properties",obj("x",pixelX,"y",pixelY,
+                "width",integer(1,8192,"Region width."),"height",integer(1,8192,"Region height.")),
+                "required",["x","y","width","height"],"additionalProperties",false),
+            "scale",obj("type","integer","minimum",100,"maximum",400,"enum",[100,200,400]),
+            "mode",choices("rigid","fit","bend"),"band",integer(10,100,"Bend length as a percentage of the source span. Default 50."),
+            "sourceRoot",point,"sourceTip",point,"targetRoot",point,"targetTip",point),
+        ["revision","allowedIds","region","mode","sourceRoot","sourceTip","targetRoot","targetTip"],true);
     add("review_edit","Review the pending correction",
         "Retrieve the pending proposal ID, changed pixels and matching before and after PNGs without saving.",
         obj("revision",revision),["revision"],true);

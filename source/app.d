@@ -8,7 +8,7 @@ import core.sys.windows.commdlg : ChooseColorW, CHOOSECOLORW, CC_FULLOPEN, CC_RG
 import studio.palette;
 import studio.platform.pen;
 import studio.presets;
-import studio.platform.swatchfile : SwatchFile, BrushFile, GuideLayout, VariantPreset;
+import studio.platform.swatchfile : SwatchFile, BrushFile, GuideLayout, VariantPreset, saveBinding, loadBinding;
 import studio.brushes;
 import studio.curves : ObjectName, nameLimit;
 import studio.platform.dialogs;
@@ -23,7 +23,7 @@ import studio.platform.direct2d : Pixels;
 import studio.view;
 import studio.pose : jointCount, FootAction;
 import studio.editor;
-import studio.transform : ObjectSpacing, SizeMatch;
+import studio.transform : ObjectSpacing, SizeMatch, LimbReference;
 import studio.nodes;
 import studio.contour : maxNodes;
 import studio.workspace;
@@ -1416,6 +1416,23 @@ private struct Studio
                 else ui.beginBinding();
                 break;
             case PoseAction.bindApply: ui.applyBinding(); break;
+            case PoseAction.bindMode: case PoseAction.bindBand: case PoseAction.bindCompare:
+                ui.limbAction(a,GetKeyState(VK_SHIFT) < 0); break;
+            case PoseAction.bindSave: case PoseAction.bindOpen:
+            {
+                import studio.platform.files : FilePath;
+                const save = a == PoseAction.bindSave;
+                LimbReference frame;
+                FilePath file = 0;
+                if (save && !ui.captureLimb(frame)) break;
+                if (!bindingFile(window,save,projects.path.ptr,file)) break;
+                const ok = save ? saveBinding(file.ptr,ui.editor.scene(),ui.editor.layers,frame) :
+                    loadBinding(file.ptr,ui.editor.scene(),ui.editor.layers,frame) && ui.recallLimb(frame);
+                if (!ok) MessageBoxW(window,save ? "Could not save this limb reference."w.ptr :
+                    "Check the original drawing, selection dependencies and binding file."w.ptr,
+                    "Limb binding"w.ptr,MB_OK|MB_ICONWARNING);
+                break;
+            }
             case PoseAction.contact: case PoseAction.cardTab: case PoseAction.shoeTab:
             case PoseAction.depthTab: case PoseAction.rollTab: case PoseAction.contactSide:
             case PoseAction.contactField: case PoseAction.contactLess: case PoseAction.contactMore: case PoseAction.neutral:
@@ -1476,6 +1493,9 @@ private struct Studio
             else ui.report = "Finish Pose with Enter or Esc to use drawing commands"w;
         }
         else if (code == 'Z' || (ui.binding && code == VK_ESCAPE)) poseAction(PoseAction.bindLimb);
+        else if (ui.binding && code == 'M') poseAction(PoseAction.bindMode);
+        else if (ui.binding && code == 'D') poseAction(PoseAction.bindBand);
+        else if (ui.binding && code == 'B') poseAction(PoseAction.bindCompare);
         else if (ui.binding && shift && code == VK_RETURN) poseAction(PoseAction.bindApply);
         else if (code >= '2' && code <= '5')
         {

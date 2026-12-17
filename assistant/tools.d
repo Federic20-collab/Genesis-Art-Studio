@@ -1274,11 +1274,19 @@ private struct Client
                    "framePixels",[w,h]);
     }
 
-    J reviewEdit(J a, bool fresh)
+    J reviewEdit(J a, bool fresh, bool limb = false)
     {
         const revision = asUint(a["revision"]);
         auto command = "review-edit " ~ revision.to!string;
-        if (fresh)
+        if (limb)
+        {
+            auto area = a["region"], ids = a["allowedIds"];
+            command = format!"propose-limb %s %s %s %s %s %s %s %s %s %s"(revision,
+                asUint(area["x"]),asUint(area["y"]),asUint(area["width"]),asUint(area["height"]),
+                asUint(a.field("scale",J(100))),ids.array.length,token(ids),a["mode"].str,asUint(a.field("band",J(50))));
+            foreach (name; ["sourceRoot","sourceTip","targetRoot","targetTip"]) command ~= " " ~ coord(a[name]);
+        }
+        else if (fresh)
         {
             auto area = a["region"], ids = a["allowedIds"];
             string[] changes;
@@ -1702,6 +1710,7 @@ J callTool(Send send, J tool, J args)
         case "preview": return client.preview(args);
         case "inspect_pixel": return client.inspectPixel(args);
         case "propose_edit": return client.reviewEdit(args,true);
+        case "propose_limb": return client.reviewEdit(args,true,true);
         case "review_edit": return client.reviewEdit(args,false);
         case "resolve_edit": return client.resolveEdit(args);
         case "check_seam": return client.checkSeam(args);

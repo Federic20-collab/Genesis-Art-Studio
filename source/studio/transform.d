@@ -164,6 +164,117 @@ bool rigidLimb(Page page, Point from, Point oldTip, Point to, Point newTip, out 
     return true;
 }
 
+struct LimbReference
+{
+    int joint = -1;
+    LimbMode mode;
+    int transition = 50;
+    Point root, tip;
+    Members parts;
+}
+
+enum LimbMode : int { rigid, fit, bend }
+immutable string[3] limbModeKeys = ["rigid","fit","bend"];
+immutable wstring[3] limbModeNames = ["Rigid","Fit","Bend"];
+
+// A fit changes only the longitudinal component. Bend transitions
+// from parent translation to the fitted frame across a band at the joint.
+struct LimbWarp
+{
+    Mapping rigid;
+    LimbMode mode;
+    Point along, target, root;
+    double span, scale, band;
+
+    bool configure(Page page, Point origin, Point tip, Point dest, Point end, LimbMode kind, int percent)
+    {
+        if (percent < 10 || percent > 100 || kind < 0 || kind > LimbMode.max ||
+            !rigidLimb(page,origin,tip,dest,end,rigid)) return false;
+        foreach (p; [origin,tip,dest,end])
+            if (!(p.x >= 0 && p.y >= 0 && p.x <= page.width && p.y <= page.height)) return false;
+        mode = kind;
+        root = dest;
+        span = length(minus(tip,origin));
+        const reach = length(minus(end,dest));
+        scale = reach/span;
+        along = times(minus(tip,origin),1/span);
+        target = times(minus(end,dest),1/reach);
+        band = span*percent/200;
+        return mode == LimbMode.rigid || (scale >= 0.125 && scale <= 8 &&
+               (mode != LimbMode.bend || rigid.cosine > -0.94));
+    }
+
+    private Point fit(Point local) const
+    {
+        const d = dot(local,along)*scale;
+        const w = along.x*local.y-along.y*local.x;
+        return Point(target.x*d-target.y*w,target.y*d+target.x*w);
+    }
+
+    private double weight(double x) const
+    {
+        if (mode == LimbMode.fit || x >= band) return 1;
+        if (x <= -band) return 0;
+        const u = (x+band)/(2*band);
+        return u*u*(3-2*u);
+    }
+
+    Point map(Point p) const
+    {
+        if (mode == LimbMode.rigid) return rigid.map(p);
+        const local = minus(p,rigid.pivot);
+        const t = weight(dot(local,along));
+        return plus(root,plus(times(local,1-t),times(fit(local),t)));
+    }
+
+    // Transport each handle with the derivative at its anchor. Mapping
+    // a distant control as a separate point would twist a smooth join.
+    Point control(Point anchor, Point handle) const
+    {
+        if (mode != LimbMode.bend) return map(handle);
+        const p = minus(anchor,rigid.pivot), v = minus(handle,anchor);
+        const x = dot(p,along), t = weight(x);
+        const u = (x+band)/(2*band);
+        const change = u > 0 && u < 1 ? 3*u*(1-u)*dot(v,along)/band : 0;
+        const tangent = plus(plus(times(v,1-t),times(fit(v),t)),times(minus(fit(p),p),change));
+        return plus(map(anchor),tangent);
+    }
+
+    bool apply(ref const Stroke original, ref Stroke dest) const
+    {
+        if (mode == LimbMode.rigid) return rigid.apply(original,dest);
+        if (!original.editable()) return false;
+        Stroke s = original;
+        bool anchor(ref Point p)
+        {
+            p = map(p);
+            if (!(p.x >= -1e-9 && p.x <= rigid.page.width+1e-9 &&
+                  p.y >= -1e-9 && p.y <= rigid.page.height+1e-9)) return false;
+            p = onPage(p,rigid.page);
+            return true;
+        }
+        bool handle(ref Point p, Point a)
+        {
+            p = control(a,p);
+            return magnitude(p.x) <= 1e8 && magnitude(p.y) <= 1e8;
+        }
+        if (s.closed())
+        {
+            foreach (ref n; s.loop.nodes[0 .. s.loop.count])
+                if (!handle(n.incoming,n.anchor) || !handle(n.outgoing,n.anchor) || !anchor(n.anchor)) return false;
+            if (s.gradient.active())
+            {
+                s.gradient.start = map(s.gradient.start);
+                s.gradient.end = map(s.gradient.end);
+                if (!s.gradient.valid()) return false;
+            }
+        }
+        else if (!handle(s.h1,s.a) || !handle(s.h2,s.b) || !anchor(s.a) || !anchor(s.b)) return false;
+        dest = s;
+        return true;
+    }
+}
+
 struct Mapping
 {
     Point pivot;
@@ -362,6 +473,27 @@ struct Members
         }
         return true;
     }
+}
+
+// A clipped row and its base, and a mask and its target, must
+// travel together. Never silently include unselected objects.
+bool limbScope(const(Stroke)[] items, ref const Members parts)
+{
+    int used;
+    foreach (i, ref s; items)
+    {
+        const selected = parts.has(cast(int)i);
+        if (selected)
+        {
+            if (!s.editable()) return false;
+            ++used;
+        }
+        if (!s.maskFor && !s.clipBase) continue;
+        foreach (j, ref other; items)
+            if ((other.layer == s.maskFor || other.layer == s.clipBase || other.layer == s.layer) &&
+                 selected != parts.has(cast(int)j)) return false;
+    }
+    return used && used == parts.count;
 }
 
 enum ObjectAlignment { none, left, centerX, right, top, centerY, bottom, center }

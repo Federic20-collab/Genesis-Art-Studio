@@ -549,3 +549,7 @@ Format 8 adds `range FROM TO` after `coat` in every record. It requires `0 <= FR
 [Reflection](../source/studio/mirror.d) uses a negative scale on one axis about the guide. It builds a candidate in drawing order, reusing the editor's staging buffer for the preview. Rendering that candidate leaves the current document, ID counter and history intact. While the guide is open, the host holds Live updates and limits input to placement, navigation and confirmation. Confirming rebuilds the candidate and commits a single history entry. Canceling simply returns the renderer to the document.
 
 Live builds the same candidate in its private document. A successful save returns the source and copy IDs in drawing order. The original objects remain at their indices through the insertion point. Each new group gets a suffix based on its first copied ID, skipping collisions with names in the document. The guide is never serialized. See [Phase 021](PHASE-021.md).
+
+## Limb motion and review
+
+[Fit](PHASE-182.md) resolves each point along and across a normalized axis. Multiply only the axial coordinate by the reach ratio. Bend blends the original and fitted offsets with a cubic smoothstep about the root. Apply the Jacobian to each control vector. Check connected layer membership, page bounds and revision before committing. A version 1 binding uses stable IDs and a 32-bit consistency stamp over canonical drawing bytes. The stamp is for detecting accidental changes. Assistant proposals share the native warp, limited pixel proof and [transactional save](PHASE-189.md).
