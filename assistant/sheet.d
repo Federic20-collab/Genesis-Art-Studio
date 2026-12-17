@@ -501,6 +501,56 @@ private void exportPackage(ref Character original, string[] args)
     report("Verified "~destination);
 }
 
+// Compare the saved layer choices in a separate version. Plan and apply in
+// memory first so a conflict in one view cannot publish a partial character.
+private void express(ref Character source, string destination)
+{
+    import studio.layers : Placement;
+    string[] updated;
+    foreach (i, ref view; source.drawings)
+    {
+        if (!view.expression.count) continue;
+        auto d = view.art;
+        auto plan = d.layers.setVariants(d.items[0..d.count],view.expression.choices);
+        if (plan == Placement.unchanged) continue;
+        enforce(plan == Placement.ready,"Unavailable expression in "~views[i]);
+        view.encode();
+        updated ~= views[i];
+    }
+    enforce(updated.length,"No new expression to apply.");
+    J change = parseJSON("{}");
+    change["expressions"] = updated;
+    source.publish(destination,source.record["name"].str,source.record["version"].get!uint+1,
+                   source.stamp,change);
+}
+
+private void detail(ref Character source, string[] args)
+{
+    import studio.view : PageRegion, RegionScale;
+    import studio.platform.png : writePngRegion, PngMode;
+    import std.path : extension;
+    import std.uni : toLower;
+    import core.sys.windows.winbase : MoveFileW;
+    auto destination = args[9];
+    enforce(!exists(destination) && extension(destination).toLower == ".png","Choose a fresh .png file.");
+    auto region = PageRegion(args[4].to!int,args[5].to!int,args[6].to!int,args[7].to!int);
+    auto scale = RegionScale(args[8].to!uint);
+    foreach (i,name; views)
+        if (args[3] == name)
+        {
+            auto d = source.drawings[i].art;
+            auto size = region.pixels(d.layers.page,scale);
+            enforce(size.valid(),"Invalid crop or percentage.");
+            string temp = destination~".partial-"~randomUUID().toString;
+            enforce(writePngRegion(temp.toUTF16z,d.content(),d.layers.page,region,
+                    PngMode.transparent,null,scale),"Cannot render crop.");
+            enforce(MoveFileW(temp.toUTF16z,destination.toUTF16z),"Could not install crop.");
+            report(format!"%s %dx%d  %s"(name,size.width,size.height,source.stamp));
+            return;
+        }
+    throw new Exception("Unknown view.");
+}
+
 int main(string[] args)
 {
     try
@@ -516,6 +566,16 @@ int main(string[] args)
         {
             Character original;
             original.verify(args[2]);
+            if (args.length == 4 && args[1] == "expression")
+            {
+                express(original,args[3]);
+                return 0;
+            }
+            if (args.length == 10 && args[1] == "detail")
+            {
+                detail(original,args);
+                return 0;
+            }
             if ((args.length == 5 || args.length == 7) && args[1] == "planes")
             {
                 exportPackage(original,args);
@@ -562,6 +622,8 @@ int main(string[] args)
         }
         report("studio-sheet capture NAME SOURCE NEW | verify VERSION | compare VERSION WORK");
         report("             preview VERSION WORK NEW FEATURE OLD_RGB NEW_RGB [SKIP...]");
+        report("             expression VERSION NEW");
+        report("             detail VERSION VIEW X Y W H PERCENT NEW.png");
         report("             restore VERSION PARENT NEW");
         report("             planes VERSION HEIGHT_MM NEW [OLD_VERSION OLD_PACKAGE]");
         report("             check-planes VERSION PACKAGE");

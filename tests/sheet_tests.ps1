@@ -60,6 +60,20 @@ Invoke-CharacterCheck @('verify',"$root/v3")
 foreach($name in $views){foreach($suffix in 'genart','gasguides','gaslook','png'){
     if((Get-FileHash "$root/v1/$name.$suffix").Hash -cne (Get-FileHash "$root/v3/$name.$suffix").Hash){throw "Rollback $name $suffix"}
 }}
+Invoke-CharacterCheck @('expression',"$root/v1","$root/alternate")
+$alternate=Read-CharacterRecord 'alternate'
+if($alternate.changes.expressions.Count -ne 4 -or $alternate.views.Front.preview -ceq $v1.views.Front.preview -or
+   $alternate.views.Front.guides -cne $v1.views.Front.guides -or $alternate.views.Front.look -cne $v1.views.Front.look){throw 'Expression'}
+Invoke-CharacterCheck @('expression',"$root/alternate","$root/bad") -Reject
+$crop=@('detail',"$root/v1",'Front','220','100','260','135','200',"$root/eye.png")
+Invoke-CharacterCheck $crop
+Invoke-CharacterCheck $crop -Reject
+Invoke-CharacterCheck @('detail',"$root/v1",'Side','0','0','1800','10','100',"$root/bad.png") -Reject
+Add-Type -AssemblyName System.Drawing
+$sample=[Drawing.Bitmap]::new("$root/eye.png")
+try{if($sample.Width -ne 520 -or $sample.Height -ne 270){throw 'Detail crop'}}finally{$sample.Dispose()}
+Remove-Item -LiteralPath "$root/eye.png"
+Write-Host 'PASS  Four-view expression, unchanged guides, rejected repeat, fresh 200% detail and out-of-page protection.'
 $families='Whole','Body','Clothes','Hair','Accessories'
 Invoke-CharacterCheck @('planes',"$root/v1",'1700',"$root/p1")
 Invoke-CharacterCheck @('planes',"$root/v2",'1700',"$root/p1") -Reject
@@ -111,12 +125,12 @@ Invoke-CharacterCheck @('capture','Bad',$work.FullName,"$root/bad") -Reject
 if((Test-Path "$root/bad") -or (Test-Path "$root/no-change") -or (Test-Path "$root/wrong")){throw 'Unexpected output'}
 Write-Host 'PASS  Character sheet, 4 views, 16 joints, expression, 2 shared edits, local paint, opt-out, stale files, 16 rollback hashes'
 # Remove only the fixed files written by this test in its fresh directory.
-foreach($folder in 'source','working','v1','v2','v3'){
+foreach($folder in 'source','working','v1','v2','v3','alternate'){
     foreach($name in $views){foreach($suffix in 'genart','gasguides','gaslook','png'){
         $leaf="$root/$folder/$name.$suffix"
         if(Test-Path -LiteralPath $leaf){Remove-Item -LiteralPath $leaf}
     }}
-    if($folder -in 'v1','v2','v3'){Remove-Item -LiteralPath "$root/$folder/Character.json"}
+    if($folder -in 'v1','v2','v3','alternate'){Remove-Item -LiteralPath "$root/$folder/Character.json"}
     [IO.Directory]::Delete("$root/$folder",$false)
 }
 [IO.Directory]::Delete($root,$false)

@@ -17,7 +17,7 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phases 261–268](docs/PHASE-268.md)
+[Latest development notes · Phases 269–275](docs/PHASE-275.md)
 
 ## Draw with Mira
 
@@ -74,6 +74,7 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Profile working sets before expansion](docs/PHASE-240.md) | Draw up to 2,048 paths on 128 rows. Check the history budget before a large edit. |
 | [Define the four-view handoff](docs/PHASE-250.md) | Send measured images, pose guides and swatches to a clean Blender file. |
 | [Exercise long editing sessions](docs/PHASE-261.md) | Recover from interrupted writes and test repeated edits, pen packets and compact layouts. |
+| [Construct a first original full figure](docs/PHASE-269.md) | Inspect full figures, save expression versions and export close-ups. |
 | [Attach parts](docs/PHASE-210.md) | Build cuffs, seams, folds, hair and pins from a curve. [Refresh linked copies](docs/PHASE-216.md) and [insert layered drawings](docs/PHASE-218.md). |
 | [Control a bend](docs/PHASE-162.md) | Select a limb in the pose editor. **B** changes bend direction, **L** changes the angle limit and **X** applies the side with both endpoints fixed. |
 | [Pivot and plant](docs/PHASE-161.md) | In the pose editor press **P** to rotate limbs at fixed length. Press **A** to pin the left, right or both ankles while moving the hips. |

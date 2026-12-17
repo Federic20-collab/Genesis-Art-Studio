@@ -575,3 +575,5 @@ Native format 22 adds a part record before lighting. The record carries a source
 [Phases 250–260](PHASE-250.md) derive five plates per measured view, verify each against its source and provide a separate Blender host script. Only fixed view and category names become file paths. DMD builds the exporter. The optional host reads the package offline and saves a new scene file.
 
 [Phases 261–268](PHASE-261.md) exercise interruption between flush and replacement with a conditional test hook. The isolated writer and reader use their own directory. A read-only staging check gives the editor a specific Save as message. Existing siblings and contested files remain protected.
+
+[Phases 269–275](PHASE-269.md) add separate expression versions using the same variant planner as the editor. Detail exports come directly from the verified paths at the requested scale. The full-figure trials use private editable study files outside the source tree.

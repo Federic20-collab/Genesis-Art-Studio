@@ -1,7 +1,11 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 268** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 275** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+
+## Check a character at drawing scale
+
+After [capturing a version](PHASE-230.md), run `studio-sheet expression VERSION NEW` to try its stored layer choices on a copy. Use `studio-sheet detail VERSION Front 220 100 260 135 200 Detail.png` to inspect a rectangle at twice the source size. Choose your rectangle in page pixels, use a fresh filename and compare the [views and changes](PHASE-273.md).
 
 ## When saving is interrupted
 

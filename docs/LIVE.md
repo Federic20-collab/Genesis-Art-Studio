@@ -28,7 +28,7 @@ To watch changes as they arrive, turn on **File → [Follow Live edits](PHASE-07
 
 For [Studio 0.249.0](PHASE-242.md) and later, use up to 128 layer rows including masks, 64 variant folders and 8192 pixels per side. With older builds stay within their reported capabilities. Through Phase 150 the respective maximums were 16, 8 and 3200. Use a matching bridge and editor.
 
-Studio 0.268.0 provides [89 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 17 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
+Studio 0.275.0 provides [89 MCP tools](PHASE-009.md#what-to-ask-an-assistant), 17 of which are available with `--read-only`. The download contains the editor. [Build the bridge](TOOLCHAIN.md) separately for MCP clients. For expressions, inspect `studio_layers` and try [a preview](PHASE-101.md) with `studio_preview` before using `studio_set_variants` to change the drawing. The [preset file picker](PHASE-099.md) stays in the editor.
 
 In Studio 0.181.0 an artist can [bind selected artwork](PHASE-181.md) before a local or assistant pose move. A pose update can move the on-screen preview. The temporary paths stay outside the saved drawing, Live drawing reads and mapped previews. The artist must apply or cancel in the editor. Applying returns to the drawing with unsaved edits. Save normally before resuming Live drawing changes. Bind and Apply have no assistant command in this version.
 

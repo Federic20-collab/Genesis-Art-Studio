@@ -6,4 +6,4 @@ Copy the built editor by itself to a new directory. Use a temporary local settin
 
 The isolated launch on the development machine is a local check. A separate Windows x64 machine with its own graphics driver and pen hardware remains a release check. The [build instructions](../README.md#build-and-check) cover DMD for people compiling from source.
 
-[Previous](PHASE-267.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)
+[Previous](PHASE-267.md) · [Next](PHASE-269.md) · [Guide](GUIDE.md) · [Tests](TOOLCHAIN.md) · [Project](../README.md)
