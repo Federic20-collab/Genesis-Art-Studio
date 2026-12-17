@@ -31,6 +31,12 @@ The first entry offers three inspection tools. The second adds a stroke tool. St
 
 Use the returned session and revision on each request. Positions start at the upper left. Right and bottom edges of rectangles are exclusive. For preview column i, the source column is floor(x + (i + 0.5) × width / pixelWidth). Use the same rule with y, height and pixelHeight. The longest output edge is at most 1,024. Request a smaller crop for one-to-one inspection. Full-page previews use nearest pixel sampling and can omit small marks.
 
+### Use the same brush as the artist
+
+The `brush` object from `paint_info` contains the current color and brush settings. Copy its fields to the top level of `paint_stroke` and add the target plane, session, revision, ID and points. The active preset stays under human control. The client can set individual stroke parameters without opening files. Inspection shares preset values including the foreground color. The tilt switch on a physical pen is local to the artist.
+
+Tip numbers 0 through 9 are Studio ink, Soft round, Dry grain, Fine liner, Flat bristle, Airbrush, Smudge, Wet paint, Split nib and Pencil. To hold the airbrush in place, repeat a point with a later elapsed time in milliseconds. Use `pickup` between 0 and 1 on Smudge and Wet paint. Set `sampleVisible` to true for pickup from visible raster layers within the selection. Otherwise only the target layer supplies pigment. The vector base is excluded. Stabilization uses `smooth` up to 0.95. Split nib and Pencil use an integer `angle` from 0 to 7, a nonzero 16-bit `teeth` pattern and a texture seed. Use `scatter` for displacement.
+
 ### One stroke example
 
 Replace the numbers with the values from `paint_info`. This example uses a color plane. Use `value` in place of `rgb` on a numerical map. The client should request a new view and inspect the result before the next change.

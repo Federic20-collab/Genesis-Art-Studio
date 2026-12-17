@@ -36,7 +36,7 @@ if ((Get-FileHash -LiteralPath $source).Hash -cne $hash -or
     (Get-FileHash -LiteralPath $copy).Hash -cne $hash) { throw 'Source drawing changed' }
 Write-Host 'PASS  Raster and material strokes, forced process termination, interrupted tail, format checks and vector preservation'
 foreach ($name in 'surface.gaspaint','test.gaspaint','short.gaspaint','bad.gaspaint','future.gaspaint',
-                  'vector.genart','ready','measurements.txt') {
+                  'brush.gaspaint','vector.genart','ready','measurements.txt') {
     Remove-Item -LiteralPath (Join-Path $root $name)
 }
 [IO.Directory]::Delete($root,$false)

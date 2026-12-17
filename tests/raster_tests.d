@@ -129,12 +129,113 @@ private int routes()
     return 0;
 }
 
+private int brushes()
+{
+    Recipe p;
+    p.tip=Tip.air; p.size=40; p.opacity=.64f; p.flow=.44f;
+    ulong base;
+    foreach (rate;[30u,60u,120u])
+    {
+        if (!a.init(256,128,false)) return 61;
+        scope(exit) a.dispose();
+        p.clip=a.page;
+        if (a.begin(0,p)!=ok) return 62;
+        foreach (i;0..rate+1)
+        {
+            const ms=(i*1000+rate/2)/rate;
+            if (a.append(Sample(32+ms*.192f,64,1,ms))!=ok) return 63;
+        }
+        if (a.seal()!=ok) return 64;
+        a.accept();
+        ulong sum;
+        foreach (x;0..256)
+        {
+            if (x>=32 && x<224 && !a.pixel(0,x,64).a) return 65;
+            foreach (y;0..128)
+            {
+                const alpha=a.pixel(0,x,y).a;
+                if (alpha>41943) return 66;
+                sum+=alpha;
+            }
+        }
+        if (!base) base=sum;
+        if (sum*100<base*98 || sum*100>base*102) return 67;
+        char[120] info;
+        auto outLine=Writer(info[]);
+        outLine.add("Airbrush  samples_per_second="); outLine.number(rate);
+        outLine.add(" alpha_sum="); outLine.number(cast(uint)sum); outLine.put('\n');
+        DWORD wrote;
+        if (!WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),info.ptr,cast(uint)outLine.used,&wrote,null)) return 85;
+        if (a.begin(1,p)!=ok || a.append(Sample(128,26,1,0))!=ok) return 68;
+        const low=a.pixel(0,128,26).a;
+        if (!low || a.append(Sample(128,26,1,700))!=ok || a.pixel(0,128,26).a<=low ||
+            a.pixel(0,128,26).a>41943) return 69;
+        a.cancel();
+        if (a.pixel(0,128,26).a) return 70;
+    }
+    foreach (tip;[Tip.solid,Tip.soft,Tip.grain,Tip.liner,Tip.bristle,Tip.pencil])
+    {
+        if (!a.init(256,128,false)) return 86;
+        scope(exit) a.dispose();
+        p=Recipe.init; p.tip=tip; p.size=40; p.clip=a.page; p.spacing=.05f;
+        Sample[4] curve=[Sample(30,60,.2f),Sample(64,40,.4f,30),
+                         Sample(128,64,.8f,85),Sample(204,64,1,160)];
+        if (a.apply(0,p,curve[])!=ok) return 87;
+        if (a.pixel(0,30,80).a || !a.pixel(0,190,64).a) return 88;
+        const soft=a.pixel(0,202,79).a, center=a.pixel(0,202,64).a;
+        if (tip==Tip.soft && (soft>=center || !soft)) return 89;
+        if (tip==Tip.solid && (!soft || a.pixel(0,202,85).a)) return 90;
+        const quick=hash(a,0,p.clip);
+        foreach (ref point;curve) point.milliseconds*=10;
+        if (a.step(true)!=ok || a.apply(2,p,curve[])!=ok || hash(a,0,p.clip)!=quick) return 91;
+    }
+    enum path="brush.gaspaint"w;
+    if (doc.create(path.ptr,256,128,false)!=ok) return 71;
+    scope(exit) doc.close();
+    p=Recipe.init; p.size=96; p.rgb=0xf00000; p.clip=doc.image.page;
+    Sample[2] line=[Sample(90,64),Sample(166,64,1,250)];
+    if (doc.stroke(0,p,line[0..1])!=ok) return 72;
+    p.rgb=0x0000ff; p.clip=Area(128,0,256,128);
+    if (doc.stroke(1,p,line[1..2])!=ok) return 73;
+    const swatches=hash(doc.image,0,doc.image.page);
+    p.size=48; p.tip=Tip.smudge; p.plane=1; p.dynamics.visible=3;
+    if (doc.stroke(2,p,line[])!=ok || doc.image.pixel(1,129,64).r ||
+        doc.image.pixel(1,127,64).a || !doc.image.pixel(1,129,64).b) return 74;
+    if (doc.step(true,3)!=ok || hash(doc.image,0,doc.image.page)!=swatches) return 75;
+    p.clip=doc.image.page; p.dynamics.visible=0;
+    if (doc.stroke(4,p,line[])!=Status.empty) return 76;
+    p.dynamics.visible=3;
+    if (doc.stroke(4,p,line[])!=ok || !doc.image.pixel(1,132,64).r || !doc.image.pixel(1,132,64).b)
+        return 77;
+    p.tip=Tip.wet; p.rgb=0x00ff00; p.dynamics.pickup=.25f;
+    const prior=hash(doc.image,1,p.clip);
+    if (doc.begin(5,p)!=ok || doc.append(line[0])!=ok || !doc.image.pixel(1,89,64).g) return 78;
+    doc.cancel();
+    if (hash(doc.image,1,p.clip)!=prior || doc.stroke(5,p,line[])!=ok) return 79;
+    p.plane=2; p.tip=Tip.pencil; p.dynamics.smooth=.6f; p.dynamics.angle=3;
+    p.dynamics.scatter=.18f; p.dynamics.teeth=0x7f5a; p.dynamics.visible=0;
+    if (doc.stroke(6,p,line[])!=ok) return 80;
+    const grain=hash(doc.image,2,p.clip);
+    if (!doc.image.pixel(2,166,64).a || doc.step(true,7)!=ok || doc.stroke(8,p,line[])!=ok ||
+        hash(doc.image,2,p.clip)!=grain || doc.step(true,9)!=ok) return 81;
+    ++p.seed;
+    if (doc.stroke(10,p,line[])!=ok || hash(doc.image,2,p.clip)==grain) return 82;
+    p.tip=Tip.rake; p.dynamics.angle=6;
+    if (doc.stroke(11,p,line[])!=ok) return 83;
+    const finalWet=hash(doc.image,1,p.clip), finalTip=hash(doc.image,2,p.clip);
+    doc.close();
+    if (doc.open(path.ptr)!=ok || doc.image.revision!=12 || hash(doc.image,0,p.clip)!=swatches ||
+        hash(doc.image,1,p.clip)!=finalWet || hash(doc.image,2,p.clip)!=finalTip) return 84;
+    return 0;
+}
+
 private int seed()
 {
     if (!QueryPerformanceFrequency(&hz)) return 21;
     foreach (side; [128,256]) foreach (dense; [false,true])
         if (auto result = measure(side,dense)) return result;
     if (auto result = routes()) return result;
+    if (auto result = brushes()) return result;
     Block input;
     if (!readProject("vector.genart"w.ptr,input) || !parse(input.bytes,original)) return 22;
     if (doc.create(name.ptr,original.layers.page.width,original.layers.page.height,false,input.bytes) != ok)

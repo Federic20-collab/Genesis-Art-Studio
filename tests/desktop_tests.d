@@ -7,7 +7,7 @@ import studio.platform.png : CanvasProbe, writePixels;
 import studio.platform.direct2d : Pixels;
 import studio.platform.files : Block;
 import studio.view : Point;
-import studio.raster : Plane;
+import studio.raster : Plane, Tip;
 import core.sys.windows.objbase : CoInitializeEx, CoUninitialize;
 import core.sys.windows.winbase : ExitProcess;
 private __gshared Desktop desk;
@@ -45,7 +45,13 @@ private int run()
     scope(exit) { desk.close(); renderer.close(); }
     foreach (i;0..2)
     {
+        desk.choose(DeskAction.settings);
+        if (auto q = layout(Pixels(624,440),96)) return q+80;
+        if (auto q = layout(Pixels(1280,790),96)) return q+90;
+        desk.choose(DeskAction.settings);
         if (auto q = layout(Pixels(624,440),96)) return q;
+        if (auto q = layout(Pixels(980,670),96)) return q+60;
+        if (auto q = layout(Pixels(820,680),96)) return q+70;
         if (auto q = layout(Pixels(1920,1080),144)) return q+10;
         desk.choose(DeskAction.swap);
         if (auto q = layout(Pixels(1280,790),96)) return q+20;
@@ -61,11 +67,39 @@ private int run()
     if (!probe.capture(capture) ||
         !writePixels("desktop.png"w.ptr,(cast(uint*)capture.bytes.ptr)[0..window.w*window.h],window.w,window.h)) return 33;
     capture.free();
+    desk.choose(DeskAction.tip,Tip.pencil);
+    desk.choose(DeskAction.settings);
+    desk.choose(DeskAction.tooth,3);
+    desk.choose(DeskAction.tweak,13);
+    desk.choose(DeskAction.tweak,9);
+    if (desk.penAngle(0,20,true)!=1) return 107;
+    desk.choose(DeskAction.tilt);
+    if (desk.penAngle(0,20,true)!=4 || desk.penAngle(0,0,true)!=1 ||
+        desk.penAngle(40,40,true)!=2 || desk.penAngle(40,40,false)!=1) return 108;
+    desk.choose(DeskAction.tilt);
+    const saved=desk.brush;
+    if (!desk.preset("nib.gasbrush"w.ptr,true) || desk.preset("nib.gasbrush"w.ptr,true)) return 101;
+    desk.choose(DeskAction.resetPreset);
+    if (!desk.preset("nib.gasbrush"w.ptr,false) || desk.brush!=saved ||
+        desk.preset("vector.genart"w.ptr,false) || desk.brush!=saved) return 102;
+    if (!renderer.paintDesktop(null,window,desk) || !probe.capture(capture) ||
+        !writePixels("brush.png"w.ptr,(cast(uint*)capture.bytes.ptr)[0..window.w*window.h],window.w,window.h)) return 103;
+    capture.free();
+    desk.choose(DeskAction.settings);
+    desk.choose(DeskAction.resetPreset);
     desk.brush.rgb = 0x02ac56;
     desk.brush.size = 82;
     desk.choose(DeskAction.plane,1);
     const center = Point((desk.page.left+desk.page.right)/2,(desk.page.top+desk.page.bottom)/2);
     const previous = desk.book.display(1200,1600,true);
+    desk.choose(DeskAction.tip,Tip.air);
+    if (!desk.down(center,70) || !desk.spraying) return 104;
+    const low=desk.book.file.image.pixel(1,1200,1600).a;
+    desk.hold(370);
+    if (!low || low>=desk.book.file.image.pixel(1,1200,1600).a) return 105;
+    desk.finish(true);
+    if (desk.spraying || desk.book.display(1200,1600,true)!=previous) return 106;
+    desk.choose(DeskAction.tip,Tip.solid);
     if (!desk.down(center,0)) return 34;
     desk.move(Point(center.x+15,center.y+7),50,.5f);
     if (!renderer.paintDesktop(null,window,desk) || desk.book.file.image.revision) return 52;

@@ -136,7 +136,8 @@
         "2026-12-17 Painting M1. Shared tiled strokes, numerical maps, journal, replay and old drawing preservation.",
         "2026-12-17 Painting M1. Full desktop, integrated pixel and material workspaces, vector and figure access, native raster export.",
         "2026-12-17 Distinguish the local 0.281.0 painting workspace from the earlier vector-only release.",
-        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools."
+        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -397,7 +398,8 @@
         "2026-12-17 Phases 276-280 Review blockers, refresh the native workspace examples, audit licenses and links, rehearse standalone packaging locally and record the 1.0 decision.",
         "2026-12-17 Owner request to publish Phases 152-280. Studio 0.280.0 guides, native Mira screenshots, tool catalog and Windows release checks.",
         "2026-12-17 Distinguish the local 0.281.0 painting workspace from the earlier vector-only release.",
-        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools."
+        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -938,7 +940,8 @@
         "2026-12-17 Phases 276-280 Review blockers, refresh the native workspace examples, audit licenses and links, rehearse standalone packaging locally and record the 1.0 decision.",
         "2026-12-17 Painting M1. Shared tiled strokes, numerical maps, journal, replay and old drawing preservation.",
         "2026-12-17 Painting M1. Full desktop, integrated pixel and material workspaces, vector and figure access, native raster export.",
-        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools."
+        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -1044,7 +1047,8 @@
         "2026-12-17 Painting M1. Shared tiled strokes, numerical maps, journal, replay and old drawing preservation.",
         "2026-12-17 Painting M1. Full desktop, integrated pixel and material workspaces, vector and figure access, native raster export.",
         "2026-12-17 Distinguish the local 0.281.0 painting workspace from the earlier vector-only release.",
-        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools."
+        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -1401,7 +1405,8 @@
         "2026-12-17 Phases 200-209 add editable lighting, shared palette changes, seeded surface treatments and independent color comparisons",
         "2026-12-17 Phases 210-219 add linked clothing and hair paths, independent paint overrides, full layer insertion and integrated recovery checks",
         "2026-12-17 Painting M1. Full desktop, integrated pixel and material workspaces, vector and figure access, native raster export.",
-        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools."
+        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -1856,7 +1861,8 @@
         "2026-12-17 Phases 269-275 Evaluate two original editable full figures in four views, native variants, isolated correction, pose changes, high-resolution images and measured Blender references.",
         "2026-12-17 Phases 276-280 Review blockers, refresh the native workspace examples, audit licenses and links, rehearse standalone packaging locally and record the 1.0 decision.",
         "2026-12-17 Distinguish the local 0.281.0 painting workspace from the earlier vector-only release.",
-        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools."
+        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -3287,7 +3293,8 @@
         "2026-12-17 Phases 210-219 add linked clothing and hair paths, independent paint overrides, full layer insertion and integrated recovery checks",
         "2026-12-17 Phases 220-229 Add revision-bound scene comparison, protected paths, silhouette and pose checks, paired previews and local client tests.",
         "2026-12-17 Phases 240-249 Expand production capacity and measure dense scenes, picking, redraw, 8K output, history and recovery.",
-        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools."
+        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ],
       "created": "2026-12-14",
       "creator": "Codex under the direction of the project owner",
@@ -7184,7 +7191,8 @@
         "2026-12-17 Phases 269-275 Evaluate two original editable full figures in four views, native variants, isolated correction, pose changes, high-resolution images and measured Blender references.",
         "2026-12-17 Phases 276-280 Review blockers, refresh the native workspace examples, audit licenses and links, rehearse standalone packaging locally and record the 1.0 decision.",
         "2026-12-17 Distinguish the local 0.281.0 painting workspace from the earlier vector-only release.",
-        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools."
+        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -13395,7 +13403,8 @@
         "source/studio/view.d",
         "source/studio/pencil.d",
         "check.ps1",
-        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools."
+        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -13410,7 +13419,8 @@
         "source/studio/view.d",
         "source/studio/pencil.d",
         "check.ps1",
-        "2026-12-17 Painting M1. Full desktop, integrated pixel and material workspaces, vector and figure access, native raster export."
+        "2026-12-17 Painting M1. Full desktop, integrated pixel and material workspaces, vector and figure access, native raster export.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -13424,7 +13434,8 @@
         "source/studio/platform/files.d",
         "source/studio/view.d",
         "source/studio/pencil.d",
-        "check.ps1"
+        "check.ps1",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -13439,7 +13450,8 @@
         "source/studio/view.d",
         "source/studio/pencil.d",
         "check.ps1",
-        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools."
+        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -13451,7 +13463,8 @@
       "inputs": [
         "2026-12-17 Painting M1. Shared tiled strokes, numerical maps, journal, replay and old drawing preservation.",
         "tests/raster_tests.d",
-        "art/mira-001/Mira.genart"
+        "art/mira-001/Mira.genart",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -13466,7 +13479,8 @@
         "source/studio/paintfile.d",
         "source/studio/workspace.d",
         "source/studio/platform/pen.d",
-        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools."
+        "2026-12-17 Painting M2. Scope-limited Live pixel commands, visual feedback, manual takeover and D bridge tools.",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -13480,7 +13494,8 @@
         "source/studio/raster.d",
         "source/studio/paintfile.d",
         "source/studio/workspace.d",
-        "source/studio/platform/pen.d"
+        "source/studio/platform/pen.d",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -13495,7 +13510,8 @@
         "source/studio/desktop.d",
         "source/studio/platform/link.d",
         "assistant/server.d",
-        "assistant/catalog.d"
+        "assistant/catalog.d",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -13510,7 +13526,8 @@
         "source/studio/desktop.d",
         "source/studio/platform/link.d",
         "assistant/server.d",
-        "assistant/catalog.d"
+        "assistant/catalog.d",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -13525,7 +13542,8 @@
         "source/studio/desktop.d",
         "source/studio/platform/link.d",
         "assistant/server.d",
-        "assistant/catalog.d"
+        "assistant/catalog.d",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     },
     {
@@ -13540,7 +13558,8 @@
         "source/studio/desktop.d",
         "source/studio/platform/link.d",
         "assistant/server.d",
-        "assistant/catalog.d"
+        "assistant/catalog.d",
+        "2026-12-17 Painting M3. Full screen, reduced preview, brush control and deterministic timed painting."
       ]
     }
   ],

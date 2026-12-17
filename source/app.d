@@ -30,7 +30,7 @@ import studio.workspace;
 import studio.objects;
 import studio.layers;
 import studio.groups : suggestGroup;
-import studio.desktop : Desktop, DeskAction;
+import studio.desktop : Desktop, DeskAction, tips;
 import studio.paintlive : PaintSession, Permission;
 import studio.document : Writer;
 import core.sys.windows.winbase : GetCurrentProcessId, GetTickCount;
@@ -49,6 +49,7 @@ private extern(Windows)
 
 private enum dpiChanged = 0x02E0;
 private enum layerScrollTimer = 38;
+private enum sprayTimer = 39;
 private enum appName = "Genesis Art Studio"w;
 private enum windowClass = "GenesisArtWorkspace"w;
 
@@ -65,6 +66,40 @@ private struct Studio
     ubyte deskPressure;
     FilePath drafts = 0;
     size_t draftRoot;
+    private WINDOWPLACEMENT savedWindow;
+    private LONG savedStyle;
+
+    // Display mode is independent of the docks and the document.
+    bool monitorView(bool enable)
+    {
+        if (enable == desk.screen) return true;
+        if (enable)
+        {
+            MONITORINFO m = void;
+            m.cbSize = MONITORINFO.sizeof;
+            savedWindow.length = WINDOWPLACEMENT.sizeof;
+            if (!GetWindowPlacement(window,&savedWindow) ||
+                !GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&m)) return false;
+            savedStyle = GetWindowLongW(window,GWL_STYLE);
+            if (!savedStyle) return false;
+            if (IsZoomed(window)) ShowWindow(window,SW_RESTORE);
+            const s = cast(LONG)((savedStyle & ~(WS_OVERLAPPEDWINDOW|WS_MAXIMIZE)) | WS_POPUP);
+            const a = m.rcMonitor;
+            if (SetWindowLongW(window,GWL_STYLE,s) &&
+                SetWindowPos(window,HWND_TOP,a.left,a.top,a.right-a.left,a.bottom-a.top,
+                             SWP_FRAMECHANGED | SWP_NOOWNERZORDER))
+            {
+                desk.screen = true;
+                return true;
+            }
+        }
+        if (!SetWindowLongW(window,GWL_STYLE,savedStyle & ~WS_MAXIMIZE)) return false;
+        const placed = SetWindowPlacement(window,&savedWindow);
+        const changed = SetWindowPos(window,null,0,0,0,0,SWP_FRAMECHANGED |
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        desk.screen = false;
+        return !enable && placed && changed;
+    }
 
     void showPaint()
     {
@@ -126,18 +161,21 @@ private struct Studio
         return success;
     }
 
-    bool deskPath(ref FilePath path, bool save, bool png = false, bool vector = false, bool localDraft = false)
+    bool deskPath(ref FilePath path, bool save, bool png = false, bool vector = false, bool localDraft = false,
+                  bool preset = false)
     {
         OPENFILENAMEW dialog = void;
         (cast(ubyte*)&dialog)[0..dialog.sizeof] = 0;
         dialog.lStructSize = dialog.sizeof;
         dialog.hwndOwner = window;
-        dialog.lpstrFilter = vector ? "Genesis drawing (*.genart)\0*.genart\0"w.ptr :
+        dialog.lpstrFilter = preset ? "Genesis paint brush (*.gasbrush)\0*.gasbrush\0"w.ptr :
+            vector ? "Genesis drawing (*.genart)\0*.genart\0"w.ptr :
             png ? "PNG image (*.png)\0*.png\0"w.ptr : "Genesis paint document (*.gaspaint)\0*.gaspaint\0"w.ptr;
         dialog.lpstrFile = path.ptr;
         dialog.nMaxFile = path.length;
-        dialog.lpstrDefExt = vector ? "genart"w.ptr : png ? "png"w.ptr : "gaspaint"w.ptr;
-        dialog.lpstrTitle = vector ? "Choose an editable vector drawing to preserve"w.ptr :
+        dialog.lpstrDefExt = preset ? "gasbrush"w.ptr : vector ? "genart"w.ptr : png ? "png"w.ptr : "gaspaint"w.ptr;
+        dialog.lpstrTitle = preset ? (save ? "Save a new brush"w.ptr : "Open a paint brush"w.ptr) :
+            vector ? "Choose an editable vector drawing to preserve"w.ptr :
             png ? "Export current view to a new PNG"w.ptr :
             save ? "Choose a new painting filename"w.ptr : "Open a painting or material"w.ptr;
         if (localDraft && sketchFolder()) dialog.lpstrInitialDir = drafts.ptr;
@@ -153,11 +191,11 @@ private struct Studio
         scope(exit) DestroyMenu(menu);
         if (preset)
         {
-            AppendMenuW(menu,0,101,"Studio ink"w.ptr);
-            AppendMenuW(menu,0,102,"Airbrush"w.ptr);
-            AppendMenuW(menu,0,103,"Dry grain"w.ptr);
-            AppendMenuW(menu,0,104,"Fine liner"w.ptr);
-            AppendMenuW(menu,0,105,"Flat bristle"w.ptr);
+            foreach (i,name;tips) AppendMenuW(menu,i==desk.brush.tip?MF_CHECKED:0,101+i,name.ptr);
+            AppendMenuW(menu,MF_SEPARATOR,0,null);
+            AppendMenuW(menu,0,DeskAction.settings,"Brush settings\tP"w.ptr);
+            AppendMenuW(menu,0,DeskAction.loadPreset,"Open brush…"w.ptr);
+            AppendMenuW(menu,0,DeskAction.savePreset,"Save brush as…"w.ptr);
         }
         else
         {
@@ -172,6 +210,7 @@ private struct Studio
             AppendMenuW(menu,MF_SEPARATOR,0,null);
             AppendMenuW(menu,0,DeskAction.selection,"Rectangular selection\tR"w.ptr);
             AppendMenuW(menu,0,DeskAction.clearSelection,"Clear selection\tCtrl+D"w.ptr);
+            AppendMenuW(menu,0,DeskAction.screenMode,desk.screen ? "Exit full screen\tF11"w.ptr : "Full screen\tF11"w.ptr);
             AppendMenuW(menu,0,DeskAction.vector,"Vector studio\tCtrl+Tab"w.ptr);
         }
         POINT pt;
@@ -253,7 +292,7 @@ private struct Studio
         {
             const id = paintMenu(op == DeskAction.popup);
             if (!id) return;
-            if (id >= 101 && id <= 105) { desk.choose(DeskAction.tip,id-101); return; }
+            if (id >= 101 && id < 101+tips.length) { desk.choose(DeskAction.tip,id-101); return; }
             if (id == 201) { draft = true; op = DeskAction.open; }
             else if (id == 202 || id == 203)
             {
@@ -264,7 +303,17 @@ private struct Studio
         }
         switch (op)
         {
+            case DeskAction.screenMode:
+                if (!monitorView(!desk.screen)) desk.report = "Windows could not change display mode."w;
+                break;
+            case DeskAction.savePreset: case DeskAction.loadPreset:
+                const save=op==DeskAction.savePreset;
+                if (deskPath(path,save,false,false,false,true))
+                    desk.report=desk.preset(path.ptr,save) ? (save?"Brush saved"w:"Brush loaded"w) :
+                        "Could not read the brush or create a new file."w;
+                break;
             case DeskAction.figure: case DeskAction.vector:
+                if (!monitorView(false)) { desk.report = "Restore the window before switching."w; break; }
                 painting = false; deskSpace = false; ui.space = false;
                 if (op == DeskAction.figure) command(Command.pose);
                 refresh(); break;
@@ -305,19 +354,25 @@ private struct Studio
 
     void endPaint(bool cancel)
     {
+        KillTimer(window,sprayTimer);
         desk.finish(cancel);
         deskPointer = 0;
         if (GetCapture() == window) ReleaseCapture();
         InvalidateRect(window,null,FALSE);
     }
 
-    void paintDown(Point p, uint time, bool pan, uint pen = 0, float pressure = 1)
+    void paintDown(Point p, uint time, bool pan, uint pen = 0, float pressure = 1, uint tiltAngle=uint.max)
     {
         if (desk.drag != DeskAction.none) return;
         const hit = desk.find(p);
         if (hit.action != DeskAction.none)
         {
-            if (!pan) paintCommand(hit.action,hit.arg);
+            if (!pan && hit.action==DeskAction.navigator)
+            {
+                desk.navigate(p);
+                InvalidateRect(window,null,FALSE);
+            }
+            else if (!pan) paintCommand(hit.action,hit.arg);
             return;
         }
         if (desk.sharing && !pan)
@@ -328,10 +383,12 @@ private struct Studio
         }
         if (!pan && desk.paper(p) && (desk.tool == DeskAction.pen || desk.tool == DeskAction.erase) &&
             !sketch()) { InvalidateRect(window,null,FALSE); return; }
-        if (desk.down(p,time,pressure,pan))
+        if (desk.down(p,time,pressure,pan,tiltAngle))
         {
             deskPointer = pen;
             if (!pen) SetCapture(window);
+            if (desk.spraying && !SetTimer(window,sprayTimer,16,null))
+                desk.report="Timer unavailable. Move the airbrush to spray."w;
         }
         InvalidateRect(window,null,FALSE);
     }
@@ -340,6 +397,16 @@ private struct Studio
     {
         switch (msg)
         {
+            case WM_TIMER:
+                if (wp!=sprayTimer) return false;
+                desk.hold(GetMessageTime());
+                if (!desk.spraying)
+                {
+                    KillTimer(window,sprayTimer);
+                    if (desk.drag==DeskAction.none && !desk.proposed) endPaint(true);
+                }
+                else InvalidateRect(window,null,FALSE);
+                return true;
             case WM_SETCURSOR:
                 if (cast(HWND)wp != hwnd || cast(ushort)lp != HTCLIENT) return false;
                 POINT pos;
@@ -393,7 +460,8 @@ private struct Studio
                 if (msg == penDown && !deskPointer)
                 {
                     deskPressure = packet.level();
-                    paintDown(penPoint,packet.pointer.time,deskSpace,id,deskPressure/100f);
+                    paintDown(penPoint,packet.pointer.time,deskSpace,id,deskPressure/100f,
+                              desk.penAngle(packet.tiltX,packet.tiltY,(packet.mask&12)==12));
                 }
                 else if (deskPointer == id && (msg == penUpdate || msg == penUp))
                 {
@@ -427,6 +495,7 @@ private struct Studio
                     if (desk.drag != DeskAction.none) endPaint(true);
                     else if (desk.sharing) stopPaintLive();
                     else if (desk.full) paintCommand(DeskAction.full);
+                    else if (desk.screen) paintCommand(DeskAction.screenMode);
                     else paintCommand(DeskAction.clearSelection);
                     return true;
                 }
@@ -450,7 +519,9 @@ private struct Studio
                 }
                 switch (wp)
                 {
-                    case VK_F11: case VK_TAB: if (!(lp & (1L<<30))) paintCommand(DeskAction.full); break;
+                    case VK_F11: if (!(lp & (1L<<30))) paintCommand(DeskAction.screenMode); break;
+                    case VK_TAB: if (!(lp & (1L<<30))) paintCommand(DeskAction.full); break;
+                    case 'P': if (!(lp & (1L<<30))) paintCommand(DeskAction.settings); break;
                     case 'B': paintCommand(DeskAction.pen); break;
                     case 'E': paintCommand(DeskAction.erase); break;
                     case 'I': paintCommand(DeskAction.sampler); break;

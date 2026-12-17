@@ -1254,7 +1254,8 @@ function Invoke-Target {
                 ($image.GetPixel(1200,1600).ToArgb() -band 0xffffff) -ne 0x02ac56) { throw 'Paint PNG mismatch' }
         } finally { $image.Dispose() }
         Copy-Item -LiteralPath (Join-Path $deskRoot 'desktop.png') -Destination (Join-Path $out 'paint-desktop.png')
-        foreach ($leaf in 'vector.genart','hybrid.gaspaint','copy.gaspaint','material.gaspaint','desktop.png','hybrid.png') {
+        Copy-Item -LiteralPath (Join-Path $deskRoot 'brush.png') -Destination (Join-Path $out 'paint-brush.png')
+        foreach ($leaf in 'vector.genart','hybrid.gaspaint','copy.gaspaint','material.gaspaint','desktop.png','hybrid.png','brush.png','nib.gasbrush') {
             Remove-Item -LiteralPath (Join-Path $deskRoot $leaf)
         }
         [IO.Directory]::Delete($deskRoot,$false)

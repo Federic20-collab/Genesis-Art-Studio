@@ -14,9 +14,9 @@ enum maxRasterBytes = 1536UL << 20;
 enum historyBytes = 128UL << 20;
 enum Plane : uint { paint = 0, height = colorCount, roughness, metallic, occlusion,
                     opacity, emission, normalX, normalY }
-enum Tip : uint { solid, soft, grain, liner, bristle }
+enum Tip : uint { solid, soft, grain, liner, bristle, air, smudge, wet, rake, pencil }
 enum Status { ok, invalid, busy, stale, locked, memory, empty, capacity, io, corrupt, versionError }
-enum Action : uint { stroke = 1, undo, redo }
+enum Action : uint { stroke = 1, undo, redo, extended }
 
 struct Area
 {
@@ -38,6 +38,19 @@ struct Sample
     uint milliseconds;
 }
 
+// Only extended records carry these settings. The original 60-byte
+// brush prefix stays readable without interpreting historical dabs anew.
+struct Dynamics
+{
+    float pickup = .35f, scatter = 0, smooth = 0;
+    uint angle, visible, teeth = 0xabad;
+    bool valid() const
+    {
+        return pickup>=0 && pickup<=1 && scatter>=0 && scatter<=1 &&
+               smooth>=0 && smooth<=.95f && angle<8 && visible<=65535 &&
+               teeth>0 && teeth<=65535;
+    }
+}
 struct Recipe
 {
     uint plane, rgb = 0xFF8844, value = 65535;
@@ -45,6 +58,9 @@ struct Recipe
     float size = 28, hardness = 0.88f, opacity = 1, flow = 1, spacing = 0.15f;
     uint erase, seed = 115;
     Area clip;
+    Dynamics dynamics;
+
+    bool extended() const { return tip>Tip.bristle || dynamics!=Dynamics.init; }
 
     bool valid(int width, int height, bool material) const
     {
@@ -53,10 +69,11 @@ struct Recipe
             cast(uint)tip <= Tip.max && size >= 0.5f && size <= 1024 &&
             hardness >= 0 && hardness <= 1 && opacity > 0 && opacity <= 1 &&
             flow > 0 && flow <= 1 && spacing >= 0.025f && spacing <= 1 &&
+            dynamics.valid && ((tip!=Tip.smudge && tip!=Tip.wet) || plane<colorCount || erase) &&
             clip.valid(width,height);
     }
 }
-static assert(Sample.sizeof == 16 && Recipe.sizeof == 60);
+static assert(Sample.sizeof == 16 && Recipe.dynamics.offsetof == 60 && Dynamics.sizeof==24);
 
 // Linear premultiplied RGBA. Numerical planes never go through the color LUT.
 struct Pixel { ushort r, g, b, a; }
@@ -184,8 +201,9 @@ struct Raster
     private Tile* slots, touched;
     private Change* past, future, pending;
     private Recipe recipe;
-    private Pixel source;
-    private Sample previous;
+    private Pixel source, pigment;
+    private Sample previous, raw;
+    private bool loaded;
     private uint count, seed, dabs;
     private double distanceLeft;
     private bool writing;
@@ -260,6 +278,8 @@ struct Raster
         if (locked & (1u << brush.plane)) return Status.locked;
         recipe = brush;
         source = brush.erase ? Pixel.init : transfer.ink(brush.rgb);
+        loaded = brush.tip != Tip.smudge;
+        pigment = source;
         count = dabs = 0; seed = brush.seed; distanceLeft = 0; work = 0;
         damage = Area(width,height,0,0);
         writing = true;
@@ -303,6 +323,37 @@ struct Raster
         return seed >> 16;
     }
 
+    private void pickup(double x,double y,double radius)
+    {
+        uint red,green,blue,alpha;
+        const step = radius*.36;
+        // Use the pre-stroke pixels, including across dirty tile boundaries.
+        // Never consult a pixel outside the granted rectangle.
+        for (int j=-1;j<=1;++j) for (int i=-1;i<=1;++i)
+        {
+            const u=x+i*step, v=y+j*step;
+            if (u<0 || v<0) continue;
+            const px=cast(int)u, py=cast(int)v;
+            if (!recipe.clip.contains(px,py)) continue;
+            const c=recipe.dynamics.visible ?
+                composite(px,py,~recipe.dynamics.visible,true) : pixel(recipe.plane,px,py,true);
+            red+=c.r; green+=c.g; blue+=c.b; alpha+=c.a;
+        }
+        if (!alpha) return;
+        const t = loaded ? cast(uint)(recipe.dynamics.pickup*65535+.5) : 65535u;
+        const r=cast(uint)((red*65535UL+alpha/2)/alpha);
+        const g=cast(uint)((green*65535UL+alpha/2)/alpha);
+        const b=cast(uint)((blue*65535UL+alpha/2)/alpha);
+        source=Pixel(mix(source.r,r,t),mix(source.g,g,t),mix(source.b,b,t),65535);
+        if (recipe.tip==Tip.wet)
+        {
+            const fresh = cast(uint)(.12*(65535-t));
+            source=Pixel(mix(source.r,pigment.r,fresh),mix(source.g,pigment.g,fresh),
+                         mix(source.b,pigment.b,fresh),65535);
+        }
+        loaded=true;
+    }
+
     private Status dab(double cx, double cy, double pressure)
     {
         if (++dabs > 1_000_000) return Status.capacity;
@@ -310,6 +361,11 @@ struct Raster
         const radius = 0.5 * recipe.size * (0.12 + 0.88*pressure) *
             (recipe.tip == Tip.liner ? 0.32 : 1);
         const r = radius < 0.72 ? 0.72 : radius;
+        if (recipe.dynamics.scatter>0)
+        {
+            cx+=(random()/32767.5-1)*r*recipe.dynamics.scatter;
+            cy+=(random()/32767.5-1)*r*recipe.dynamics.scatter;
+        }
         const rr = r*r;
         const x0 = max(recipe.clip.left,cast(int)(cx-r-1));
         const y0 = max(recipe.clip.top,cast(int)(cy-r-1));
@@ -318,9 +374,20 @@ struct Raster
         if (x1 <= x0 || y1 <= y0) return Status.ok;
         work += (x1-x0)*(y1-y0);
         if (work > 300_000_000UL) return Status.capacity;
-        const hard = recipe.tip == Tip.soft ? 0.0 : recipe.hardness*recipe.hardness;
+        const wet = !recipe.erase && (recipe.tip==Tip.smudge || recipe.tip==Tip.wet);
+        if (wet)
+        {
+            pickup(cx,cy,r);
+            if (!loaded) return Status.ok;
+        }
+        const air = recipe.tip==Tip.air;
+        const hard = recipe.tip == Tip.soft ? 0.0 : air ? .06*recipe.hardness :
+                     wet ? .25*recipe.hardness : recipe.hardness*recipe.hardness;
         const ceiling = cast(uint)(recipe.opacity*65535+0.5);
-        const rate = recipe.flow*pressure*(recipe.tip == Tip.soft ? 0.21 : 1);
+        const rate = recipe.flow*pressure*(recipe.tip == Tip.soft ? 0.21 : air ? .055 : wet ? .35 : 1);
+        enum double[8] sn = [0,.382683432,.707106781,.923879533,1,.923879533,.707106781,.382683432];
+        enum double[8] cs = [1,.923879533,.707106781,.382683432,0,-.382683432,-.707106781,-.923879533];
+        const angle=recipe.dynamics.angle;
         for (int y=y0; y<y1; ++y)
         {
             const dy = y+0.5-cy;
@@ -330,6 +397,19 @@ struct Raster
                 if (d >= 1) continue;
                 double f = d <= hard ? 1 : (1-d)/(1-hard);
                 f *= f;
+                if (recipe.tip==Tip.rake || recipe.tip==Tip.pencil)
+                {
+                    const axis=(dx*sn[angle]+dy*cs[angle])/r;
+                    const slot=cast(uint)((axis+1)*8);
+                    if (!(recipe.dynamics.teeth & (1u<<slot))) f*=.10;
+                    if (recipe.tip==Tip.pencil)
+                    {
+                        uint grain = (cast(uint)x*0x7feb352du) ^ (cast(uint)y*0x846ca68bu) ^ recipe.seed;
+                        grain=(grain^(grain>>16))*0x7feb352du;
+                        f*=(grain>>16)/65535.0;
+                    }
+                    else if ((dx*cs[angle]-dy*sn[angle])^^2 > rr*.12) continue;
+                }
                 if (recipe.tip == Tip.grain) f *= (random() < 28000 ? 0 : random()/65535.0);
                 if (recipe.tip == Tip.bristle && ((x+2*y)%7 == 0)) f *= 0.14;
                 const alpha = cast(uint)(f*rate*65535+0.5);
@@ -366,6 +446,13 @@ struct Raster
               p.pressure >= 0 && p.pressure <= 1) || (count && p.milliseconds < previous.milliseconds))
             return abort(Status.invalid);
         if (count >= sampleLimit) return abort(Status.capacity);
+        raw=p;
+        if (count && recipe.dynamics.smooth)
+        {
+            const k=recipe.dynamics.smooth;
+            p.x+=k*(previous.x-p.x);
+            p.y+=k*(previous.y-p.y);
+        }
         const pitch = recipe.size*recipe.spacing*(recipe.tip == Tip.liner ? 0.32 : 1);
         const step = pitch > 0.4 ? pitch : 0.4;
         if (!count)
@@ -378,10 +465,18 @@ struct Raster
         {
             const dx = cast(double)p.x-previous.x, dy = cast(double)p.y-previous.y;
             import core.math : sqrt;
-            const length = sqrt(dx*dx+dy*dy);
-            while (distanceLeft <= length && length > 0)
+            double length = sqrt(dx*dx+dy*dy);
+            if (recipe.tip==Tip.air)
             {
-                const t = distanceLeft / length;
+                const byTime=(p.milliseconds-previous.milliseconds)*step*.06;
+                if (byTime>length) length=byTime;
+            }
+            // The same exact 60 Hz tick can fall a few ulps past a sample
+            // boundary when an elapsed interval is split into many packets.
+            const tolerance=recipe.tip==Tip.air ? step*1e-8 : 0;
+            while (distanceLeft <= length+tolerance && length > 0)
+            {
+                const t = distanceLeft>length ? 1 : distanceLeft / length;
                 const status = dab(previous.x+t*dx,previous.y+t*dy,
                                    previous.pressure+t*(p.pressure-previous.pressure));
                 if (status != Status.ok) return abort(status);
@@ -418,11 +513,30 @@ struct Raster
         finishTiles(true);
     }
 
+    // Complete a stabilized stroke before showing a proposal so that
+    // applying it cannot add unreviewed pixels.
+    Status finishPath()
+    {
+        if (!writing || pending) return Status.invalid;
+        if (recipe.dynamics.smooth && count && (previous.x!=raw.x || previous.y!=raw.y))
+        {
+            recipe.dynamics.smooth=0;
+            --count;
+            if (!count) return abort(Status.invalid);
+            const q=append(raw);
+            if (q!=Status.ok) return q;
+            const end=dab(raw.x,raw.y,raw.pressure);
+            if (end!=Status.ok) return abort(end);
+        }
+        return Status.ok;
+    }
+
     // Reserve reversible deltas before the journal can acknowledge a stroke.
     // XOR stores only changed rectangles. Undo and redo never allocate memory.
     Status seal()
     {
-        if (!writing || pending) return Status.invalid;
+        const status=finishPath();
+        if (status!=Status.ok) return status;
         if (!touched) return abort(Status.empty);
         auto heap = GetProcessHeap();
         pending = cast(Change*)HeapAlloc(heap,0,Change.sizeof);

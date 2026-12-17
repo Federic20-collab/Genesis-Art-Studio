@@ -182,10 +182,32 @@ struct PaintSession
         if (!current()) return error(w,"scope");
         Reader r = Reader(line);
         const op = r.token();
-        if (isWord(op,"paint-info") && end(r)) { state(w); w.put('}'); return false; }
+        if (isWord(op,"paint-info") && end(r))
+        {
+            state(w);
+            auto p=&desk.brush;
+            w.add(",\"brush\":{\"tip\":"); w.number(p.tip);
+            w.add(",\"rgb\":\""); w.color(p.rgb); w.put('"');
+            w.add(",\"value\":"); w.number(p.value);
+            w.add(",\"size\":"); w.decimal(p.size);
+            w.add(",\"flow\":"); w.decimal(p.flow);
+            w.add(",\"hardness\":"); w.decimal(p.hardness);
+            w.add(",\"spacing\":"); w.decimal(p.spacing);
+            w.add(",\"opacity\":"); w.decimal(p.opacity);
+            w.add(",\"seed\":"); w.number(p.seed);
+            w.add(",\"pickup\":"); w.decimal(p.dynamics.pickup);
+            w.add(",\"scatter\":"); w.decimal(p.dynamics.scatter);
+            w.add(",\"smooth\":"); w.decimal(p.dynamics.smooth);
+            w.add(",\"angle\":"); w.number(p.dynamics.angle);
+            w.add(",\"teeth\":"); w.number(p.dynamics.teeth);
+            w.add(",\"sampleVisible\":"); w.add(desk.sampleAll?"true":"false");
+            w.add("}}");
+            return false;
+        }
         const token = r.number(uint.max), revision = r.number(uint.max);
         if (r.failed || token != grant) return error(w,"session");
-        const editing = isWord(op,"paint-stroke");
+        const detailed = isWord(op,"paint-brush");
+        const editing = detailed || isWord(op,"paint-stroke");
         uint id;
         if (editing)
         {
@@ -236,6 +258,16 @@ struct PaintSession
         recipe.spacing = cast(float)r.decimal();
         recipe.seed = r.number(uint.max);
         recipe.erase = r.number(1);
+        if (detailed)
+        {
+            recipe.dynamics.pickup=cast(float)r.decimal();
+            recipe.dynamics.scatter=cast(float)r.decimal();
+            recipe.dynamics.smooth=cast(float)r.decimal();
+            recipe.dynamics.angle=r.number(7);
+            recipe.dynamics.teeth=r.number(65535);
+            if (r.number(1) && (recipe.tip==Tip.smudge || recipe.tip==Tip.wet))
+                recipe.dynamics.visible=(~doc.hidden)&65535u;
+        }
         const count = r.number(1024);
         if (!count || r.failed || !recipe.valid(doc.w,doc.h,doc.file.image.material))
             return error(w,"brush");
@@ -253,6 +285,7 @@ struct PaintSession
         {
             if (doc.file.append(p)!=Status.ok) { doc.file.cancel(); return error(w,"stroke"); }
         }
+        if (doc.file.image.finishPath()!=Status.ok) { doc.file.cancel(); return error(w,"stroke"); }
         const damage = doc.file.image.damage;
         if (!damage.valid(doc.w,doc.h)) { doc.file.cancel(); return error(w,"empty"); }
         if (permission == Permission.propose) desk.proposed = true;
@@ -265,7 +298,7 @@ struct PaintSession
         lastID = id; lastRevision = doc.file.image.revision;
         previousSize = line.length;
         previous[0..previousSize] = line[];
-        desk.repaint(); desk.report = null; image.free();
+        desk.repaint(damage); desk.report = null; image.free();
         state(w); w.add(",\"changed\":");bounds(w,damage); w.put('}');
         return true;
     }

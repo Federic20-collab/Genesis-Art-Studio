@@ -27,7 +27,7 @@ J[] paintCatalog(bool readOnly)
     auto extent = number(1,8192,"Crop extent in document pixels.",true);
     auto unit = number(0,1,"Fraction from zero to one.");
     add("info","Inspect paint session",
-        "Get the grant, revision, target plane and allowed [left,top,right,bottom] rectangle. Right and bottom are exclusive. Planes 0–15 are paint layers. Height 16, roughness 17, metallic 18, occlusion 19. All coordinates use the document origin at the upper left.",
+        "Get the grant, active brush, revision, target plane and allowed [left,top,right,bottom] rectangle. Copy the brush fields into a stroke to match the human preset. Right and bottom are exclusive. Planes 0–15 are paint layers. Height 16, roughness 17, metallic 18, occlusion 19. All coordinates use the document origin at the upper left.",
         obj(),null);
     add("sample","Read one pixel",
         "Read current and original ARGB plus the isolated target value. Numerical values range from 0 to 65535.",
@@ -42,9 +42,13 @@ J[] paintCatalog(bool readOnly)
         "ms",number(0,3600000,"Elapsed milliseconds in this stroke.",true)),
         "required",["x","y"],"additionalProperties",false);
     add("stroke","Paint one timed stroke",
-        "Paint the granted plane. IDs increase within the session. Use one or more points. Pressure defaults to 1. Tip indices are 0 ink, 1 soft, 2 grain, 3 fine and 4 flat. Use rgb for color or value for a numerical plane. A proposal awaits a human decision. Inspect after conflicts.",
+        "Paint the granted plane. IDs increase within the session. Use ordered points with elapsed ms. Pressure defaults to 1. Tip indices are 0 ink, 1 soft, 2 grain, 3 fine, 4 flat, 5 timed air, 6 smudge, 7 wet paint, 8 split nib, 9 pencil. Use rgb for color or value for a numerical plane. Smudge and wet paint need a color layer. A proposal awaits a human decision. Inspect after conflicts.",
         obj("session",session,"revision",rev,"id",number(1,uint.max,"Increasing edit ID.",true),
-            "plane",number(0,23,"Granted target.",true),"tip",number(0,4,"Brush tip.",true),
+            "plane",number(0,23,"Granted target.",true),"tip",number(0,9,"Brush tip.",true),
+            "pickup",unit,"scatter",unit,"smooth",number(0,.95,"Stroke stabilization."),
+            "angle",number(0,7,"Nib rotation in steps of 22.5 degrees.",true),
+            "teeth",number(1,65535,"Sixteen-bit nib pattern for split nib and pencil.",true),
+            "sampleVisible",obj("type","boolean","description","Pick up visible paint layers inside the grant. Default is the target alone."),
             "rgb",obj("type","string","pattern","^#[0-9A-Fa-f]{6}$"),
             "value",number(0,65535,"Numerical plane value.",true),"size",number(.5,1024,"Diameter in document pixels."),
             "hardness",unit,"flow",number(.001,1,"Paint per dab."),"opacity",number(.001,1,"Stroke ceiling."),
@@ -78,12 +82,15 @@ J paintTool(string delegate(string) send,J tool,J args)
         check(args.field("erase",J(false)).boolean || args.has(color?"rgb":"value"),
             color?"Specify rgb for this paint layer.":"Specify value for this data plane.");
         auto points = args["points"].array;
-        string line = "paint-stroke"~prefix~" "~integral(args["id"])~" "~integral(args["plane"])~
+        string line = "paint-brush"~prefix~" "~integral(args["id"])~" "~integral(args["plane"])~
             " "~integral(args.field("tip",J(0)))~" "~args.field("rgb",J("#000000")).str~
             " "~integral(args.field("value",J(65535)))~" "~decimal(args["size"])~
             " "~decimal(args.field("hardness",J(.88)))~" "~decimal(args.field("flow",J(1)))~
             " "~decimal(args.field("opacity",J(1)))~" "~decimal(args.field("spacing",J(.15)))~
             " "~integral(args.field("seed",J(115)))~(args.field("erase",J(false)).boolean?" 1 ":" 0 ")~
+            decimal(args.field("pickup",J(.35)))~" "~decimal(args.field("scatter",J(0)))~
+            " "~decimal(args.field("smooth",J(0)))~" "~integral(args.field("angle",J(0)))~
+            " "~integral(args.field("teeth",J(0xabad)))~(args.field("sampleVisible",J(false)).boolean?" 1 ":" 0 ")~
             points.length.to!string;
         foreach (p;points)
             line ~= " "~decimal(p["x"])~" "~decimal(p["y"])~" "~decimal(p.field("pressure",J(1)))~

@@ -108,6 +108,14 @@ private int exercise()
         d.book.file.image.scalar(Plane.height,104,84)==33768) return 34;
     if (d.book.file.step(false,1002)!=Status.ok ||
         d.book.file.image.scalar(Plane.height,104,84)!=33768) return 35;
+    d.choose(DeskAction.plane,0);
+    if (!link.start(d,Permission.propose,17)) return 37;
+    if (!request("paint-brush 17 1003 1 0 7 #0099ff 0 12 0.9 1 1 0.1 12 0 0.4 0 0.8 1 27 1 2 88 88 1 0 180 120 1 65")) return 38;
+    const tip=d.book.display(180,120,false);
+    if (!tip || !d.proposed || !link.resolve(true) || d.book.display(180,120,false)!=tip) return 39;
+    link.stop();
+    d.close();
+    if (!d.open("session.gaspaint"w.ptr) || d.book.display(180,120,false)!=tip) return 40;
     return 0;
 }
 extern(C) void paintLiveEntry() { ExitProcess(exercise()); }

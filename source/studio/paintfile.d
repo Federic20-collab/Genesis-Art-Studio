@@ -25,7 +25,8 @@ private struct Entry
     uint sum;
 }
 static assert(Header.sizeof == 40 && Header.sum.offsetof == 36);
-static assert(Entry.sizeof == 80 && Entry.sum.offsetof == 76);
+private enum legacyPrefix = Entry.recipe.offsetof + Recipe.dynamics.offsetof;
+static assert(legacyPrefix == 76 && Entry.sizeof == 104 && Entry.sum.offsetof == 100);
 
 private uint digest(const(void)* p, size_t count, uint hash = 2166136261)
 {
@@ -151,19 +152,25 @@ struct PaintFile
         while (durable < length)
         {
             Entry item;
-            if (length-durable < Entry.sizeof) { interrupted = true; break; }
-            if (!take(h,&item,Entry.sizeof)) return fail(Status.io);
+            if (length-durable < legacyPrefix+4) { interrupted = true; break; }
+            if (!take(h,&item,legacyPrefix)) return fail(Status.io);
+            const extended = item.action==Action.extended;
+            const stroke = extended || item.action==Action.stroke;
+            const prefix = extended ? Entry.sum.offsetof : legacyPrefix;
             if (item.count > sampleLimit || item.revision != image.revision ||
-                item.action < Action.stroke || item.action > Action.redo ||
-                (item.action == Action.stroke) != (item.count != 0)) return fail(Status.corrupt);
+                item.action < Action.stroke || item.action > Action.extended ||
+                stroke != (item.count != 0)) return fail(Status.corrupt);
             const bytes = item.count * cast(uint)Sample.sizeof;
-            const total = Entry.sizeof + bytes + uint.sizeof;
+            const total = prefix + bytes + 2*uint.sizeof;
             if (length-durable < total) { interrupted = true; break; }
+            if ((extended && !take(h,&item.recipe.dynamics,Dynamics.sizeof)) ||
+                !take(h,&item.sum,uint.sizeof)) return fail(Status.io);
             uint end;
             if (!take(h,samples,bytes) || !take(h,&end,uint.sizeof)) return fail(Status.io);
-            if (end != marker || digest(samples,bytes,digest(&item,Entry.sum.offsetof)) != item.sum)
+            if (end != marker || digest(samples,bytes,digest(&item,prefix)) != item.sum ||
+                (stroke && item.recipe.extended!=extended))
                 return fail(Status.corrupt);
-            const status = item.action == Action.stroke ?
+            const status = stroke ?
                 image.apply(item.revision,item.recipe,samples[0..item.count]) :
                 image.step(item.action == Action.undo);
             if (status != Status.ok) return fail(status);
@@ -181,12 +188,14 @@ struct PaintFile
         item.revision = image.revision;
         item.tag = tag;
         if (action == Action.stroke) { item.recipe = recipe; item.count = count; }
+        if (action==Action.stroke && recipe.extended) item.action=Action.extended;
+        const prefix = item.action==Action.extended ? Entry.sum.offsetof : legacyPrefix;
         const bytes = item.count * cast(uint)Sample.sizeof;
-        const total = Entry.sizeof+bytes+uint.sizeof;
+        const total = prefix+bytes+2*uint.sizeof;
         if (total + durable > maxJournal) return Status.capacity;
-        item.sum = digest(samples,bytes,digest(&item,Entry.sum.offsetof));
+        item.sum = digest(samples,bytes,digest(&item,prefix));
         uint end = marker;
-        if (!put(handle,&item,Entry.sizeof) || !put(handle,samples,bytes) ||
+        if (!put(handle,&item,prefix) || !put(handle,&item.sum,uint.sizeof) || !put(handle,samples,bytes) ||
             !put(handle,&end,uint.sizeof) || !FlushFileBuffers(handle))
         {
             // Durability is uncertain. Refuse all further writes until reopened.

@@ -283,6 +283,19 @@ private void runTests()
         profile~="\n";
         DWORD written;
         assert(WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),profile.ptr,cast(uint)profile.length,&written,null));
+        auto advanced=info["brush"];
+        advanced["session"]=713; advanced["plane"]=0; advanced["smooth"]=.25;
+        advanced["sampleVisible"]=true;
+        advanced["points"]=[obj("x",14,"y",21,"ms",0),obj("x",72,"y",41,"ms",150)];
+        foreach (i;0..5)
+        {
+            advanced["tip"]=5+i; advanced["id"]=1007+i; advanced["revision"]=1006+i;
+            assert(runPaint("stroke",advanced)["revision"].integer==1007+i);
+        }
+        advanced["angle"]=8;
+        const sentBefore=sends;
+        runPaint("stroke",advanced,true);
+        assert(sentBefore==sends);
         assert(send("fixture-takeover")=="revoked");
         runPaint("stroke",mark,true);
     }

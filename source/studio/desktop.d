@@ -17,12 +17,14 @@ enum DeskAction
     none, file, newPage, open, save, png, vector, figure, paint, material,
     underlay, undo, redo, smaller, larger, less, more, pen, erase, move,
     sampler, selection, clearSelection, fit, zoomOut, zoomIn, full, color, pick,
-    assistant, stop, accept, decline, compare,
+    assistant, stop, accept, decline, compare, screenMode, navigator,
+    settings, tweak, tooth, sampleAll, loadPreset, savePreset, resetPreset, shelf, tilt,
     tip, plane, visible, lock, palette, strength, popup, swap, controls, value
 }
 private enum panel = 0x26282E, band = 0x1F2126, well = 0x17181C, coal = 0x111215;
 private enum light = 0xF2F3F6, muted = 0xBEC1CA, accent = 0xFFA269, teal = 0x80DFCD;
-private enum wstring[5] tips = ["Studio ink"w,"Airbrush"w,"Dry grain"w,"Fine liner"w,"Flat bristle"w];
+enum wstring[10] tips = ["Studio ink"w,"Soft round"w,"Dry grain"w,"Fine liner"w,"Flat bristle"w,
+    "Airbrush"w,"Smudge"w,"Wet paint"w,"Split nib"w,"Pencil"w];
 private enum uint[24] swatches = [
     0xfff4e3,0xfbddb6,0xeeb186,0xa65a45,0x70403d,0x452a32,
     0xffcf71,0xff8844,0xe64446,0xb6305d,0x713567,0x302340,
@@ -113,6 +115,12 @@ struct Book
             const v = r.scalar(layer,x,y,original)/257u;
             return 0xff000000u | v*0x010101u;
         }
+        return r.transfer.display(color(x,y,paper,original));
+    }
+
+    private Pixel color(int x,int y,bool paper,bool original) const
+    {
+        auto r = &file.image;
         auto p = r.composite(x,y,hidden,original);
         if (backdrop.bytes.ptr)
         {
@@ -142,7 +150,37 @@ struct Book
             p.b = cast(ushort)limit(p.b*factor+reflection*65535,0,65535);
         }
         else if (paper) p = over(p,Pixel(65535,65535,65535,65535));
-        return r.transfer.display(p);
+        return p;
+    }
+
+    // Sample a regular grid in linear light for the zoomed-out canvas.
+    // The sample count is bounded even on very large pages.
+    uint filtered(double left,double top,double sx,double sy,bool original=false) const
+    {
+        const n = sx>2.65 ? 3 : sx>1.10 ? 2 : 1;
+        if (n==1 || lit || !file.opened)
+            return display(intLimit(cast(int)(left+sx*.5),0,w-1),
+                           intLimit(cast(int)(top+sy*.5),0,h-1),true,original);
+        uint red,green,blue;
+        const div = n*n;
+        foreach (j;0..n)
+        {
+            const y = intLimit(cast(int)(top+sy*(j+.5)/n),0,h-1);
+            foreach (i;0..n)
+            {
+                const x = intLimit(cast(int)(left+sx*(i+.5)/n),0,w-1);
+                if (layer >= colorCount) red += file.image.scalar(layer,x,y,original);
+                else
+                {
+                    const p = color(x,y,true,original);
+                    red+=p.r; green+=p.g; blue+=p.b;
+                }
+            }
+        }
+        if (layer >= colorCount) return 0xff000000u | ((red/div)/257u)*0x10101u;
+        auto lut = file.image.transfer.srgb.ptr;
+        return 0xff000000u | (lut[(red+div/2)/div]<<16) |
+               (lut[(green+div/2)/div]<<8) | lut[(blue+div/2)/div];
     }
     bool exportPng(const(wchar)* destination)
     {
@@ -163,11 +201,72 @@ struct Desktop
     private Book[3] books;
     private uint[2] active = [0,1];
     private uint spare = 2;
-    bool maps, full, swap, collapsed;
+    bool maps, full, swap, collapsed, screen;
+    bool settings, extraTips, sampleAll, autoTilt;
+    // Lock nib orientation on pen down. A mouse, a vertical pen or a
+    // tablet without tilt keeps the angle selected by the artist.
+    uint penAngle(int x,int y,bool available) const
+    {
+        if (!autoTilt || !available || x< -90 || x>90 || y< -90 || y>90 || x*x+y*y<9)
+            return brush.dynamics.angle;
+        enum int[8] dx=[1000,924,707,383,0,-383,-707,-924];
+        enum int[8] dy=[0,383,707,924,1000,924,707,383];
+        int high;
+        uint nearest;
+        foreach (i;0u..8u)
+        {
+            const dot=x*dx[i]+y*dy[i];
+            const v=dot<0?-dot:dot;
+            if (v>high) { high=v; nearest=i; }
+        }
+        return nearest;
+    }
     bool sharing, proposed, compareOriginal;
     const(wchar)[] access;
     void repaint() { invalid = true; }
+    void repaint(Area change)
+    {
+        if (dirty.valid(book.w,book.h)) invalid = true;
+        dirty = change;
+    }
     Recipe brush;
+    private struct Preset
+    {
+        uint signature=0x31524247, format=1;
+        Recipe settings;
+        uint checksum;
+        uint digest() const
+        {
+            uint hash=2166136261;
+            auto data=cast(const(ubyte)*)&this;
+            foreach (i;0..Preset.checksum.offsetof) hash=(hash^data[i])*16777619u;
+            return hash;
+        }
+    }
+    bool preset(const(wchar)* path,bool save)
+    {
+        import studio.platform.files : writeFile;
+        Preset p;
+        if (save)
+        {
+            p.settings=brush;
+            p.settings.clip=Area(0,0,1,1);
+            p.settings.plane=0;
+            p.settings.dynamics.visible=0;
+            if (!p.settings.valid(1,1,false)) return false;
+            p.checksum=p.digest();
+            return writeFile(path,(cast(ubyte*)&p)[0..Preset.sizeof],false);
+        }
+        Block data;
+        scope(exit) data.free();
+        if (!readProject(path,data) || data.bytes.length!=Preset.sizeof) return false;
+        (cast(ubyte*)&p)[0..Preset.sizeof]=(cast(const(ubyte)*)data.bytes.ptr)[0..Preset.sizeof];
+        if (p.signature!=0x31524247 || p.format!=1 || !p.settings.valid(1,1,false) ||
+            p.settings.dynamics.visible || p.settings.erase || p.checksum!=p.digest()) return false;
+        brush=p.settings; brush.clip=Area.init;
+        extraTips=brush.tip>=Tip.air; tool=DeskAction.pen; sampleAll=autoTilt=false;
+        return true;
+    }
     DeskAction tool = DeskAction.pen;
     const(wchar)[] report;
     float width, height, dpi = 96;
@@ -181,6 +280,9 @@ struct Desktop
     private Sample last;
     private bool buffered;
     private Block view;
+    private uint[120*95] thumbnail;
+    private int thumbWidth, thumbHeight;
+    private Box overview;
     private int renderWidth, renderHeight;
     private Box rendered;
     private bool invalid = true;
@@ -268,6 +370,14 @@ struct Desktop
     }
     Point local(Point p) const { return Point((p.x-page.left)/scale,(p.y-page.top)/scale); }
     bool paper(Point p) const { return inside(page,p) && inside(canvas,p); }
+    void navigate(Point p)
+    {
+        if (drag != DeskAction.none || !inside(overview,p)) return;
+        auto b = book;
+        b.pan = Point((.5-(p.x-overview.left)/(overview.right-overview.left))*b.w*scale,
+                      (.5-(p.y-overview.top)/(overview.bottom-overview.top))*b.h*scale);
+        layout();
+    }
     void zoom(double factor, Point around)
     {
         if (drag != DeskAction.none) return;
@@ -298,6 +408,32 @@ struct Desktop
             case DeskAction.full: full = !full; layout(); break;
             case DeskAction.swap: swap = !swap; layout(); break;
             case DeskAction.controls: collapsed = !collapsed; layout(); break;
+            case DeskAction.settings: settings=!settings; break;
+            case DeskAction.shelf: extraTips=!extraTips; break;
+            case DeskAction.resetPreset:
+                auto rgb=brush.rgb;
+                brush=Recipe.init; brush.rgb=rgb; sampleAll=autoTilt=false; extraTips=false;
+                tool=DeskAction.pen; break;
+            case DeskAction.sampleAll: sampleAll=!sampleAll; break;
+            case DeskAction.tilt: autoTilt=!autoTilt; break;
+            case DeskAction.tooth:
+                if (arg<16 && brush.dynamics.teeth!=(1u<<arg)) brush.dynamics.teeth^=1u<<arg;
+                break;
+            case DeskAction.tweak:
+                if (arg>=16) break;
+                const delta = arg%2==1 ? .05 : -.05;
+                final switch (cast(Control)(arg/2))
+                {
+                    case Control.flow: brush.flow=cast(float)limit(brush.flow+delta,.01,1); break;
+                    case Control.hardness: brush.hardness=cast(float)limit(brush.hardness+delta,0,1); break;
+                    case Control.spacing: brush.spacing=cast(float)limit(brush.spacing+delta,.025,1); break;
+                    case Control.pickup: brush.dynamics.pickup=cast(float)limit(brush.dynamics.pickup+delta,0,1); break;
+                    case Control.scatter: brush.dynamics.scatter=cast(float)limit(brush.dynamics.scatter+delta,0,1); break;
+                    case Control.smooth: brush.dynamics.smooth=cast(float)limit(brush.dynamics.smooth+delta,0,.95); break;
+                    case Control.angle: brush.dynamics.angle=(brush.dynamics.angle+(arg%2?1:7))%8; break;
+                    case Control.seed: brush.seed=arg%2?(brush.seed+1)%100000:(brush.seed+99999)%100000; break;
+                }
+                break;
             case DeskAction.undo: case DeskAction.redo:
                 result(b.file.step(op == DeskAction.undo,r.revision)); invalid = true; break;
             case DeskAction.smaller: brush.size = cast(float)limit(brush.size/1.26,.5,1024); break;
@@ -306,7 +442,7 @@ struct Desktop
             case DeskAction.more: brush.opacity = cast(float)limit(brush.opacity+.05,.05,1); break;
             case DeskAction.strength: brush.value = arg > 65535 ? 65535 : arg; break;
             case DeskAction.tip:
-                if (arg <= Tip.max) { brush.tip = cast(Tip)arg; tool = DeskAction.pen; }
+                if (arg <= Tip.max) { brush.tip = cast(Tip)arg; tool = DeskAction.pen; extraTips=arg>=Tip.air; }
                 break;
             case DeskAction.pen: case DeskAction.erase: case DeskAction.sampler:
             case DeskAction.move: case DeskAction.selection: tool = op; break;
@@ -339,7 +475,7 @@ struct Desktop
         else if (code == Status.capacity) report = "Limit reached. Reduce the stroke or free storage."w;
         else report = "Edit canceled. Check input, memory and storage."w;
     }
-    bool down(Point p, uint time, float pressure = 1, bool middle = false)
+    bool down(Point p, uint time, float pressure = 1, bool middle = false, uint tiltAngle=uint.max)
     {
         if (drag != DeskAction.none || !inside(canvas,p)) return false;
         auto b = book;
@@ -366,9 +502,18 @@ struct Desktop
             return false;
         }
         auto pen = brush;
+        if (tiltAngle<8 && (pen.tip==Tip.rake || pen.tip==Tip.pencil)) pen.dynamics.angle=tiltAngle;
         pen.plane = b.layer;
         pen.erase = tool == DeskAction.erase;
-        pen.seed ^= b.file.image.revision;
+        if (pen.tip==Tip.wet || pen.tip==Tip.smudge)
+        {
+            if (!pen.erase && b.layer>=colorCount)
+            {
+                report="Wet paint and smudge need a color layer."w;
+                return false;
+            }
+            if (sampleAll) pen.dynamics.visible=(~b.hidden)&65535u;
+        }
         pen.clip = b.selection.valid(b.w,b.h) ? b.selection : b.file.image.page;
         auto code = b.file.begin(b.file.image.revision,pen);
         result(code);
@@ -396,8 +541,26 @@ struct Desktop
         }
         auto sample = Sample(cast(float)limit(p.x,-1024,b.w+1024),
             cast(float)limit(p.y,-1024,b.h+1024),pressure,time-startTime);
-        if (buffered && sample.x == last.x && sample.y == last.y) return;
+        if (buffered && sample.x == last.x && sample.y == last.y &&
+            sample.pressure==last.pressure && (brush.tip!=Tip.air || sample.milliseconds<=last.milliseconds)) return;
         if (buffered && sample.milliseconds < last.milliseconds) sample.milliseconds = last.milliseconds;
+        deposit(sample);
+    }
+    bool spraying() const
+    {
+        return (drag==DeskAction.pen || drag==DeskAction.erase) && buffered && brush.tip==Tip.air;
+    }
+    void hold(uint time)
+    {
+        if (!spraying) return;
+        const elapsed=time-startTime;
+        if (elapsed<last.milliseconds || elapsed-last.milliseconds<8 || elapsed>3_600_000) return;
+        auto p=last; p.milliseconds=elapsed;
+        deposit(p);
+    }
+    private void deposit(Sample sample)
+    {
+        auto b=book;
         last = sample; buffered = true;
         const code = b.file.append(sample);
         if (code != Status.ok) { result(code); drag = DeskAction.none; invalid = true; }
@@ -415,7 +578,7 @@ struct Desktop
             {
                 const code = b.file.commit();
                 result(code);
-                if (code != Status.ok) invalid = true;
+                if (code != Status.ok || brush.dynamics.smooth) invalid = true;
             }
         }
         drag = DeskAction.none;
@@ -447,13 +610,12 @@ struct Desktop
 
     // Keep the output row independent from the sampled document coordinates.
     // DMD 2.112 can miscompile the nested indexed store when optimized.
-    private static void paintRow(Book* b, uint* dest, int count, int y, double origin, double step, bool original)
+    private static void paintRow(Book* b, uint* dest, int count, double top, double origin, double step, double sy, bool original)
     {
         pragma(inline,false);
         foreach (i; 0 .. count)
         {
-            const x = intLimit(cast(int)(origin+(i+.5)*step),0,b.w-1);
-            dest[i] = b.display(x,y,true,original);
+            *dest++ = b.filtered(origin+i*step,top,step,sy,original);
         }
     }
 
@@ -488,8 +650,7 @@ struct Desktop
             auto row = (cast(uint*)view.bytes.ptr)+top*w+left;
             for (int j=top; j<bottom && left<right; ++j)
             {
-                const y = intLimit(cast(int)(oy+(j+.5)*sy),0,b.h-1);
-                paintRow(b,row,right-left,y,ox+left*sx,sx,compareOriginal);
+                paintRow(b,row,right-left,oy+j*sy,ox+left*sx,sx,sy,compareOriginal);
                 row += w;
             }
             invalid = false; dirty = Area.init;
@@ -531,8 +692,13 @@ struct Desktop
         const big = width >= 820;
         const start = big ? 175f : 48f;
         if (big) label(Box(43,0,168,39),"Genesis Art Studio"w);
-        button(Box(start,2,start+52,37),DeskAction.file,"File"w);
-        button(Box(start+52,2,start+114,37),DeskAction.open,"Open"w);
+        if (!sharing)
+        {
+            button(Box(start,2,start+52,37),DeskAction.file,"File"w);
+            button(Box(start+52,2,start+114,37),DeskAction.open,"Open"w);
+            if (width>=980) button(Box(start+120,2,start+240,37),DeskAction.screenMode,
+                                 screen ? "Exit full screen"w : "Full screen"w,screen);
+        }
         const edge = width-8;
         const span = width < 720 ? 67f : 82f;
         const first = edge-span*5;
@@ -550,12 +716,12 @@ struct Desktop
         }
         else
         {
-        button(Box(first-95,1,first,37),DeskAction.assistant,"Assistant"w);
-        button(Box(first,0,first+span,39),DeskAction.paint,"Paint"w,!maps);
-        button(Box(first+span,0,first+2*span,39),DeskAction.vector,"Vector"w);
-        button(Box(first+2*span,0,first+3*span,39),DeskAction.figure,"Figure"w);
-        button(Box(first+3*span,0,first+4*span,39),DeskAction.material,"Materials"w,maps);
-        button(Box(first+4*span,0,edge,39),DeskAction.full,full ? "Restore"w : "Focus"w,full);
+            button(Box(first-95,1,first,37),DeskAction.assistant,"Assistant"w);
+            button(Box(first,0,first+span,39),DeskAction.paint,"Paint"w,!maps);
+            button(Box(first+span,0,first+2*span,39),DeskAction.vector,"Vector"w);
+            button(Box(first+2*span,0,first+3*span,39),DeskAction.figure,"Figure"w);
+            button(Box(first+3*span,0,first+4*span,39),DeskAction.material,"Materials"w,maps);
+            button(Box(first+4*span,0,edge,39),DeskAction.full,full ? "Restore"w : "Focus"w,full);
         }
         if (full) return;
         auto b = book;
@@ -578,6 +744,15 @@ struct Desktop
         {
             button(Box(440,42,505,74),DeskAction.swap,"Swap"w,swap);
             if (width >= 980) button(Box(505,42,580,74),DeskAction.controls,"Brushes"w,wide);
+            const startSettings=width>=980?584f:505f;
+            button(Box(startSettings,42,startSettings+96,74),DeskAction.settings,"Settings"w,settings);
+            if (width>=1120)
+            {
+                Label flow; flow.add("Flow  "w); flow.number(cast(uint)(brush.flow*100+.5)); flow.add("%"w);
+                button(Box(695,42,725,74),DeskAction.tweak,"−"w,false,0);
+                label(Box(725,42,818,74),flow.value,light,true);
+                button(Box(818,42,848,74),DeskAction.tweak,"+"w,false,1);
+            }
         }
         button(Box(width-155,42,width-105,74),DeskAction.zoomOut,"−"w);
         button(Box(width-105,42,width-55,74),DeskAction.fit,"Fit"w);
@@ -592,10 +767,11 @@ struct Desktop
     private void brushShelf(float x)
     {
         rect(Box(x,77,x+164,height-27),panel);
-        label(Box(x+12,77,x+158,109),"Studio brushes"w,accent);
-        foreach (i; 0 .. 5)
+        button(Box(x+6,77,x+158,108),DeskAction.shelf,extraTips ? "Mix & texture    2 / 2"w : "Studio brushes   1 / 2"w);
+        foreach (slot; 0 .. 5)
         {
-            const y = 110f+i*55;
+            const i=slot+(extraTips?5:0);
+            const y = 110f+slot*55;
             const chosen = i == brush.tip;
             if (chosen) rect(Box(x+6,y,x+158,y+54),0x47372f);
             button(Box(x+6,y,x+158,y+54),DeskAction.tip,null,chosen,i);
@@ -606,7 +782,7 @@ struct Desktop
                 const py = y+17+f*30*(v-.5f);
                 const rad = (.18f+f)*(i==3 ? 1f : i==0 ? 3f : 6f);
                 const col = chosen ? accent : light;
-                if (i==2)
+                if (i==2 || i==9)
                 {
                     foreach (j;0..7)
                     {
@@ -614,7 +790,7 @@ struct Desktop
                         rect(Box(x+24+k,t,x+25+k,t+1.6f),col,.7f);
                     }
                 }
-                else if (i==4)
+                else if (i==4 || i==8)
                 {
                     foreach (j; 0 .. 6)
                     {
@@ -625,7 +801,8 @@ struct Desktop
                 else
                 {
                     auto oval = Oval(XY(x+24+k,py),rad,rad);
-                    target.fillEllipse(&oval,tint(col,i==1?.09f:1f));
+                    const tone = (i==6 || i==7) ? (v>.48f?teal:accent) : col;
+                    target.fillEllipse(&oval,tint(tone,(i==1 || i==5)?.09f:i==6?.18f:1f));
                 }
             }
             label(Box(x+16,y+29,x+155,y+54),tips[i],chosen ? accent : light);
@@ -640,15 +817,89 @@ struct Desktop
         {
             rect(Box(x+8,height-151,x+156,height-36),well);
             const ratio = book.w/cast(float)book.h;
-            const h = ratio>1 ? 95/ratio : 95, w = h*ratio;
+            const h = ratio>120f/95 ? 120/ratio : 95, w = h*ratio;
             const l = x+82-w*.5f, t = height-94-h*.5f;
-            rect(Box(l,t,l+w,t+h),0x454954);
+            overview = Box(l,t,l+w,t+h);
+            rect(overview,0xffffff);
+            if (book.file.opened)
+            {
+                const tw = intLimit(cast(int)(w+.5f),1,120), th = intLimit(cast(int)(h+.5f),1,95);
+                if (invalid || tw!=thumbWidth || th!=thumbHeight || dirty.valid(book.w,book.h))
+                {
+                    const sx=cast(double)book.w/tw, sy=cast(double)book.h/th;
+                    foreach (j;0..th)
+                        paintRow(book,thumbnail.ptr+j*tw,tw,j*sy,0,sx,sy,compareOriginal);
+                    thumbWidth=tw; thumbHeight=th;
+                }
+                IUnknown bitmap;
+                auto options=BitmapOptions(87,1);
+                if (target.createBitmap(Pixels(tw,th),thumbnail.ptr,tw*4,&options,&bitmap)>=0)
+                {
+                    target.drawBitmap(bitmap,&overview,1,1,null);
+                    release(bitmap);
+                }
+                button(overview,DeskAction.navigator,null);
+            }
             const top = local(Point(canvas.left,canvas.top));
             const end = local(Point(canvas.right,canvas.bottom));
             const area = Box(l+cast(float)limit(top.x/book.w,0,1)*w,t+cast(float)limit(top.y/book.h,0,1)*h,
                              l+cast(float)limit(end.x/book.w,0,1)*w,t+cast(float)limit(end.y/book.h,0,1)*h);
             target.rectangle(&area,tint(accent),1.5f,null);
-            label(Box(x+12,height-182,x+160,height-152),"Viewport"w,muted);
+            label(Box(x+12,height-182,x+160,height-152),"Navigator"w,muted);
+        }
+    }
+
+    private enum Control : uint { flow, hardness, spacing, pickup, scatter, smooth, angle, seed }
+    private void settingsPanel(float x)
+    {
+        const w=rightSize, edge=x+w;
+        const row=cast(float)limit((height-227)/8,21,36);
+        rect(Box(x,77,edge,height-27),panel);
+        label(Box(x+9,77,edge-52,109),"Brush setup"w,accent);
+        button(Box(edge-54,77,edge-2,109),DeskAction.settings,"Done"w);
+        const d=brush.dynamics;
+        float[8] values=[brush.flow,brush.hardness,brush.spacing,d.pickup,d.scatter,d.smooth,0,0];
+        enum wstring[8] names=["Flow"w,"Edge"w,"Spacing"w,"Pickup"w,"Scatter"w,"Smooth"w,"Angle"w,"Seed"w];
+        foreach (i,s;names)
+        {
+            const y=111+i*row;
+            Label shown;
+            if (i==6)
+            {
+                shown.number(d.angle*45/2);
+                if (d.angle&1) shown.add(".5"w);
+                shown.add("°"w);
+            }
+            else if (i==7) shown.number(brush.seed);
+            else { shown.number(cast(uint)(values[i]*100+.5)); shown.add("%"w); }
+            label(Box(x+9,y,edge-97,y+row),s,muted);
+            button(Box(edge-103,y,edge-78,y+row-1),DeskAction.tweak,"−"w,false,cast(uint)i*2);
+            label(Box(edge-78,y,edge-28,y+row),shown.value,light,true);
+            button(Box(edge-28,y,edge-3,y+row-1),DeskAction.tweak,"+"w,false,cast(uint)i*2+1);
+            if (i<6) rect(Box(x+9,y+row-2,x+9+(w-16)*values[i],y+row-1),teal);
+        }
+        const y=115+8*row;
+        button(Box(x+5,y,edge-5,y+26),DeskAction.sampleAll,
+            sampleAll?"Pick up visible paint"w:"Pick up active layer"w,sampleAll);
+        if (height>=515) label(Box(x+10,y+28,edge-5,y+53),"Nib  /  split & pencil"w,muted);
+        const top=y+(height>=515?54:29);
+        foreach (i;0..16)
+        {
+            const l=x+7+i*(w-14)/16;
+            const box=Box(l,top,l+(w-14)/16-1,top+18);
+            rect(box,(d.teeth & (1u<<i)) ? accent : coal);
+            button(box,DeskAction.tooth,null,false,i);
+        }
+        const bottom=top+22;
+        button(Box(x+4,bottom,x+w*.35f,bottom+24),DeskAction.loadPreset,"Open"w);
+        button(Box(x+w*.35f,bottom,x+w*.65f,bottom+24),DeskAction.savePreset,"Save"w);
+        button(Box(x+w*.65f,bottom,edge-4,bottom+24),DeskAction.resetPreset,"Reset"w);
+        if (height>bottom+87)
+            button(Box(x+6,bottom+30,edge-6,bottom+58),DeskAction.tilt,autoTilt?"Pen tilt on contact"w:"Fixed nib angle"w,autoTilt);
+        if (height>bottom+157)
+        {
+            label(Box(x+11,bottom+70,edge-4,bottom+93),"Active tip"w,muted);
+            button(Box(x+6,bottom+93,edge-6,bottom+122),DeskAction.popup,tips[brush.tip],true);
         }
     }
 
@@ -729,7 +980,8 @@ struct Desktop
         if (!full)
         {
             if (wide) brushShelf(swap ? width-leftSize : 0);
-            properties(swap ? 0 : width-rightSize);
+            if (settings) settingsPanel(swap ? 0 : width-rightSize);
+            else properties(swap ? 0 : width-rightSize);
         }
         artwork();
         rect(Box(0,height-27,width,height),band);
