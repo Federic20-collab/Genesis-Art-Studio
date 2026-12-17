@@ -2,7 +2,7 @@
 module assistant.tools;
 
 import assistant.catalog;
-import studio.pose : shapeFields, thumbFields, fingerBendFields, fingerFields, baseFields, palmKeys, palmFields, HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
+import studio.pose : contactFields, shapeFields, thumbFields, fingerBendFields, fingerFields, baseFields, palmKeys, palmFields, HeadSample, featureKeys, headKeys, formKeys, fieldKeys, measureKeys, FootAction, footKeys, contactKeys, Joint, jointKeys, jointCount, PoseEditor, Pose, JointPoint, hinge, limbCount, bendDegrees, bendSide;
 import studio.document : Document, parse, profiles, Reader, readLayers;
 import studio.layers : LayerStack;
 import studio.curves : Stroke, FillKind, Blend, Mask, blendNames, maskNames, maxCurves;
@@ -47,6 +47,7 @@ private string reason(string code)
         case "palms-off": return "Use studio_pose_palms with action add before editing a palm.";
         case "head-off": return "Use studio_pose_head with action add before editing the tilted head guide.";
         case "forms-off": return "Use studio_pose_forms with action add before editing rib cage or pelvis settings.";
+        case "contact-blocked": return "Check the floor, planted end, pins, knee limits, reachable distance and page edges. Flatten a roll before switching ends.";
         case "feet-off": return "Use studio_pose_feet with action add before moving a heel, toe or floor.";
         case "pose-size": return "Check the canvas edges, knee limits and coincident endpoints in studio_pose. Try a smaller change.";
         case "pose-range": return "The joint or a connected joint would leave the canvas. Choose a closer position.";
@@ -278,10 +279,27 @@ private J readPose(Reply r)
             mark = JointPoint.fromPage(page,p);
             marks[key] = pair(p);
         }
+        reader.skip();
+        probe = reader;
+        if (reader.pos < reader.text.length && probe.take("shoes"))
+            check(guide.ground.shoes.readFrom(reader) && guide.ground.valid());
         const span = guide.ground.support;
         feet = obj("floorY",y,"points",marks,"left",contactKeys[span.feet[0]],"right",contactKeys[span.feet[1]],
             "support",span.present ? J([JointPoint(span.first,0).pixels(page).x,JointPoint(span.last,0).pixels(page).x]) : J(null),
             "pelvisInside",span.contains(guide.joints[Joint.pelvis].x));
+        auto profiles = obj();
+        foreach (int side; 0 .. 2)
+        {
+            const row = guide.ground.shoes.settings[side];
+            const shoe = guide.projectShoe(side,page);
+            const level = JointPoint(0,guide.ground.level(side)).pixels(page).y;
+            J[] edge;
+            if (shoe.present) foreach (p; shoe.edge) edge ~= pair(p);
+            profiles[palmKeys[side]] = obj("height",row[0],"toe",row[1],"sole",row[2],"depth",row[3],
+                "levelY",level,"roll",guide.ground.roll(side,page),"length",shoe.span,
+                "profile",shoe.present ? obj("edge",edge,"ankleClearance",shoe.clearance,"checkAnkle",shoe.inverted) : J(null));
+        }
+        feet["profiles"] = profiles;
         reader.skip();
     }
     J forms = J(null);
@@ -335,6 +353,10 @@ private J readPose(Reply r)
         probe = reader;
         if (reader.pos < reader.text.length && probe.take("hand-shape"))
             check(guide.palms.bases.fingers.thumbs.shape.readFrom(reader) && guide.palms.valid());
+        reader.skip();
+        probe = reader;
+        if (reader.pos < reader.text.length && probe.take("grip"))
+            check(guide.palms.bases.fingers.thumbs.shape.grip.readFrom(reader) && guide.palms.valid());
         palms = obj();
         foreach (side, key; palmKeys)
         {
@@ -389,6 +411,17 @@ private J readPose(Reply r)
                 foreach (i,field; shapeFields) shape[field] = guide.palms.bases.fingers.thumbs.shape.settings[side][i];
             }
             record["handShape"] = shape;
+            const grip = guide.palms.bases.fingers.thumbs.shape.grip.settings[side];
+            record["grip"] = guide.palms.bases.fingers.thumbs.shape.present ?
+                obj("order",grip[0],"tilt",grip[1],"gap",grip[2],"slide",grip[3]) : J(null);
+            J card = J(null);
+            if (p.card.order)
+            {
+                J[] corners;
+                foreach (corner; p.card.corners) corners ~= pair(corner);
+                card = obj("indexTarget",pair(p.card.index),"thumbTarget",pair(p.card.thumb),
+                    "behind",p.card.order == 1 ? "thumb" : "index","corners",corners);
+            }
             if (p.hasShape)
             {
                 J[] knots;
@@ -404,7 +437,7 @@ private J readPose(Reply r)
             record["bases"] = settings;
             record["projection"] = p.present ? obj("wrist",pair(p.wrist),"knuckles",pair(p.knuckles),
                 "wristA",pair(p.wristA),"wristB",pair(p.wristB),"edgeA",pair(p.edgeA),"edgeB",pair(p.edgeB),
-                "bases",points,"tips",tips,"fingerJoints",fingerJoints,"thumb",projectedThumb,"outline",outline) : J(null);
+                "bases",points,"tips",tips,"fingerJoints",fingerJoints,"card",card,"thumb",projectedThumb,"outline",outline) : J(null);
             palms[key] = record;
         }
         reader.skip();
@@ -1541,6 +1574,18 @@ J callTool(Send send, J tool, J args)
             auto line = token(args["revision"]) ~ " pose-view " ~ token(args["poseRevision"]);
             if (args.has("pitch")) line ~= " pitch " ~ token(args["pitch"]);
             if (args.has("perspective")) line ~= " perspective " ~ token(args["perspective"]);
+            return readPose(client.request(line,asUint(args["revision"])));
+        }
+        case "pose_contact":
+        {
+            auto line = token(args["revision"]) ~ " pose-contact " ~ token(args["poseRevision"]) ~ " " ~ args["side"].str;
+            bool any;
+            foreach (key; contactFields) if (args.has(key))
+            {
+                line ~= " " ~ key ~ " " ~ token(args[key]);
+                any = true;
+            }
+            check(any,"Specify at least one card, shoe, depth or roll setting.");
             return readPose(client.request(line,asUint(args["revision"])));
         }
         case "pose_hand_shape":

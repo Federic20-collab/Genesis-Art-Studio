@@ -1411,6 +1411,10 @@ private struct Studio
         final switch (a)
         {
             case PoseAction.none: return;
+            case PoseAction.contact: case PoseAction.cardTab: case PoseAction.shoeTab:
+            case PoseAction.depthTab: case PoseAction.rollTab: case PoseAction.contactSide:
+            case PoseAction.contactField: case PoseAction.contactLess: case PoseAction.contactMore: case PoseAction.neutral:
+                ui.contactAction(a,GetKeyState(VK_SHIFT) < 0); break;
             case PoseAction.undo: ui.pose.history(false); break;
             case PoseAction.redo: ui.pose.history(true); break;
             case PoseAction.reset: ui.pose.reset(ui.view.page,ui.figures,ui.landmarks); break;
@@ -1466,6 +1470,17 @@ private struct Studio
             else if (code == VK_F9 && shift) poseAction(PoseAction.hide);
             else ui.report = "Finish Pose with Enter or Esc to use drawing commands"w;
         }
+        else if (code >= '2' && code <= '5')
+        {
+            if (!ui.contactPanel) poseAction(PoseAction.contact);
+            poseAction(cast(PoseAction)(PoseAction.cardTab+code-'2'));
+        }
+        else if (ui.contactPanel && code == VK_ESCAPE) poseAction(PoseAction.contact);
+        else if (ui.contactPanel && code == 'C') poseAction(PoseAction.contactSide);
+        else if (ui.contactPanel && code == 'D') poseAction(PoseAction.contactField);
+        else if (ui.contactPanel && code == 'J') poseAction(PoseAction.contactLess);
+        else if (ui.contactPanel && code == 'K') poseAction(PoseAction.contactMore);
+        else if (ui.contactPanel && code == 'X') poseAction(PoseAction.neutral);
         else switch (code)
         {
             case 'N': poseAction(PoseAction.head); break;

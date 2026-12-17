@@ -17,7 +17,7 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phase 175](docs/PHASE-175.md)
+[Latest development notes · Phases 176–179](docs/PHASE-179.md)
 
 ## Draw with Mira
 
@@ -63,6 +63,8 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Bend finger joints](docs/PHASE-173.md) | Choose **Tips → Bend**. Adjust two joints per finger while keeping each segment at its original length. |
 | [Pose the thumbs](docs/PHASE-174.md) | Choose **Bases → Thumb**. Set a free angle or try a pinch and check whether the index tip is within reach. |
 | [Shape the hand](docs/PHASE-175.md) | Choose **Palms → Shape**. Curve the knuckle row, taper each digit and trace an outline that follows the wrist. |
+| [Check a grip](docs/PHASE-176.md) | In Pose choose **Contact → Card** to place the thumb and index on opposite faces of a thin object. |
+| [Check a stance](docs/PHASE-179.md) | Fit a [shoe](docs/PHASE-177.md), [offset each floor line](docs/PHASE-178.md) and roll about a planted heel or toe. |
 | [Control a bend](docs/PHASE-162.md) | Select a limb in the pose editor. **B** changes bend direction, **L** changes the angle limit and **X** applies the side with both endpoints fixed. |
 | [Pivot and plant](docs/PHASE-161.md) | In the pose editor press **P** to rotate limbs at fixed length. Press **A** to pin the left, right or both ankles while moving the hips. |
 | [Plan a pose](docs/PHASE-160.md) | On a 1000 × 2000 page, load [Weight Shift](art/pose-001/Weight-Shift.gasguides) with **Ctrl+F7**. Press **Ctrl+Shift+F9** to move the joints, then **Enter** to trace. Save the guide separately with **Ctrl+F8**. |
@@ -116,7 +118,7 @@ Use **Ctrl+S** to keep editable paths, layers, masks and gradients in a `.genart
 
 Open a saved working copy and press **Ctrl+L** to enable Live for a trusted local client. Studio checks, saves and redraws each committed drawing edit as it arrives. Pose moves update the separate guide. Unsaved manual changes pause assistant writes. Press **Ctrl+L** again to disconnect.
 
-The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **83 tools**, including **16** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. You provide the compatible assistant. It can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
+The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **84 tools**, including **16** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. You provide the compatible assistant. It can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
 
 ## Build and check
 

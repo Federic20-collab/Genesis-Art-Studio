@@ -184,7 +184,7 @@ private void runTests()
     auto server = new Server(false, execute, emit);
     scope(exit) server.finish();
     auto tools = server.handle(request("tools/list", obj()))["result"]["tools"].array;
-    assert(tools.length == 83);
+    assert(tools.length == 84);
     bool[string] called;
     long revision = 100;
     J call(string name, J args = J.init, bool fails = false)
@@ -374,7 +374,19 @@ private void runTests()
            feetDown["feet"]["left"].str == "sole" && feetDown["feet"]["right"].str == "sole" &&
            feetDown["feet"]["points"].object.length == 4 && feetDown["feet"]["support"].array.length == 2);
     assert(call("pose_feet",feetRequest,true).str.canFind("studio_pose"));
-    feetRequest["poseRevision"] = feetDown["poseRevision"];
+    auto step = obj("revision",revision,"poseRevision",feetDown["poseRevision"],"side","left",
+                    "height",52,"toe",18,"sole",8,"depth",-9);
+    auto shoes = call("pose_contact",step);
+    const shoe = shoes["feet"]["profiles"]["left"];
+    assert(shoes == call("pose") && shoe["profile"]["edge"].array.length == 10 &&
+           shoe["depth"].integer == -9 && shoes["feet"]["left"].str == "below" &&
+           shoes["feet"]["right"].str == "sole" && shoes["joints"] == feetDown["joints"]);
+    call("pose_contact",step,true);
+    auto neutral = obj("revision",revision,"poseRevision",shoes["poseRevision"],"side","left",
+                       "height",0,"toe",16,"sole",5,"depth",0,"roll",0);
+    auto resetFeet = call("pose_contact",neutral);
+    assert(resetFeet["feet"] == feetDown["feet"]);
+    feetRequest["poseRevision"] = resetFeet["poseRevision"];
     feetRequest["action"] = "lift-left";
     auto oneFoot = call("pose_feet",feetRequest);
     assert(oneFoot["feet"]["left"].str == "air" && oneFoot["feet"]["right"].str == "sole" &&
@@ -812,7 +824,26 @@ private void runTests()
                outlined["palms"]["right"] == shaped["palms"]["right"]);
         profile["poseRevision"] = outlined["poseRevision"];
         assert(call("pose_hand_shape",profile) == outlined);
-        auto remove = obj("revision",revision,"poseRevision",outlined["poseRevision"],"action","remove");
+        auto prop = obj("revision",revision,"poseRevision",outlined["poseRevision"],"side","left");
+        call("pose_contact",prop,true);
+        prop["order"] = 1;
+        prop["gap"] = 41;
+        call("pose_contact",prop,true);
+        prop["gap"] = 17;
+        prop["slide"] = -20;
+        prop["tilt"] = 20;
+        auto held = call("pose_contact",prop);
+        auto hand = held["palms"]["left"];
+        assert(held == call("pose") && hand["grip"]["gap"].integer == 17 &&
+               hand["projection"]["card"]["behind"].str == "thumb" &&
+               hand["projection"]["card"]["corners"].array.length == 4 &&
+               hand["projection"]["card"]["indexTarget"] == shapedPalm["projection"]["tips"]["index"] &&
+               hand["projection"]["card"]["thumbTarget"] != hand["projection"]["card"]["indexTarget"] &&
+               held["palms"]["right"] == outlined["palms"]["right"]);
+        call("pose_contact",prop,true);
+        prop["poseRevision"] = held["poseRevision"];
+        assert(call("pose_contact",prop) == held);
+        auto remove = obj("revision",revision,"poseRevision",held["poseRevision"],"action","remove");
         auto plainThumbs = call("pose_hand_shape",remove);
         assert(plainThumbs["palms"] == bothThumbs["palms"]);
         remove["poseRevision"] = plainThumbs["poseRevision"];

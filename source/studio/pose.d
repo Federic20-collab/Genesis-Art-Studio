@@ -84,11 +84,30 @@ struct FootGuide
     bool present;
     int floor;
     JointPoint[4] marks;
+    Shoes shoes;
+
+    int level(int side) const { return floor+shoes.settings[side][3]*1000; }
+
+    int roll(int side, Page page) const
+    {
+        const delta = minus(marks[side*2+1].pixels(page),marks[side*2].pixels(page));
+        if (!delta.y) return 0;
+        const span = length(delta);
+        const across = (delta.x < 0 ? -delta.x : delta.x)/span;
+        int low, high = 90;
+        while (low < high)
+        {
+            const mid = (low+high)/2;
+            if (across >= angleCos(mid+0.5)) high = mid;
+            else low = mid+1;
+        }
+        return delta.y < 0 ? -low : low;
+    }
 
     bool valid() const
     {
         if (!present) return this == FootGuide.init;
-        if (floor < 0 || floor > poseUnit) return false;
+        if (floor < 0 || floor > poseUnit || !shoes.valid(floor)) return false;
         foreach (p; marks) if (!p.valid) return false;
         return true;
     }
@@ -100,15 +119,16 @@ struct FootGuide
         foreach (side; 0 .. 2)
         {
             const heel = marks[2*side], toe = marks[2*side+1];
+            const levelY = level(side);
             // A sole passing through the floor cannot be trusted as support.
-            if (heel.y > floor || toe.y > floor)
+            if (heel.y > levelY || toe.y > levelY)
             {
                 result.feet[side] = Contact.below;
                 continue;
             }
-            result.feet[side] = heel.y == floor ? (toe.y == floor ? Contact.sole : Contact.heel) :
-                                toe.y == floor ? Contact.toe : Contact.air;
-            foreach (p; marks[2*side .. 2*side+2]) if (p.y == floor)
+            result.feet[side] = heel.y == levelY ? (toe.y == levelY ? Contact.sole : Contact.heel) :
+                                toe.y == levelY ? Contact.toe : Contact.air;
+            foreach (p; marks[2*side .. 2*side+2]) if (p.y == levelY)
             {
                 if (p.x < result.first) result.first = p.x;
                 if (p.x > result.last) result.last = p.x;
@@ -134,7 +154,9 @@ struct FootGuide
         if (!present || index < 0 || index > 4 || !(target.y >= 0 && target.y <= page.height)) return false;
         if (index == 4)
         {
-            floor = JointPoint.fromPage(page,Point(0,target.y)).y;
+            const line = JointPoint.fromPage(page,Point(0,target.y)).y;
+            if (!shoes.valid(line)) return false;
+            floor = line;
             return true;
         }
         if (!(target.x >= 0 && target.x <= page.width)) return false;
@@ -228,14 +250,155 @@ immutable string[8] shapeFields = ["arc","taper","flare","thumbWidth","indexWidt
 immutable wstring[4] shapeNames = ["Arc","Taper","Flare","Thumb"];
 immutable int[8] shapeMin = [0,40,0,8,8,8,8,8], shapeMax = [30,100,60,38,32,32,32,32];
 
+// Grip and shoe records are optional. A neutral pair collapses back
+// to the original layout without changing the enclosing guide.
+immutable string[9] contactFields = ["order","tilt","gap","slide","height","toe","sole","depth","roll"];
+immutable wstring[9] contactLabels = ["Order","Tilt","Gap","Slide","Height","Toe","Sole","Depth","Roll"];
+immutable int[9] contactMin = [0,-80,2,-60,0,8,2,-200,-60];
+immutable int[9] contactMax = [2,80,40,60,85,32,12,200,60];
+
+struct ContactEdit
+{
+    uint mask;
+    int[9] values;
+
+    bool put(int field, int value)
+    {
+        if (field < 0 || field >= 9 || (mask & (1u<<field)) ||
+            value < contactMin[field] || value > contactMax[field]) return false;
+        mask |= 1u<<field;
+        values[field] = value;
+        return true;
+    }
+}
+
+struct CardGrip
+{
+    bool present;
+    int[4][2] settings = [[0,0,12,0],[0,0,12,0]];
+    mixin FingerRows!("grip",contactMin,contactMax);
+    bool valid() const
+    {
+        if (present != (settings != CardGrip.init.settings)) return false;
+        foreach (row; settings)
+            foreach (i,n; row) if (n < contactMin[i] || n > contactMax[i]) return false;
+        return true;
+    }
+}
+
+struct Shoes
+{
+    bool present;
+    int[4][2] settings = [[0,16,5,0],[0,16,5,0]];
+    static immutable int[4] low = [0,8,2,-200], high = [85,32,12,200];
+    mixin FingerRows!("shoes",low,high);
+    bool valid(int floor) const
+    {
+        if (present != (settings != Shoes.init.settings)) return false;
+        foreach (row; settings)
+        {
+            foreach (i,n; row) if (n < low[i] || n > high[i]) return false;
+            if (row[0] && row[0] < 20) return false;
+            const y = floor+row[3]*1000;
+            if (y < 0 || y > poseUnit) return false;
+        }
+        return true;
+    }
+}
+
+struct Card
+{
+    int order;
+    Point index, thumb;
+    Point[4] corners;
+    // The projected thickness is measured along the rotated palm axis.
+    // Leave room beyond both pads so even a short slide remains on the card.
+    void project(Point tip, Point forward, bool reverse, double span, ref const int[4] row)
+    {
+        order = row[0];
+        index = tip;
+        const sign = reverse ? -1 : 1;
+        const c = angleCos(row[1]), s = row[1] ? sign*angleCos(90-row[1]) : 0;
+        const normal = Point(-forward.x*c+forward.y*s,-forward.x*s-forward.y*c);
+        const along = Point(-normal.y*sign,normal.x*sign);
+        const step = times(normal,span*row[2]/100);
+        thumb = plus(plus(index,step),times(along,span*row[3]/100));
+        // Extend the lip past each target to show the occluded pad.
+        const lip = minus(index,times(step,0.35));
+        corners[0] = plus(lip,times(along,-0.83*span));
+        corners[1] = plus(lip,times(along,1.35*span));
+        corners[2] = plus(corners[1],times(step,1.70));
+        corners[3] = plus(corners[0],times(step,1.70));
+    }
+
+    // Clip a sampled rear contour against the projected card in local
+    // coordinates, returning only the interval covered by the prop.
+    bool covered(Point a, Point b, out double enter, out double leave) const
+    {
+        enter = 0;
+        leave = 1;
+        foreach (i; [1,3])
+        {
+            const axis = minus(corners[i],corners[0]);
+            const extent = dot(axis,axis);
+            const start = dot(minus(a,corners[0]),axis);
+            const delta = dot(minus(b,a),axis);
+            if (delta == 0)
+            {
+                if (start < 0 || start > extent) return false;
+                continue;
+            }
+            const near = ((delta > 0 ? 0 : extent)-start)/delta;
+            const far = ((delta > 0 ? extent : 0)-start)/delta;
+            if (near > enter) enter = near;
+            if (far < leave) leave = far;
+            if (leave <= enter) return false;
+        }
+        return true;
+    }
+}
+
+struct ShoeProfile
+{
+    bool present, inverted;
+    double span = 0, clearance = 0;
+    Point[10] edge;
+    Point[2] welt;
+    void project(Point heel, Point toe, Point ankle, ref const int[4] row)
+    {
+        const d = minus(toe,heel);
+        span = length(d);
+        if (!row[0] || !span || !d.x) return;
+        const sign = d.x < 0 ? -1 : 1;
+        const up = Point(d.y*sign,-d.x*sign);
+        const offset = minus(ankle,heel);
+        clearance = dot(up,offset)/span;
+        const x = dot(d,offset)/(span*span);
+        inverted = clearance <= 0 || x < -0.1 || x > 0.65;
+        const center = x < 0.14 ? 0.14 : x > 0.46 ? 0.46 : x;
+        const cuff = row[0]/100.0;
+        const rim = row[2]/100.0;
+        const cap = row[1]/100.0+rim;
+        Point local(double u,double v) { return plus(heel,plus(times(d,u),times(up,v))); }
+        // Keep the collar open at the ankle. Keep the sole on its two marks.
+        edge = [local(center-0.125,cuff),local(0.01,0.64*cuff),local(-0.02,rim),
+                heel,toe,local(1.02,rim),local(0.98,cap*0.83),local(0.82,cap),
+                local(center+0.20,cap*0.54+cuff*0.46),local(center+0.125,cuff)];
+        welt = [edge[2],edge[5]];
+        present = true;
+    }
+}
+
 struct HandShape
 {
+    CardGrip grip;
     bool present;
     int[8][2] settings = [[14,68,24,24,20,21,19,16],[14,68,24,24,20,21,19,16]];
 
     bool valid() const
     {
         if (!present) return this == HandShape.init;
+        if (!grip.valid()) return false;
         foreach (row; settings)
             foreach (i,n; row) if (n < shapeMin[i] || n > shapeMax[i]) return false;
         return true;
@@ -726,6 +889,7 @@ struct PalmProjection
     bool hasBends;
     Point[fingerCount] nearJoint, farJoint;
     ThumbProjection thumb;
+    Card card;
     bool hasShape;
     HandOutline outline;
 }
@@ -1097,6 +1261,15 @@ struct Pose
         return page.height*0.061 < page.width*0.16 ? page.height*0.061 : page.width*0.16;
     }
 
+    ShoeProfile projectShoe(int side, Page page) const
+    {
+        ShoeProfile p;
+        if (ground.present && side >= 0 && side < 2)
+            p.project(ground.marks[side*2].pixels(page),ground.marks[side*2+1].pixels(page),
+                      joints[side ? Joint.rightAnkle : Joint.leftAnkle].pixels(page),ground.shoes.settings[side]);
+        return p;
+    }
+
     PalmProjection projectPalm(int side, Page page) const
     {
         PalmProjection p;
@@ -1151,9 +1324,19 @@ struct Pose
                 }
             }
             if (palms.bases.fingers.thumbs.present)
-                p.thumb.project(palms.bases.fingers.thumbs.settings[side],reverse,
+            {
+                int[5] thumb = palms.bases.fingers.thumbs.settings[side];
+                const prop = palms.bases.fingers.thumbs.shape.grip.settings[side];
+                const palmLength = row[PalmField.length]*unit;
+                if (prop[0])
+                {
+                    p.card.project(p.tips[0],axis,reverse,palmLength,prop);
+                    thumb[4] = 1;
+                }
+                p.thumb.project(thumb,reverse,
                     reverse ? p.wristB : p.wristA,reverse ? p.edgeB : p.edgeA,
-                    axis,row[PalmField.length]*unit,p.tips[0]);
+                    axis,palmLength,prop[0] ? p.card.thumb : p.tips[0]);
+            }
             p.hasShape = palms.bases.fingers.thumbs.shape.present;
             if (p.hasShape)
                 p.outline.build(p,joints[j-1].pixels(page),reverse,palms.bases.fingers.thumbs.shape.settings[side]);
@@ -1271,8 +1454,21 @@ struct Pose
             return ground.place(action-FootAction.leftHeel,page,target,pair);
         const first = action >= FootAction.plantRight ? 2 : 0;
         const lift = action == FootAction.liftLeft || action == FootAction.liftRight;
-        const y = ground.floor-(lift ? 15000 : 0);
+        const y = ground.level(first/2)-(lift ? 15000 : 0);
         if (y < 0) return false;
+        // Flattening a shoe must preserve its measured sole length. Keep
+        // the lower end's x position, then recheck the far page edge.
+        if (ground.shoes.settings[first/2][0] && ground.marks[first].y != ground.marks[first+1].y)
+        {
+            const pivot = ground.marks[first].y > ground.marks[first+1].y ? first : first+1;
+            const other = first+first+1-pivot;
+            const anchor = ground.marks[pivot].pixels(page);
+            const delta = minus(ground.marks[other].pixels(page),anchor);
+            if (!delta.x) return false;
+            const x = anchor.x+(delta.x > 0 ? 1 : -1)*length(delta);
+            if (x < 0 || x > page.width) return false;
+            ground.marks[other].x = JointPoint.fromPage(page,Point(x,0)).x;
+        }
         ground.marks[first].y = ground.marks[first+1].y = y;
         return true;
     }
@@ -1508,6 +1704,42 @@ private struct PoseStep
             if (!pose.put(joint+1,page,plus(tip,times(rotated,size/length(lower))))) return false;
         }
         return pose.put(joint,page,tip);
+    }
+
+    // Positive angles plant the toe, negative angles plant the heel.
+    // Zero returns around whichever end is grounded. Work in page pixels
+    // so a tall canvas cannot distort the radius or the knee solution.
+    bool rollFoot(int side, Page page, int angle, uint pins, ref const Bend[limbCount] rules)
+    {
+        ref foot = pose.ground;
+        const j = side ? Joint.rightAnkle : Joint.leftAnkle;
+        const i = 2*side;
+        const toe = angle > 0 || (!angle && foot.marks[i+1].y > foot.marks[i].y);
+        const fixed = i+(toe ? 1 : 0), other = i+(toe ? 0 : 1);
+        if (foot.marks[fixed].y != foot.level(side) || foot.marks[other].y > foot.level(side)) return false;
+        const pivot = foot.marks[fixed].pixels(page);
+        const delta = minus(foot.marks[other].pixels(page),pivot);
+        if (!delta.x) return false;
+        if (angle && foot.roll(side,page) == angle) return true;
+        const span = length(delta);
+        const sign = delta.x > 0 ? 1 : -1;
+        const a = angle < 0 ? -angle : angle;
+        const rotated = Point(sign*span*angleCos(a),a ? -span*angleCos(90-a) : 0);
+        const end = plus(pivot,rotated);
+        if (end.x < 0 || end.x > page.width || end.y < 0 || end.y > page.height) return false;
+        const mark = JointPoint.fromPage(page,end);
+        if (mark == foot.marks[other]) return true;
+        if ((pins & legPin(j)) || mark.x == foot.marks[fixed].x) return false;
+        const c = dot(delta,rotated)/(span*span);
+        const s = (delta.x*rotated.y-delta.y*rotated.x)/(span*span);
+        const offset = minus(pose.joints[j].pixels(page),pivot);
+        const ankle = plus(pivot,Point(offset.x*c-offset.y*s,offset.x*s+offset.y*c));
+        if (ankle.x < 0 || ankle.x > page.width || ankle.y < 0 || ankle.y > page.height) return false;
+        const goal = JointPoint.fromPage(page,ankle);
+        const limb = limbOf(j);
+        if (goal != pose.joints[j] && !solve(limb,page,pose.joints[j-2],goal,rules[limb])) return false;
+        foot.marks[other] = mark;
+        return true;
     }
 
     // Intersect circles about the root and tip. Work in document pixels
@@ -1752,6 +1984,43 @@ struct PoseEditor
         rejected = false;
         advance();
         return true;
+    }
+
+    // One staged edit for both the keyboard and Live. Changing the grip
+    // never overwrites the free thumb or pinch settings.
+    bool contacts(int side, ref const ContactEdit edit)
+    {
+        if (!editing || dragging || side < 0 || side > 1 || !edit.mask || edit.mask >= 512) return false;
+        auto next = steps[cursor];
+        ref foot = next.pose.ground;
+        ref shape = next.pose.palms.bases.fingers.thumbs.shape;
+        foreach (int i; 0 .. 9) if (edit.mask & (1u<<i))
+        {
+            const n = edit.values[i];
+            if (n < contactMin[i] || n > contactMax[i]) return false;
+            if (i < 4)
+            {
+                if (!shape.present) return false;
+                shape.grip.settings[side][i] = n;
+                shape.grip.present = shape.grip.settings != CardGrip.init.settings;
+            }
+            else
+            {
+                if (!foot.present) return false;
+                if (i == 8)
+                {
+                    if (!next.rollFoot(side,measured,n,planted,rules)) return false;
+                }
+                else
+                {
+                    foot.shoes.settings[side][i-4] = n;
+                    foot.shoes.present = foot.shoes.settings != Shoes.init.settings;
+                }
+            }
+        }
+        if (!next.pose.valid) return false;
+        rejected = false;
+        return next.pose == pose || commit(next);
     }
 
     bool setPalms(ref const PalmGuides desired)

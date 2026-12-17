@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio user guide
 
-These controls apply to **Phase 175** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
+These controls apply to **Phase 179** on Windows x64. Open **File → About Genesis Art Studio** to check your version. The [project page](../README.md) has the Windows download and a worked example.
 
 Press **F1** on the canvas for [Drawing actions](PHASE-130.md). Choose **Drawing shortcuts…** for a quick reference that works offline. **File → Drawing actions…** opens the same menu. For actions that use a location, point at the page before pressing **F1**.
 
@@ -128,6 +128,8 @@ From Tips, choose [Bend](PHASE-173.md) or press **B**. Use **C** to switch hands
 From Bases, choose [Thumb](PHASE-174.md). **H** opens it from Palms or Bases, adding any missing finger guides. **C** switches hands. **D** selects Root, Length, Angle or Bend. Use **J / K** for one unit or hold **Shift** for ten. **T** selects Pinch and automatically aims at the index tip. A green ring means contact. An orange ring means the thumb fell short or could not fold far enough. **I** restores Free and the stored angles. **Back**, **H** or **Esc** returns to Bases. **Remove** here clears both thumbs and any attached outlines. With thumbs enabled and Shape off, save a separate version 15 guide layout with **Ctrl+F8**.
 
 From Palms, press **Q** or choose [Shape](PHASE-175.md) for a continuous hand outline. This adds any missing bases, fingers and thumbs. Choose **Form** with **I** to adjust the knuckle arc, taper, forearm flare and thumb width. Choose **Digits** with **T** for the other four widths. **C** switches hands and **D** cycles fields. **J / K** changes the value by one percentage point, or up to ten with **Shift**. Press **Q** again to switch between **Axes** and **Clean**. **Back** or **Esc** returns to Palms. **Remove** inside Shape removes only the two outlines and their knuckle rise. Use **Ctrl+F8** to save a new version 16 guide layout.
+
+Choose **Contact** in Pose. Press **2** for a [card grip](PHASE-176.md), **3** for a [shoe](PHASE-177.md), **4** for a [separate floor](PHASE-178.md) or **5** for [foot roll](PHASE-179.md). Use **Add** if a guide is missing. **C** switches sides. **D** cycles fields and **J / K** change the value. Hold Shift to step faster or reverse the field cycle. **X** uses the last button, which adds, resets or zeroes the current group. **Esc** returns to the main pose controls. Card, shoe and depth settings use layout 17. Feet can sit on different support lines. A positive roll holds the toe and raises the heel.
 
 With Head open, choose [Face](PHASE-168.md) or press **M**. Adjust **Nose**, **Mouth**, **Width** (mouth span), **Ears** (center level) or **Ear size** with **J / K** or **− / +**. The eyes, nose and mouth stay at least four percentage points apart vertically in the head frame. **Back**, **M** or **Esc** returns to Head. **Remove** in Face removes only the new marks. **Remove** in Head removes the entire head guide. With Face enabled and head pitch at zero, **Ctrl+F8** saves a separate version 9 layout for Studio 0.168.0 or later.
 

@@ -228,6 +228,7 @@ J[] catalog(bool readOnly)
         "Each palm reports fingerBends and projection.fingerJoints when enabled (0.173.0+). " ~
         "Read thumb and projection.thumb on each hand for placement, gap and contact (0.174.0+). " ~
         "Read handShape and projection.outline for the open wrist-to-wrist curve and tightBases warning (0.175.0+). " ~
+        "Check grip, projection.card, projection.thumb.gap and feet.profiles for card contact, shoe outlines, levels and roll (0.179.0+). " ~
         "Inspect bends for current angles, bend sides and artist limits. Basic poses need Studio 0.160.0+, " ~
         "pivots and pins 0.161.0+, bend rules 0.162.0+.",
         obj(), []);
@@ -342,6 +343,22 @@ J[] catalog(bool readOnly)
             "bend",integer(-90,110,"Free second turn relative to the first in degrees."),
             "pinch",integer(0,1,"0 uses free angles. 1 targets the index fingertip.")),
         ["revision","poseRevision","action"],true);
+    add("pose_contact", "Adjust card grip, shoe profile, floor depth or foot roll",
+        "Studio 0.179.0+. Change one side in a single pose edit. Grip requires hand shape. " ~
+        "Other fields require feet. Read palms, projection.card, projection.thumb and feet.profiles. " ~
+        "Roll requires a planted pivot, a reachable knee and an unpinned ankle. Use zero before switching ends.",
+        obj("revision",revision,"poseRevision",integer(1,4294967295,"Pose revision from studio_pose."),
+            "side",obj("type","string","enum",["left","right"]),
+            "order",integer(0,2,"0 off, 1 thumb behind card, 2 index behind card."),
+            "tilt",integer(-80,80,"Projected card tilt in degrees."),
+            "gap",integer(2,40,"Projected face separation in percent of palm length."),
+            "slide",integer(-60,60,"Thumb slide along the card in percent of palm length."),
+            "height",integer(0,85,"Cuff height 20 to 85 percent of foot length. Zero hides the shoe."),
+            "toe",integer(8,32,"Toe box height above the welt in percent of length."),
+            "sole",integer(2,12,"Sole thickness in percent of length."),
+            "depth",integer(-200,200,"Offset from the floor in thousandths of page height, positive down."),
+            "roll",integer(-60,60,"Absolute angle in degrees. Positive raises the heel, negative raises the toe.")),
+        ["revision","poseRevision","side"],true);
     add("pose_hand_shape", "Shape the wrist and finger outlines",
         "In Studio 0.175.0+ enable thumbs first. Add or remove both outlines without settings. " ~
         "For left or right set one or more absolute percentages. Arc shifts finger bases and tips. " ~

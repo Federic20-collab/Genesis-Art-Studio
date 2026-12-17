@@ -2071,6 +2071,13 @@ private int liveChecks(ref const GuideLayout layout)
         !expect("42 pose-hand-shape 98 right ringWidth 16","ok 42 pose 99 editing",true) ||
         guide.pose.palms.bases.fingers.thumbs.shape.settings[0]!=[26,65,41,27,17,18,15,12] ||
         guide.pose.palms.bases.fingers.thumbs.shape.settings[1]!=[14,68,24,24,20,21,16,16] ||
+        !expect("41 pose-contact 99 left order 1","stale 42") ||
+        !expect("42 pose-contact 98 left order 1","pose-changed 42") ||
+        !expect("42 pose-contact 99 left order 1","paused 42",false,true) ||
+        !expect("42 pose-contact 99 left order 1 order 2","invalid 42") ||
+        !expect("42 pose-contact 99 right gap 2.5","invalid 42") ||
+        !expect("42 pose-contact 99 right roll 61","invalid 42") ||
+        !expect("42 pose-contact 99 left order 0","ok 42 pose 99 editing") ||
         !expect("42 pose-hand-shape 99 remove","ok 42 pose 100 editing",true) ||
         !guide.history(false) || !guide.pose.palms.bases.fingers.thumbs.shape.present ||
         !expect("42 pose-thumbs 101 remove","ok 42 pose 102 editing",true) ||
@@ -2096,6 +2103,130 @@ private int liveChecks(ref const GuideLayout layout)
     return 0;
 }
 
+private int contactChecks(ref const GuideLayout layout)
+{
+    const page = Page(1000,2000), half = Page(500,1000);
+    bool roundTrip(ref const Pose pose, char versionDigit)
+    {
+        GuideLayout current = layout, copy = layout;
+        current.pose = pose;
+        char[2048] bytes = void;
+        auto w = Writer(bytes[]);
+        if (!writeLayout(w,current) || bytes["GenesisArtStudioGuides ".length+1] != versionDigit ||
+            !parseLayout(bytes[0 .. w.used],copy) || copy != current ||
+            parseLayout(bytes[0 .. w.used-7],copy) || copy != current) return false;
+        if (versionDigit == '7')
+        {
+            bytes["GenesisArtStudioGuides 17\ncontacts ".length] = '0';
+            if (parseLayout(bytes[0 .. w.used],copy) || copy != current) return false;
+        }
+        return true;
+    }
+    bool near(double a, double b, double error = 0.001)
+    {
+        return a-b <= error && b-a <= error;
+    }
+    bool set(int side, int field, int n)
+    {
+        ContactEdit edit;
+        return edit.put(field,n) && guide.contacts(side,edit);
+    }
+    guide.load(layout.pose);
+    if (!guide.begin(page,layout.figures,layout.landmarks) || set(0,0,1) || set(1,4,50)) return 431;
+    PalmGuides palms;
+    palms.present = palms.bases.present = palms.bases.fingers.present = palms.bases.fingers.thumbs.present = true;
+    palms.enableShape();
+    if (!guide.setPalms(palms) || !roundTrip(guide.pose,'6')) return 432;
+    foreach (side; 0 .. 2) foreach (flip; 0 .. 2) foreach (bent; 0 .. 2) foreach (order; [1,2])
+    {
+        auto hand = palms;
+        hand.bases.settings[side][4] = flip;
+        hand.bases.fingers.bends.present = bent != 0;
+        hand.bases.fingers.thumbs.settings[side] = [65,170,-46,35,1];
+        if (!guide.setPalms(hand)) return 433;
+        const before = guide.pose;
+        const pinch = before.projectPalm(side,page);
+        ContactEdit card;
+        if (!card.put(0,order) || !card.put(1,-17) || !card.put(2,26) || !card.put(3,14) ||
+            card.put(0,1) || card.put(4,86) || !guide.contacts(side,card)) return 434;
+        const held = guide.pose;
+        const p = held.projectPalm(side,page), small = held.projectPalm(side,half);
+        const t = p.thumb;
+        const span = distance(p.wrist,p.knuckles);
+        if (!pinch.thumb.contact || p.tips != pinch.tips || p.card.index != p.tips[0] ||
+            p.card.thumb == p.card.index || !t.contact || t.tip != p.card.thumb ||
+            !near(distance(t.root,t.joint),span*1.7*0.55) || !near(distance(t.joint,t.tip),span*1.7*0.45) ||
+            !near(distance(p.card.corners[0],p.card.corners[3]),span*0.26*1.70) ||
+            held.projectPalm(1-side,page).card.order || !roundTrip(held,'7')) return 435;
+        foreach (i,q; p.card.corners)
+            if (!near(q.x,2*small.card.corners[i].x) || !near(q.y,2*small.card.corners[i].y)) return 436;
+        double enter, leave;
+        if (!p.card.covered(p.card.index,p.card.thumb,enter,leave) || enter || leave != 1) return 437;
+        const token = guide.revision;
+        if (!guide.contacts(side,card) || guide.revision != token || !guide.history(false) || guide.pose != before ||
+            !guide.history(true) || guide.pose != held || !guide.history(false)) return 438;
+        PalmGuides shortHand = held.palms;
+        shortHand.bases.fingers.thumbs.settings[side][1] = 40;
+        if (!guide.setPalms(shortHand)) return 439;
+        const shortTip = guide.pose.projectPalm(side,page).thumb;
+        if (shortTip.contact || !(shortTip.gap > 0) || !near(shortTip.gap,distance(shortTip.tip,p.card.thumb)) ||
+            !near(distance(shortTip.root,shortTip.joint)+distance(shortTip.joint,shortTip.tip),span*0.4)) return 440;
+    }
+    guide.load(layout.pose);
+    if (!guide.begin(page,layout.figures,layout.landmarks) || !guide.feet(FootAction.add,page)) return 441;
+    const floor = guide.pose;
+    foreach (side; 0 .. 2)
+    {
+        ContactEdit shoe;
+        if (!shoe.put(4,53) || !shoe.put(5,14) || !shoe.put(6,6) || !guide.contacts(side,shoe)) return 442;
+        const base = guide.pose;
+        const profile = base.projectShoe(side,page), small = base.projectShoe(side,half);
+        if (!profile.present || profile.inverted || !near(profile.span,148) || !roundTrip(base,'7') ||
+            profile.edge[3] != base.ground.marks[side*2].pixels(page) ||
+            profile.edge[4] != base.ground.marks[side*2+1].pixels(page)) return 443;
+        foreach (i,p; profile.edge)
+            if (!near(p.x,2*small.edge[i].x) || !near(p.y,2*small.edge[i].y)) return 444;
+        const rev = guide.revision;
+        if (set(side,4,12) || set(side,7,53) || guide.revision != rev ||
+            !set(side,7,-10) || guide.pose.ground.support.feet[side] != Contact.below ||
+            guide.pose.ground.support.feet[1-side] != Contact.sole ||
+            guide.feet(FootAction.floor,page,Point(0,1)) ||
+            !guide.feet(side ? FootAction.plantRight : FootAction.plantLeft,page) ||
+            guide.pose.ground.support.feet != [Contact.sole,Contact.sole] ||
+            guide.pose.ground.marks[2*side].y != 938000 || guide.pose.joints != base.joints ||
+            !guide.history(false) || !guide.history(false) || guide.pose != base) return 445;
+        if (!guide.configure(false,3) || set(side,8,15) || guide.pose != base ||
+            !guide.configure(false,0)) return 446;
+        foreach (angle; [-15,-5,5,21])
+        {
+            const j = side ? Joint.rightAnkle : Joint.leftAnkle;
+            const pivot = side*2+(angle > 0 ? 1 : 0);
+            if (!set(side,8,angle)) return 447;
+            const rolled = guide.pose, token = guide.revision;
+            if (rolled.ground.roll(side,page) != angle ||
+                rolled.ground.support.feet[side] != (angle > 0 ? Contact.toe : Contact.heel) ||
+                rolled.ground.marks[pivot] != base.ground.marks[pivot] ||
+                rolled.ground.marks[2-2*side .. 4-2*side] != base.ground.marks[2-2*side .. 4-2*side] ||
+                !near(rolled.projectShoe(side,page).span,profile.span,0.003) ||
+                !near(rolled.projectShoe(side,page).clearance,profile.clearance,0.003) ||
+                !lengths(base,rolled,page,j-2) || !set(side,8,angle) || guide.revision != token ||
+                set(side,8,-angle) || guide.pose != rolled || !roundTrip(rolled,'7')) return 448;
+            foreach (i,q; rolled.joints) if (i != j && i != j-1 && q != base.joints[i]) return 449;
+            if (!guide.feet(side ? FootAction.plantRight : FootAction.plantLeft,page) ||
+                !near(guide.pose.projectShoe(side,page).span,profile.span,0.003) ||
+                !guide.history(false) || guide.pose != rolled) return 454;
+            if (!set(side,8,0) || guide.pose.ground.support.feet[side] != Contact.sole ||
+                !guide.history(false) || guide.pose != rolled || !guide.history(false) || guide.pose != base ||
+                !guide.history(true) || guide.pose != rolled || !guide.history(false)) return 450;
+        }
+        if (!guide.history(false) || guide.pose != floor) return 451;
+    }
+    if (!guide.setPalms(palms) || !set(0,0,1) || !set(1,4,53) || !roundTrip(guide.pose,'7')) return 452;
+    if (!set(0,0,0) || !set(1,4,0) || !roundTrip(guide.pose,'6')) return 453;
+    guide.close(false);
+    return 0;
+}
+
 private int run()
 {
     if (GetFileAttributesW(copy.ptr) != uint.max || GetFileAttributesW(drawing.ptr) != uint.max) return 1;
@@ -2113,8 +2244,10 @@ private int run()
     if (const failed = featureChecks(layout)) return failed;
     if (const failed = pitchChecks(layout)) return failed;
     if (const failed = palmChecks(layout)) return failed;
+    if (const failed = contactChecks(layout)) return failed;
     if (const failed = liveChecks(layout)) return failed;
-    enum report = "Hand shapes hands=2 variants=48 knots=2448 controls=4896 tolerance_px=0.001 scale=1/2 guide=16 undo=exact\n" ~
+    enum report = "Contacts cards=16 short=16 shoe_edges=20 rolls=8 pivot=exact leg_tolerance_px=0.02 scale=1/2 layouts=16+17 undo=exact\n" ~
+                  "Hand shapes hands=2 variants=48 knots=2448 controls=4896 tolerance_px=0.001 scale=1/2 guide=16 undo=exact\n" ~
                   "Thumbs hands=2 fingers=straight+bent pinch_trials=96 scale=1/2 tolerance_px=0.001 guide=15 undo=exact\n" ~
                   "Finger bends hands=2 fingers=4 settings=3 layouts=7 points=1008 segments=1008 tolerance_px=0.001 scale=1/2 crossing=blocked undo=exact\n" ~
                   "Fingers hands=2 tips=4 settings=3 layouts=7 points=336 tolerance_px=0.001 scale=1/2 crossing=blocked undo=exact\n" ~

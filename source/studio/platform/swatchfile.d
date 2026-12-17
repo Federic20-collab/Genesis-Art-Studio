@@ -141,6 +141,14 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
         layout.pose.headGuide.present ? 8 :
         layout.pose.forms.view.custom ? 7 : layout.pose.forms.present ? 6 :
         layout.pose.ground.present ? 5 : layout.pose.present ? 4 : customGap ? 3 : extended ? 2 : 1;
+    const grip = &layout.pose.palms.bases.fingers.thumbs.shape.grip;
+    const shoes = &layout.pose.ground.shoes;
+    if (grip.present || shoes.present)
+    {
+        w.add("17\ncontacts ");
+        w.number((grip.present ? 1 : 0)+(shoes.present ? 2 : 0));
+        w.add("\nlayout ");
+    }
     w.number(layout.pose.palms.bases.fingers.thumbs.shape.present ? 16 :
              layout.pose.palms.bases.fingers.thumbs.present ? 15 :
              layout.pose.palms.bases.fingers.bends.present ? 14 : layout.pose.palms.bases.fingers.present ? 13 :
@@ -196,6 +204,8 @@ bool writeLayout(ref Writer w, ref const GuideLayout layout)
         if (layout.pose.palms.bases.fingers.bends.present) layout.pose.palms.bases.fingers.bends.writeTo(w,'\n');
         if (layout.pose.palms.bases.fingers.thumbs.present) layout.pose.palms.bases.fingers.thumbs.writeTo(w,'\n');
         if (layout.pose.palms.bases.fingers.thumbs.shape.present) layout.pose.palms.bases.fingers.thumbs.shape.writeTo(w,'\n');
+        if (grip.present) grip.writeTo(w,'\n');
+        if (shoes.present) shoes.writeTo(w,'\n');
     }
     w.put('\n');
     return !w.failed;
@@ -207,6 +217,14 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
     auto r = Reader(bytes);
     if (!r.take("GenesisArtStudioGuides")) return false;
     auto word = r.token();
+    uint contacts;
+    if (word.length == 2 && word[0] == '1' && word[1] == '7')
+    {
+        if (!r.take("contacts")) return false;
+        contacts = r.number(3);
+        if (!contacts || !r.take("layout")) return false;
+        word = r.token();
+    }
     // Layout 15 adds thumbs to either straight or bent finger guides.
     const shape = word.length == 2 && word[0] == '1' && word[1] == '6';
     const thumbs = shape || (word.length == 2 && word[0] == '1' && word[1] == '5');
@@ -221,7 +239,7 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
     }
     const schema = word.length == 1 && word[0] >= '1' && word[0] <= '9' ? word[0]-'0' :
                    word.length == 2 && word[0] == '1' && word[1] == '0' ? 10 : 0;
-    if (palms && schema < 4) return false;
+    if ((palms || contacts) && schema < 4) return false;
     if (!schema || (schema < 4 && bytes.length > 512)) return false;
     GuideLayout next;
     if (!r.take("columns")) return false;
@@ -294,6 +312,8 @@ bool parseLayout(const(char)[] bytes, ref GuideLayout result)
             !next.pose.palms.bases.fingers.bends.readFrom(r)) return false;
         if (thumbs && !next.pose.palms.bases.fingers.thumbs.readFrom(r)) return false;
         if (shape && !next.pose.palms.bases.fingers.thumbs.shape.readFrom(r)) return false;
+        if ((contacts & 1) && (!shape || !next.pose.palms.bases.fingers.thumbs.shape.grip.readFrom(r))) return false;
+        if ((contacts & 2) && (!next.pose.ground.present || !next.pose.ground.shoes.readFrom(r))) return false;
     }
     r.skip();
     if (r.failed || r.pos != bytes.length || !next.valid()) return false;

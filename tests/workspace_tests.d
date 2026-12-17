@@ -1985,6 +1985,48 @@ private int poseWorkspace()
             bendSide(desk.pose.pose,0) != -dir || !desk.pose.history(false) || desk.pose.pose != source) return 507;
         desk.bendAction(PoseAction.side,dir < 0);
         if (desk.pose.hasBends || !renderer.paint(null,size,desk) || pixel(here) == 0x67d9b4) return 508;
+        const contactButton = desk.poseButton(PoseAction.contact);
+        if (desk.poseHit(Point(contactButton.left+8,contactButton.top+10)) != PoseAction.contact) return 671;
+        desk.contactAction(PoseAction.contact,false);
+        if (!desk.contactPanel || !desk.needsContactGuide || desk.canPose(PoseAction.palms)) return 672;
+        last = 0;
+        foreach (n; cast(int)PoseAction.contact .. cast(int)PoseAction.neutral+1)
+        {
+            const a = cast(PoseAction)n;
+            const b = desk.poseButton(a);
+            if (b.left < last || b.right > desk.windowWidth || b.right-b.left < 30 ||
+                desk.poseHit(Point((b.left+b.right)/2,b.top+15)) != a || !desk.canPose(a)) return 673;
+            last = b.right;
+        }
+        desk.contactAction(PoseAction.cardTab,false);
+        desk.contactAction(PoseAction.neutral,false);
+        if (desk.needsContactGuide || !desk.pose.pose.palms.bases.fingers.thumbs.shape.present) return 674;
+        foreach (order; [1,2])
+        {
+            desk.contactAction(PoseAction.contactMore,false);
+            if (desk.contactValue != order || desk.pose.pose.projectPalm(desk.contactSide,desk.view.page).card.order != order ||
+                !renderer.paint(null,size,desk)) return 675;
+        }
+        desk.contactAction(PoseAction.contactField,false);
+        desk.contactAction(PoseAction.contactLess,true);
+        if (desk.contactValue != -10) return 676;
+        desk.contactAction(PoseAction.neutral,false);
+        desk.contactAction(PoseAction.shoeTab,false);
+        desk.contactAction(PoseAction.neutral,false);
+        desk.contactAction(PoseAction.contactMore,false);
+        if (desk.contactValue != 52 || !renderer.paint(null,size,desk)) return 677;
+        desk.contactAction(PoseAction.contactSide,false);
+        desk.contactAction(PoseAction.depthTab,false);
+        desk.contactAction(PoseAction.contactLess,true);
+        if (desk.contactValue != -10 || desk.pose.pose.ground.support.feet[desk.contactSide] != Contact.below ||
+            !renderer.paint(null,size,desk)) return 678;
+        desk.contactAction(PoseAction.rollTab,false);
+        const snapshot = desk.pose.pose;
+        desk.contactAction(PoseAction.contactMore,true);
+        if (desk.pose.pose != snapshot || !desk.report.length || !renderer.paint(null,size,desk)) return 679;
+        desk.contactAction(PoseAction.contact,false);
+        while (desk.pose.undoCount()) if (!desk.pose.history(false)) return 680;
+        if (desk.contactPanel || desk.pose.pose != source || desk.editor.revision() != original) return 681;
         desk.footAction(PoseAction.feet);
         const grounded = desk.pose.pose;
         if (!grounded.ground.present || !desk.footSelected || desk.pose.undoCount() != 1) return 511;

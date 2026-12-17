@@ -34,4 +34,4 @@ Read `palms.left.handShape` for settings and `palms.left.projection.outline` for
 
 Shape is a two-dimensional guide. Moving it leaves the drawing paths in place. **Remove** inside Shape clears both outlines and restores the flat row. **Remove** inside Thumb also clears Shape. Layouts with Shape require version 16. Remove Shape and save a separate layout for version 15 readers. Guides stay outside artwork, exports and recovery copies.
 
-[Previous · Thumb placement](PHASE-174.md) · [Tests](TOOLCHAIN.md) · [User guide](GUIDE.md) · [Project page](../README.md)
+[Previous · Thumb placement](PHASE-174.md) · [Next · Card grip](PHASE-176.md) · [Tests](TOOLCHAIN.md) · [User guide](GUIDE.md) · [Project page](../README.md)

@@ -247,12 +247,81 @@ enum PoseAction { none, undo, redo, reset, fit, pivot, pins, head, save, trace, 
                   front, headTilt, headTurn, headPitch, headLevel, headSpacing, headLess, headValue, headMore, headFace, headRemove,
                   faceNose, faceMouth, faceWidth, faceEars, faceHeight,
                   palmDone, palmLeft, palmRight, palmAngle, palmWidth, palmLength, palmWrist,
-                  palmLess, palmValue, palmMore, palmBases, palmTips, palmRemove, palmDetail, quickThumb }
+                  palmLess, palmValue, palmMore, palmBases, palmTips, palmRemove, palmDetail, quickThumb,
+                  contact, cardTab, shoeTab, depthTab, rollTab, contactSide, contactLess, contactField, contactMore, neutral }
 
 struct Workspace
 {
     PoseEditor pose;
     PoseAction posePressed;
+    bool contactPanel;
+    int contactSide, contactField;
+    bool needsContactGuide() const
+    {
+        return contactField < 4 ? !pose.pose.palms.bases.fingers.thumbs.shape.present : !pose.pose.ground.present;
+    }
+
+    int contactValue() const
+    {
+        if (contactField < 4)
+            return pose.pose.palms.bases.fingers.thumbs.shape.grip.settings[contactSide][contactField];
+        if (contactField < 8) return pose.pose.ground.shoes.settings[contactSide][contactField-4];
+        return pose.pose.ground.roll(contactSide,view.page);
+    }
+
+    void contactAction(PoseAction a, bool big)
+    {
+        report = null;
+        if (a == PoseAction.contact)
+        {
+            contactPanel = !contactPanel;
+            if (contactPanel)
+            {
+                if (adjustingPalms) contactSide = palmSide;
+                else if (footSelected) contactSide = (pose.selected-jointCount)/2;
+                formPanel = headPanel = palmPanel = false;
+                contactField = !footSelected && pose.pose.palms.bases.fingers.thumbs.shape.present ? 0 : 4;
+            }
+            return;
+        }
+        if (!contactPanel) return;
+        if (a == PoseAction.contactSide) contactSide = 1-contactSide;
+        else if (a == PoseAction.contactField) contactField = (contactField+(big ? 8 : 1))%9;
+        else if (a >= PoseAction.cardTab && a <= PoseAction.rollTab)
+            contactField = a == PoseAction.cardTab ? 0 : a == PoseAction.shoeTab ? 4 : a == PoseAction.depthTab ? 7 : 8;
+        else if (a == PoseAction.contactLess || a == PoseAction.contactMore || a == PoseAction.neutral)
+        {
+            if (needsContactGuide)
+            {
+                if (a != PoseAction.neutral) { report = "Choose Add first"w; return; }
+                if (contactField < 4)
+                {
+                    auto hands = pose.pose.palms;
+                    hands.present = hands.bases.present = hands.bases.fingers.present = hands.bases.fingers.thumbs.present = true;
+                    hands.enableShape();
+                    pose.setPalms(hands);
+                }
+                else pose.feet(FootAction.add,view.page);
+                return;
+            }
+            const field = contactField;
+            const old = contactValue();
+            const increase = a == PoseAction.contactMore;
+            int value = old + (increase ? 1 : -1)*(big && field ? 10 : 1);
+            if (field == 4 && increase && !old) value = 52;
+            if (field == 4 && value < 20) value = 0;
+            if (value > contactMax[field]) value = contactMax[field];
+            if (value < contactMin[field]) value = contactMin[field];
+            ContactEdit edit;
+            if (a == PoseAction.neutral && field < 4)
+                foreach (i,n; CardGrip.init.settings[0]) edit.put(cast(int)i,n);
+            else if (a == PoseAction.neutral && field < 7)
+                foreach (i; 0 .. 3) edit.put(4+i,Shoes.init.settings[0][i]);
+            else edit.put(field,a == PoseAction.neutral ? 0 : value);
+            if (!pose.contacts(contactSide,edit)) report = field == 8 ? "Check pins and reach"w : "Check page limits"w;
+        }
+    }
+
 
     bool startPose()
     {
@@ -265,7 +334,7 @@ struct Workspace
         view.fit();
         focus = Action.none;
         posePressed = PoseAction.none;
-        formPanel = headPanel = palmPanel = basePanel = tipPanel = false;
+        contactPanel = formPanel = headPanel = palmPanel = basePanel = tipPanel = false;
         space = false;
         report = null;
         return true;
@@ -732,6 +801,8 @@ struct Workspace
     bool canPose(PoseAction a) const
     {
         if (!pose.editing || pose.dragging || dragging) return false;
+        if (a >= PoseAction.contact) return a == PoseAction.contact || contactPanel;
+        if (contactPanel && (a >= PoseAction.side || a == PoseAction.head)) return false;
         if (a >= PoseAction.palmDone)
         {
             if (!adjustingPalms) return false;
@@ -806,7 +877,7 @@ struct Workspace
         const op = a == PoseAction.feet ? (pose.pose.ground.present ? FootAction.remove : FootAction.add) :
                   a == PoseAction.plant ? (right ? FootAction.plantRight : FootAction.plantLeft) :
                   right ? FootAction.liftRight : FootAction.liftLeft;
-        if (!pose.feet(op,view.page)) report = "Not enough space above the floor"w;
+        if (!pose.feet(op,view.page)) report = "Check floor height, sole direction and page edges"w;
     }
 
     Box poseButton(PoseAction a) const
@@ -814,6 +885,15 @@ struct Workspace
         if (a >= PoseAction.side)
         {
             const y = cast(float)(view.top+view.height);
+            if (a >= PoseAction.contact)
+            {
+                if (!contactPanel) return Box(143,y+5,216,y+35);
+                static immutable float[11] edges = [0,54,106,158,218,264,321,361,505,545,608];
+                const index = a-PoseAction.contact;
+                const scale = clamp((windowWidth-8)/608.0,1.0,1.26);
+                const x = (cast(float)windowWidth-608*scale)/2;
+                return Box(cast(float)(x+edges[index]*scale+2),y+5,cast(float)(x+edges[index+1]*scale-2),y+35);
+            }
             if (a >= PoseAction.palmDone)
             {
                 static immutable float[14] normal = [0,42,84,126,171,221,263,305,347,397,439,492,547,608];
@@ -872,6 +952,16 @@ struct Workspace
     PoseAction poseHit(Point p) const
     {
         if (!pose.editing) return PoseAction.none;
+        if (p.y >= view.top+view.height && !adjustingForms && !adjustingHead && !adjustingPalms)
+        {
+            foreach (k; cast(int)PoseAction.contact .. cast(int)(contactPanel ? PoseAction.neutral : PoseAction.contact)+1)
+            {
+                const a = cast(PoseAction)k;
+                const b = poseButton(a);
+                if (p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom) return a;
+            }
+            if (contactPanel) return PoseAction.none;
+        }
         const limb = limbOf(pose.selected);
         if (adjustingHead)
             foreach (k; cast(int)PoseAction.front .. cast(int)PoseAction.headRemove+1)
@@ -3864,7 +3954,7 @@ struct Renderer
             const start = screen(JointPoint(0,ground.floor));
             const end = screen(JointPoint(poseUnit,ground.floor));
             line(start.x,handle.y,end.x,handle.y,0x5378ae,1.8f);
-            if (span.present)
+            if (span.present && ground.level(0) == ground.floor && ground.level(1) == ground.floor)
             {
                 const a = screen(JointPoint(span.first,ground.floor));
                 const b = screen(JointPoint(span.last,ground.floor));
@@ -3880,7 +3970,48 @@ struct Renderer
             const heel = screen(ground.marks[side*2]), toe = screen(ground.marks[side*2+1]);
             const tint = trace ? 0x227e90u : span.feet[side] == Contact.below ? 0xc13e37u :
                          span.feet[side] == Contact.air ? 0x7654a6u : 0x135e51u;
-            auto brush = ink(tint,trace ? 0.4f : 0.95f);
+            const level = ground.level(side);
+            if (!trace && level != ground.floor)
+            {
+                const mid = (heel.x+toe.x)/2;
+                const y = screen(JointPoint(0,level)).y;
+                const width = (heel.x > toe.x ? heel.x-toe.x : toe.x-heel.x)*0.68f+24;
+                line(mid-width,y,mid+width,y,side ? 0x3256a3 : 0x9c4920,2);
+            }
+            const shoe = model.pose.projectShoe(side,page);
+            if (shoe.present)
+            {
+                XY pixel(Point p)
+                {
+                    const q = ui.view.screen(p);
+                    return XY(cast(float)q.x,cast(float)q.y);
+                }
+                const edge = shoe.edge[];
+                auto outline = ink(trace ? 0x227e90u : shoe.inverted ? 0xc13e37u :
+                                   side ? 0x3256a3u : 0x9c4920u,trace ? 0.62f : 1f);
+                PathGeometry path;
+                GeometrySink sink;
+                scope(exit) { release(sink); release(path); }
+                if (factory.createPath(&path) >= 0 && path.open(&sink) >= 0)
+                {
+                    sink.beginFigure(pixel(edge[0]),1);
+                    foreach (i; 1 .. edge.length)
+                    {
+                        if (i == 4) { sink.lineTo(pixel(edge[i])); continue; }
+                        const a = edge[i-1], b = edge[i];
+                        const c = plus(a,times(minus(b,edge[i > 1 && i != 5 ? i-2 : i-1]),0.16));
+                        const d = minus(b,times(minus(edge[i+1 < edge.length && i != 3 ? i+1 : i],a),0.16));
+                        const piece = Cubic(pixel(c),pixel(d),pixel(b));
+                        sink.cubicTo(&piece);
+                    }
+                    sink.endFigure(0);
+                    if (sink.close() >= 0) target.drawGeometry(path,outline,trace ? 1.4f : 2.6f,null);
+                }
+                target.line(pixel(shoe.welt[0]),pixel(shoe.welt[1]),outline,1.4f,null);
+                if (trace) continue;
+                target.line(pixel(edge[0]),pixel(edge[$-1]),ink(tint,0.65f),1.4f,null);
+            }
+            auto brush = ink(tint,trace ? 0.4f : shoe.present ? 0.42f : 0.95f);
             target.line(ankle,heel,brush,2,null);
             target.line(ankle,toe,brush,2,null);
             target.line(heel,toe,brush,trace ? 1.5f : 2.5f,null);
@@ -4029,16 +4160,60 @@ struct Renderer
                 if (factory.createPath(&path) >= 0 && path.open(&sink) >= 0)
                 {
                     const knots = p.outline.knots[];
+                    if (p.card.order)
+                    {
+                        const card = &p.card;
+                        foreach (i; 0 .. 4)
+                            target.line(pos(card.corners[i]),pos(card.corners[(i+1)%4]),
+                                        ink(trace ? color : 0x00767a,trace ? 0.45f : 0.91f),1.6f,null);
+                        if (!trace)
+                        {
+                            if (!p.thumb.contact)
+                                target.line(pos(p.thumb.tip),pos(card.thumb),ink(0xda4a29),1.5f,null);
+                            auto near = Oval(pos(card.index),4,4);
+                            auto far = Oval(pos(card.thumb),4,4);
+                            target.fillEllipse(&near,ink(0x08777a));
+                            target.fillEllipse(&far,ink(p.thumb.contact ? 0x16916d : 0xda4a29));
+                            target.ellipse(&near,ink(0xffffff),1,null);
+                            target.ellipse(&far,ink(0xffffff),1,null);
+                        }
+                    }
                     sink.beginFigure(pos(knots[0].at),1);
                     foreach (i; 1 .. knots.length)
                     {
-                        const piece = Cubic(pos(knots[i-1].outgoing),pos(knots[i].incoming),pos(knots[i].at));
-                        sink.cubicTo(&piece);
+                        // Only the rear digit may be covered by the card.
+                        // Keep other contours cubic and do not paint over ink.
+                        const rear = p.card.order == 1 ? i >= 3 && i <= 8 :
+                                          p.card.order == 2 && i >= 11 && i <= 18;
+                        if (!rear)
+                        {
+                            const piece = Cubic(pos(knots[i-1].outgoing),pos(knots[i].incoming),pos(knots[i].at));
+                            sink.cubicTo(&piece);
+                            continue;
+                        }
+                        Point a = knots[i-1].at;
+                        foreach (sample; 1 .. 33)
+                        {
+                            const t = sample/32.0, u = 1-t;
+                            const b = plus(plus(times(knots[i-1].at,u*u*u),times(knots[i-1].outgoing,3*t*u*u)),
+                                           plus(times(knots[i].incoming,3*t*t*u),times(knots[i].at,t*t*t)));
+                            double start, end;
+                            if (!p.card.covered(a,b,start,end)) sink.lineTo(pos(b));
+                            else
+                            {
+                                const delta = minus(b,a);
+                                if (start > 0) sink.lineTo(pos(plus(a,times(delta,start))));
+                                sink.endFigure(0);
+                                sink.beginFigure(pos(plus(a,times(delta,end))),1);
+                                if (end < 1) sink.lineTo(pos(b));
+                            }
+                            a = b;
+                        }
                     }
                     sink.endFigure(0);
                     if (sink.close() >= 0)
                     {
-                        const clean = ui.adjustingShape && !ui.shapeAxes;
+                        const clean = (ui.adjustingShape && !ui.shapeAxes) || ui.contactPanel;
                         target.drawGeometry(path,ink(color,trace ? 0.62f : clean ? 1f : 0.82f),
                                             trace ? 1.3f : active ? 2.8f : 2.1f,null);
                         if (trace || clean) continue;
@@ -4257,9 +4432,36 @@ struct Renderer
         const titleEnd = left > 146 ? 144f : left-2;
         label(ui.linked ? "POSE   ·   LIVE"w : "POSE GUIDE"w,keyFont,Box(4,4,titleEnd,27),ui.linked ? 0x67d9b4 : accent);
         const selection = ui.pose.selected;
-        label(selection < jointCount ? jointNames[selection] : footNames[selection-jointCount],
-              buttonFont,Box(4,24,titleEnd,57),light);
-        if (left > 302)
+        if (ui.contactPanel)
+        {
+            const field = ui.contactField, side = ui.contactSide;
+            Label info;
+            if (field < 4)
+            {
+                const p = ui.pose.pose.projectPalm(side,ui.view.page);
+                if (ui.needsContactGuide) info.add("Add hand guides"w);
+                else if (!p.hasShape) info.add("Check wrist"w);
+                else if (!p.card.order) info.add("Card off"w);
+                else if (p.thumb.contact) info.add("Both touch"w);
+                else { info.add("Short "w); info.number(cast(uint)(p.thumb.gap+0.5)); info.add(" px"w); }
+            }
+            else if (!ui.pose.pose.ground.present) info.add("Add feet"w);
+            else
+            {
+                const shoe = ui.pose.pose.projectShoe(side,ui.view.page);
+                info.add(contactNames[ui.pose.pose.ground.support.feet[side]]);
+                if (shoe.inverted) info.add("  /  ankle!"w);
+                else if (!shoe.present && ui.pose.pose.ground.shoes.settings[side][0]) info.add("  /  axis!"w);
+                else { info.add("   "w); info.number(cast(uint)(shoe.span+0.5)); info.add(" px"w); }
+            }
+            label(ui.report.length ? ui.report : info.text(),keyFont,Box(2,22,left-3,58),ui.report.length ? accent : light);
+        }
+        else
+        {
+            label(selection < jointCount ? jointNames[selection] : footNames[selection-jointCount],
+                  buttonFont,Box(4,24,titleEnd,57),light);
+        }
+        if (!ui.contactPanel && left > 302)
         {
             const p = ui.pose.pose.handle(selection).pixels(ui.view.page);
             Label pos;
@@ -4281,6 +4483,35 @@ struct Renderer
                   hot ? 0x494c59 : 0x333640);
             if (ui.posePressed == a) panel(b,6,0xffd0ac,true);
             label(captionText,b.right-b.left < 58 ? keyFont : buttonFont,b,main || active ? pad : enabled ? light : 0x868995);
+        }
+        if (ui.contactPanel)
+        {
+            const index = ui.contactField;
+            const side = ui.contactSide;
+            const n = ui.contactValue;
+            Label field;
+            field.add(contactLabels[index]); field.add("   "w);
+            if (!index) field.add(n == 1 ? "Thumb back"w : n == 2 ? "Index back"w : "Off"w);
+            else
+            {
+                if (n < 0) field.add("−"w);
+                field.number(cast(uint)(n < 0 ? -n : n));
+                field.add(index == 1 || index == 8 ? "°"w : index == 7 ? "‰"w : "%"w);
+            }
+            static immutable wstring[10] names = ["Back","Card","Shoe","Depth","Roll","","−","","+","Zero"];
+            foreach (i, title; names)
+            {
+                const a = cast(PoseAction)(PoseAction.contact+i);
+                const b = ui.poseButton(a);
+                const hot = a == over;
+                const current = i == (index < 4 ? 1 : index < 7 ? 2 : index == 7 ? 3 : 4);
+                const name = i == 5 ? (side ? "Right"w : "Left"w) : i == 7 ? field.text() :
+                             i == 9 && ui.needsContactGuide ? "Add"w : i == 9 && index < 7 ? "Reset"w : title;
+                panel(b,5,current ? 0x67d9b4 : i == 7 ? 0xadd6ff : hot ? 0x494c59 : 0x333640);
+                if (a == ui.posePressed) panel(b,5,0xffd0ac,true);
+                label(name,keyFont,b,current || i == 7 ? pad : light);
+            }
+            return;
         }
         if (ui.adjustingPalms)
         {
@@ -4431,6 +4662,11 @@ struct Renderer
             }
             return;
         }
+        const contactButton = ui.poseButton(PoseAction.contact);
+        panel(contactButton,5,over == PoseAction.contact ? 0x494c59 : 0x333640);
+        label("Contact"w,keyFont,contactButton,light);
+        const overTip = over == PoseAction.contact ? "2–5   /   Card, shoe, floor depth and roll"w :
+                        over && over <= PoseAction.backForms ? tips[over-1] : null;
         const palmButton = ui.poseButton(PoseAction.palms);
         const showPalms = ui.pose.pose.palms.present;
         panel(palmButton,5,showPalms ? 0x67d9b4 : over == PoseAction.palms ? 0x494c59 : 0x333640);
@@ -4501,8 +4737,8 @@ struct Renderer
                 label(name,keyFont,b,active ? pad : ui.canPose(a) ? light : 0x868995);
             }
             const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
-                over ? tips[over-1] : ui.report.length && (w >= 900 || ui.report.length < 48) ? ui.report : actual.text();
-            label(hint,keyFont,Box(143,h,w-332,h+ExportRegion.bottom),ui.pose.rejected || !fits ? accent : light);
+                overTip.length ? overTip : ui.report.length && (w >= 900 || ui.report.length < 48) ? ui.report : actual.text();
+            label(hint,keyFont,Box(220,h,w-332,h+ExportRegion.bottom),ui.pose.rejected || !fits ? accent : light);
             return;
         }
         if (ui.pose.pose.ground.present)
@@ -4514,14 +4750,14 @@ struct Renderer
             status.add(!span.present ? "   /   No support"w :
                 span.contains(ui.pose.pose.joints[Joint.pelvis].x) ? "   /   Pelvis in span"w : "   /   Pelvis outside"w);
             const message = ui.pose.rejected ? "Blocked. Check reach and page edges."w :
-                over ? tips[over-1] : ui.report.length && ui.report.length <= 48 ? ui.report : status.text();
+                overTip.length ? overTip : ui.report.length && ui.report.length <= 48 ? ui.report : status.text();
             const warn = ui.pose.rejected || span.feet[0] == Contact.below || span.feet[1] == Contact.below;
-            label(message,keyFont,Box(143,h,w-(axis >= 0 ? 332 : ui.footSelected ? 252 : 92),h+ExportRegion.bottom),warn ? accent : light);
+            label(message,keyFont,Box(220,h,w-(axis >= 0 ? 332 : ui.footSelected ? 252 : 92),h+ExportRegion.bottom),warn ? accent : light);
             return;
         }
         const hint = ui.pose.rejected ? "Blocked. Check angle, pins, reach or page edges."w :
             ui.report.length ? ui.report :
-            over ? tips[over-1] :
+            overTip.length ? overTip :
             axis >= 0 ? (w >= 900 ? "S   /   Change measurement     J or K   /   Adjust 1 px, Shift for 10"w :
                                       "S   /   Cycle     J or K   /   Adjust"w) :
             ui.pose.hasBends ? "Bend limits active   /   Select a limb to check its settings"w :
@@ -4529,7 +4765,7 @@ struct Renderer
             ui.pose.pivots ? "Aim a limb with a drag   /   P returns to free movement"w :
             w >= 900 ? "Drag a joint   /   Shift-drag one   /   Select a limb for bend controls   /   Tab selects   /   Arrows move   /   Drag paper to pan"w :
                        "Select a limb for bend controls   /   Tab selects   /   Arrows move"w;
-        label(hint,keyFont,Box(143,h,w-(axis >= 0 ? 332 : 92),h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
+        label(hint,keyFont,Box(220,h,w-(axis >= 0 ? 332 : 92),h+ExportRegion.bottom),ui.pose.rejected ? accent : light);
     }
 
     private void regionTools(ref const Workspace ui)

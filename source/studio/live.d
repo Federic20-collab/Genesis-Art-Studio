@@ -5,7 +5,7 @@ import studio.curves;
 import studio.editor;
 import studio.layers;
 import studio.view;
-import studio.pose : shapeFields, shapeMin, shapeMax, thumbFields, thumbMin, thumbMax, fingerBendFields, fingerBendMin, fingerBendMax, fingerFields, fingerMin, fingerMax, baseFields, baseMin, baseMax, palmKeys, palmFields, palmMin, palmMax, featureKeys, featureMin, featureMax, headCount, headMin, headMax, headKeys, BodyForms, formKeys, fieldKeys, fieldCount, formMin, formMax, measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
+import studio.pose : ContactEdit, contactFields, shapeFields, shapeMin, shapeMax, thumbFields, thumbMin, thumbMax, fingerBendFields, fingerBendMin, fingerBendMax, fingerFields, fingerMin, fingerMax, baseFields, baseMin, baseMax, palmKeys, palmFields, palmMin, palmMax, featureKeys, featureMin, featureMax, headCount, headMin, headMax, headKeys, BodyForms, formKeys, fieldKeys, fieldCount, formMin, formMax, measureCount, measureKeys, FootAction, footKeys, floorHandle, PoseEditor, jointKeys, jointCount, limbCount, hinge, BendRequest;
 import studio.transform;
 import studio.mirror;
 import studio.pencil;
@@ -1712,6 +1712,7 @@ struct Session
                 w.put(' '); w.add(footKeys[FootAction.leftHeel+i]);
                 w.point(mark.pixels(page));
             }
+            if (pose.pose.ground.shoes.present) pose.pose.ground.shoes.writeTo(w,' ');
         }
         if (pose.pose.forms.present)
         {
@@ -1725,6 +1726,8 @@ struct Session
         if (pose.pose.palms.bases.fingers.bends.present) pose.pose.palms.bases.fingers.bends.writeTo(w,' ');
         if (pose.pose.palms.bases.fingers.thumbs.present) pose.pose.palms.bases.fingers.thumbs.writeTo(w,' ');
         if (pose.pose.palms.bases.fingers.thumbs.shape.present) pose.pose.palms.bases.fingers.thumbs.shape.writeTo(w,' ');
+        const grip = &pose.pose.palms.bases.fingers.thumbs.shape.grip;
+        if (grip.present) grip.writeTo(w,' ');
         // Keep the head-pitch record next to its head, independent of the torso view.
         if (pose.pose.headGuide.present) pose.pose.headGuide.writeTo(w,' ');
     }
@@ -1949,6 +1952,39 @@ struct Session
         return token != pose.revision;
     }
 
+    private bool poseContact(const(char)[] expected, ref Reader r, ref Writer w, Page page,
+                             const(wchar)* path, ref Block baseline)
+    {
+        auto check = Reader(expected);
+        const drawing = check.number(uint.max);
+        const token = r.number(uint.max);
+        const which = r.token();
+        const side = equal(which,"left") ? 0 : equal(which,"right") ? 1 : -1;
+        ContactEdit edit;
+        do
+        {
+            const field = r.token();
+            int slot = -1;
+            foreach (i,name; contactFields) if (equal(field,name)) slot = cast(int)i;
+            const n = r.decimal();
+            if (r.failed || !(n >= -200 && n <= 200) || n != cast(int)n || !edit.put(slot,cast(int)n))
+            { answer(w,"invalid"); return false; }
+            r.skip();
+        } while (r.pos < r.text.length);
+        if (!complete(check) || !drawing || !token || !complete(r) || side < 0)
+        { answer(w,"invalid"); return false; }
+        if (drawing != revision) { answer(w,"stale"); return false; }
+        if (!pose || !pose.editing) { answer(w,"pose-closed"); return false; }
+        if (token != pose.revision) { answer(w,"pose-changed"); return false; }
+        if (!unchanged(path,baseline)) { answer(w,"conflict"); return false; }
+        if ((edit.mask & 15) && !pose.pose.palms.bases.fingers.thumbs.shape.present)
+        { answer(w,"hand-shape-off"); return false; }
+        if ((edit.mask & ~15u) && !pose.pose.ground.present) { answer(w,"feet-off"); return false; }
+        if (!pose.contacts(side,edit)) { answer(w,"contact-blocked"); return false; }
+        poseReply(w,page);
+        return token != pose.revision;
+    }
+
     private bool poseProportions(const(char)[] expected, ref Reader r, ref Writer w, Page page,
                                  const(wchar)* path, ref Block baseline)
     {
@@ -2122,6 +2158,9 @@ struct Session
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-thumbs"))
             return poseForms!"thumbs"(word,probe,w,e.layers.page,path,baseline);
+        probe = r;
+        if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-contact"))
+            return poseContact(word,probe,w,e.layers.page,path,baseline);
         probe = r;
         if (word.length && word[0] >= '0' && word[0] <= '9' && probe.take("pose-hand-shape"))
             return poseForms!"hand-shape"(word,probe,w,e.layers.page,path,baseline);
