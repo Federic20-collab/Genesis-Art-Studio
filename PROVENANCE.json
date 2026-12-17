@@ -131,7 +131,8 @@
         "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
         "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup.",
         "2026-12-17 Phases 269-275 Evaluate two original editable full figures in four views, native variants, isolated correction, pose changes, high-resolution images and measured Blender references.",
-        "2026-12-17 Phases 276-280 Review blockers, refresh the native workspace examples, audit licenses and links, rehearse standalone packaging locally and record the 1.0 decision."
+        "2026-12-17 Phases 276-280 Review blockers, refresh the native workspace examples, audit licenses and links, rehearse standalone packaging locally and record the 1.0 decision.",
+        "2026-12-17 Owner request to publish Phases 152-280. Studio 0.280.0 guides, native Mira screenshots, tool catalog and Windows release checks."
       ]
     },
     {
@@ -389,7 +390,8 @@
         "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
         "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup.",
         "2026-12-17 Phases 269-275 Evaluate two original editable full figures in four views, native variants, isolated correction, pose changes, high-resolution images and measured Blender references.",
-        "2026-12-17 Phases 276-280 Review blockers, refresh the native workspace examples, audit licenses and links, rehearse standalone packaging locally and record the 1.0 decision."
+        "2026-12-17 Phases 276-280 Review blockers, refresh the native workspace examples, audit licenses and links, rehearse standalone packaging locally and record the 1.0 decision.",
+        "2026-12-17 Owner request to publish Phases 152-280. Studio 0.280.0 guides, native Mira screenshots, tool catalog and Windows release checks."
       ]
     },
     {
@@ -1028,7 +1030,8 @@
         "2026-12-17 Phases 250-260 Exchange measured four-view and family plates with offline Blender, check revisions, updates, materials and projections.",
         "2026-12-17 Phases 261-268 Verify sustained edits, interrupted writes, crash recovery, file and Live conflicts, pen and display transitions and standalone startup.",
         "2026-12-17 Phases 269-275 Evaluate two original editable full figures in four views, native variants, isolated correction, pose changes, high-resolution images and measured Blender references.",
-        "2026-12-17 Phases 276-280 Review blockers, refresh the native workspace examples, audit licenses and links, rehearse standalone packaging locally and record the 1.0 decision."
+        "2026-12-17 Phases 276-280 Review blockers, refresh the native workspace examples, audit licenses and links, rehearse standalone packaging locally and record the 1.0 decision.",
+        "2026-12-17 Owner request to publish Phases 152-280. Studio 0.280.0 guides, native Mira screenshots, tool catalog and Windows release checks."
       ]
     },
     {
@@ -4038,7 +4041,8 @@
         "GitHub Actions Windows runners and GitHub CLI",
         "DMD 2.114.0 Windows archive from downloads.dlang.org, checked against the D release signature",
         "Owner’s request for automatic Windows releases",
-        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099"
+        "2026-12-16 owner request to refresh the GitHub guide, example artwork, screenshots and download information for Phase 099",
+        "2026-12-17 Owner request to publish Phases 152-280. Studio 0.280.0 guides, native Mira screenshots, tool catalog and Windows release checks."
       ]
     },
     {

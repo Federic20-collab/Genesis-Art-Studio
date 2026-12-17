@@ -1,15 +1,25 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 # Genesis Art Studio
 
-Draw with a pressure-sensitive pencil, reshape Bézier curves and try different expressions without redrawing a character. Genesis Art Studio is an offline vector editor written in D for **Windows x64**.
+Genesis Art Studio is an offline vector editor written in D for **Windows x64**. Sketch with a pressure-sensitive pencil, pose a figure and reshape individual curves. A compatible assistant can work alongside you on the same editable drawing.
 
 [**Download the Windows editor**](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest/download/Genesis-Art-Studio.exe) · [Release notes and SHA-256](https://github.com/Federic20-collab/Genesis-Art-Studio/releases/latest) · [User guide](docs/GUIDE.md) · [Build from source](#build-and-check)
 
 ![Mira holding a letter in Genesis Art Studio. The Layers panel shows a sleeve mask and 18 of 128 slots in use.](docs/Studio-280-Mira.jpg)
 
+## Highlights in 0.280.0
+
+This development release covers Phases 152–280.
+
+- Draw with variable line weights, adjust shadows across several shapes and preview a bent sleeve before applying it.
+- Plan a pose with connected joints, finger guides and planted feet. Save the guide separately and keep the drawing editable.
+- Work with up to 2,048 paths, 128 layer rows including masks, 64 expression folders and canvas edges up to 8,192 pixels.
+- Inspect an interrupted save and recover an unfinished path from a draft. Save the recovered drawing under a new name.
+- Optional tools built from source let an assistant trace a preview pixel to its paths and compare revisions. The sheet companion prepares four measured views for Blender.
+
 ## Get started
 
-Run `Genesis-Art-Studio.exe` directly. The standalone download is unsigned and needs no installer or compiler. Check **File → About Genesis Art Studio** for the version. This source tree and the two Mira screenshots show **0.280.0 · Phase 280**. The public download can be an earlier version. The Lagoon and Amber Orbit examples below show Phase 099.
+Run `Genesis-Art-Studio.exe` directly. The standalone download is unsigned and needs no installer or compiler. Check **File → About Genesis Art Studio** for the version. The two Mira screenshots show **0.280.0**. The Lagoon and Amber Orbit screenshots show Phase 099.
 
 Press **N** to sketch, **Shift+B** to choose a brush or **V** to edit a path. Scroll to zoom, hold **Space** and drag to pan, then press **F** to fit the page. [Draw your first shape](docs/GUIDE.md#draw-and-edit).
 
@@ -17,7 +27,7 @@ In **Phase 130** and later, press **F1** on the page for [Drawing actions and sh
 
 Try **F1 → Shapes** to draw a star. Use **Repeat selection** to arrange copies in a grid or around a point. Save the selected paths as an editable drawing, insert them into another project or export just those paths as PNG or SVG.
 
-[Latest development notes · Phases 276–280](docs/PHASE-280.md)
+[Explore the new controls](#recent-features) · [Try a pose guide](docs/PHASE-160.md) · [Release checks and remaining limits](docs/PHASE-280.md)
 
 ## Work with a character sheet
 
@@ -75,11 +85,11 @@ Press **Ctrl+Shift+M** and choose one or more variants. Click [Compare](docs/PHA
 | [Light selected shapes](docs/PHASE-200.md) | Set a shared direction, choose one of [seven treatments](docs/PHASE-206.md) and [recolor linked shapes](docs/PHASE-208.md) while preserving their shading. |
 | [Read a whole drawing at one revision](docs/PHASE-220.md) | Compare a complete drawing, pose and lighting with a saved in-memory reference. Protect important paths during a proposal. |
 | [Define a reusable character](docs/PHASE-230.md) | Use the offline `studio-sheet` companion to compare four views and preview a shared color on separate native copies. |
-| [Profile working sets before expansion](docs/PHASE-240.md) | Draw up to 2,048 paths on 128 rows. Check the history budget before a large edit. |
-| [Define the four-view handoff](docs/PHASE-250.md) | Send measured images, pose guides and swatches to a clean Blender file. |
-| [Exercise long editing sessions](docs/PHASE-261.md) | Recover from interrupted writes and test repeated edits, pen packets and compact layouts. |
-| [Construct a first original full figure](docs/PHASE-269.md) | Inspect full figures, save expression versions and export close-ups. |
-| [Triage and retest blocking workflows](docs/PHASE-276.md) | Check recovery, current examples, licenses and release readiness. |
+| [Check the path limit](docs/PHASE-241.md) | Draw up to 2,048 paths on 128 rows. Check the history budget before a large edit. |
+| [Prepare Blender references](docs/PHASE-250.md) | Send measured images, pose guides and swatches to a clean Blender file. |
+| [Recover an unfinished path](docs/PHASE-263.md) | Use **File → Recover draft** and save the recovered drawing under a new name. |
+| [Export a detail from a character sheet](docs/PHASE-271.md) | Use the sheet companion to save a face or hand crop at 50%, 100%, 200% or 400%. |
+| [Review the development release](docs/PHASE-280.md) | See which checks passed and which hardware and art trials remain. |
 | [Attach parts](docs/PHASE-210.md) | Build cuffs, seams, folds, hair and pins from a curve. [Refresh linked copies](docs/PHASE-216.md) and [insert layered drawings](docs/PHASE-218.md). |
 | [Control a bend](docs/PHASE-162.md) | Select a limb in the pose editor. **B** changes bend direction, **L** changes the angle limit and **X** applies the side with both endpoints fixed. |
 | [Pivot and plant](docs/PHASE-161.md) | In the pose editor press **P** to rotate limbs at fixed length. Press **A** to pin the left, right or both ankles while moving the hips. |
@@ -132,9 +142,11 @@ Use **Ctrl+S** to keep editable paths, layers, masks and gradients in a `.genart
 
 ## Live editing with an assistant
 
+Our goal is for you to direct an original illustration, watch a compatible assistant draw and revise it, then edit any stroke yourself. Today Studio provides the vector tools and canvas previews. You supply the assistant. The editor has no built-in image generator or raster paint layers. The [assistant tests](docs/PHASE-229.md) cover the editing protocol. The quality of an original illustration depends on the artist and the assistant.
+
 Open a saved working copy and press **Ctrl+L** to enable Live for a trusted local client. Studio checks, saves and redraws each committed drawing edit as it arrives. Pose moves update the separate guide. Unsaved manual changes pause assistant writes. Press **Ctrl+L** again to disconnect.
 
-The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **89 tools**, including **17** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. You provide the compatible assistant. It can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
+The [optional MCP bridge](docs/PHASE-009.md) is a separate executable built from source. It offers **89 tools**, including **17** available in read-only mode. Start with `.\build\studio-mcp.exe --config --read-only`. The assistant can [preview expressions](docs/PHASE-101.md) in read-only mode. A writable client can [show an expression beside the drawing](docs/PHASE-102.md), [shift hue](docs/PHASE-108.md) or [match appearance](docs/PHASE-129.md) on multiple objects in one edit. [Connection, permissions and commands](docs/LIVE.md).
 
 ## Build and check
 

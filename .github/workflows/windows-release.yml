@@ -98,9 +98,15 @@ jobs:
           $version = $versionLine.Matches[0].Groups[1].Value
           $repo = "https://github.com/$env:GITHUB_REPOSITORY"
           $title = "Genesis Art Studio $version · Windows x64 · Build $env:GITHUB_RUN_NUMBER"
+          $heading = "## Highlights in $version"
+          $readme = Get-Content -LiteralPath 'README.md' -Raw -Encoding utf8
+          $section = [regex]::Match($readme, '(?ms)^' + [regex]::Escape($heading) + '\r?\n(.+?)(?=^## |\z)')
+          $highlights = if ($section.Success) { $section.Groups[1].Value.Trim() } else { '' }
           $notes = @"
           Download **Genesis-Art-Studio.exe** and run it on Windows x64. No compiler or installer is needed.
           This build is unsigned. The SHA-256 file lets you verify the download.
+
+          $highlights
 
           [Recent features and screenshots]($repo/blob/$env:GITHUB_SHA/README.md#recent-features) · [User guide]($repo/blob/$env:GITHUB_SHA/docs/GUIDE.md) · [Try a saved expression]($repo/blob/$env:GITHUB_SHA/README.md#try-a-saved-expression)
 
